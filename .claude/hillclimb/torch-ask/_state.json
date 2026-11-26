@@ -1,0 +1,63 @@
+{
+  "flow": "torch-ask",
+  "description": "Torch with its tools, asked from the Ask Torch bar and Torch's page (web/evals/torch).",
+  "metrics": [
+    {
+      "id": "pass",
+      "label": "Pass",
+      "kind": "binary"
+    },
+    {
+      "id": "checks",
+      "label": "Checks",
+      "kind": "float",
+      "scale": 1
+    },
+    {
+      "id": "grounded",
+      "label": "Grounded",
+      "kind": "binary"
+    },
+    {
+      "id": "answered",
+      "label": "Answered",
+      "kind": "binary"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "cost_usd",
+      "label": "Cost",
+      "unit": "$"
+    },
+    {
+      "id": "latency_s",
+      "label": "Latency",
+      "unit": "s"
+    },
+    {
+      "id": "in_tokens",
+      "label": "In tokens"
+    },
+    {
+      "id": "out_tokens",
+      "label": "Out tokens"
+    },
+    {
+      "id": "tool_calls",
+      "label": "Tool calls"
+    },
+    {
+      "id": "cards",
+      "label": "Cards"
+    }
+  ],
+  "harness_paths": [
+    "web/evals/torch/torch.mjs",
+    "web/evals/torch/cases.json",
+    "web/evals/torch/fixtures.sql",
+    "web/evals/torch/serve.sh",
+    "web/src/app/api/copilot/route.ts",
+    "web/src/lib/copilot-agent.ts"
+  ]
+}

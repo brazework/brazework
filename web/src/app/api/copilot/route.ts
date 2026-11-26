@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { claudeClient } from "@/lib/claude";
 import { COPILOT_MODEL, copilotEnabled, copilotRequest, memberContext, taskPrompt } from "@/lib/copilot";
-import { emberSystem, frame, runAgent } from "@/lib/copilot-agent";
+import { emberSystem, frame, runAgent, type EvalMeta } from "@/lib/copilot-agent";
 import { pageLine } from "@/lib/copilot-page";
 import { presetInstruction } from "@/lib/copilot-presets";
 import { OFFER_CHOICES, TOOLS, makeExec } from "@/lib/copilot-tools";
@@ -50,6 +50,16 @@ export async function POST(req: Request) {
   // Torch's numbers (supabase/ember-card-counts.sql): how many cards and sets of answer buttons this answer
   // prepared, counted once it ends. Numbers only; best-effort.
   let prepared = 0, offered = 0;
+  // The eval report (web/evals/torch): only for a local server started with TORCH_EVAL_META=1. Never on
+  // Vercel, whatever its settings say.
+  const evalMeta = process.env.TORCH_EVAL_META === "1" && process.env.VERCEL !== "1";
+  const meta: EvalMeta = { model: "", stop_reason: null, rounds: 0, usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }, system: system.map((b) => b.text).join("\n\n"), turns: [] };
+  const onRound = (m: Anthropic.Message, results: Anthropic.ToolResultBlockParam[]) => {
+    meta.model = m.model; meta.stop_reason = m.stop_reason; meta.rounds++;
+    meta.usage.input_tokens += m.usage.input_tokens; meta.usage.output_tokens += m.usage.output_tokens;
+    meta.usage.cache_read_input_tokens += m.usage.cache_read_input_tokens ?? 0; meta.usage.cache_creation_input_tokens += m.usage.cache_creation_input_tokens ?? 0;
+    meta.turns.push({ content: m.content, results });
+  };
   const count = async () => {
     try {
       if (prepared) await ctx.supabase.rpc("ember_note", { p_what: "prepared", p_n: prepared });
@@ -63,7 +73,8 @@ export async function POST(req: Request) {
       const out = (s: string) => controller.enqueue(enc.encode(s));
       try {
         if (r.task === "ask") {
-          await runAgent({ client, model: COPILOT_MODEL, system, messages, tools: r.choices ? [...TOOLS, OFFER_CHOICES] : TOOLS, exec: makeExec(ctx.supabase, ctx.userId, (proposal) => { prepared++; out(frame({ proposal })); }, (choice) => { offered++; out(frame({ choice })); }, { carryOn: !!r.choices }), maxTokens, signal: abort.signal, emit: (e) => out(e.type === "text" ? e.text : frame({ tool: e.name })) });
+          await runAgent({ client, model: COPILOT_MODEL, system, messages, tools: r.choices ? [...TOOLS, OFFER_CHOICES] : TOOLS, exec: makeExec(ctx.supabase, ctx.userId, (proposal) => { prepared++; out(frame({ proposal })); }, (choice) => { offered++; out(frame({ choice })); }, { carryOn: !!r.choices }), maxTokens, signal: abort.signal, ...(evalMeta ? { onRound } : {}), emit: (e) => out(e.type === "text" ? e.text : frame({ tool: e.name })) });
+          if (evalMeta) out(frame({ meta }));
         } else {
           const stream = client.messages.stream({ model: COPILOT_MODEL, max_tokens: maxTokens, system, messages }, { signal: abort.signal });
           for await (const ev of stream) if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") out(ev.delta.text);

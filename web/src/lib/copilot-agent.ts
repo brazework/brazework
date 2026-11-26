@@ -104,8 +104,11 @@ export async function runAgent(opts: {
   maxTokens?: number;
   signal?: AbortSignal;
   endsTurn?: string[];
+  // Each round as it ends: the model's message and the tool results sent back (none on the last round).
+  // Only the eval report uses it (app/api/copilot/route.ts, TORCH_EVAL_META).
+  onRound?: (message: Anthropic.Message, results: Anthropic.ToolResultBlockParam[]) => void;
 }) {
-  const { client, model, system, tools, exec, emit, maxRounds = MAX_ROUNDS, maxTokens = 1000, signal, endsTurn = ASKS_MEMBER } = opts;
+  const { client, model, system, tools, exec, emit, maxRounds = MAX_ROUNDS, maxTokens = 1000, signal, endsTurn = ASKS_MEMBER, onRound } = opts;
   const messages = [...opts.messages];
   // What Claude writes before a tool and after it are separate thoughts, but they arrive as one run
   // of text ("…on the card.I've put together…"). The first text after a tool starts a new paragraph,
@@ -131,8 +134,8 @@ export async function runAgent(opts: {
     }
     const final = await stream.finalMessage();
     // Out of tokens mid-answer or mid-card: a half-written card can't be shown, so say what happened.
-    if (final.stop_reason === "max_tokens") { emit({ type: "text", text: `\n\n${OUT_OF_ROOM}` }); return; }
-    if (final.stop_reason !== "tool_use") return;
+    if (final.stop_reason === "max_tokens") { onRound?.(final, []); emit({ type: "text", text: `\n\n${OUT_OF_ROOM}` }); return; }
+    if (final.stop_reason !== "tool_use") { onRound?.(final, []); return; }
     afterTool = true;
     const uses = final.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
     messages.push({ role: "assistant", content: final.content });
@@ -151,6 +154,7 @@ export async function runAgent(opts: {
       // A refused offer (bad answers) goes back to Torch like any error, and it carries on.
       if (asks && !(out && typeof out === "object" && "error" in out)) handedOver = true;
     }
+    onRound?.(final, results);
     if (handedOver) return;
     messages.push({ role: "user", content: results });
   }
@@ -160,7 +164,16 @@ export async function runAgent(opts: {
 // The text stream carries status events between record separators (\u001E), which never appear in
 // normal text: "\u001E{"tool":"search_clubs"}\u001E". parseStream splits them back out.
 export const RS = "\u001E";
-export const frame = (e: { tool: string } | { proposal: Proposal } | { choice: Choice }) => `${RS}${JSON.stringify(e)}${RS}`;
+// The eval report (web/evals/torch): which model answered, its token usage, and each round's tool calls
+// and results. Sent only by a local server started with TORCH_EVAL_META=1, never in production; the
+// web page and the iPhone app skip frames they don't know.
+export type EvalMeta = {
+  model: string; stop_reason: string | null; rounds: number;
+  usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; cache_creation_input_tokens: number };
+  system: string;
+  turns: { content: unknown[]; results: unknown[] }[];
+};
+export const frame = (e: { tool: string } | { proposal: Proposal } | { choice: Choice } | { meta: EvalMeta }) => `${RS}${JSON.stringify(e)}${RS}`;
 // What an answer is made of, in the order it arrived: text, then the card Torch prepared, then the
 // text after it. Rendering in this order means a card never gets pushed down by words arriving above it.
 export type Segment = { type: "text"; text: string } | { type: "proposal"; proposal: Proposal };
