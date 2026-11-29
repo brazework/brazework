@@ -3,7 +3,7 @@
 //    when, that it's still valid, and a QR code; it isn't indexed, and it fits the screen.
 // 2. Private work and unknown links show no record.
 // 3. A revoked milestone keeps its page, marked revoked, without the reason.
-// 4. Ben finds "Verify link" on his profile (link, QR, open the page); hiding the milestone takes the
+// 4. Ben finds "LinkedIn & verify link" on his profile (link, QR, open the page); hiding the milestone takes the
 //    page down at once, even though it was just cached.
 const { execSync } = require("child_process");
 const { BASE, step, browser, as, go, openLogs, summary } = require("./lib.cjs");
@@ -60,23 +60,32 @@ const rid = `vrev-${Date.now()}`;
   }, anon);
 
   const page = await as(b, "ben@forge.test");
-  await step("Ben's Verify link: the link, its QR code, the page, and Add to LinkedIn", async () => {
+  await step("Ben's verify link: the link, its QR code, the page, and the LinkedIn kit (BRA-10)", async () => {
     await go(page, `/u/${ben}`);
     await openLogs(page); // a long log on the profile is folded (FIX-240)
-    await page.getByRole("button", { name: "Verify link" }).first().click();
+    await page.getByRole("button", { name: "LinkedIn & verify link" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Verify link for your résumé" });
     await dialog.waitFor({ timeout: 10000 });
     const url = await dialog.getByRole("textbox", { name: "Verify link" }).inputValue();
     if (!/\/v\/m[12]$/.test(url)) throw new Error("unexpected link: " + url);
     if (!(await dialog.getByRole("img", { name: /^QR code for / }).isVisible())) throw new Error("no QR code in the dialog");
-    // Add to LinkedIn: LinkedIn's own add-to-profile link, carrying this verify link as the credential.
-    const li = new URL(await dialog.getByRole("link", { name: "Add to LinkedIn" }).getAttribute("href"));
-    if (li.origin + li.pathname !== "https://www.linkedin.com/profile/add" || li.searchParams.get("certUrl") !== url || li.searchParams.get("organizationName") !== "Brazework") throw new Error("Add to LinkedIn link: " + li.href);
+    // Put it on LinkedIn: Licenses & certifications filled in (the verify link as the credential, marked
+    // as coming from LinkedIn, dated when it was signed), the link for a job, school or project, and a post.
+    const kit = dialog.getByRole("region", { name: "Put it on LinkedIn" });
+    const li = new URL(await kit.getByRole("link", { name: "Add to LinkedIn" }).getAttribute("href"));
+    if (li.origin + li.pathname !== "https://www.linkedin.com/profile/add" || li.searchParams.get("certUrl") !== `${url}?src=li` || !(li.searchParams.get("organizationName") === "Brazework" || /^\d+$/.test(li.searchParams.get("organizationId") ?? "")) || !/^\d{4}$/.test(li.searchParams.get("issueYear") ?? "")) throw new Error("Add to LinkedIn link: " + li.href);
+    await kit.getByRole("button", { name: "Copy the link for LinkedIn" }).waitFor();
+    await kit.getByText("Choose Add media, then Add a link, and paste.").waitFor();
+    const post = new URL(await kit.getByRole("link", { name: "Post about it on LinkedIn" }).getAttribute("href"));
+    if (post.searchParams.get("url") !== `${url}?src=li`) throw new Error("Post link: " + post.href);
   }, page);
 
   await step("hiding the milestone takes its page down at once", async () => {
-    await anon.goto(`${BASE}/v/m1`, { waitUntil: "networkidle" });
+    // From LinkedIn (BRA-10): the page says whose LinkedIn this is the record behind, and offers a recruiter a next step.
+    await anon.goto(`${BASE}/v/m1?src=li`, { waitUntil: "networkidle" });
     await anon.getByRole("heading", { level: 1, name: "Static fire at 1.2 kN" }).waitFor({ timeout: 15000 });
+    await anon.getByText(/LinkedIn\. This is the record behind it/).waitFor();
+    await anon.getByRole("region", { name: "What next" }).getByRole("link", { name: "Find builders" }).waitFor();
     await go(page, `/u/${ben}`);
     await openLogs(page); // a long log on the profile is folded (FIX-240)
     const hide = page.getByRole("button", { name: /On your profile · Hide/ });

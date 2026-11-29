@@ -5,24 +5,24 @@ import { cn } from "@/lib/forge";
 import { H2 } from "./sections";
 import { useScrollRun } from "./use-scroll-run";
 
-// Under the hero: why students and schools show work on Brazework instead of a profile or a résumé.
-// Profiles have the audience without the proof; a résumé says it once, in the student's own words.
-// Brazework shows the work and who saw it, and keeps it the student's. Not a learning platform
+// Under the hero: a résumé, LinkedIn on its own, and LinkedIn with Brazework (BRA-10: we work with
+// LinkedIn, never against it). LinkedIn is where people look; Brazework is the proof they find when
+// they click, in the right section of the profile, linked back to who verified it. Not a learning platform
 // (founders, 2026-11-29, BRA-8): it sits beside the school's LMS and never competes with it.
 // `pilot` marks what's being built with pilot schools, so the page never sells what isn't there.
 
 type Cell = { text: string; pilot?: boolean };
 const ROWS = ["Built for", "Class and club projects", "Projects and teams", "Who confirms it", "Company sponsors", "After the semester"];
 const COLS: { id: string; name: string; cells: Cell[] }[] = [
-  { id: "profiles", name: "LinkedIn, Handshake", cells: [{ text: "Listing what you say you did" }, { text: "None" }, { text: "One person's claim" }, { text: "Nobody: it's self-reported" }, { text: "Not counted" }, { text: "Still unverified" }] },
-  { id: "resume", name: "A résumé, a portfolio", cells: [{ text: "One page, sent once" }, { text: "A bullet point" }, { text: "Your part, in your words" }, { text: "Nobody, until the interview" }, { text: "A logo, if that" }, { text: "Out of date by spring" }] },
-  { id: "brazework", name: "Brazework", cells: [{ text: "Showing work someone saw" }, { text: "Logged as it happens, with the files that prove it" }, { text: "Teams with each member's part" }, { text: "The professor, club or sponsor who saw it" }, { text: "Sponsors sign off results by email and meet the team" }, { text: "The verified work is the student's for good" }] },
+  { id: "resume", name: "A résumé", cells: [{ text: "One page, sent once" }, { text: "A bullet point" }, { text: "Your part, in your words" }, { text: "Nobody, until the interview" }, { text: "A logo, if that" }, { text: "Out of date by spring" }] },
+  { id: "linkedin", name: "LinkedIn on its own", cells: [{ text: "Being found" }, { text: "A line under Projects" }, { text: "Your part, in your words" }, { text: "Whoever endorses it" }, { text: "A logo, if that" }, { text: "Up to date, but self-reported" }] },
+  { id: "brazework", name: "LinkedIn with Brazework", cells: [{ text: "Being found, with proof one click away" }, { text: "A verified credential, with the files that prove it" }, { text: "Teams with each member's part" }, { text: "The professor, club or sponsor who saw it" }, { text: "Sponsors sign off results by email and meet the team" }, { text: "Verified work on your LinkedIn for good" }] },
 ];
 // On a phone the other two columns keep three rows (what it's for, who confirms it, after); Brazework keeps all six.
 const GRID = "md:grid md:grid-rows-[3rem_repeat(6,minmax(3rem,auto))]";
 
 // On a laptop it pins and plays (premium pass, 2026-11-27; use-scroll-run.ts): row by row, the
-// profiles and the résumé step back and Brazework comes forward (globals.css .cmp-*). Elsewhere, the table.
+// the résumé and LinkedIn on its own step back and Brazework comes forward (globals.css .cmp-*). Elsewhere, the table.
 export function Compare() {
   const { run, pinned, at } = useScrollRun(ROWS.length);
   const state = (i: number) => (i < at ? "done" : i === at ? "now" : "ahead");
@@ -30,8 +30,8 @@ export function Compare() {
     <section id="compare" ref={run} aria-labelledby="compare-h" data-pinned={pinned || undefined} className="story-run cmp-run scroll-mt-20">
       <div className="story-pin py-16 md:py-24">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
-        <h2 id="compare-h" className={cn(H2, "max-w-[24ch]")}>Proof anyone can open, built from the work itself.</h2>
-        <p className="mt-4 max-w-[42rem] text-lg leading-relaxed text-muted">A profile lists what you say. A résumé says it once. Brazework shows the work, who saw it and each teammate&apos;s part, and the student keeps the proof.</p>
+        <h2 id="compare-h" className={cn(H2, "max-w-[24ch]")}>The proof behind your LinkedIn.</h2>
+        <p className="mt-4 max-w-[42rem] text-lg leading-relaxed text-muted">LinkedIn is where people look. Brazework is what they find when they click: the work, who saw it and each teammate&apos;s part, in the right place on your profile.</p>
         <div className="cmp-stage mt-8 grid grid-cols-1 gap-3 md:mt-10 md:grid-cols-[8.5rem_repeat(3,minmax(0,1fr))] md:gap-3">
           <div aria-hidden="true" className={cn("hidden", GRID)}>
             <span />
@@ -59,7 +59,7 @@ export function Compare() {
             );
           })}
         </div>
-        <p className="cmp-note mt-5 max-w-[46rem] text-sm leading-relaxed text-muted">Brazework sits beside the tools your school already uses. Every verified project has a link anyone on LinkedIn or Handshake can open to see who verified it.</p>
+        <p className="cmp-note mt-5 max-w-[46rem] text-sm leading-relaxed text-muted">One click puts a verified piece under Licenses &amp; certifications on LinkedIn, issued by Brazework, with a link back to who verified it. The same link works under a job, a school, a project, or on Handshake and a résumé.</p>
       </div>
       </div>
     </section>

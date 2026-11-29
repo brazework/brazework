@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { encode } from "uqr";
-import { linkedinAddUrl, evidenceLinks, qrSvgPath, roleLabel, signerLine, stateLine, verifyUrl, type PublicVerify } from "@/lib/verify-public";
+import { linkedinAddUrl, linkedinShareUrl, evidenceLinks, qrSvgPath, roleLabel, signerLine, stateLine, verifyUrl, type PublicVerify } from "@/lib/verify-public";
 
 const base: PublicVerify = {
   id: "m1", title: "Static fire at 1.2 kN", detail: "", achieved_on: "2026-11-01", project: "Test stand", state: "valid",
@@ -60,11 +60,26 @@ test("the link and its QR code", () => {
 });
 
 test("Add to LinkedIn: LinkedIn's own add-to-profile link, with the verify page as the credential", () => {
-  const u = new URL(linkedinAddUrl("https://brazework.com/", "abc-123", "  Ran 2 hours at 40 N·m & no slip  "));
+  const u = new URL(linkedinAddUrl("https://brazework.com/", "abc-123", "  Ran 2 hours at 40 N·m & no slip  ", { orgId: "" }));
   assert.equal(u.origin + u.pathname, "https://www.linkedin.com/profile/add");
   assert.equal(u.searchParams.get("startTask"), "CERTIFICATION_NAME");
   assert.equal(u.searchParams.get("name"), "Ran 2 hours at 40 N·m & no slip");
   assert.equal(u.searchParams.get("organizationName"), "Brazework");
-  assert.equal(u.searchParams.get("certUrl"), "https://brazework.com/v/abc-123");
+  assert.equal(u.searchParams.get("organizationId"), null);
+  assert.equal(u.searchParams.get("certUrl"), "https://brazework.com/v/abc-123?src=li");
   assert.equal(u.searchParams.get("certId"), "abc-123");
+  assert.equal(u.searchParams.get("issueYear"), null, "no date, no issue date");
+});
+
+test("Add to LinkedIn (BRA-10): our Company Page ID instead of the name, and the month it was signed", () => {
+  const u = new URL(linkedinAddUrl("https://brazework.com", "abc-123", "Frame 12% stiffer", { orgId: " 104857600 ", signedAt: "2026-11-03T18:20:00Z" }));
+  assert.equal(u.searchParams.get("organizationId"), "104857600");
+  assert.equal(u.searchParams.get("organizationName"), null, "LinkedIn takes the ID or the name, never both");
+  assert.equal(u.searchParams.get("issueYear"), "2026");
+  assert.equal(u.searchParams.get("issueMonth"), "11");
+  // A day-only date and a bad ID still give a working link.
+  const d = new URL(linkedinAddUrl("https://brazework.com", "x", "T", { orgId: "brazework", signedAt: "2026-01-31" }));
+  assert.equal(d.searchParams.get("organizationName"), "Brazework");
+  assert.equal(d.searchParams.get("issueMonth"), "1");
+  assert.equal(linkedinShareUrl("https://brazework.com/v/x?src=li"), "https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fbrazework.com%2Fv%2Fx%3Fsrc%3Dli");
 });

@@ -133,13 +133,13 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     if ((await selected()) !== "Recruiter") throw new Error(`after scrolling to Recruiter, ${await selected()} is selected`);
   }, page);
 
-  await step("what the others can't do: profiles, a résumé and Brazework, straight after the hero", async () => {
+  await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework, straight after the hero", async () => {
     await go(page, "/");
     const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
     if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot") throw new Error(`the page runs ${order.join(", ")}`);
     const sec = page.locator("#compare");
-    await sec.getByRole("heading", { name: /Proof anyone can open, built from the work itself/ }).waitFor();
-    for (const h of ["LinkedIn, Handshake", "A résumé, a portfolio", "Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
+    await sec.getByRole("heading", { name: /The proof behind your LinkedIn/ }).waitFor();
+    for (const h of ["A résumé", "LinkedIn on its own", "LinkedIn with Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
     await sec.getByText("The professor, club or sponsor who saw it").waitFor();
     await sec.getByText("Sponsors sign off results by email and meet the team").waitFor();
     // Beside the LMS, never against it (BRA-8).
