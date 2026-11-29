@@ -1,9 +1,9 @@
-import { ArrowRight, Box, Check, Code2, Download, Eye, FileText, Gauge, Image as ImageIcon, Link2, Lock, Scissors, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Box, Check, Code2, Download, Eye, FileText, Gauge, Image as ImageIcon, Link2, Scissors, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Seal } from "@/components/app/verified-seal";
 import { cn } from "@/lib/forge";
 import { CadStage, type Mode } from "./cad-stage";
-import { EXAMPLES, RUBRIC, STUDENT, course, type Example } from "./journey-data";
+import { EXAMPLES, STUDENT, type Example } from "./journey-data";
 
 // Client components, imported by hero.tsx. The five views of the landing hero's product window (components/landing/hero.tsx): one project
 // followed from the student who logs it to everywhere it counts. Each view is a panel the same size,
@@ -79,7 +79,7 @@ export function StudentView({ ex, title, on, pick, choose, next, cycling }: View
       <div id="hero-card" aria-live="polite" className="border-t border-line px-4 py-3.5 sm:px-5">
         <p className="flex min-w-0 items-center gap-2 text-[11px] text-faint">
           <span className="shrink-0 rounded-full border border-line px-1.5 py-px font-medium text-text-2">{ex.kind === "class" ? "Class" : "Club"}</span>
-          <span className="truncate font-mono">{ex.where} · {ex.assignment ?? ex.name}</span>
+          <span className="truncate font-mono">{ex.where} · {ex.name}</span>
         </p>
         <p className="mt-1.5 line-clamp-2 min-h-[2.6em] text-[15px] leading-snug font-semibold text-pretty break-words">{title}</p>
         <div className="mt-2.5 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
@@ -88,7 +88,7 @@ export function StudentView({ ex, title, on, pick, choose, next, cycling }: View
             <span className="inline-flex shrink-0 items-center gap-1.5 max-sm:hidden">{ex.repo ? <><Code2 className="size-3.5" aria-hidden="true" />GitHub repo</> : <><Box className="size-3.5" aria-hidden="true" />3D model</>}</span>
           </span>
           <button type="button" onClick={next} tabIndex={on ? 0 : -1} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition active:scale-95">
-            {ex.assignment ? `Submit to ${course(ex)}` : `Ask ${ex.signer} to verify`} <ArrowRight className="size-3.5" aria-hidden="true" />
+            Ask {ex.signer} to verify <ArrowRight className="size-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -96,17 +96,15 @@ export function StudentView({ ex, title, on, pick, choose, next, cycling }: View
   );
 }
 
-// 2. The professor (or the club officer). A class milestone is graded against the rubric, each row an
-// ABET outcome, and grading it verifies it (Brazework Courses, live since #254); the grade is private
-// to the student and the course's faculty. Torch's feedback draft is marked as coming. A club
-// milestone is verified by an officer.
+// 2. The professor (or the club officer) who saw the work opens the evidence, checks each teammate's
+// part and verifies it. Brazework is not a learning platform (founders, 2026-11-29; BRA-8): no
+// assignments, rubrics or grades here. Torch's summary for the verifier is marked as coming.
 export function VerifyView({ ex, title, on, still, verified, verify }: ViewProps & { verified: boolean; verify: () => void }) {
-  const graded = !!ex.assignment;
-  const rows = graded ? RUBRIC : [];
-  const steps = rows.length + ex.team.length;
+  const prof = ex.kind === "class";
+  const steps = ex.team.length;
   const [count, setTicked] = useState(0);
   const done = verified ? steps : count;
-  // Played: each rubric row is scored and each teammate's part checked, then the seal comes down.
+  // Played: each teammate's part is checked, then the seal comes down.
   // Clicking does it at once; with reduced motion it's done as soon as the view opens.
   useEffect(() => {
     if (!on || verified) return;
@@ -120,13 +118,12 @@ export function VerifyView({ ex, title, on, still, verified, verify }: ViewProps
     ex.repo ? { icon: Code2, name: ex.repo } : { icon: Box, name: ex.model },
     { icon: ImageIcon, name: "bench-photo-03.jpg" },
   ];
-  const total = rows.reduce((n, x) => n + x.score, 0);
   return (
     <div className="flex h-full flex-col gap-2.5 overflow-hidden p-3 sm:gap-3 sm:p-4">
       <div className="flex items-center gap-3">
         <Initials name={STUDENT} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm"><span className="font-semibold">{STUDENT}</span> <span className="text-muted">{graded ? `submitted ${ex.assignment}` : "asks you to verify"}</span></p>
+          <p className="truncate text-sm"><span className="font-semibold">{STUDENT}</span> <span className="text-muted">asks you to verify</span></p>
           <p className={cn(MONO, "truncate")}>{ex.where} · 2 min ago</p>
         </div>
       </div>
@@ -138,26 +135,11 @@ export function VerifyView({ ex, title, on, still, verified, verify }: ViewProps
           </li>
         ))}
       </ul>
-      {graded && (
-        <div className={cn(card, "px-3 py-2")}>
-          <p className="flex items-center justify-between gap-2"><span className={MONO}>Rubric</span><span className="font-mono text-[10px] text-faint">ABET outcome</span></p>
-          <ul aria-label="Rubric" className="mt-1 flex flex-col gap-1">
-            {rows.map((x, i) => (
-              <li key={x.row} className="grid grid-cols-[minmax(0,1fr)_3.75rem_3.75rem] items-center gap-2 text-[12.5px]">
-                <span className="truncate">{x.row}</span>
-                <span className="rounded border border-line px-1 text-center font-mono text-[10px] whitespace-nowrap text-text-2">{x.outcome}</span>
-                <span className={cn("text-right font-mono whitespace-nowrap tabular-nums transition-opacity duration-300", done > i ? "opacity-100" : "opacity-25")}>{done > i ? x.score : "–"} / 10</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1.5 flex items-center gap-1.5 border-t border-line pt-1.5 text-[11.5px] text-muted"><Lock className="size-3 shrink-0" aria-hidden="true" /><span className="min-w-0 truncate"><span className="font-semibold text-text tabular-nums">{done >= rows.length ? total : "–"} / 30</span> · seen only by {STUDENT.split(" ")[0]} and the course&apos;s faculty</span></p>
-        </div>
-      )}
       <div className="min-h-0">
         <p className={MONO}>Who did what</p>
         <ul aria-label="Teammates" className="mt-1 flex flex-col gap-0.5">
           {ex.team.map((t, i) => {
-            const ok = done > rows.length + i;
+            const ok = done > i;
             return (
               <li key={t.name} className="flex items-center gap-2.5 text-[12.5px]">
                 <span aria-hidden="true" className={cn("grid size-4 shrink-0 place-items-center rounded border transition-colors duration-300", ok ? "border-ok bg-ok text-bg" : "border-line-strong")}>{ok && <Check className="size-3" strokeWidth={3} />}</span>
@@ -169,16 +151,16 @@ export function VerifyView({ ex, title, on, still, verified, verify }: ViewProps
           })}
         </ul>
       </div>
-      {graded && <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-muted max-sm:hidden"><Sparkles className="mt-0.5 size-3 shrink-0 text-brand" aria-hidden="true" /><span className="min-w-0 line-clamp-2"><span className="font-medium text-text-2">Coming soon:</span> Torch drafts feedback like &ldquo;Clear method and a test anyone could repeat&rdquo; for {ex.signer} to edit and send.</span></p>}
+      {prof && <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-muted max-sm:hidden"><Sparkles className="mt-0.5 size-3 shrink-0 text-brand" aria-hidden="true" /><span className="min-w-0 line-clamp-2"><span className="font-medium text-text-2">Coming soon:</span> Torch sums up {ex.proof} and the team&apos;s parts, so {ex.signer} can check it in a minute.</span></p>}
       <div className="mt-auto flex min-h-12 items-center">
         {verified ? (
           <p className="flex min-w-0 items-center gap-2.5 text-sm" role="status">
             <span className={cn("inline-grid", !still && "seal-stamp")}><Seal size={34} /></span>
-            <span className="min-w-0">Verified by <span className="font-semibold">{ex.signer}</span>, {ex.role}<span className="block text-xs text-faint">{graded ? "Graded and verified in one step. The grade stays private; the work is on the record." : "Their name stays on it, with the evidence."}</span></span>
+            <span className="min-w-0">Verified by <span className="font-semibold">{ex.signer}</span>, {ex.role}<span className="block text-xs text-faint">Their name stays on it, with the evidence.</span></span>
           </p>
         ) : (
           <button type="button" onClick={verify} tabIndex={on ? 0 : -1} className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition active:scale-95">
-            <Check className="size-4" aria-hidden="true" /> {graded ? "Grade and verify" : `Verify as ${ex.signer}`}
+            <Check className="size-4" aria-hidden="true" /> Verify as {ex.signer}
           </button>
         )}
       </div>
@@ -348,7 +330,7 @@ export function EverywhereView({ ex, title, on }: ViewProps) {
           <p className="mt-1 text-[13px] leading-snug text-text-2">Paste the link. Anyone can check who verified it.</p>
         </li>
       </ul>
-      <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted"><Lock className="size-3 shrink-0" aria-hidden="true" />Grades stay private: only you and your professors see them.</p>
+      <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted"><Link2 className="size-3 shrink-0" aria-hidden="true" />Anyone with the link can check who verified it, and when.</p>
     </div>
   );
 }

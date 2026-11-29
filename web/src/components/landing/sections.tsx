@@ -1,10 +1,10 @@
-import { ArrowRight, BarChart3, Briefcase, ClipboardCheck, GraduationCap, Landmark, Plus, Users } from "lucide-react";
+import { ArrowRight, BarChart3, Briefcase, GraduationCap, Handshake, Landmark, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { PLUS } from "@/lib/pricing";
 import { Tilt } from "./tilt";
 
 // The landing page's short sections (redesign 2026-11; schools first since 2026-11-26, see
-// docs/strategy.md; Brazework Courses since 2026-11-26). The hero does the showing; ForSchools is the
+// docs/strategy.md; not a learning platform since 2026-11-29, BRA-8). The hero does the showing; ForSchools is the
 // one band that speaks to the school that pays; /schools says the rest and /pricing has the prices
 // (no price on this page: the founders, 2026-11-27). Audiences says who it's for and where each starts.
 // The whole page tells one story (2026-11-26, Ian and Josh: "include professionals", "tie it all
@@ -17,10 +17,10 @@ export const H2 = "text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.03] font-semibold
 // What a school gets, by the office that buys it. `soon` marks what's being built with the pilot
 // schools, so the page never sells what isn't there (lib/pricing.ts SCHOOL_SOON says the same).
 export const SCHOOL_OUTCOMES = [
-  { icon: ClipboardCheck, office: "Engineering dean", title: "Accreditation evidence", body: "ABET outcomes from real class and club projects: design, teamwork, results, each verified by the faculty who saw it.", soon: true },
-  { icon: Users, office: "Student life", title: "Club engagement", body: "Which clubs are active, how many students build with them and what they made this semester, in one report.", soon: false },
+  { icon: Landmark, office: "Admissions", title: "A public showcase", body: "Your verified class and club work, and what your students are building right now, for prospective students and donors.", soon: false },
   { icon: Briefcase, office: "Career center", title: "Placement data", body: "Which employers looked at your students' work, who they contacted and who they hired.", soon: true },
-  { icon: Landmark, office: "Admissions", title: "A public showcase", body: "Your verified clubs and what your students are building right now, for prospective students and donors.", soon: false },
+  { icon: Handshake, office: "Corporate relations", title: "Capstone sponsors", body: "Companies sponsor capstones, sign off results by email with no account, and meet the students who did the work.", soon: false },
+  { icon: Users, office: "Student life", title: "Club engagement", body: "Which clubs are active, how many students build with them and what they made this semester, in one report.", soon: false },
 ];
 
 // How it works lives in how.tsx (it plays as you scroll).
@@ -32,7 +32,7 @@ export function ForSchools() {
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <p className="inline-flex items-center gap-2 font-mono text-xs text-faint"><GraduationCap className="size-3.5" aria-hidden="true" /> For schools</p>
         <h2 id="schools-h" className={`${H2} mt-4 max-w-[22ch]`}>Your students&apos; project work, verified by the people who saw it.</h2>
-        <p className="mt-5 max-w-[40rem] text-lg leading-relaxed text-muted">Brazework is where your project courses run and your clubs build. Faculty grade and verify in one step, each office gets the evidence it&apos;s measured on, and students and clubs never pay.</p>
+        <p className="mt-5 max-w-[40rem] text-lg leading-relaxed text-muted">Show off the work your classes and clubs verify, help companies find and hire your students, and give capstone sponsors a reason to come back. The school pays; students and clubs never do.</p>
         <ul className="reveal mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:mt-10 lg:grid-cols-4">
           {SCHOOL_OUTCOMES.map((o) => (
             <li key={o.title} className="flex flex-col bg-surface p-4 sm:p-6">
@@ -62,7 +62,7 @@ const FOR: { icon: typeof Users; who: string; body: string; cta: string; href: s
   { icon: GraduationCap, who: "Students", body: "Your classes, clubs and projects in one place. Your professor or club signs what you built, and it stays yours after you graduate. Free with your school email.", cta: "Start your record", href: "/signup" , more: "/for/students"},
   { icon: Briefcase, who: "Professionals", body: "Log what you ship at work. A coworker, tech lead or client signs it from their work email. Nothing is public until you choose, and your record moves with you when you change jobs. Free to start.", cta: "Start as a professional", href: "/signup?goal=job" , more: "/for/professionals"},
   { icon: Users, who: "Clubs", body: "Officers sign what members build, and your school sees what the club does. Free for every club and member.", cta: "Bring your club", href: "#pilot" , more: "/for/clubs"},
-  { icon: Landmark, who: "Schools", body: "Run your project courses on it. Faculty grade and verify in one step, and each office gets the evidence it's measured on.", cta: "What schools get", href: "/schools" },
+  { icon: Landmark, who: "Schools", body: "Show off your students' verified class and club work, and connect them with recruiters and capstone sponsors.", cta: "What schools get", href: "/schools" },
 ];
 
 export function Audiences() {
