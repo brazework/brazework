@@ -71,7 +71,8 @@ jobs:
           # The newest step in order.txt has to be in the health check, or it would never be applied.
           newest=$(grep -v '^\s*$' supabase/order.txt | tail -1)
           grep -q "'$newest'" /tmp/steps.sql || { echo "::error::Step '$newest' (last in supabase/order.txt) isn't in supabase/maintenance/health-check.sql. Add its row there."; exit 1; }
-          supabase db query --remote="$PROJECT_REF" --read-only -f /tmp/steps.sql --output-format json > /tmp/before.json
+          # The CLI can write its error to stdout, which goes to the file; print it instead of failing silently.
+          supabase db query --remote="$PROJECT_REF" --read-only -f /tmp/steps.sql --output-format json > /tmp/before.json || { echo "::error::Couldn't read which steps ${{ inputs.name }} has:"; cat /tmp/before.json; exit 1; }
           jq -r '(.rows? // .) | .[] | select(.status != "applied") | "\(.step) \(.file)"' /tmp/before.json | sort -n > /tmp/missing.txt
           echo "Missing in ${{ inputs.name }}:"; cat /tmp/missing.txt || true
           echo "count=$(wc -l < /tmp/missing.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
@@ -81,14 +82,14 @@ jobs:
           while read -r step file; do
             [ -f "supabase/$file.sql" ] || { echo "::error::Step $step: supabase/$file.sql doesn't exist"; exit 1; }
             echo "::group::Step $step: supabase/$file.sql"
-            supabase db query --remote="$PROJECT_REF" --yes -f "supabase/$file.sql" > /dev/null
+            supabase db query --remote="$PROJECT_REF" --yes -f "supabase/$file.sql" > /tmp/apply.log || { echo "::error::Step $file failed:"; cat /tmp/apply.log; exit 1; }
             echo "::endgroup::"
             echo "Applied step $step ($file)"
           done < /tmp/missing.txt
       - name: Check again
         if: steps.wake.outputs.ready != 'false'
         run: |
-          supabase db query --remote="$PROJECT_REF" --read-only -f /tmp/steps.sql --output-format json > /tmp/after.json
+          supabase db query --remote="$PROJECT_REF" --read-only -f /tmp/steps.sql --output-format json > /tmp/after.json || { echo "::error::Couldn't check ${{ inputs.name }} again:"; cat /tmp/after.json; exit 1; }
           left=$(jq -r '(.rows? // .) | .[] | select(.status != "applied") | "\(.step) \(.file)"' /tmp/after.json)
           total=$(jq -r '(.rows? // .) | length' /tmp/after.json)
           if [ -n "$left" ]; then echo "::error::Still missing in ${{ inputs.name }} after applying: $left"; exit 1; fi
