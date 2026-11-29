@@ -22,7 +22,8 @@ import { AddMilestone, MilestoneTimeline, type Milestone } from "../../u/[id]/mi
 import { PostUpdate } from "./post-update";
 import { buildLog, inThirtySeconds, lastActivity, liveStatus, weeklyActivity, type BuildEvent } from "@/lib/build-log";
 import { AboutBuild, ActivityStrip, BuildLogTimeline, ThirtySeconds } from "./build-log-view";
-import { MakePublic, TeamList } from "./team";
+import { MakePublic, PartField, TeamList } from "./team";
+import { setOwnerPart } from "@/lib/project-team";
 import { GitHubConnect } from "./github-connect";
 import { RecentWork } from "./recent-work";
 import { loadRecentWork } from "@/lib/recent-work-load";
@@ -52,7 +53,7 @@ export default function ProjectPage({ params, searchParams }: PageProps<"/projec
   );
 }
 
-type Project = { tools?: string[]; id: string; title: string; summary: string; status: "in_progress" | "completed"; year: number | null; tags: string[]; private: boolean; updated_at: string; created_at: string; owner_id: string; community_id?: string | null; club?: { id: string; name: string } | null; profiles: { first_name: string; last_name: string; headline: string; field: string } | null };
+type Project = { tools?: string[]; id: string; title: string; summary: string; status: "in_progress" | "completed"; year: number | null; tags: string[]; private: boolean; updated_at: string; created_at: string; owner_id: string; owner_title?: string; community_id?: string | null; club?: { id: string; name: string } | null; profiles: { first_name: string; last_name: string; headline: string; field: string } | null };
 
 // A project's home: what it is, the write-up, what its club has verified, its updates over time,
 // and who built it. The owner posts updates here; anyone can send it on or ask Torch about it.
@@ -61,8 +62,8 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const ghNote = (await searchParams).github;
   const { supabase, user, profile: viewerProfile } = await getViewer();
   if (!user) redirect("/login");
-  const { milestones: msOn, projectTools: stackOn, projectSpecs: specsOn, projectFiles: filesOn, updateFiles: updFilesOn, github: ghOn, projectAccess: accessOn, clubProjects: clubOn } = await dbFeatures();
-  const { data } = await supabase.from("projects").select(`id, title, summary, status, year, tags, private, updated_at, created_at, owner_id, profiles!projects_owner_id_fkey(first_name, last_name, headline, field)${stackOn ? ", tools" : ""}${clubOn ? ", community_id, club:communities(id, name)" : ""}`).eq("id", id).maybeSingle();
+  const { milestones: msOn, projectTools: stackOn, projectSpecs: specsOn, projectFiles: filesOn, updateFiles: updFilesOn, github: ghOn, projectAccess: accessOn, clubProjects: clubOn, projectRoles: partsOn } = await dbFeatures();
+  const { data } = await supabase.from("projects").select(`id, title, summary, status, year, tags, private, updated_at, created_at, owner_id, profiles!projects_owner_id_fkey(first_name, last_name, headline, field)${stackOn ? ", tools" : ""}${clubOn ? ", community_id, club:communities(id, name)" : ""}${partsOn ? ", owner_title" : ""}`).eq("id", id).maybeSingle();
   const p = data as unknown as Project | null;
   const own = p?.owner_id === user.id;
   // Your role on it (step 55): owner, admin, teammate ("member") or viewer. A private project is for
@@ -82,7 +83,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
     msOn ? supabase.from("milestones").select(await milestoneCols()).eq("project_id", id).order("achieved_on", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     supabase.from("posts").select(await postSelect()).eq("project_id", id).eq("status", "visible").order("created_at", { ascending: false }).limit(30),
     supabase.from("projects").select("id, title, status").eq("owner_id", p.owner_id).eq("private", false).neq("id", id).order("updated_at", { ascending: false }).limit(4),
-    (await dbFeatures()).verification ? supabase.from("project_members").select(accessOn ? "uid, role, profiles(first_name, last_name, headline)" : "uid, profiles(first_name, last_name, headline)").eq("project_id", id).order("added_at", { ascending: true }).limit(20) : Promise.resolve({ data: [] }),
+    (await dbFeatures()).verification ? supabase.from("project_members").select(accessOn ? `uid, role${partsOn ? ", title" : ""}, profiles(first_name, last_name, headline)` : "uid, profiles(first_name, last_name, headline)").eq("project_id", id).order("added_at", { ascending: true }).limit(20) : Promise.resolve({ data: [] }),
     builder ? supabase.from("community_members").select("community_id, communities(id, name)").eq("uid", user.id).limit(50) : Promise.resolve({ data: [] }),
     filesOn ? supabase.from("project_files").select(updFilesOn ? "id, kind, name, path, size, url, added_by, created_at, post_id" : "id, kind, name, path, size, url, added_by, created_at").eq("project_id", id).order("created_at", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     // Live from GitHub (supabase/github.sql, FIX-92 phase 3): what happened on its linked repos.
@@ -101,8 +102,8 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const srcByPath = previewPaths.length ? await signedUrls(supabase, "project-files", previewPaths) : new Map<string, string>();
   const files: ProjectFileItem[] = fileRows.map(({ path, ...f }) => ({ ...f, src: path ? srcByPath.get(path) ?? null : null }));
   const filesByPost = files.reduce((m, f) => (f.post_id ? m.set(f.post_id, [...(m.get(f.post_id) ?? []), f]) : m), new Map<string, ProjectFileItem[]>());
-  type TM = { uid: string; role?: "admin" | "member" | "viewer"; profiles: { first_name: string; last_name: string; headline: string } | null };
-  const everyone = ((teamRes.data ?? []) as unknown as TM[]).map((t) => ({ id: t.uid, role: t.role ?? "member", first: t.profiles?.first_name ?? "", last: t.profiles?.last_name ?? "", headline: t.profiles?.headline ?? "" }));
+  type TM = { uid: string; role?: "admin" | "member" | "viewer"; title?: string; profiles: { first_name: string; last_name: string; headline: string } | null };
+  const everyone = ((teamRes.data ?? []) as unknown as TM[]).map((t) => ({ id: t.uid, role: t.role ?? "member", part: t.title ?? "", first: t.profiles?.first_name ?? "", last: t.profiles?.last_name ?? "", headline: t.profiles?.headline ?? "" }));
   // The builders show as the team; viewers only to the people managing it.
   const team = everyone.filter((t) => t.role !== "viewer");
   // Who the owner or an admin can add: people in their clubs. (Your clubs also fill the milestone form.)
@@ -273,9 +274,13 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           <Kicker>{team.length ? "Built by the team" : "Built by"}</Kicker>
           <Link href={`/u/${p.owner_id}`} className="mt-3 flex items-center gap-3">
             <Avatar first={owner?.first_name ?? ""} last={owner?.last_name ?? ""} size={44} />
-            <span className="min-w-0"><span className="block truncate font-medium hover:underline">{ownerName}</span><span className="block truncate text-xs text-muted">{owner?.headline || owner?.field || "Brazework member"}</span></span>
+            <span className="min-w-0"><span className="block truncate font-medium hover:underline">{ownerName}</span>{partsOn && p.owner_title && !editor
+              ? <span className="block truncate text-xs text-text-2">{p.owner_title}</span>
+              : <span className="block truncate text-xs text-muted">{owner?.headline || owner?.field || "Brazework member"}</span>}</span>
           </Link>
-          {(team.length > 0 || canManage) && <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} me={user.id} />}
+          {/* The starter's role on the project (project-roles.sql), for whoever can edit the project. */}
+          {partsOn && editor && <div className="pl-14"><PartField value={p.owner_title ?? ""} label={own ? "Your role on this project" : `${owner?.first_name || "Their"}'s role on this project`} placeholder={own ? "Add your role, like Project lead" : undefined} save={setOwnerPart.bind(null, p.id)} /></div>}
+          {(team.length > 0 || canManage) && <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} parts={partsOn} me={user.id} />}
           {!own && <Link href={`/messages/new?to=${p.owner_id}`} className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-lg border border-line text-sm font-medium transition hover:bg-hover">Message {owner?.first_name || "them"}</Link>}
         </Panel>
         {/* For people reading someone else's build (less clutter, Nov 21): you know your own project, and

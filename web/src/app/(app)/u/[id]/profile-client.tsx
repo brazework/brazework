@@ -27,6 +27,8 @@ export type ProjectView = {
   tags: string[];
   private: boolean;
   updated_at: string;
+  // Their role on it, typed by the people running it (supabase/project-roles.sql).
+  part?: string;
   details: string | null;
   link: string | null;
   milestones?: Milestone[];
@@ -125,7 +127,8 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
         {project.status === "completed" ? <CheckCircle2 className="size-3.5 text-ok" /> : <span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-50" /><span className="relative size-2 rounded-full bg-accent" /></span>}
         {meta(project)}
       </p>
-      {project.club && <p className="mt-1 text-xs text-muted">with <Link href={`/c/${project.club.id}`} className="font-medium text-text-2 hover:underline">{project.club.name}</Link></p>}
+      {project.part && !project.club && <p className="mt-1 text-xs font-medium text-text-2">{project.part}</p>}
+      {project.club && <p className="mt-1 text-xs text-muted">{project.part && <><span className="font-medium text-text-2">{project.part}</span> · </>}with <Link href={`/c/${project.club.id}`} className="font-medium text-text-2 hover:underline">{project.club.name}</Link></p>}
       <p className="mt-3 text-sm leading-relaxed text-text-2">{project.summary}</p>
       {project.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{project.tags.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-text-2">#{t}</span>)}</div>}
       {!!project.tools?.length && <p className="mt-2 truncate text-xs text-muted"><span className="text-faint">Built with</span> {project.tools.slice(0, 5).join(" · ")}{project.tools.length > 5 ? ` +${project.tools.length - 5}` : ""}</p>}
