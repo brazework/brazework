@@ -1,4 +1,16 @@
-# Brazework: strategy to YC and to revenue (updated 2026-11-26: schools first)
+# Brazework: strategy to YC and to revenue (updated 2026-11-29: not a learning platform)
+
+## 2026-11-29: Brazework is not a learning platform
+
+The founders decided Brazework does not run courses and does not compete with Blackboard, Canvas or Moodle. It sits beside the school's LMS. What a school pays for:
+
+- **A showcase** of the class and club work its faculty and officers verified, for admissions, families and donors.
+- **Recruiting:** companies find students by verified work, and the career center sees who looked.
+- **Company connections for capstones:** sponsors follow their team's verified milestones, sign off results by email and meet the students.
+- Evidence for accreditation and club engagement, as before.
+
+Schools pay; students and clubs never do; never priced per student or per club. Never say "ABET approved." Public copy and the pricing plans no longer mention courses, grading, quizzes, attendance or gradebooks (BRA-8). Removing the Courses feature itself is separate work. The "Brazework Courses" section below is kept for the record and is superseded.
+
 
 Builds on [positioning.md](positioning.md) (market research, with sources). Numbers marked *assumption* are hypotheses to test, not facts.
 
@@ -54,7 +66,7 @@ Hosting and AI cost per school is small, so the margin is high (about 90%, *assu
 
 The flow: a student joins with their school email and is placed at their school; their classes come from the roster; each project sits under a class or a club; the professor or officer verifies it; it lands at once on the student's record, the school's reports and recruiter search; the student can add it to LinkedIn or Handshake as verified.
 
-**Brazework Courses: the one-stop shop (founders' decision, 2026-11-26).** Brazework becomes the school's course platform as well as its project record: everything a course needs (modules, assignments, submissions, grading, a gradebook, announcements, discussions, a calendar), built around the projects and the verified record that no LMS has. The aim is to replace Blackboard, Canvas and Moodle for the courses a school moves over, starting with project, design and lab courses, then any course. This supersedes "plug in, don't replace" below; LTI stays, the other way round (other tools plug into Brazework), plus importing Canvas and Blackboard courses.
+**Superseded 2026-11-29 (see the top of this file).** **Brazework Courses: the one-stop shop (founders' decision, 2026-11-26).** Brazework becomes the school's course platform as well as its project record: everything a course needs (modules, assignments, submissions, grading, a gradebook, announcements, discussions, a calendar), built around the projects and the verified record that no LMS has. The aim is to replace Blackboard, Canvas and Moodle for the courses a school moves over, starting with project, design and lab courses, then any course. This supersedes "plug in, don't replace" below; LTI stays, the other way round (other tools plug into Brazework), plus importing Canvas and Blackboard courses.
 
 What beats them, in one line each:
 - **The work is the record.** A submission can be a project milestone with its evidence; when faculty grade it they also verify it, and the student keeps the verified work after the course (an LMS archives the shell).

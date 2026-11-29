@@ -8,19 +8,19 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { EverywhereView, RecruiterView, SchoolView, StudentView, VerifyView } from "./journey";
 import { EXAMPLES, type Example } from "./journey-data";
 
-// The hero (landing journey; Brazework Courses since 2026-11-26, docs/strategy.md; for students and
-// professionals alike since the page was tied together the same day): the product
-// window. One project followed through five views: the student submits the milestone to its
-// assignment (or logs it under a club), the professor grades it against the rubric and verifies it in
-// one step (a club officer verifies), the school's dashboard counts it, a recruiter finds it, and it
+// The hero (landing journey, 2026-11-26; for students and professionals alike since the page was tied
+// together the same day; not a learning platform since 2026-11-29, BRA-8): the product
+// window. One project followed through five views: the student logs the milestone under its class or
+// club, the professor or club officer who saw it verifies it, the school's dashboard counts it and
+// shows it off, a recruiter finds it, and it
 // goes everywhere the student does. What the visitor types is the milestone in all five, and the button carries it into
 // sign-up (?build=, lib/front-door.ts).
 //
 // The views are tabs to click, and on a laptop the hero also pins and plays them as you scroll
 // (globals.css .hero-run; RUN below is the same query). On a phone, a short screen or with reduced
 // motion it doesn't pin: the views are just tabs, and nothing plays by itself.
-// Examples throughout. Courses, grading and the gradebook are live (#254); each view's note says what
-// is example data and what is still coming (Torch's feedback drafts).
+// Examples throughout; each view's note says what is example data and what is still coming (Torch's
+// summary for the verifier).
 // It follows the visitor's theme: drafting paper in light, the lab at night in dark (globals.css).
 
 const RUN = "(min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
@@ -29,9 +29,9 @@ const usePinned = () => useSyncExternalStore(subscribe, () => matchMedia(RUN).ma
 
 const CYCLE_MS = 5500;
 const VIEWS = [
-  { id: "student", tab: "Student", say: "The student hands in the milestone for the assignment, with the file that proves it.", note: "Example project" },
-  { id: "verify", tab: "Professor", say: "The professor grades it with the rubric, and the same click verifies it. Only the student and the course's faculty see the grade.", note: "Example · Torch's feedback draft is coming soon" },
-  { id: "school", tab: "School", say: "The school counts it the moment it's verified, and exports the evidence for accreditation.", note: "Example data" },
+  { id: "student", tab: "Student", say: "The student logs the milestone under the class or club, with the file that proves it.", note: "Example project" },
+  { id: "verify", tab: "Professor", say: "The professor who saw it checks the evidence and each teammate's part, and verifies it in one click.", note: "Example · Torch's summary is coming soon" },
+  { id: "school", tab: "School", say: "The school counts it the moment it's verified, shows it off, and exports the evidence for accreditation.", note: "Example data" },
   { id: "recruiter", tab: "Recruiter", say: "Recruiters search by verified work and see who vouched for it. The student sees who looked.", note: "Illustration · example data" },
   { id: "everywhere", tab: "Everywhere", say: "The verified work goes where the student does: LinkedIn, the résumé, any application.", note: "Example · Add to LinkedIn, the verify link and the résumé work today" },
 ] as const;
@@ -143,11 +143,11 @@ export function Hero() {
         <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0 -z-10" />
         <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1 text-xs text-text-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-brand" /> New: Brazework Courses</p>
+            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1 text-xs text-text-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-brand" /> New: Brazework for schools</p>
             <h1 id="hero-h" className="mt-6 text-[clamp(3.6rem,16vw,5.5rem)] leading-[0.9] font-semibold tracking-[-0.055em] lg:text-[clamp(4.75rem,6.6vw,6rem)]">{["Build it.", "Prove it.", "Own it."].map((w, i) => (
                 <span key={w} className={cn("weld-line", i === 2 && "text-brand")} data-state={i < weld ? "done" : i === weld ? "hot" : "ahead"}>{w}</span>
               ))}</h1>
-            <p className="mt-5 max-w-[31rem] text-lg leading-relaxed text-muted">A record of the work you&apos;ve really done, each piece signed by the person who saw it: your professor, your club or your coworker. Free for students and professionals. Schools run their project courses on it.</p>
+            <p className="mt-5 max-w-[31rem] text-lg leading-relaxed text-muted">A record of the work you&apos;ve really done, each piece signed by the person who saw it: your professor, your club or your coworker. Free for students and professionals. Schools use it to show off their students&apos; work and connect them with companies.</p>
 
             <div className="mt-8 max-w-[30rem]">
               <label htmlFor="hero-build" className="text-sm font-medium text-text-2">What did you build?</label>
@@ -199,7 +199,7 @@ export function Hero() {
                 )}
               </div>
             </div>
-            <p className="mt-3 text-xs text-faint">Example projects and people. Courses, grading and the gradebook work today; the school and recruiter views use example data.</p>
+            <p className="mt-3 text-xs text-faint">Example projects and people. Logging and verifying are live; the school and recruiter views use example data.</p>
           </div>
         </div>
       </div>

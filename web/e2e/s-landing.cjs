@@ -1,7 +1,7 @@
 // The landing page (schools first and the landing journey since 2026-11-26): short, with the product
 // window as the hero. Signed out, on a laptop and a phone: typing a build makes it the milestone and
 // carries it into sign-up; the five views follow it (the professor verifies, the school counts it and
-// exports the evidence, a recruiter finds it, it goes to LinkedIn and opens inside the course); a club
+// exports the evidence, a recruiter finds it, it goes to LinkedIn); a club
 // build is verified by its officer; every build draws in 3D in Render, Section and Stress; on a laptop
 // the views play as you scroll; what the others can't show; the band for schools and /schools; who
 // it's for and where each starts; the pilot form; the page stays short; with reduced motion, nothing
@@ -25,11 +25,11 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     await page.getByRole("group", { name: "Example builds" }).getByRole("button", { name: "Robot arm", exact: true }).click();
     await page.locator("#hero-build").fill(BUILD);
     await page.locator("#hero-card").getByText(BUILD).waitFor();
-    // The robot arm leads: a class milestone, submitted to its assignment in the course.
-    await page.locator("#hero-card").getByText(/ME 482 Robotics · Fall 2026 · Assignment 3: Cycle-time test/).waitFor();
-    await page.locator("#top").getByText("New: Brazework Courses").waitFor();
-    // Courses shipped (#254): the hero no longer labels them as coming.
-    if (await page.locator("#top").getByText(/Courses with pilot schools|grading with pilot schools/).count()) throw new Error("the hero still says Courses are coming");
+    // The robot arm leads: a class milestone, logged under its class.
+    await page.locator("#hero-card").getByText(/ME 482 Robotics · Fall 2026 · Benchtop cobot arm/).waitFor();
+    await page.locator("#top").getByText("New: Brazework for schools").waitFor();
+    // Not a learning platform (founders, 2026-11-29, BRA-8): no courses, grades, quizzes or attendance anywhere on the page.
+    if (await page.locator("main").getByText(/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i).count()) throw new Error("the landing page still sells a learning platform");
     const href = await page.locator("#top").getByRole("link", { name: /Get it verified/ }).getAttribute("href");
     if (new URL(href, BASE).searchParams.get("build") !== BUILD) throw new Error(`the button doesn't carry the build: ${href}`);
     if ((await tabs().getByRole("tab").count()) !== 5) throw new Error("expected five views");
@@ -37,15 +37,12 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, page);
 
   await step("hero: the professor verifies it, the school counts it and exports the evidence, a recruiter finds it, it goes everywhere", async () => {
-    await page.locator("#hero-card").getByRole("button", { name: "Submit to ME 482" }).click();
+    await page.locator("#hero-card").getByRole("button", { name: "Ask Prof. Dana Ruiz to verify" }).click();
     await view("verify").getByText(BUILD).waitFor();
     for (const who of ["Maya Chen", "Noah Feld", "Tara Singh"]) await view("verify").getByRole("list", { name: "Teammates" }).getByText(who).waitFor();
-    // Graded against the rubric (each row an ABET outcome) and verified in one step; the grade is private.
-    for (const row of ["Design and method", "Testing and results", "Teamwork"]) await view("verify").getByRole("list", { name: "Rubric" }).getByText(row).waitFor();
-    const button = view("verify").getByRole("button", { name: "Grade and verify" });
+    const button = view("verify").getByRole("button", { name: "Verify as Prof. Dana Ruiz" });
     if (await button.isVisible()) await button.click().catch(() => {}); // it may finish by itself first
     await view("verify").getByRole("status").getByText(/Verified by Prof\. Dana Ruiz, ME 482, Fall 2026/).waitFor({ timeout: 8000 });
-    await view("verify").getByText(/27 \/ 30 · seen only by Maya and the course's faculty/).waitFor();
 
     await tabs().getByRole("tab", { name: "School" }).click();
     await view("school").getByText("ABET outcome 1 · Solving complex problems").waitFor();
@@ -68,9 +65,9 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     await view("everywhere").getByRole("button", { name: "Add to LinkedIn" }).click();
     await view("everywhere").getByText("Added to LinkedIn").waitFor();
     await view("everywhere").getByText(/brazework\.com\/v\//).waitFor();
-    await view("everywhere").getByText("Grades stay private: only you and your professors see them.").waitFor();
+    await view("everywhere").getByText("Anyone with the link can check who verified it, and when.").waitFor();
     for (const place of ["LinkedIn", "Résumé", "Handshake, applications"]) await view("everywhere").getByRole("list", { name: "Where it goes" }).getByText(place, { exact: true }).waitFor();
-    // What isn't built says so: Torch's feedback draft.
+    // What isn't built says so: Torch's summary for the professor.
     await tabs().getByRole("tab", { name: "Professor" }).click();
     await view("verify").getByText("Coming soon:").waitFor();
   }, page);
@@ -136,47 +133,48 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     if ((await selected()) !== "Recruiter") throw new Error(`after scrolling to Recruiter, ${await selected()} is selected`);
   }, page);
 
-  await step("what the others can't do: profiles, the course site and Brazework, straight after the hero, with what's still being built marked", async () => {
+  await step("what the others can't do: profiles, a résumé and Brazework, straight after the hero", async () => {
     await go(page, "/");
     const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
     if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot") throw new Error(`the page runs ${order.join(", ")}`);
     const sec = page.locator("#compare");
-    await sec.getByRole("heading", { name: /Everything a course needs, built around what students build/ }).waitFor();
-    // Brazework is the course platform now (docs/strategy.md): the page no longer hands grades to an LMS.
-    if (await page.getByText(/keeps the gradebook|opened through LTI/).count()) throw new Error("the page still says the LMS keeps the grades");
-    for (const h of ["LinkedIn, Handshake", "Blackboard, Canvas", "Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
+    await sec.getByRole("heading", { name: /Proof anyone can open, built from the work itself/ }).waitFor();
+    for (const h of ["LinkedIn, Handshake", "A résumé, a portfolio", "Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
     await sec.getByText("The professor, club or sponsor who saw it").waitFor();
-    await sec.getByText("Upload a file, get a grade").waitFor();
-    // What isn't built yet says so, in one line: imports, sign-on, LTI (peer evaluation shipped in #260).
-    if (await sec.getByText("with pilot schools", { exact: true }).count()) throw new Error("the strip still marks shipped Courses features as coming");
-    await sec.getByText(/Coming with pilot schools: importing a course/).waitFor();
+    await sec.getByText("Sponsors sign off results by email and meet the team").waitFor();
+    // Beside the LMS, never against it (BRA-8).
+    if (await sec.getByText(/Blackboard|Canvas/).count()) throw new Error("the comparison still pits Brazework against an LMS");
   }, page);
 
   await step("for schools: the band names each office's outcome, marks what's still being built, and leads to /schools", async () => {
     const band = page.locator("#schools");
     await band.getByRole("heading", { name: /verified by the people who saw it/ }).waitFor();
-    for (const h of ["Accreditation evidence", "Club engagement", "Placement data", "A public showcase"]) await band.getByRole("heading", { name: h, exact: true }).waitFor();
-    if ((await band.getByText("With pilot schools").count()) !== 2) throw new Error("the band should mark the two outcomes still being built");
+    for (const h of ["A public showcase", "Placement data", "Capstone sponsors", "Club engagement"]) await band.getByRole("heading", { name: h, exact: true }).waitFor();
+    if ((await band.getByText("With pilot schools").count()) !== 1) throw new Error("the band should mark the one outcome still being built");
     // Prices live on /pricing: the band says how a school is priced and links there.
     await band.getByText(/Priced per school, never per student or club/).waitFor();
     if ((await band.getByRole("link", { name: "See pricing" }).getAttribute("href")) !== "/pricing") throw new Error("the band doesn't link to /pricing");
     if (await band.getByText(/\$\d/).count()) throw new Error("the band still lists prices");
     await band.getByRole("link", { name: /See what schools get/ }).click();
     await page.waitForURL(/\/schools$/, { timeout: 15000 });
-    await page.getByRole("heading", { level: 1, name: /Your courses, projects and clubs/ }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /Your students' best work, verified and seen/ }).waitFor();
     // No prices on /schools either (founders, 2026-11-27): a school talks to us, and /pricing lists them.
     if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("/schools shows a price");
-    await page.getByText(/your offices see counts, never a grade/).waitFor();
+    await page.getByText(/Your offices see counts, never a student's private work/).waitFor();
+    // Not a learning platform (BRA-8): /schools sells none of it.
+    if (/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i.test(await page.locator("main:visible").innerText())) throw new Error("/schools still sells a learning platform");
     if ((await page.locator("#top").getByRole("link", { name: "Talk to us" }).getAttribute("href")) !== "#pilot") throw new Error("Talk to us doesn't lead to the form on the page");
     await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
-    // Try the portal: grade Team Atlas and verify it, and the gradebook and the evidence change with it.
+    // Try the portal: verify Team Atlas, and the showcase, its sponsor and the evidence change with it.
     const portal = page.locator("#portal");
     await portal.getByRole("button", { name: /Team Atlas/ }).click();
-    await portal.getByRole("button", { name: "Raise Teamwork" }).click();
-    await portal.getByRole("button", { name: "Grade and verify" }).click();
-    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz.*26 \/ 30 stays private/ }).waitFor();
-    await portal.getByRole("tab", { name: /Gradebook/ }).click();
-    await portal.getByRole("row", { name: /Team Atlas 27 \/ 30 26 \/ 30 Verified/ }).waitFor();
+    await portal.getByRole("list", { name: "Outcomes" }).getByRole("button", { name: /SO 2 Engineering design/ }).waitFor();
+    await portal.getByRole("button", { name: "Verify", exact: true }).click();
+    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz.*sent to Northbridge Automation to sign off/ }).waitFor();
+    await portal.getByRole("tab", { name: /Showcase/ }).click();
+    await portal.getByText("Cut the pick-and-place cycle from 9.4 to 7.1 seconds").waitFor();
+    await portal.getByRole("tab", { name: /Sponsors/ }).click();
+    await portal.getByText(/Results to sign off · met 3 students/).first().waitFor();
     await portal.getByRole("tab", { name: /Evidence/ }).click();
     await portal.getByText("29", { exact: true }).waitFor();
     if ((await portal.getByRole("list", { name: "Try it" }).getByText("(done)").count()) !== 3) throw new Error("the portal's guide didn't tick all three moves");
