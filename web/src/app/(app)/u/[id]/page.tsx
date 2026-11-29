@@ -46,6 +46,9 @@ import { OnlineLabel, WithPresence } from "@/components/presence/presence";
 import { EditProfile, ProjectEditor, ProjectGrid, type ProjectView } from "./profile-client";
 import type { Club, Milestone } from "./milestones";
 import { FirstMilestoneWelcome } from "./welcome";
+import { ProofGraphCard } from "@/components/profile/proof-graph";
+import { ProofGraphShare } from "@/components/profile/proof-graph-share";
+import type { GraphMilestone } from "@/lib/proof-graph";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -159,6 +162,18 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   const proBy = new Map<string, ProofItem["pro"]>();
   for (const r of (proRows ?? []) as ProRow[]) proBy.set(r.milestone_id, [...(proBy.get(r.milestone_id) ?? []), { name: r.reviewer_name, title: r.reviewer_title, employer: r.employer_name, note: r.note, at: r.created_at }]);
   const proof: ProofItem[] = proofBase.map((m) => ({ ...m, pro: proBy.get(m.id) })).sort((a, b) => Number(Boolean(b.pro?.length)) - Number(Boolean(a.pro?.length)));
+  // The proof graph (lib/proof-graph.ts): who signed their work and where those people are from. Only
+  // public, signed work, for everyone (the owner too), so it's the same picture a shared link shows.
+  // A milestone whose project isn't loaded here counts as private and stays out.
+  const graphMs: GraphMilestone[] = ms.filter((m) => m.status === "verified").map((m) => ({
+    id: m.id, title: m.title, achieved_on: m.achieved_on, status: m.status, private: m.private,
+    project: { id: m.project_id, title: byId[m.project_id]?.title ?? "", private: byId[m.project_id] ? byId[m.project_id].private : true },
+    reviewer_name: m.reviewer_name, reviewer_role: m.reviewer_role, vouched_by: m.vouched_by,
+    community_id: m.community_id, community_name: m.community_name, community_kind: m.community_id && termOf.has(m.community_id) ? "class" : "club",
+    pro: proBy.get(m.id)?.map((r) => ({ name: r.name, title: r.title, employer: r.employer })),
+  }));
+  // Your share link, if you've shared your graph (supabase/proof-graph.sql; row-level security: yours only).
+  const { data: graphShare } = mine && f.proofGraph ? await supabase.from("proof_graph_shares").select("token").eq("owner_id", user.id).maybeSingle() : { data: null };
   // Study groups they led, as the members confirmed it (supabase/study-groups.sql).
   const { data: ledRows } = f.studyGroups ? await supabase.from("study_leads").select("community_id, leader, confirmed_by, created_at, communities(name, course, term)").eq("leader", id).limit(500) : { data: [] };
   const led = studyProof((ledRows ?? []) as unknown as Parameters<typeof studyProof>[0]);
@@ -315,6 +330,8 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           {/* The record as one card: the last twelve months, or by year (components/profile/record-card.tsx). */}
           {(timeline || recordYears) && <RecordCard timeline={timeline} years={recordYears} own={mine} goal={mine ? goalText : null} ember={!!copilotOn} />}
           {msOn && <div id="proof" data-tour="proof" className="scroll-mt-24"><ProofTimeline items={proof} own={mine} led={led} /></div>}
+          {/* Who stands behind the work, as a picture, with the same facts as a list (BRA-11). */}
+          {msOn && <ProofGraphCard member={{ id: p.id, name }} milestones={graphMs} own={mine} action={mine && f.proofGraph ? <ProofGraphShare token={(graphShare as { token?: string } | null)?.token ?? null} /> : undefined} />}
           {/* Projects, with their milestones, straight after the proof (they sat below everything else). */}
           <section id="projects" data-tour="projects-tab" className="scroll-mt-24">
             <SwitchTabs
