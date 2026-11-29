@@ -44,13 +44,30 @@ export function stateLine(v: Pick<PublicVerify, "state" | "signer" | "revoked_at
 
 export const verifyUrl = (site: string, id: string) => `${site.replace(/\/$/, "")}/v/${encodeURIComponent(id)}`;
 
-// LinkedIn's own "add to profile" link (Licenses & certifications): the milestone as the name,
-// Brazework as the issuer, and the verify page as the credential URL, so anyone on LinkedIn can open
-// who signed it. The member clicks it and saves on LinkedIn themselves; nothing is posted for them.
-export function linkedinAddUrl(site: string, id: string, title: string): string {
-  const q = new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: title.trim().slice(0, 120), organizationName: "Brazework", certUrl: verifyUrl(site, id), certId: id });
+// LinkedIn's own "add to profile" link (Licenses & certifications; BRA-10): the milestone as the name,
+// Brazework as the issuer, the month and year it was signed, and the verify page as the credential
+// ("Show credential" on LinkedIn), so anyone reading the profile can open who signed it. With
+// Brazework's Company Page ID (NEXT_PUBLIC_LINKEDIN_ORG_ID) LinkedIn shows our logo and links our
+// page; LinkedIn takes the ID or the name, never both. The member saves it on LinkedIn themselves;
+// nothing is posted for them. The credential link carries ?src=li so the verify page knows the
+// visitor came from LinkedIn.
+export const LINKEDIN_ORG_ID = (process.env.NEXT_PUBLIC_LINKEDIN_ORG_ID ?? "").trim();
+
+export const fromLinkedin = (site: string, id: string) => `${verifyUrl(site, id)}?src=li`;
+
+export function linkedinAddUrl(site: string, id: string, title: string, opts: { signedAt?: string | null; orgId?: string } = {}): string {
+  const org = (opts.orgId ?? LINKEDIN_ORG_ID).trim();
+  const q = new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: title.trim().slice(0, 120) });
+  if (/^\d+$/.test(org)) q.set("organizationId", org); else q.set("organizationName", "Brazework");
+  const at = opts.signedAt ? new Date(opts.signedAt.length === 10 ? `${opts.signedAt}T12:00:00Z` : opts.signedAt) : null;
+  if (at && !Number.isNaN(at.getTime())) { q.set("issueYear", String(at.getUTCFullYear())); q.set("issueMonth", String(at.getUTCMonth() + 1)); }
+  q.set("certUrl", fromLinkedin(site, id));
+  q.set("certId", id);
   return `https://www.linkedin.com/profile/add?${q.toString()}`;
 }
+
+// LinkedIn's own share box, for a post about it. LinkedIn reads the page's preview image.
+export const linkedinShareUrl = (url: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
 
 type EvidenceLink = { type: "link" | "commit"; url: string; after_signing?: boolean; added_at?: string | null };
 

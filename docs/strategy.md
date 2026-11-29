@@ -11,6 +11,17 @@ The founders decided Brazework does not run courses and does not compete with Bl
 
 Schools pay; students and clubs never do; never priced per student or per club. Never say "ABET approved." Public copy and the pricing plans no longer mention courses, grading, quizzes, attendance or gradebooks (BRA-8). Removing the Courses feature itself is separate work. The "Brazework Courses" section below is kept for the record and is superseded.
 
+## 2026-11-29: We work with LinkedIn, not against it (BRA-10)
+
+LinkedIn is where recruiters look; Brazework is the proof they find when they click. Every verified piece of work goes in the right place on the member's LinkedIn and links back to its Brazework verify page, so each profile that uses it is a credential with our name on it and a path for recruiters into Brazework.
+
+- **Licenses & certifications, one click.** LinkedIn's add-to-profile link, issued by Brazework (our logo once `NEXT_PUBLIC_LINKEDIN_ORG_ID` holds our Company Page ID), dated the month it was signed, with "Show credential" opening `/v/<id>`.
+- **Under the job, school or project, by hand.** LinkedIn takes links there only through Add media, so the kit copies the link and says where it goes; the verify page's preview image shows the result and who verified it.
+- **The verify page converts.** A visitor from LinkedIn (`?src=li`) is told whose record it is; recruiters get "Find builders" (the company plans), builders get "Start your own record".
+- **Later, as partnerships:** the Verified on LinkedIn program (show LinkedIn's identity and workplace check on signers), then the Verified Work API below.
+
+Public copy never pits Brazework against LinkedIn. The competition notes further down are for investors, not the site.
+
 
 Builds on [positioning.md](positioning.md) (market research, with sources). Numbers marked *assumption* are hypotheses to test, not facts.
 
