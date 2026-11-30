@@ -868,7 +868,8 @@ select option { background-color: var(--surface); color: var(--text); }
 /* The braze (journey.tsx ProveView): a bead of heat runs once round the work, white-hot at first,
    and the joint cools to a copper line that stays. */
 .braze-trace rect {
-  width: calc(100% - 2px); height: calc(100% - 2px); fill: none; stroke: var(--brand); stroke-width: 1.5;
+  /* The bead follows the card's own corner (rounded-xl), whatever the radius token is. */
+  width: calc(100% - 2px); height: calc(100% - 2px); rx: var(--radius-xl); fill: none; stroke: var(--brand); stroke-width: 1.5;
   stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: braze-run 0.95s cubic-bezier(0.55, 0.1, 0.3, 1) forwards, braze-cool 1.4s ease 0.75s both;
 }

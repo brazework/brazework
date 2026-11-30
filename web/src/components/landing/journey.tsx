@@ -148,7 +148,7 @@ export function ProveView({ ex, title, on, still, verified, verify }: ViewProps 
       <div className={cn("braze-joint relative rounded-xl border bg-surface p-3.5 transition-colors duration-700 sm:p-4", verified ? "border-transparent" : "border-line")} data-on={verified || undefined} data-still={still || undefined}>
         {verified && (
           <svg aria-hidden="true" className="braze-trace pointer-events-none absolute -inset-px size-[calc(100%+2px)] overflow-visible">
-            <rect x="1" y="1" rx="12" pathLength={1} />
+            <rect x="1" y="1" pathLength={1} />
           </svg>
         )}
         <p className="line-clamp-2 text-[15px] leading-snug font-semibold text-pretty break-words">{title}</p>
