@@ -15,9 +15,12 @@ export const metadata: Metadata = { title: "Messages" };
 export default function MessagesHome() {
   return (
     <div className="h-full overflow-y-auto p-6 sm:p-8">
-      <Suspense fallback={<Intro />}>
-        <Starts />
-      </Suspense>
+      {/* Centred in the pane both ways while it fits; it scrolls from the top once it doesn't. */}
+      <div className="flex min-h-full flex-col justify-center">
+        <Suspense fallback={<Intro />}>
+          <Starts />
+        </Suspense>
+      </div>
     </div>
   );
 }

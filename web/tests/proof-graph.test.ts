@@ -3,7 +3,7 @@
 // picture every time; never more than 40 nodes. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildProofGraph, graphHeadline, initials, labelSide, MAX_NODES, meanAngle, parseVouch, PROFILE_GEOMETRY, showsInGraph, signaturesOf, spread, type GraphMilestone } from "@/lib/proof-graph";
+import { buildProofGraph, graphBounds, graphHeadline, initials, labelFor, labelSide, MAX_NODES, meanAngle, parseVouch, PROFILE_GEOMETRY, showsInGraph, signaturesOf, signerAngle, spread, type GraphMilestone, type GraphNode } from "@/lib/proof-graph";
 
 let n = 0;
 const ms = (over: Partial<GraphMilestone> = {}): GraphMilestone => ({
@@ -160,4 +160,49 @@ test("initials for small nodes", () => {
   assert.equal(initials("Rocketry Club"), "RC");
   assert.equal(initials("Ben"), "BE");
   assert.equal(initials("  "), "?");
+});
+
+test("a small record reads left to right, and a signer of work on both sides sits on top", () => {
+  // Two projects, one signer (Maya) on both: the first project points right, the second left, and
+  // Maya goes to the top, so her lines don't cut through the member in the middle.
+  const g = buildProofGraph({ member, milestones: [ms({ project: { id: "a", title: "Liquid engine test stand" } }), ms({ project: { id: "b", title: "Recovery avionics" } })] });
+  const projects = g.nodes.filter((x) => x.kind === "project").map((x) => Math.round(x.angle));
+  assert.deepEqual(projects.sort((p, q) => p - q), [90, 270]);
+  assert.equal(Math.round(g.nodes.find((x) => x.kind === "person")!.angle), 0);
+  assert.equal(signerAngle([90, 270]), 0, "work on opposite sides: the top");
+  assert.equal(Math.round(signerAngle([80, 100])), 90, "work on one side: its average");
+  assert.equal(Math.round(signerAngle([200])), 200, "one result: its direction");
+});
+
+test("names go beside a project's line and outward from an organization", () => {
+  const node = (over: Partial<GraphNode>): GraphNode => ({ id: "x", kind: "project", label: "Liquid engine test stand", detail: "", href: null, ring: 1, angle: 90, x: 450, y: 300, ...over });
+  const right = labelFor(node({ angle: 90 }))!;
+  assert.equal(right.baseline, "hanging", "a sideways line: the name goes under the node");
+  assert.equal(right.anchor, "start", "on the right it runs outward, away from the member");
+  assert.equal(labelFor(node({ angle: 270, x: 310 }))!.anchor, "end", "on the left it runs outward too");
+  assert.deepEqual([labelFor(node({ angle: 0 }))!.anchor, labelFor(node({ angle: 0 }))!.baseline], ["start", "central"], "an upright line: the name goes beside it");
+  const org = (angle: number) => labelFor(node({ kind: "org", ring: 4, angle, label: "Rocketry Club" }))!;
+  assert.equal(org(352).anchor, "end", "two organizations near the top: one to the left");
+  assert.equal(org(8).anchor, "start", "and one to the right");
+  assert.equal(org(0).anchor, "middle", "straight up: centred above");
+  assert.equal(org(0).baseline, "auto");
+  assert.equal(labelFor(node({ kind: "milestone" })), null);
+  assert.equal(labelFor(node({ label: "A project with a very long name indeed" }))!.text.endsWith("…"), true);
+});
+
+test("the drawing is cropped to what's in it, labels included", () => {
+  const small = buildProofGraph({ member, milestones: [ms({ project: { id: "a", title: "Liquid engine test stand" } }), ms({ project: { id: "b", title: "Recovery avionics" } })] });
+  const b = graphBounds(small, { labels: true });
+  assert.ok(b.height < PROFILE_GEOMETRY.height * 0.75, `a small record isn't drawn in the full ${PROFILE_GEOMETRY.height}px square (got ${b.height})`);
+  for (const x of small.nodes) assert.ok(x.x >= b.x && x.x <= b.x + b.width && x.y >= b.y && x.y <= b.y + b.height, `${x.id} inside`);
+  for (const x of small.nodes) {
+    const l = labelFor(x);
+    if (!l) continue;
+    const w = l.text.length * l.size * 0.6;
+    const left = l.anchor === "start" ? l.x : l.anchor === "end" ? l.x - w : l.x - w / 2;
+    assert.ok(left >= b.x && left + w <= b.x + b.width, `${x.id}'s name isn't cut off`);
+  }
+  const bare = graphBounds(small, { labels: false });
+  assert.ok(bare.width <= b.width, "without names (the phone drawing) it's no wider");
+  assert.deepEqual(graphBounds({ ...small, nodes: [] }, { labels: true }), { x: 0, y: 0, width: 0, height: 0 });
 });

@@ -1,6 +1,8 @@
 "use client";
 import { ArrowUp, Loader2, Trash2 } from "lucide-react";
-import { bubbleCls, dayPillCls } from "@/components/chat/bubble";
+import { bubbleCls, dayPillCls, threadColCls } from "@/components/chat/bubble";
+import { JumpToLatest, useAutosize, useThreadScroll } from "@/components/chat/thread-scroll";
+import { copiesOf, stillSending } from "@/lib/chat-pending";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/forge";
 import { useTimeZone } from "../../events/local-time";
@@ -31,24 +33,33 @@ const GROUP_MS = 5 * 60_000;
 
 export function ThreadScroll({ msgs, me, cid, otherName = "", reactions = [], extras = false, myName = "You" }: { msgs: Msg[]; me: string; cid: string; otherName?: string; reactions?: Reaction[]; extras?: boolean; myName?: string }) {
   const tz = useTimeZone();
-  const end = useRef<HTMLDivElement>(null);
   const rx = useReactions("dm", me, reactions);
   const [active, setActive] = useState<string | null>(null);
   // A clock for the 15-minute unsend window (ticks, so the button goes away on time).
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
-  const [pending, setPending] = useState<Msg[]>([]);
+  const [pending, setPending] = useState<(Msg & { base: number })[]>([]);
   const [typing, setTyping] = useState(false);
-  // Drop a pending message once the server's copy (same body, from me) is in the list.
-  const mineBodies = new Set(msgs.filter((m) => m.sender_id === me).slice(-20).map((m) => m.body));
-  const waiting = pending.filter((p) => !mineBodies.has(p.body));
+  // A message you sent shows at once, "Sending…", until the server's copy of it is in the list.
+  const waiting = stillSending(pending, msgs, me);
+  // Forget the ones that arrived, so unsending one later can't bring back its "Sending…" copy.
+  if (waiting.length !== pending.length) setPending(waiting);
   const all = [...msgs, ...waiting].filter((m) => !rx.removed.has(m.id));
+  // The latest messages, for counting copies when you send (read in the event handler, not in render).
+  const latest = useRef({ msgs, pending });
+  useEffect(() => { latest.current = { msgs, pending }; }, [msgs, pending]);
   const byId = new Map(all.map((m) => [m.id, m]));
   const nameOf = (m: Msg) => (m.sender_id === me ? myName : otherName || "Them");
 
   useEffect(() => {
-    const onSent = (e: Event) => { const d = (e as CustomEvent<{ cid: string; body: string }>).detail; if (d.cid === cid) setPending((p) => [...p, { id: `pending-${Date.now()}`, sender_id: me, body: d.body, created_at: new Date().toISOString() }]); };
-    const onFailed = (e: Event) => { const d = (e as CustomEvent<{ cid: string; body: string }>).detail; if (d.cid === cid) setPending((p) => p.filter((m) => m.body !== d.body)); };
+    const onSent = (e: Event) => {
+      const d = (e as CustomEvent<{ cid: string; body: string }>).detail;
+      if (d.cid !== cid) return;
+      const base = copiesOf(d.body, latest.current.msgs, stillSending(latest.current.pending, latest.current.msgs, me), me);
+      setPending((p) => [...p, { id: `pending-${Date.now()}-${p.length}`, sender_id: me, body: d.body, created_at: new Date().toISOString(), base }]);
+    };
+    // A failed send takes back only that one message (its text goes back in the box).
+    const onFailed = (e: Event) => { const d = (e as CustomEvent<{ cid: string; body: string }>).detail; if (d.cid === cid) setPending((p) => { const i = p.findLastIndex((m) => m.body === d.body); return i < 0 ? p : [...p.slice(0, i), ...p.slice(i + 1)]; }); };
     window.addEventListener(SENT, onSent);
     window.addEventListener(FAILED, onFailed);
     // "Typing…": a broadcast on this conversation's channel (nothing stored), cleared after 3.5s of quiet.
@@ -76,9 +87,12 @@ export function ThreadScroll({ msgs, me, cid, otherName = "", reactions = [], ex
   const [seenOther, setSeenOther] = useState(lastOther);
   if (lastOther !== seenOther) { setSeenOther(lastOther); setTyping(false); }
 
-  useEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [all.length, typing]);
+  const last = all[all.length - 1];
+  const { box: scrollBox, onScroll, unseen, away, jump } = useThreadScroll(all.length, `${all.length}:${typing}`, last?.id ?? "", last?.sender_id === me);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={scrollBox} onScroll={onScroll} data-thread-scroll className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
+    <div className={threadColCls}>
       {!all.length && (
         <div className="flex flex-col items-center py-12 text-center">
           <span className="nav-tile grid size-12 place-items-center rounded-2xl text-xl">👋</span>
@@ -131,7 +145,9 @@ export function ThreadScroll({ msgs, me, cid, otherName = "", reactions = [], ex
           {otherName || "They"} is typing…
         </div>
       )}
-      <div ref={end} />
+    </div>
+    </div>
+    <JumpToLatest unseen={unseen} away={away} onJump={jump} />
     </div>
   );
 }
@@ -147,6 +163,7 @@ export function Composer({ cid, placeholder }: { cid: string; placeholder: strin
   }, [cid]);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  useAutosize(input, body);
   const send = () => {
     const text = body.trim();
     if (!text) return;
@@ -167,7 +184,8 @@ export function Composer({ cid, placeholder }: { cid: string; placeholder: strin
     });
   };
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-line p-3">
+    <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-line px-4 py-3">
+      <div className={threadColCls}>
       {error && <p role="alert" className="mb-2 px-1 text-xs text-danger">{error}</p>}
       {reply && <ReplyBar target={reply} onCancel={() => setReply(null)} />}
       <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-1.5 focus-within:border-line-strong">
@@ -187,6 +205,7 @@ export function Composer({ cid, placeholder }: { cid: string; placeholder: strin
         <button type="submit" disabled={!body.trim()} aria-label="Send" className="bg-accent-grad text-on-accent grid size-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-40">
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
         </button>
+      </div>
       </div>
     </form>
   );
