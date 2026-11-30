@@ -321,7 +321,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
           // Still waiting for proof: propose_signature takes one of these ids to ask a person about it.
           open_milestones: openMilestones(msRows),
           steps_left: (guide?.member ?? []).filter((s) => !s.done).map((s) => ({ step: s.label, where: s.href })),
-          waiting_from_your_tools: { count: fromTools.count ?? 0, where: "/drafts" },
+          waiting_from_your_tools: { count: fromTools.count ?? 0, where: "/copilot#drafts" },
         };
       }
       case "club_overview": {

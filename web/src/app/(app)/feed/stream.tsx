@@ -66,12 +66,12 @@ export async function HomeStream() {
       {f.dailyTriage && <DraftTriage node={<Ember size={18} />} />}
       {toolDrafts.length > 0 && (
         <Group label={`Your tools noticed ${toolCount === 1 ? "1 thing" : `${toolCount} things`}`} node={<Ember size={18} />}
-          more={toolCount > toolDrafts.length ? <Link href="/drafts" className={moreCls}>See all {toolCount}</Link> : null}>
+          more={toolCount > toolDrafts.length ? <Link href="/copilot#drafts" className={moreCls}>See all {toolCount}</Link> : null}>
           <List label="Drafts from your tools">
             {toolDrafts.map((d) => (
-              <ListRow key={d.id} href="/drafts" leading={<Tile><GitMerge /></Tile>} title={draftTitle(d)}
+              <ListRow key={d.id} href="/copilot#drafts" leading={<Tile><GitMerge /></Tile>} title={draftTitle(d)}
                 meta={<>{d.kind === "milestone" ? "Milestone" : "Post"} drafted via {d.via || "your tools"} <span suppressHydrationWarning>{timeAgo(d.created_at)}</span></>}
-                trailing={<Link href="/drafts" tabIndex={-1} className={actionCls}>Review</Link>} />
+                trailing={<Link href="/copilot#drafts" tabIndex={-1} className={actionCls}>Review</Link>} />
             ))}
           </List>
         </Group>

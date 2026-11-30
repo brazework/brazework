@@ -196,7 +196,7 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
     const today = ben.getByRole("region", { name: "Your tools noticed 1 thing" });
     await today.getByText("acme/rig #12 merged").waitFor({ timeout: 15000 });
     await today.getByRole("link", { name: "Edit" }).click();
-    await ben.waitForURL(/\/drafts/);
+    await ben.waitForURL(/\/copilot/);
     const card = ben.locator("article").filter({ hasText: "via GitHub Actions" }).first();
     await card.getByText("acme/rig #12 merged").waitFor({ timeout: 15000 });
     const title = `Thrust logger v2 merged, CI green ${Date.now() % 100000}`;
@@ -210,8 +210,10 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
     await review.waitFor({ timeout: 15000 });
     await review.getByText("via GitHub Actions").waitFor();
     await maya.context().close();
+    // Nothing left waiting: /drafts lands on Torch's page, which shows no drafts section (BRA-22).
     await go(ben, "/drafts");
-    await ben.getByText("No drafts waiting").waitFor({ timeout: 10000 });
+    await ben.waitForURL(/\/copilot/);
+    if (await ben.getByRole("region", { name: "Waiting drafts" }).count()) throw new Error("a draft is still waiting after it was sent");
   }, ben);
 
   await step("signatures from chat: log_milestone with no club waits for one; request_signature refuses a drafts-only token, and says so when email is off", async () => {

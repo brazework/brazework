@@ -62,7 +62,7 @@ const was = (v: string) => <span className="block text-[11px] text-faint">Now: {
 const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const fromLocal = (v: string) => new Date(v).toISOString();
 
-// A draft Copilot prepared, or one an AI tool left over MCP (fromTool: the same card, from /drafts and
+// A draft Copilot prepared, or one an AI tool left over MCP (fromTool: the same card, from Torch's page and
 // Torch's page; supabase/tool-actions.sql). Nothing is saved until the member presses Confirm, which
 // runs the app's normal server action (with all its checks) as them; a tool's draft is then marked done.
 // `inline`: in a page (under the Ask Torch bar, or a project's own drafts), the card is a short summary
