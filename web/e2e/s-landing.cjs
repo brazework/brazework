@@ -238,10 +238,13 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, page);
 
   await step("a page for each: students, professionals and clubs, each told as a scroll story, linked from who it's for", async () => {
-    await go(page, "/");
+    // The landing hero keeps loading as its examples cycle, so "network idle" may never come within
+    // the timeout; wait for the page to load and its heading instead (CI went red on 2026-11-30).
+    const open = async (p) => { await page.goto(BASE + p, { waitUntil: "load" }); };
+    await open("/");
     for (const [who, path, h1, cta] of [["students", "/for/students", /Your work, signed by the people who saw it/, "/signup"], ["professionals", "/for/professionals", /What you ship, signed by the people you ship it with/, "/signup?goal=job"], ["clubs", "/for/clubs", /Run your club\. Stand behind what it builds/, "/#pilot"]]) {
       if ((await page.locator("#for").getByRole("link", { name: `How it works for ${who}` }).getAttribute("href")) !== path) throw new Error(`the ${who} card doesn't link to ${path}`);
-      await go(page, path);
+      await open(path);
       await page.getByRole("heading", { level: 1, name: h1 }).waitFor();
       if ((await page.locator("#top").getByRole("link").first().getAttribute("href")) !== cta) throw new Error(`${path}: the first button doesn't lead to ${cta}`);
       const steps = page.locator("li[data-k]");
@@ -250,7 +253,8 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
       await steps.nth(n - 1).evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForFunction(() => document.querySelectorAll("figure > div:not([inert])").length === 1, null, { timeout: 5000 });
       if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error(`${path} shows a price`);
-      await go(page, "/");
+      await open("/");
+      await page.locator("#for").waitFor();
     }
   }, page);
 
