@@ -1,18 +1,17 @@
-import { ArrowRight, Box, Check, Code2, Download, Eye, FileText, Gauge, Image as ImageIcon, Link2, Scissors, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Box, Check, Code2, Eye, FileText, Gauge, GraduationCap, Link2, Scissors, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Seal } from "@/components/app/verified-seal";
 import { cn } from "@/lib/forge";
 import { CadStage, type Mode } from "./cad-stage";
 import { EXAMPLES, STUDENT, type Example } from "./journey-data";
 
-// Client components, imported by hero.tsx. The five views of the landing hero's product window (components/landing/hero.tsx): one project
+// Client components, imported by hero.tsx. The three acts of the landing hero's product window (components/landing/hero.tsx), one per line of the headline: Build it, Prove it, Own it. One project
 // followed from the student who logs it to everywhere it counts. Each view is a panel the same size,
 // so switching never moves the page. What the visitor typed is the milestone in every one of them.
-// Each view's footer note (hero.tsx VIEWS) says what's example data and what's still coming.
+// The caption under the window (hero.tsx) says what's example data.
 
 export type ViewProps = { ex: Example; title: string; on: boolean; still: boolean; next: () => void };
 const MONO = "font-mono text-[11px] text-faint";
-const card = "rounded-xl border border-line bg-surface";
 const Initials = ({ name, className }: { name: string; className?: string }) => (
   <span aria-hidden="true" className={cn("grid size-8 shrink-0 place-items-center rounded-full bg-raised text-[11px] font-semibold text-text-2", className)}>{name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
 );
@@ -96,30 +95,47 @@ export function StudentView({ ex, title, on, pick, choose, next, cycling }: View
   );
 }
 
-// 2. The professor (or the club officer) who saw the work opens the evidence, checks each teammate's
-// part and verifies it. Brazework is not a learning platform (founders, 2026-11-29; BRA-8): no
-// assignments, rubrics or grades here. Torch's summary for the verifier is marked as coming.
-export function VerifyView({ ex, title, on, still, verified, verify }: ViewProps & { verified: boolean; verify: () => void }) {
-  const prof = ex.kind === "class";
+// Sparks thrown off where the seal lands: a few hot points flying out and going dark (globals.css .sparks).
+const SPARKS = [-160, -125, -95, -60, -25, 10, 40, 75, 115, 150];
+export function Sparks() {
+  return (
+    <span aria-hidden="true" className="sparks">
+      {SPARKS.map((a, i) => <i key={a} style={{ "--a": `${a}deg`, "--d": `${22 + (i % 3) * 9}px`, "--t": `${i % 2 ? 0.05 : 0}s` } as React.CSSProperties} />)}
+    </span>
+  );
+}
+
+// 2. Prove it. The professor (or the club officer) who saw the work opens the evidence, checks each
+// teammate's part and verifies it. That's the braze: a bead of heat runs round the work and joins
+// the signer's name to it, the seal comes down with a few sparks, and the joint cools to copper
+// (globals.css .braze-*). Then the school counts it. Brazework is not a learning platform (founders,
+// 2026-11-29; BRA-8): no assignments, rubrics or grades here.
+export function ProveView({ ex, title, on, still, verified, verify }: ViewProps & { verified: boolean; verify: () => void }) {
   const steps = ex.team.length;
   const [count, setTicked] = useState(0);
+  const [counted, setCounted] = useState(false);
   const done = verified ? steps : count;
   // Played: each teammate's part is checked, then the seal comes down.
   // Clicking does it at once; with reduced motion it's done as soon as the view opens.
   useEffect(() => {
     if (!on || verified) return;
     if (still) { const t = window.setTimeout(verify, 0); return () => window.clearTimeout(t); }
-    const ts = Array.from({ length: steps }, (_, i) => window.setTimeout(() => setTicked((n) => Math.max(n, i + 1)), 600 + i * 300));
-    ts.push(window.setTimeout(verify, 600 + steps * 300 + 250));
+    const ts = Array.from({ length: steps }, (_, i) => window.setTimeout(() => setTicked((n) => Math.max(n, i + 1)), 700 + i * 320));
+    ts.push(window.setTimeout(verify, 700 + steps * 320 + 300));
     return () => ts.forEach(window.clearTimeout);
   }, [on, still, verified, steps, verify]);
+  // The school counts it once the joint has cooled.
+  useEffect(() => {
+    if (!verified || !on) return;
+    const t = window.setTimeout(() => setCounted(true), still ? 0 : 1100);
+    return () => window.clearTimeout(t);
+  }, [verified, on, still]);
   const files = [
     { icon: FileText, name: ex.proof },
     ex.repo ? { icon: Code2, name: ex.repo } : { icon: Box, name: ex.model },
-    { icon: ImageIcon, name: "bench-photo-03.jpg" },
   ];
   return (
-    <div className="flex h-full flex-col gap-2.5 overflow-hidden p-3 sm:gap-3 sm:p-4">
+    <div className="flex h-full flex-col gap-3 overflow-hidden p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <Initials name={STUDENT} />
         <div className="min-w-0 flex-1">
@@ -127,22 +143,29 @@ export function VerifyView({ ex, title, on, still, verified, verify }: ViewProps
           <p className={cn(MONO, "truncate")}>{ex.where} · 2 min ago</p>
         </div>
       </div>
-      <p className="line-clamp-2 text-[15px] leading-snug font-semibold text-pretty break-words">{title}</p>
-      <ul aria-label="Evidence" className="flex flex-wrap gap-1.5">
-        {files.map((f, i) => (
-          <li key={f.name} className={cn("inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 text-[12px]", i === 2 && "max-sm:hidden")}>
-            <f.icon className="size-3.5 shrink-0 text-muted" aria-hidden="true" /><span className="truncate">{f.name}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="min-h-0">
-        <p className={MONO}>Who did what</p>
-        <ul aria-label="Teammates" className="mt-1 flex flex-col gap-0.5">
+
+      {/* The work, with the bead that brazes the signature to it. */}
+      <div className={cn("braze-joint relative rounded-xl border bg-surface p-3.5 transition-colors duration-700 sm:p-4", verified ? "border-transparent" : "border-line")} data-on={verified || undefined} data-still={still || undefined}>
+        {verified && (
+          <svg aria-hidden="true" className="braze-trace pointer-events-none absolute -inset-px size-[calc(100%+2px)] overflow-visible">
+            <rect x="1" y="1" rx="12" pathLength={1} />
+          </svg>
+        )}
+        <p className="line-clamp-2 text-[15px] leading-snug font-semibold text-pretty break-words">{title}</p>
+        <ul aria-label="Evidence" className="mt-2.5 flex flex-wrap gap-1.5">
+          {files.map((f) => (
+            <li key={f.name} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 py-1 text-[12px] text-text-2">
+              <f.icon className="size-3.5 shrink-0 text-muted" aria-hidden="true" /><span className="truncate">{f.name}</span>
+            </li>
+          ))}
+        </ul>
+        <p className={cn(MONO, "mt-3.5")}>Who did what</p>
+        <ul aria-label="Teammates" className="mt-1.5 flex flex-col gap-1">
           {ex.team.map((t, i) => {
             const ok = done > i;
             return (
               <li key={t.name} className="flex items-center gap-2.5 text-[12.5px]">
-                <span aria-hidden="true" className={cn("grid size-4 shrink-0 place-items-center rounded border transition-colors duration-300", ok ? "border-ok bg-ok text-bg" : "border-line-strong")}>{ok && <Check className="size-3" strokeWidth={3} />}</span>
+                <span aria-hidden="true" className={cn("grid size-4 shrink-0 place-items-center rounded-full border transition-[background-color,border-color,transform] duration-300", ok ? "scale-100 border-brand bg-brand text-bg" : "scale-90 border-line-strong")}>{ok && <Check className="size-2.5" strokeWidth={3.5} />}</span>
                 <span className="shrink-0 font-medium">{t.name}</span>
                 <span className="min-w-0 truncate text-muted">{t.part}</span>
                 <span className="sr-only">{ok ? "verified" : "not yet verified"}</span>
@@ -151,186 +174,85 @@ export function VerifyView({ ex, title, on, still, verified, verify }: ViewProps
           })}
         </ul>
       </div>
-      {prof && <p className="flex items-start gap-1.5 text-[11.5px] leading-snug text-muted max-sm:hidden"><Sparkles className="mt-0.5 size-3 shrink-0 text-brand" aria-hidden="true" /><span className="min-w-0 line-clamp-2"><span className="font-medium text-text-2">Coming soon:</span> Torch sums up {ex.proof} and the team&apos;s parts, so {ex.signer} can check it in a minute.</span></p>}
-      <div className="mt-auto flex min-h-12 items-center">
+
+      <div className="flex min-h-12 items-center">
         {verified ? (
-          <p className="flex min-w-0 items-center gap-2.5 text-sm" role="status">
-            <span className={cn("inline-grid", !still && "seal-stamp")}><Seal size={34} /></span>
+          <p className="flex min-w-0 items-center gap-3 text-sm" role="status">
+            <span className={cn("relative inline-grid", !still && "seal-stamp")}><Seal size={36} />{!still && <Sparks />}</span>
             <span className="min-w-0">Verified by <span className="font-semibold">{ex.signer}</span>, {ex.role}<span className="block text-xs text-faint">Their name stays on it, with the evidence.</span></span>
           </p>
         ) : (
-          <button type="button" onClick={verify} tabIndex={on ? 0 : -1} className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition active:scale-95">
+          <button type="button" onClick={verify} tabIndex={on ? 0 : -1} className="braze-button inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition active:scale-95">
             <Check className="size-4" aria-hidden="true" /> Verify as {ex.signer}
           </button>
         )}
       </div>
-    </div>
-  );
-}
 
-// 3. The school: the department's dashboard counts it, files it as accreditation evidence, exports it.
-const ROWS: Record<string, number> = { "ME 490 Formula SAE Capstone · Fall 2026": 27, "CS 485 Mobile Robotics · Fall 2026": 14, "CS 489 Machine Learning · Fall 2026": 22, "ACM Club": 19, "ME 410 Capstone · Fall 2026": 24, "CE 331 Structures Lab · Fall 2026": 18, "ECE 455 Embedded Systems · Fall 2026": 21, "ME 482 Robotics · Fall 2026": 16, "Aerial Robotics Club": 12, "Rocketry Club": 15 };
-export function SchoolView({ ex, title, on, still }: ViewProps) {
-  const [counted, setCounted] = useState(false);
-  const [report, setReport] = useState(false);
-  useOnce(on, still, 500, () => setCounted(true), ex.id);
-  const rows = [ex.where, ...Object.keys(ROWS).filter((r) => r !== ex.where)].slice(0, 4);
-  const max = Math.max(...rows.map((r) => ROWS[r])) + 1;
-  const n = (r: string) => ROWS[r] + (r === ex.where && counted ? 1 : 0);
-  return (
-    <div className="relative flex h-full flex-col gap-3 overflow-hidden p-3 sm:p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="truncate text-sm font-semibold">School of Engineering</p>
-        <p className={cn(MONO, "shrink-0")}>Fall 2026</p>
-      </div>
-      <dl className="grid grid-cols-3 gap-2">
-        {[["Verified projects", counted ? "129" : "128", counted ? "+1 just now" : "this semester"], ["Students", "312", "with verified work"], ["Active clubs", "14", "of 22"]].map(([k, v, s], i) => (
-          <div key={k} className={cn(card, "px-2.5 py-2 sm:px-3", i === 0 && counted && "border-ok/60")}>
-            <dt className="truncate text-[11px] text-muted">{k}</dt>
-            <dd className="mt-0.5 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{v}</dd>
-            <dd className={cn("truncate text-[10px]", i === 0 && counted ? "text-ok" : "text-faint")}>{s}</dd>
-          </div>
-        ))}
-      </dl>
-      <div>
-        <p className={MONO}>Verified projects by class and club</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {rows.map((r) => (
-            <li key={r} className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_2rem] items-center gap-2 text-[12px] sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_2rem]">
-              <span className={cn("truncate", r === ex.where ? "font-medium text-text" : "text-muted")}>{r.replace(" · Fall 2026", "")}</span>
-              <span className="h-2 overflow-hidden rounded-full bg-raised"><span className={cn("block h-full rounded-full transition-[width] duration-700", r === ex.where ? "bg-brand" : "bg-line-strong")} style={{ width: `${(n(r) / max) * 100}%` }} /></span>
-              <span className="text-right tabular-nums text-text-2">{n(r)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className={cn(card, "px-3 py-2.5")}>
-        <p className="flex items-center justify-between gap-2"><span className="truncate text-[12px] font-medium">ABET outcome {ex.outcome}</span><span className="shrink-0 font-mono text-[10px] text-faint">Evidence</span></p>
-        <p className={cn("mt-1.5 flex min-w-0 items-center gap-2 text-[12px] transition-opacity duration-500", counted ? "opacity-100" : "opacity-0")}>
-          <Seal size={14} /><span className="min-w-0 truncate">{title}</span>
-        </p>
-      </div>
-      <div className="mt-auto flex items-center gap-3">
-        <button type="button" onClick={() => setReport(true)} tabIndex={on ? 0 : -1} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-[13px] font-medium transition hover:bg-hover"><Download className="size-3.5" aria-hidden="true" /> Export evidence</button>
-        <span className="truncate text-[11px] text-faint">For accreditation, by outcome</span>
-      </div>
-      {report && (
-        <div role="dialog" aria-label="Sample evidence report" className="absolute inset-2 flex flex-col overflow-hidden rounded-xl border border-line bg-[#f7f7f5] p-4 text-[#0f1012] shadow-[var(--shadow-float)] sm:inset-3 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] text-[#6b6c72]">Sample report</p>
-              <p className="mt-1 text-[15px] leading-snug font-semibold">ABET outcome {ex.outcome}: evidence</p>
-              <p className="text-[12px] text-[#55565c]">School of Engineering · Fall 2026 · 25 projects · 6 faculty</p>
-            </div>
-            <button type="button" onClick={() => setReport(false)} aria-label="Close the report" className="grid size-8 shrink-0 place-items-center rounded-lg hover:bg-black/5"><X className="size-4" /></button>
-          </div>
-          <table className="mt-3 w-full table-fixed text-left text-[11px]">
-            <thead className="text-[#6b6c72]"><tr><th className="w-[44%] pb-1 font-medium">Project</th><th className="pb-1 font-medium">Where</th><th className="pb-1 font-medium max-sm:hidden">Verified by</th></tr></thead>
-            <tbody className="divide-y divide-black/10">
-              {[[title, ex.where.replace(" · Fall 2026", ""), ex.signer], ["Wind tunnel drag study, NACA 2412", "ME 345", "Prof. Webb"], ["Water filter for a clinic, field test", "Engineers Without Borders", "L. Grant"], ["Bike frame fatigue test to 50k cycles", "ME 410", "Prof. Sato"]].map(([p, w, s], i) => (
-                <tr key={i} className={i === 0 ? "font-medium" : undefined}><td className="truncate py-1.5 pr-2">{p}</td><td className="truncate py-1.5 pr-2">{w}</td><td className="truncate py-1.5 max-sm:hidden">{s}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-auto pt-3 text-[10px] text-[#6b6c72]">Each row links to the project, its files and who verified it. Exported as PDF and CSV.</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// 4. The recruiter: a search by verified work finds the student, with who vouched; the student sees who looked.
-export function RecruiterView({ ex, title, on, still }: ViewProps) {
-  const [count, setTyped] = useState(0);
-  const [shown, setSeen] = useState(false);
-  // The query types itself out, the results come in, then the student's side: who looked.
-  const typed = still ? ex.search.length : count, seen = still || shown;
-  useEffect(() => {
-    if (!on || still) return;
-    const id = window.setInterval(() => setTyped((n) => { if (n >= ex.search.length) { window.clearInterval(id); return n; } return n + 1; }), 38);
-    const t = window.setTimeout(() => setSeen(true), 38 * ex.search.length + 1300);
-    return () => { window.clearInterval(id); window.clearTimeout(t); };
-  }, [on, still, ex.search]);
-  const done = typed >= ex.search.length;
-  return (
-    <div className="relative flex h-full flex-col gap-3 overflow-hidden p-3 sm:p-4">
-      <div className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3">
-        <Search className="size-4 shrink-0 text-muted" aria-hidden="true" />
-        <span className="min-w-0 truncate text-[14px]">{ex.search.slice(0, typed)}<span aria-hidden="true" className={cn("ml-px inline-block h-4 w-px translate-y-0.5 bg-text", done && "opacity-0")} /></span>
-      </div>
-      <div className="flex flex-wrap gap-1.5 text-[11px]">
-        {["Verified only", ex.major, "Class of 2027"].map((f, i) => <span key={f} className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5", i === 0 ? "border-ok/60 text-ok" : "border-line text-muted")}>{i === 0 && <Check className="size-3" aria-hidden="true" />}{f}</span>)}
-      </div>
-      <p className={cn(MONO, "transition-opacity", done ? "opacity-100" : "opacity-0")}>2 students · sorted by verified work</p>
-      <ul className={cn("flex flex-col gap-2 transition-all duration-500", done ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0")}>
-        <li className={cn(card, "p-3")}>
-          <div className="flex items-center gap-2.5">
-            <Initials name={STUDENT} />
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{STUDENT}</p><p className="truncate text-[11px] text-muted">{ex.major} · Class of 2027</p></div>
-            <span className="inline-flex h-7 shrink-0 items-center rounded-lg border border-line-strong px-2.5 text-[12px] font-medium">Message</span>
-          </div>
-          <p className="mt-2.5 line-clamp-2 text-[13px] leading-snug font-medium break-words">{title}</p>
-          <Verified ex={ex} className="mt-1.5 max-w-full" />
-          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-faint"><FileText className="size-3" aria-hidden="true" /> {ex.proof} · {ex.team.length - 1} teammates</p>
-        </li>
-        <li className={cn(card, "p-3 opacity-60 max-sm:hidden")}>
-          <div className="flex items-center gap-2.5">
-            <Initials name="Jordan Lee" />
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">Jordan Lee</p><p className="truncate text-[11px] text-muted">{ex.major} · Class of 2026</p></div>
-          </div>
-        </li>
-      </ul>
-      <div className={cn("absolute right-3 bottom-3 left-3 flex items-center gap-2.5 rounded-xl border border-line bg-raised px-3 py-2.5 shadow-[var(--shadow-float)] transition-all duration-500 sm:left-auto sm:w-72", seen ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0")}>
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"><Eye className="size-4" aria-hidden="true" /></span>
-        <span className="min-w-0 text-[12px] leading-snug"><span className="block text-faint">What {STUDENT.split(" ")[0]} sees</span><span className="font-medium">Viewed by Pratt &amp; Whitney</span> · just now</span>
+      {/* The school counts it: the buyer's side, in one line. */}
+      <div className={cn("flex items-center gap-3 rounded-xl bg-surface-2 px-3.5 py-3 transition-[opacity,translate] duration-500 ease-out", counted ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0")}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-brand shadow-[var(--shadow)]"><GraduationCap className="size-4" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1 text-[12.5px] leading-snug">
+          <span className="block font-medium sm:truncate">Counted by the School of Engineering</span>
+          <span className="block text-muted sm:truncate">ABET outcome {ex.outcome}</span>
+        </span>
+        <span className="shrink-0 rounded-full bg-ok/12 px-2 py-0.5 text-[11px] font-semibold text-ok tabular-nums">{counted ? "129" : "128"} verified</span>
       </div>
     </div>
   );
 }
 
-// 5. Everywhere: the verified work as one card, and the three places it goes from there: LinkedIn
-// (Add to LinkedIn, built), the résumé (built), and anywhere else by its verify link (Handshake, an
-// application). One idea per tile, so the view reads at a glance; the tiles arrive one after another.
-export function EverywhereView({ ex, title, on }: ViewProps) {
+// 3. Own it. The verified work as one card with its link, the places it goes from there (LinkedIn,
+// built; the résumé, built; anywhere else by its verify link), and who found it: a recruiter
+// searching by verified work, which the student sees.
+export function OwnView({ ex, title, on, still }: ViewProps) {
   const [added, setAdded] = useState(false);
   const [copied, setCopied] = useState(false);
-  const rise = (i: number) => ({ transitionDelay: on ? `${120 + i * 90}ms` : "0ms" });
-  const tile = cn(card, "flex flex-col p-3.5 transition-[opacity,translate] duration-500 ease-out", on ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0");
+  const [seen, setSeen] = useState(false);
+  useOnce(on, still, 1500, () => setSeen(true), ex.id);
+  const rise = (i: number) => ({ transitionDelay: on ? `${160 + i * 90}ms` : "0ms" });
+  const tile = cn("flex flex-col rounded-xl border border-line bg-surface p-3.5 transition-[opacity,translate] duration-500 ease-out", on ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0");
   return (
     <div className="flex h-full flex-col justify-center gap-3 overflow-hidden p-4 sm:gap-4 sm:p-6">
-      <div className="mx-auto w-full max-w-md rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+      <div className="own-card relative rounded-2xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex gap-3">
-          <Seal size={34} />
+          <Seal size={36} />
           <div className="min-w-0">
             <p className="line-clamp-2 text-[15px] leading-snug font-semibold break-words">{title}</p>
             <Verified ex={ex} className="mt-1 max-w-full" />
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
-          <Link2 className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+        <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-3">
+          <Link2 className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-text-2">brazework.com/v/8f2k4q</span>
           <button type="button" onClick={() => setCopied(true)} tabIndex={on ? 0 : -1} className="h-7 shrink-0 rounded-md border border-line-strong px-2 text-[11px] font-medium transition hover:bg-hover">{copied ? "Copied" : "Copy link"}</button>
         </div>
       </div>
-      <ul aria-label="Where it goes" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
+      <ul aria-label="Where it goes" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <li className={tile} style={rise(0)}>
-          <p className={MONO}>LinkedIn</p>
-          <p className="mt-1 text-[13px] leading-snug text-text-2">Under Licenses &amp; certifications, with the verify link.</p>
-          <button type="button" onClick={() => setAdded(true)} tabIndex={on ? 0 : -1} className={cn("mt-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 pt-0 text-[12px] font-semibold transition max-sm:mt-2.5 sm:mt-3", added ? "border border-ok/60 text-ok" : "bg-accent text-on-accent")}>
+          <p className="text-[13px] font-semibold">LinkedIn</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-muted">Under Licenses &amp; certifications.</p>
+          <button type="button" onClick={() => setAdded(true)} tabIndex={on ? 0 : -1} className={cn("mt-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold transition active:scale-95 max-sm:mt-2.5 sm:mt-3", added ? "border border-ok/60 text-ok" : "bg-accent text-on-accent")}>
             {added ? <><Check className="size-3.5" aria-hidden="true" /> Added to LinkedIn</> : "Add to LinkedIn"}
           </button>
         </li>
         <li className={tile} style={rise(1)}>
-          <p className={MONO}>Résumé</p>
-          <p className="mt-1 text-[13px] leading-snug text-text-2">A Verified projects section, as a PDF.</p>
-          <p className="mt-auto truncate pt-2.5 text-[11px] text-faint">{ex.name} · {ex.signer}</p>
+          <p className="text-[13px] font-semibold">Résumé</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-muted">A Verified projects section, as a PDF.</p>
         </li>
         <li className={cn(tile, "max-sm:hidden")} style={rise(2)}>
-          <p className={MONO}>Handshake, applications</p>
-          <p className="mt-1 text-[13px] leading-snug text-text-2">Paste the link. Anyone can check who verified it.</p>
+          <p className="text-[13px] font-semibold">Any application</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-muted">Paste the link. Anyone can check who verified it.</p>
         </li>
       </ul>
-      <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted"><Link2 className="size-3 shrink-0" aria-hidden="true" />Anyone with the link can check who verified it, and when.</p>
+      {/* Who found it: a recruiter searching by verified work. The student sees who looked. */}
+      <div className={cn("flex items-center gap-3 rounded-xl border border-line bg-raised px-3.5 py-3 shadow-[var(--shadow-float)] transition-[opacity,translate] duration-500 ease-out", seen ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0")}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"><Eye className="size-4" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1 text-[12.5px] leading-snug">
+          <span className="block font-medium">Viewed by Pratt &amp; Whitney</span>
+          <span className="flex min-w-0 items-center gap-1 text-muted"><Search className="size-3 shrink-0" aria-hidden="true" /><span className="truncate">Found searching “{ex.search}”</span></span>
+        </span>
+        <span className="shrink-0 text-[11px] text-faint">just now</span>
+      </div>
     </div>
   );
 }
