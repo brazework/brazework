@@ -6,7 +6,14 @@
 // the views play as you scroll; what the others can't show; the band for schools and /schools; who
 // it's for and where each starts; the pilot form; the page stays short; with reduced motion, nothing
 // pins or waits on an animation.
-const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
+const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
+// The landing hero keeps loading as its examples cycle, so lib.cjs's go() (which waits for network
+// idle) timed out on CI now and then (2026-11-30, on several steps). Here, wait for the page's load
+// event, then for React to hydrate, as go() does.
+async function go(page, path) {
+  await page.goto(BASE + path, { waitUntil: "load" });
+  await page.waitForFunction(() => { const el = document.querySelector("main input, main textarea, main button"); return !el || Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 15000 }).catch(() => {});
+}
 
 (async () => {
   const b = await browser();
