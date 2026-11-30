@@ -48,19 +48,19 @@ Each item is either a **founder action** (only Josh or Ian can do it) or **code*
 
 ### Phase 0: the first sale (by mid-January, before the spring semester)
 
-The sale is one professor and one chair at one school: a spring capstone on Brazework for $1,500. Spring starts in mid-January, so it has to be agreed in December.
+Tracked in Linear as **BRA-27**, with the fixes below as its sub-issues. The sale is one professor and one chair at one school: a spring capstone on Brazework for $1,500. Spring starts in mid-January, so it has to be agreed in December.
 
 | # | Fix | Why | Who | Size |
 |---|---|---|---|---|
-| 0.1 | **Name the target:** one capstone professor, ideally at UHart (ME or ECE), plus the chair who signs | Speed beats price ([strategy.md](strategy.md)); one champion beats ten leads | Founders | S |
-| 0.2 | **Be able to get paid:** EIN → bank account → a W-9 and an invoice template. Stripe isn't needed: schools pay invoices and POs | Today a school couldn't pay even if it said yes (the EIN, bank and Stripe were still to do at the end of November; [accounts.md](accounts.md)) | Founders | S once the EIN arrives |
-| 0.3 | **Procurement pack**, one folder: a FERPA data agreement template (Brazework as a "school official"), a one-page security summary (Supabase, row-level security, encryption, backups, who has access), HECVAT Lite answers, an accessibility statement (the VPAT can follow), Terms and Privacy (already live) | Even a $1,500 pilot gets a security and privacy question from IT; having answers the same day saves weeks | Founders, with Claude drafting | M |
-| 0.4 | **A hosted demo school without Courses:** rebuild `demo-university.sql` around a capstone. Teams, milestones signed by the professor and a sponsor, the evidence export and the showcase page. Run it on staging or a demo project, never mixed with production data | The demo school is built on Courses, which BRA-12 removes, and it only runs locally ("hosted once there's a domain") | Code | M |
-| 0.5 | **BRA-9:** the professor signs at the start (the plan) and at the end (the result) | The core of the capstone pitch; already in Todo | Code (Ian) | M |
-| 0.6 | **Capstone sponsors, for real:** a sponsor email on a class project; the sponsor gets the team's milestones and signs off results by link with no account; the school sees which companies are engaged | It's on the landing page and in the school pitch, and there's no sponsor role in the code | Code | M |
-| 0.7 | **Clean the path a dean sees:** ship BRA-12 (Courses), BRA-13 (Home without the social feed), BRA-14 (dock) and BRA-22 (Drafts into Torch) | The demo should show one loop: logged → signed → shown → seen | Code | M |
-| 0.8 | **Real signed work before the meeting:** 20 or more real signed results (the founders' own build of Brazework signed by each other's coworkers and mentors, Emmanuel, the NSBE officers), shown live as `/v/<id>` links on LinkedIn | "0 verified results" is the first thing a skeptical chair would find | Founders | S to M |
-| 0.9 | **Fix the funnel leak:** 5 of 6 members are in a club but only 1 has a project, and none has verified work. Make the first session end with a milestone and an ask to sign (the build-first onboarding exists; measure it with the launch numbers on `/admin`) | The same leak will happen to the pilot's students | Code | S to M |
+| 0.1 (BRA-28) | **Name the target:** one capstone professor, ideally at UHart (ME or ECE), plus the chair who signs | Speed beats price ([strategy.md](strategy.md)); one champion beats ten leads | Founders | S |
+| 0.2 (BRA-29) | **Be able to get paid:** EIN → bank account → a W-9 and an invoice template. Stripe isn't needed: schools pay invoices and POs | Today a school couldn't pay even if it said yes (the EIN, bank and Stripe were still to do at the end of November; [accounts.md](accounts.md)) | Founders | S once the EIN arrives |
+| 0.3 (BRA-30) | **Procurement pack**, one folder: a FERPA data agreement template (Brazework as a "school official"), a one-page security summary (Supabase, row-level security, encryption, backups, who has access), HECVAT Lite answers, an accessibility statement (the VPAT can follow), Terms and Privacy (already live) | Even a $1,500 pilot gets a security and privacy question from IT; having answers the same day saves weeks | Founders, with Claude drafting | M |
+| 0.4 (BRA-31) | **A hosted demo school without Courses:** rebuild `demo-university.sql` around a capstone. Teams, milestones signed by the professor and a sponsor, the evidence export and the showcase page. Run it on staging or a demo project, never mixed with production data | The demo school is built on Courses, which BRA-12 removes, and it only runs locally ("hosted once there's a domain") | Code | M |
+| 0.5 (BRA-9) | **BRA-9:** the professor signs at the start (the plan) and at the end (the result) | The core of the capstone pitch; already in Todo | Code (Ian) | M |
+| 0.6 (BRA-32) | **Capstone sponsors, for real:** a sponsor email on a class project; the sponsor gets the team's milestones and signs off results by link with no account; the school sees which companies are engaged | It's on the landing page and in the school pitch, and there's no sponsor role in the code | Code | M |
+| 0.7 (BRA-12, 13, 14, 22) | **Clean the path a dean sees:** ship BRA-12 (Courses), BRA-13 (Home without the social feed), BRA-14 (dock) and BRA-22 (Drafts into Torch) | The demo should show one loop: logged → signed → shown → seen | Code | M |
+| 0.8 (BRA-33) | **Real signed work before the meeting:** 20 or more real signed results (the founders' own build of Brazework signed by each other's coworkers and mentors, Emmanuel, the NSBE officers), shown live as `/v/<id>` links on LinkedIn | "0 verified results" is the first thing a skeptical chair would find | Founders | S to M |
+| 0.9 (BRA-34) | **Fix the funnel leak:** 5 of 6 members are in a club but only 1 has a project, and none has verified work. Make the first session end with a milestone and an ask to sign (the build-first onboarding exists; measure it with the launch numbers on `/admin`) | The same leak will happen to the pilot's students | Code | S to M |
 
 **Gate to pass:** a signed pilot agreement or PO, and 20 or more real signed results.
 
@@ -107,6 +107,7 @@ The sale is one professor and one chair at one school: a spring capstone on Braz
 
 ## 5. Next actions
 
-1. Founders: 0.1, 0.2 and 0.8 this week. These are blockers only you can clear.
-2. Code: 0.4, 0.6 and 0.7 next, alongside BRA-9 (0.5). File them in Linear (Brand & growth for 0.3 and 0.8; Product for 0.4, 0.6 and 0.9) once the founders agree with this order.
-3. Book the professor meeting as soon as 0.4 (the hosted demo) and 0.6 (sponsors) work end to end.
+1. Founders, this week: BRA-28 (the target), BRA-29 (getting paid) and BRA-33 (20 real signed results). Only you can clear these.
+2. Code next: BRA-31 (hosted demo school) and BRA-32 (capstone sponsors), with BRA-9 and the audit's cuts (BRA-12, 13, 14, 22), then BRA-34 (first session). BRA-30 (procurement pack) can be drafted alongside.
+3. Book the professor meeting once BRA-31 and BRA-32 work end to end.
+4. Phase 1 and 2 items get filed when the Phase 0 gate is passed.
