@@ -1,4 +1,4 @@
-import { dbFeatures, eventWithHost } from "@/lib/db-features";
+import { eventWithHost } from "@/lib/db-features";
 import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { DROP_AFTER_MS, dateParts, withHost, type HostedEvent } from "@/lib/events";
@@ -6,26 +6,23 @@ import { requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { RailCard } from "@/components/app/rail-card";
 import { ThisWeekCard } from "./streak";
-import { ConnectAgentCard } from "./connect-agent";
 import { Suspense } from "react";
 
 // Home's right rail (wide screens): this week (what the band above doesn't say) and what's coming up.
-// Trending tags and news went with the social feed (BRA-13), the message dock with BRA-14.
+// Trending tags and news went with the social feed (BRA-13), the message dock with BRA-14, and the
+// card about connecting your AI tool became a line under Home's log box (desk redesign 2026-11-30).
 export async function FeedRail() {
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) return null;
   const now = requestTime();
   const cutoff = new Date(now - DROP_AFTER_MS).toISOString();
-  const f = await dbFeatures();
-  const [ev, going, tokens] = await Promise.all([
+  const [ev, going] = await Promise.all([
     supabase.from("events").select(await eventWithHost()).eq("status", "published").gt("ends_at", cutoff).order("starts_at", { ascending: true }).limit(3),
     supabase.from("event_rsvps").select("event_id").eq("user_id", user.id).limit(500),
-    // Has this member connected an AI tool yet (supabase/mcp.sql)? If not, Home suggests it.
-    f.mcp ? supabase.from("api_tokens").select("id", { count: "exact", head: true }).is("revoked_at", null) : Promise.resolve({ count: 1 }),
   ]);
   const events = ((ev.data ?? []) as unknown as Parameters<typeof withHost>[0][]).map(withHost) as HostedEvent[];
   const goingSet = new Set((going.data ?? []).map((g) => g.event_id as string));
-  return <RailView top={<><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense>{(tokens.count ?? 1) === 0 && <ConnectAgentCard />}</>} events={events} going={goingSet} />;
+  return <RailView top={<><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense></>} events={events} going={goingSet} />;
 }
 
 

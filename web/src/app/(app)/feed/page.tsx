@@ -17,12 +17,19 @@ import { FirstBuild } from "./first-build";
 import { HomeBand } from "./home-band";
 import { PostCard } from "./post-card";
 import { FeedRail } from "./rail";
+import { RecordWeek } from "./record-week";
 import { StartChecklist } from "./start-checklist";
 import { HomeStream, StreamSkeleton } from "./stream";
+import { Orb } from "@/components/landing/orb";
 
 export const metadata: Metadata = { title: "Home" };
 
-// Home answers one question: what needs me? (BRA-13, docs/product-audit-2026-12.md.) Top to bottom:
+// Home answers one question: what needs me? (BRA-13, docs/product-audit-2026-12.md.)
+// Desk redesign (2026-11-30): one sentence for where you stand (no card), one box to log work (with,
+// until you've connected one, a line about logging from your AI tool), what needs you, your record
+// this week with each item's proof state (record-week.tsx), then your latest updates. Nothing says
+// the same thing twice: the goal is part of the sentence, the streak is the rail's.
+// Before the desk redesign, top to bottom:
 // where your record stands (home-band.tsx), your first project if you have none, the first-five-minutes
 // checklist, then what needs you (stream.tsx: drafts your tools left, signatures to give, work your
 // clubs' officers signed this week), the box to post an update on your work, and your own latest
@@ -55,9 +62,9 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) redirect("/login");
   const interests: string[] = profile.interests ?? [];
-  const { media: mediaEnabled, mentions: mentionsEnabled, videoCaptions: captionsEnabled, chapters: chaptersOn } = await dbFeatures();
+  const { media: mediaEnabled, mentions: mentionsEnabled, videoCaptions: captionsEnabled, chapters: chaptersOn, mcp: mcpOn } = await dbFeatures();
   const cols = await postSelect();
-  const [copilotOn, guide, jar, { data: myProjects }, { data: clubRows }, { data: mineRows }, chapterRow] = await Promise.all([
+  const [copilotOn, guide, jar, { data: myProjects }, { data: clubRows }, { data: mineRows }, chapterRow, tokens] = await Promise.all([
     copilotEnabled(),
     loadGuide(),
     cookies(),
@@ -68,7 +75,10 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
     supabase.from("posts").select(cols).eq("author_id", user.id).order("created_at", { ascending: false }).limit(YOURS_SHOWN),
     // Your chapter (supabase/chapters.sql), the one you joined last: the box shares to it by default.
     chaptersOn ? supabase.from("community_members").select("joined_at, communities!inner(id, name, network_id)").eq("uid", user.id).not("communities.network_id", "is", null).order("joined_at", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
+    // Has this member connected an AI tool yet (supabase/mcp.sql)? If not, a line under the box says they can.
+    mcpOn ? supabase.from("api_tokens").select("id", { count: "exact", head: true }).is("revoked_at", null) : Promise.resolve({ count: 1 }),
   ]);
+  const noAiTool = (tokens.count ?? 1) === 0;
   type ClubRef = { id: string; name: string };
   const chapterJoin = ((chapterRow.data ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])[0]?.communities;
   const chapter: ClubRef | null = (Array.isArray(chapterJoin) ? chapterJoin[0] : chapterJoin) ?? null;
@@ -94,35 +104,35 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   const viewer = { id: user.id, first: profile.first_name, last: profile.last_name };
 
   return (
-    <>
-      <h1 className="sr-only">Home</h1>
-      <div className="flex flex-col gap-5 sm:gap-6">
-        {/* Where your record stands, the one next thing, your places. */}
-        <Suspense fallback={<div className="h-[22rem] shimmer rounded-2xl sm:h-64" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
-        {noProjects && <FirstBuild first={profile.first_name} chapter={chapter?.name} student={profile.account_type !== "professional"} />}
-        {/* When the checklist's next step is the project, the card above already asks it, so the checklist waits. */}
-        {startOpen && !(noProjects && nextStep === "project") && <StartChecklist steps={guide?.loop ?? []} />}
-        <Suspense fallback={<StreamSkeleton />}><HomeStream /></Suspense>
-        <section aria-labelledby="your-updates" className="border-t border-line pt-5 sm:pt-6">
-          <div className="flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <h2 id="your-updates" className="text-sm font-semibold">Post an update</h2>
-              <p className="mt-0.5 text-[13px] text-muted">What you did on a project, with the file that shows it. Share it with a club so its officers can sign it.</p>
-            </div>
-            <Link href="/profile" className="shrink-0 text-[13px] text-muted underline-offset-4 transition hover:text-text hover:underline">Your record</Link>
+    <div className="flex flex-col gap-6 sm:gap-7">
+      {/* Where your record stands, in one sentence (the page's heading). */}
+      <Suspense fallback={<div className="h-20 shimmer rounded-2xl" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
+      {noProjects && <FirstBuild first={profile.first_name} chapter={chapter?.name} student={profile.account_type !== "professional"} />}
+      {/* When the checklist's next step is the project, the card above already asks it, so the checklist waits. */}
+      {startOpen && !(noProjects && nextStep === "project") && <StartChecklist steps={guide?.loop ?? []} />}
+      {/* The one place to log work. */}
+      <section aria-labelledby="your-updates" className="-mt-1">
+        <h2 id="your-updates" className="sr-only">Post an update</h2>
+        <div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
+        {noAiTool && (
+          <Link href="/settings/tools" className="mt-2 flex items-center gap-2 px-1 text-xs text-muted transition hover:text-text">
+            <Orb tone="auto" className="size-4 shrink-0" />
+            <span>Log from Claude, Cursor or VS Code too. It drafts the update and waits for your yes.</span>
+            <span className="ml-auto shrink-0 font-medium text-text">Connect →</span>
+          </Link>
+        )}
+      </section>
+      <Suspense fallback={<StreamSkeleton />}><HomeStream /></Suspense>
+      <Suspense fallback={null}><RecordWeek /></Suspense>
+      {mine.length > 0 && (
+        <section aria-labelledby="latest-updates">
+          <h2 id="latest-updates" className="mb-2 px-1 text-sm font-semibold">Your latest updates</h2>
+          <div className="flex flex-col gap-3">
+            {mine.map((p, i) => <PostCard key={p.id} post={p} liked={liked.has(p.id)} own index={i} project={p.project_id ? projects[p.project_id] ?? null : null} replies={replies.get(p.id) ?? []} viewer={viewer} />)}
           </div>
-          <div id="composer" data-tour="composer" className="mt-3 scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
-          {mine.length > 0 && (
-            <div className="mt-5">
-              <h3 className="text-xs font-medium text-faint">Your latest updates</h3>
-              <div className="mt-2 flex flex-col gap-3">
-                {mine.map((p, i) => <PostCard key={p.id} post={p} liked={liked.has(p.id)} own index={i} project={p.project_id ? projects[p.project_id] ?? null : null} replies={replies.get(p.id) ?? []} viewer={viewer} />)}
-              </div>
-            </div>
-          )}
         </section>
-      </div>
-    </>
+      )}
+    </div>
   );
 }
 

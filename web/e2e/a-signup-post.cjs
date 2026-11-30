@@ -132,8 +132,8 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     await page.getByRole("button", { name: "Post", exact: true }).click();
     await page.locator("article a", { hasText: "@Ben Cho" }).first().waitFor({ timeout: 15000 });
   }, page);
-  // Your own latest updates sit under the box, newest first, so what you posted is right there.
-  const yours = (pg) => pg.getByRole("region", { name: "Post an update" }).locator("article");
+  // Your own latest updates sit lower on Home, newest first, so what you posted is right there.
+  const yours = (pg) => pg.getByRole("region", { name: "Your latest updates" }).locator("article");
   await step("your new post shows first under your latest updates (desktop and phone)", async () => {
     await go(page, "/feed");
     const first = await yours(page).first().innerText();
