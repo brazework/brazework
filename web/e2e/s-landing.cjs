@@ -299,6 +299,24 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     }
   }, phone);
 
+  await step("phone: the window rides a rail under the nav, and scrolling plays Build it, Prove it and Own it", async () => {
+    await go(phone, "/");
+    await hydrated(phone.locator("#hero-build"));
+    const rail = await phone.evaluate(() => {
+      const r = document.querySelector(".hero-rail"), st = r?.firstElementChild;
+      if (!r || !st || !r.hasAttribute("data-rail")) return null;
+      return { top: r.getBoundingClientRect().top + scrollY, t0: parseFloat(getComputedStyle(st).top), length: r.offsetHeight - st.offsetHeight };
+    });
+    if (!rail || rail.length < 300) throw new Error(`the hero has no rail on a phone (${JSON.stringify(rail)})`);
+    for (const [p, name] of [[0.5, "Prove it"], [0.95, "Own it"], [0.05, "Build it"]]) {
+      await phone.evaluate((y) => window.scrollTo(0, y), Math.round(rail.top - rail.t0 + rail.length * p));
+      await phone.waitForFunction((n) => document.querySelector('#top [role="tab"][aria-selected="true"]')?.textContent?.includes(n), name, { timeout: 5000 });
+      const top = await phone.evaluate(() => Math.round(document.querySelector(".hero-rail-stick").getBoundingClientRect().top));
+      if (Math.abs(top - rail.t0) > 2) throw new Error(`at ${p} of the rail the window isn't under the nav (${top}px)`);
+    }
+    if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("phone has horizontal overflow on the rail");
+  }, phone);
+
   // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
   // theme toggle is saved and wins. The hero, the band for schools and /schools follow that choice.
   await step("light by default, even on a dark device; dark once picked, on the landing page and /schools", async () => {

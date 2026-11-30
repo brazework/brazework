@@ -944,3 +944,42 @@ select option { background-color: var(--surface); color: var(--text); }
   .hero-say, .hero-nudge, .sparks i, .braze-trace rect { animation: none; }
   .braze-trace rect { stroke-dashoffset: 0; stroke: color-mix(in oklab, var(--brand) 70%, transparent); }
 }
+
+/* ── The hero's rail on a phone or tablet (hero.tsx RAIL is the same query) ─────────────────────
+   The window sticks under the floating nav, sized to the screen, while the page scrolls the three
+   acts past it: half a screen of scrolling for each. */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .landing { --rail-top: calc(env(safe-area-inset-top) + 4.75rem); }
+  .hero-rail { height: calc(100svh - var(--rail-top) - 0.75rem + 150svh); }
+  .hero-rail-stick { position: sticky; top: var(--rail-top); }
+  .hero-rail .hero-body { height: calc(100svh - var(--rail-top) - 0.75rem - 3.9rem - 5.5rem - 2px); min-height: 26rem; max-height: 36rem; }
+  .hero-scroll-hint { display: inline-flex; }
+}
+
+/* How it works on a phone (how.tsx): the step crossing the middle of the screen is lit, the ones
+   still to come wait dimmed, and the ones behind keep a copper number, the seam filling beside them. */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  [data-live] .how-step { transition: opacity 0.5s var(--ease), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  [data-live] .how-step[data-state="ahead"] { opacity: 0.32; transform: translateY(10px); }
+  [data-live] .how-num { transition: background-color 0.4s ease, box-shadow 0.4s ease; }
+  [data-live] .how-step[data-state="now"] .how-num { box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent), 0 0 16px 2px color-mix(in oklab, var(--heat-amber) 40%, transparent); }
+  [data-live] .how-step[data-state="done"] .how-num { background: var(--brand); }
+}
+
+/* The comparison where it doesn't pin (compare.tsx): the columns rise in as they arrive, and in
+   Brazework's own column each row ticks in as it comes into view, its copper glow warming up.
+   Scroll-driven, on the compositor; browsers without scroll timelines show it as it is. */
+@supports (animation-timeline: view()) {
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    .cmp-run:not([data-pinned]) .cmp-col { animation: landing-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 50%; }
+    .cmp-run:not([data-pinned]) .cmp-col[data-side="us"] { animation: cmp-us linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+    .cmp-run:not([data-pinned]) .cmp-col[data-side="us"] .cmp-cell { animation: cmp-row linear both; animation-timeline: view(); animation-range: entry 10% entry 100%; }
+    .cmp-run:not([data-pinned]) .cmp-col[data-side="us"] .cmp-cell > svg { animation: cmp-tick linear both; animation-timeline: view(); animation-range: entry 40% entry 100%; }
+  }
+}
+@keyframes cmp-us {
+  from { opacity: 0; transform: translateY(28px); box-shadow: 0 0 0 transparent; }
+  to { opacity: 1; transform: none; box-shadow: 0 30px 60px -32px color-mix(in oklab, var(--brand) 60%, transparent); }
+}
+@keyframes cmp-row { from { opacity: 0.15; transform: translateX(-8px); } }
+@keyframes cmp-tick { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } }

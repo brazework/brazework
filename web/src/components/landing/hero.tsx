@@ -18,14 +18,21 @@ import { EXAMPLES, type Example } from "./journey-data";
 // What the visitor types is the milestone in all three, and the button carries it into sign-up
 // (?build=, lib/front-door.ts). Not a learning platform (BRA-8).
 //
-// The acts are tabs, and the headline's lines are the same steps. On a laptop the hero also pins and
-// plays them as you scroll (globals.css .hero-run; RUN below is the same query), the braze seam
-// running hot under the tabs. On a phone, a short screen or with reduced motion it doesn't pin: the
-// acts are just tabs, and nothing plays by itself. Examples throughout, and the caption says so.
+// The acts are tabs, and the headline's lines are the same steps. They also play as you scroll, the
+// braze seam running hot under the tabs: on a laptop the whole hero pins (globals.css .hero-run; RUN
+// below is the same query); on a phone or tablet the window alone pins under the nav while the page
+// scrolls past it (.hero-rail; RAIL). With reduced motion, or on a short laptop screen, nothing pins:
+// the acts are just tabs, and nothing plays by itself. Examples throughout, and the caption says so.
 
 const RUN = "(min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
-const subscribe = (f: () => void) => { const m = matchMedia(RUN); m.addEventListener("change", f); return () => m.removeEventListener("change", f); };
-const usePinned = () => useSyncExternalStore(subscribe, () => matchMedia(RUN).matches, () => false);
+const RAIL = "(max-width: 1023px) and (prefers-reduced-motion: no-preference)";
+function useMedia(q: string) {
+  return useSyncExternalStore(
+    (f) => { const m = matchMedia(q); m.addEventListener("change", f); return () => m.removeEventListener("change", f); },
+    () => matchMedia(q).matches,
+    () => false,
+  );
+}
 
 const CYCLE_MS = 5500;
 const VIEWS = [
@@ -44,8 +51,12 @@ export function Hero() {
   // in a hidden tab.
   const [auto, setAuto] = useState(true);
   const still = useReducedMotion();
-  const pinned = usePinned();
+  const pinned = useMedia(RUN);
+  const rail = useMedia(RAIL);
+  // What plays the acts as the page scrolls: the whole hero on a laptop, the window's rail on a phone.
+  const playing = pinned || rail;
   const run = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   // An act the visitor clicked holds until they scroll the page themselves (wheel, touch or keys).
   // The smooth scroll a click starts can be cut short (another click, a test driver), and wherever
   // it stops must not overrule the click.
@@ -58,16 +69,23 @@ export function Hero() {
   const title = build || ex.milestone;
   const who = (k: number) => (k === 1 ? (ex.kind === "club" ? "The club officer signs it" : "The professor signs it") : k === 0 ? "The student logs it" : VIEWS[k].who);
 
-  // Pinned: where the page is in the hero's scroll run picks the act, three equal stretches.
+  // Where the page is in the scroll run picks the act, three equal stretches. The run is the hero on a
+  // laptop (its inside sticks at the top) or the rail on a phone (the window sticks under the nav).
+  const track = useCallback(() => {
+    const el = pinned ? run.current : railRef.current;
+    const stick = el?.firstElementChild as HTMLElement | null;
+    if (!el || !stick) return null;
+    const top0 = parseFloat(getComputedStyle(stick).top) || 0;
+    return { el, top0, length: el.offsetHeight - stick.offsetHeight };
+  }, [pinned]);
   useEffect(() => {
-    if (!pinned) return;
+    if (!playing) return;
     let frame = 0;
     const read = () => {
       frame = 0;
-      const el = run.current;
-      if (!el) return;
-      const length = el.offsetHeight - innerHeight;
-      const p = length > 0 ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / length)) : 0;
+      const t = track();
+      if (!t) return;
+      const p = t.length > 0 ? Math.min(1, Math.max(0, (t.top0 - t.el.getBoundingClientRect().top) / t.length)) : 0;
       // The seam's nodes sit at the middle of each tab; the bead travels from the first to the last.
       line.current?.style.setProperty("--seam", String(1 / 6 + p * (4 / 6)));
       if (chosen.current) return;
@@ -92,18 +110,18 @@ export function Hero() {
       removeEventListener("scroll", onScroll); removeEventListener("wheel", byHand); removeEventListener("touchstart", byHand);
       removeEventListener("keydown", onKey); removeEventListener("resize", onScroll);
     };
-  }, [pinned]);
+  }, [playing, track]);
 
-  // Clicking an act: show it, and when pinned, scroll to its stretch so the page and the act agree.
+  // Clicking an act: show it, and while the acts play by scrolling, scroll to its stretch so the page
+  // and the act agree.
   const go = useCallback((k: number) => {
     setView(k);
-    const el = run.current;
-    if (!pinned || !el) return;
-    const length = el.offsetHeight - innerHeight;
-    const top = el.getBoundingClientRect().top + scrollY;
+    const t = playing ? track() : null;
+    if (!t) return;
+    const top = t.el.getBoundingClientRect().top + scrollY - t.top0;
     chosen.current = true;
-    scrollTo({ top: top + (length * (k + 0.5)) / VIEWS.length, behavior: "smooth" });
-  }, [pinned]);
+    scrollTo({ top: top + (t.length * (k + 0.5)) / VIEWS.length, behavior: "smooth" });
+  }, [playing, track]);
   const choose = (id: Example["id"]) => { setAuto(false); setPick(id); setVerified(false); };
   const cycling = auto && !still && view === 0 && !typed;
   useEffect(() => {
@@ -161,11 +179,14 @@ export function Hero() {
               </div>
               <p id="hero-build-hint" className="mt-2.5 text-sm text-faint">Type it and watch it get signed, then go everywhere you do.</p>
             </div>
-            <p aria-hidden="true" className="hero-scroll-hint mt-10 hidden items-center gap-2 text-xs text-faint"><ArrowDown className="hero-nudge size-3.5" /> Scroll to follow it</p>
+            <p aria-hidden="true" className="hero-scroll-hint mt-10 hidden items-center gap-2 text-xs text-faint max-lg:mt-6"><ArrowDown className="hero-nudge size-3.5" /> Scroll to follow it</p>
           </div>
 
-          {/* The product window: three acts of one project, the same size, so nothing moves. */}
+          {/* The product window: three acts of one project, the same size, so nothing moves. On a phone
+              it rides a rail: it sticks under the nav while the page scrolls the acts past. */}
           <div className="min-w-0">
+            <div ref={railRef} data-rail={rail || undefined} className="hero-rail">
+            <div className="hero-rail-stick">
             <div onPointerMove={lamp} onPointerLeave={(e) => e.currentTarget.style.setProperty("--lamp", "0")} className="hero-window overflow-hidden rounded-[1.25rem] border border-line bg-surface">
               <div role="tablist" aria-label="Follow one project" onKeyDown={onKeyTabs} className="relative grid grid-cols-3 border-b border-line">
                 {VIEWS.map((v, k) => (
@@ -179,7 +200,7 @@ export function Hero() {
                 {/* The braze seam: cooled copper behind, a white-hot bead where the run is, a node per
                     act that glows once the bead has passed it (globals.css .seam). It spans all three
                     columns: a positioned grid child otherwise sizes to one cell. */}
-                <div ref={line} aria-hidden="true" data-live={pinned || undefined} className="seam col-span-full absolute inset-x-0 bottom-[-1px]" style={pinned ? undefined : ({ "--seam": (2 * view + 1) / 6 } as React.CSSProperties)}>
+                <div ref={line} aria-hidden="true" data-live={playing || undefined} className="seam col-span-full absolute inset-x-0 bottom-[-1px]" style={playing ? undefined : ({ "--seam": (2 * view + 1) / 6 } as React.CSSProperties)}>
                   <span className="seam-fill" /><span className="seam-head" />
                   {VIEWS.map((v, k) => <span key={v.id} className="seam-node" data-on={k <= view || undefined} style={{ left: `${((2 * k + 1) / 6) * 100}%` }} />)}
                 </div>
@@ -203,6 +224,8 @@ export function Hero() {
                   <Button href={signupHref("", typed)} size="md" className="h-8 shrink-0 rounded-lg px-3 text-xs">Start yours</Button>
                 )}
               </div>
+            </div>
+            </div>
             </div>
             <p className="mt-3 text-xs text-faint">Example projects and people. Logging, verifying, Add to LinkedIn and the résumé work today; the school and recruiter lines use example data.</p>
           </div>
