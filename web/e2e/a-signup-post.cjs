@@ -124,6 +124,9 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     if (!text.includes("0/5")) throw new Error("progress should start at 0/5");
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
+    // With no project yet, Home's one box is the first-project question; the log box is a tap away.
+    const instead = page.getByRole("button", { name: "Post an update instead" });
+    if (await instead.count()) await instead.click();
     const box = page.locator("#create-box");
     await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
     await page.getByRole("option", { name: /Ben Cho/ }).waitFor({ timeout: 10000 });
