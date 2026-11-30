@@ -21,7 +21,6 @@ const ON_MAIN: [string, string][] = [
   ["e2e/c-messages-projects.cjs", "b6"],
   ["e2e/d-search-settings.cjs", "b4"],
   ["e2e/e-chat.cjs", "b4"],
-  ["e2e/f-dock.cjs", "b6"],
   ["e2e/h-challenges.cjs", "b7"],
   ["e2e/i-chapters.cjs", "b2"],
   ["e2e/j-pro.cjs", "b7"],
@@ -70,7 +69,7 @@ const ON_MAIN: [string, string][] = [
 test("browser journeys match main, each in exactly one shard", () => {
   check();
   assert.equal(browser.length, ON_MAIN.length);
-  assert.equal(ON_MAIN.length, 51); // 52 until k-feed-budget went with the feed (BRA-13)
+  assert.equal(ON_MAIN.length, 50); // 52 until k-feed-budget (BRA-13) and f-dock (BRA-14) went
   assert.deepEqual(
     browser.map((row) => [row.file, row.shard]),
     ON_MAIN,
@@ -84,11 +83,11 @@ test("browser journeys match main, each in exactly one shard", () => {
     assert.deepEqual(specsFor(shard), files);
     covered += files.length;
   }
-  assert.equal(covered, 51);
+  assert.equal(covered, 50);
   assert.deepEqual(shardIds(), ["sql", "b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
   assert.deepEqual(
     ["b1", "b2", "b3", "b4", "b5", "b6", "b7"].map((id) => specsFor(id).length),
-    [2, 8, 8, 8, 8, 8, 9], // b6 had 9 before k-feed-budget went (BRA-13)
+    [2, 8, 8, 8, 8, 7, 9], // b6 had 9 before k-feed-budget (BRA-13) and f-dock (BRA-14) went
   );
 });
 
