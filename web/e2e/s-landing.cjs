@@ -8,6 +8,10 @@
 // it's for and where each starts; the pilot form; the page stays short; with reduced motion, nothing
 // pins or waits on an animation.
 const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
+// The landing page keeps loading as the hero's examples take turns, so "network idle" (go) may not
+// come in time on a CI runner (shard b1 timed out loading / on 2026-11-30). Wait for the page to load
+// and the hero's build box to hydrate instead.
+const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); await hydrated(p.locator("#hero-build")); };
 
 (async () => {
   const b = await browser();
@@ -20,7 +24,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   const view = (id) => page.locator(`#hero-view-${id}`);
 
   await step("hero: what you type is the milestone in the product window, and it goes with you to sign-up", async () => {
-    await go(page, "/");
+    await home(page);
     await hydrated(page.locator("#hero-build"));
     // The example builds take turns on a timer until the visitor picks one or types; pick the arm.
     await page.getByRole("group", { name: "Example builds" }).getByRole("button", { name: "Robot arm", exact: true }).click();
@@ -61,7 +65,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, page);
 
   await step("hero: the example builds take turns on a timer, and picking one stops it", async () => {
-    await go(page, "/");
+    await home(page);
     await hydrated(page.locator("#hero-build"));
     const builds = page.getByRole("group", { name: "Example builds" });
     const shown = () => builds.getByRole("button", { pressed: true }).innerText();
@@ -75,7 +79,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, page);
 
   await step("hero: every build draws in 3D in its three views (software ones name theirs), and a club build is verified by its officer", async () => {
-    await go(page, "/");
+    await home(page);
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#cad-stage")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     const drew = (await page.locator("#cad-stage").getAttribute("data-state")) === "ready";
     if (drew && !(await page.locator("#cad-stage canvas").count())) throw new Error("ready, but no canvas");
@@ -106,7 +110,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, page);
 
   await step("hero: on a laptop it pins and plays the views as you scroll, and clicking a view scrolls to it", async () => {
-    await go(page, "/");
+    await home(page);
     await hydrated(page.locator("#hero-build"));
     const run = await page.evaluate(() => { const el = document.getElementById("top"); return { top: el.offsetTop, length: el.offsetHeight - innerHeight }; });
     if (run.length < 400) throw new Error(`the hero has no scroll run (${run.length}px)`);
@@ -122,7 +126,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, page);
 
   await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework, straight after the hero", async () => {
-    await go(page, "/");
+    await home(page);
     const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
     if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot") throw new Error(`the page runs ${order.join(", ")}`);
     const sec = page.locator("#compare");
@@ -166,7 +170,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     await portal.getByRole("tab", { name: /Evidence/ }).click();
     await portal.getByText("29", { exact: true }).waitFor();
     if ((await portal.getByRole("list", { name: "Try it" }).getByText("(done)").count()) !== 3) throw new Error("the portal's guide didn't tick all three moves");
-    await go(page, "/");
+    await home(page);
   }, page);
 
   await step("how it works: three steps that are the same for everyone, then Torch: pick an example, scroll it from one sentence to a yes", async () => {
@@ -198,11 +202,11 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     await sec.getByRole("link", { name: /Bring your club/ }).click();
     await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
     if ((await page.locator("#pilot").getByRole("button", { name: "School or department", pressed: true }).count()) !== 1) throw new Error("the pilot form doesn't start on School");
-    await go(page, "/");
+    await home(page);
     await page.locator("#for").getByRole("link", { name: /Find people by signed work/ }).click();
     await page.waitForURL(/\/pricing#pricing-companies$/, { timeout: 15000 });
     await page.getByText("$15,000").first().waitFor();
-    await go(page, "/");
+    await home(page);
   }, page);
 
   await step("plain answers: someone who already works finds theirs, and the answers open and close", async () => {
@@ -262,7 +266,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, page);
 
   await step("the AI guide: a signed-out visitor follows the footer to /ai and finds the setup, what to ask, the rules and all 20 fields", async () => {
-    await go(page, "/");
+    await home(page);
     await page.locator("footer").getByRole("link", { name: "Connect your AI" }).click();
     await page.waitForURL(/\/ai$/, { timeout: 15000 });
     await page.getByRole("heading", { level: 1, name: /Your AI fills in your record/ }).waitFor();
@@ -291,7 +295,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   // A phone: the build box is full size, the window keeps its height through every view, nothing scrolls sideways.
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   await step("phone: the build box is a full-size field, the hero holds its height through all three acts, and nothing scrolls sideways", async () => {
-    await go(phone, "/");
+    await home(phone);
     const box = await phone.locator("#hero-build").boundingBox();
     if (!box || box.height < 44) throw new Error(`the build box is ${box && Math.round(box.height)}px tall`);
     const hero = phone.locator("#top");
@@ -307,7 +311,7 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
   }, phone);
 
   await step("phone: the window rides a rail under the nav, and scrolling plays Build it, Prove it and Own it", async () => {
-    await go(phone, "/");
+    await home(phone);
     await hydrated(phone.locator("#hero-build"));
     const rail = await phone.evaluate(() => {
       const r = document.querySelector(".hero-rail"), st = r?.firstElementChild;
