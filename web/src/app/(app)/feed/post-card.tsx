@@ -116,7 +116,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       onAnimationComplete={() => markCard(post.id, { seen: true })}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index, 8) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-      className="group/post glass-card relative rounded-2xl p-5 transition-colors duration-200 hover:border-line-strong max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-5 max-sm:shadow-none sm:p-6"
+      className="group/post glass-card relative rounded-2xl p-4 transition-colors duration-200 hover:border-line-strong max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none sm:p-5"
       onDoubleClick={(e) => {
         if ((e.target as Element).closest("a,button,video,input,textarea")) return;
         window.getSelection()?.removeAllRanges();
@@ -142,7 +142,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       <header className="flex items-center gap-3">
         <Link prefetch={false} href={`/u/${post.author_id}`} aria-hidden="true" tabIndex={-1} className="shrink-0 rounded-full"><Avatar first={post.author_first} last={post.author_last} size={40} src={avatarSrc(post.author)} /></Link>
         <div className="min-w-0">
-          <Link prefetch={false} href={`/u/${post.author_id}`} className="-my-[3px] inline-block py-[3px] text-[15px] font-medium hover:underline">{post.author_first} {post.author_last}</Link>
+          <Link prefetch={false} href={`/u/${post.author_id}`} className="-my-[3px] inline-block py-[3px] text-sm font-medium hover:underline">{post.author_first} {post.author_last}</Link>
           <div className="truncate text-xs text-faint">
             {post.author_headline}{post.author_headline && " · "}
             <Link prefetch={false} suppressHydrationWarning href={`/post/${post.id}`} className="-my-1 inline-block min-w-6 py-1 text-center hover:underline">{timeAgo(post.created_at)}</Link>
@@ -185,7 +185,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
           onSaved={(next) => { setEdited(next); setEditing(false); }}
         />
       ) : body.trim() ? (
-        <p className={cn("mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2", long && !expanded && "line-clamp-6")}><MentionText body={body} mentions={post.mentions} tags={tags} project={project} /></p>
+        <p className={cn("mt-2.5 text-sm leading-relaxed whitespace-pre-wrap text-text-2", long && !expanded && "line-clamp-6")}><MentionText body={body} mentions={post.mentions} tags={tags} project={project} /></p>
       ) : null}
       {!editing && long && <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-sm font-medium text-text hover:underline">{expanded ? "Show less" : "Show more"}</button>}
       {/* Tags written inline are already coloured in the text; only the rest get a line of their own. */}

@@ -118,7 +118,7 @@ export async function HomeStream() {
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden sm:px-5">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-text-2"><GoalMark className="size-4" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold tracking-tight">Where are you headed?</span>
+              <span className="block text-sm font-semibold">Where are you headed?</span>
               <span className="block text-sm text-muted">Pick a goal, and your next steps come from your real work.</span>
             </span>
             <span className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-xs font-medium transition group-open/goal:hidden hover:border-line-strong">Set a goal</span>
@@ -151,7 +151,7 @@ function Group({ label, node, more, children }: { label: string; node: React.Rea
     <section aria-labelledby={id}>
       {/* A clear section title (2026-11-26, Home redesign): each group says what it's for. */}
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h2 id={id} className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-text"><span aria-hidden="true" className="grid w-4 place-items-center text-muted [&_svg]:size-4">{node}</span>{label}</h2>
+        <h2 id={id} className="flex items-center gap-2 text-sm font-semibold text-text"><span aria-hidden="true" className="grid w-4 place-items-center text-muted [&_svg]:size-4">{node}</span>{label}</h2>
         {more}
       </div>
       {children}

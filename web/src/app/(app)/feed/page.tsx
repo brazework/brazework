@@ -103,19 +103,19 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
         {/* When the checklist's next step is the project, the card above already asks it, so the checklist waits. */}
         {startOpen && !(noProjects && nextStep === "project") && <StartChecklist steps={guide?.loop ?? []} />}
         <Suspense fallback={<StreamSkeleton />}><HomeStream /></Suspense>
-        <section aria-labelledby="your-updates" className="border-t border-line pt-7 sm:pt-8">
+        <section aria-labelledby="your-updates" className="border-t border-line pt-5 sm:pt-6">
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="your-updates" className="text-xl font-semibold tracking-[-0.02em]">Post an update</h2>
-              <p className="mt-0.5 text-sm text-muted">What you did on a project, with the file that shows it. Share it with a club so its officers can sign it.</p>
+              <h2 id="your-updates" className="text-sm font-semibold">Post an update</h2>
+              <p className="mt-0.5 text-[13px] text-muted">What you did on a project, with the file that shows it. Share it with a club so its officers can sign it.</p>
             </div>
-            <Link href="/profile" className="shrink-0 text-sm text-muted underline-offset-4 transition hover:text-text hover:underline">Your record</Link>
+            <Link href="/profile" className="shrink-0 text-[13px] text-muted underline-offset-4 transition hover:text-text hover:underline">Your record</Link>
           </div>
-          <div id="composer" data-tour="composer" className="mt-4 scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
+          <div id="composer" data-tour="composer" className="mt-3 scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
           {mine.length > 0 && (
-            <div className="mt-6">
-              <h3 className="text-sm font-medium text-faint">Your latest updates</h3>
-              <div className="mt-3 flex flex-col gap-4">
+            <div className="mt-5">
+              <h3 className="text-xs font-medium text-faint">Your latest updates</h3>
+              <div className="mt-2 flex flex-col gap-3">
                 {mine.map((p, i) => <PostCard key={p.id} post={p} liked={liked.has(p.id)} own index={i} project={p.project_id ? projects[p.project_id] ?? null : null} replies={replies.get(p.id) ?? []} viewer={viewer} />)}
               </div>
             </div>
