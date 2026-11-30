@@ -58,8 +58,15 @@ function describe(items: N[]) {
     case "connect_accepted": return { icon: Users, href: `/u/${n.actor_id}`, text: <>{who} accepted your connection request</> };
     case "community_request": return { icon: Users, href: `/c/${n.community_id}/manage`, text: <>{who} asked to join <strong className="font-medium text-text">{n.community_name}</strong></>, cta: "Review" };
     case "milestone_request": return { icon: BadgeCheck, href: `/c/${n.community_id}/manage?tab=verify`, text: <>{who} asked <strong className="font-medium text-text">{n.community_name}</strong> to verify a milestone</>, quote: n.snippet, cta: "Review" };
-    case "milestone_verified": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> verified your milestone</>, quote: n.snippet };
-    case "milestone_declined": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> didn&apos;t verify your milestone. See why</>, quote: n.snippet };
+    // A person who saw the work signed it by email (supabase/vouches.sql answer_vouch): no club, and the
+    // signer's name (or "Someone at <domain>" on a decline) is in actor_first. Before, these read
+    // " verified your milestone" with a blank where the club's name goes.
+    case "milestone_verified": return n.community_name
+      ? { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> verified your milestone</>, quote: n.snippet }
+      : { icon: BadgeCheck, href: "/profile#projects", text: <>{who} signed your result. It&apos;s on your record with their name</>, quote: n.snippet, cta: "See it and share" };
+    case "milestone_declined": return n.community_name
+      ? { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> didn&apos;t verify your milestone. See why</>, quote: n.snippet }
+      : { icon: BadgeCheck, href: "/profile#projects", text: <>{who} couldn&apos;t sign this one. Ask someone else who saw it</>, quote: n.snippet, cta: "Ask someone" };
     case "community_approved": return { icon: Users, href: `/c/${n.community_id}`, text: <>You&apos;re in: your request to join <strong className="font-medium text-text">{n.community_name}</strong> was approved</> };
     // A verified company looked at your profile (who-looked.sql): named by company, never by person.
     case "company_view": return { icon: Building2, href: "/dashboard", text: <><strong className="font-medium text-text">{n.community_name}</strong> looked at your profile</>, cta: "See who looked" };

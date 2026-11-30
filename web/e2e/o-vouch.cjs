@@ -60,6 +60,13 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await page.getByText("Signed by Dr. Priya Lee, Assistant Professor · utexas.edu").first().waitFor({ timeout: 15000 });
   }, page);
 
+  // The signature moment: the notification names the person who signed (it used to read " verified
+  // your milestone", with a blank where a club's name goes).
+  await step("the member's notification says who signed", async () => {
+    await go(page, "/notifications");
+    await page.getByText("Dr. Priya Lee signed your result").first().waitFor({ timeout: 15000 });
+  }, page);
+
   // A work email can sign (supabase/work-email-signers.sql): someone who works asks their tech lead,
   // whose company isn't verified on Brazework, and the signature says so wherever it shows.
   await step("a tech lead at a company that isn't verified here signs, and the signature says so", async () => {
