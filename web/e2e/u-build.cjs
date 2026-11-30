@@ -32,7 +32,7 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
     await card.getByText("Logged.").waitFor({ timeout: 20000 });
     const ask = card.getByRole("link", { name: "Ask someone who saw it to sign it" });
     if (!/\/projects\/p1#milestones$/.test(await ask.getAttribute("href"))) throw new Error("the ask link doesn't open the project's milestones");
-    await ben.waitForFunction((was) => { const el = [...document.querySelectorAll('[aria-label="Your projects"] p')].find((p) => /this week/.test(p.textContent)); return el && el.textContent !== was; }, before, { timeout: 15000 });
+    await ben.waitForFunction((was) => { const el = [...document.querySelectorAll('[aria-label="Your week"] dd')].find((p) => /this week/.test(p.textContent)); return el && el.textContent !== was; }, before, { timeout: 15000 });
     await card.getByRole("button", { name: /^Log \(/ }).click();
     await card.getByRole("region", { name: "Updates on Liquid engine test stand" }).getByText(NOTE).waitFor({ timeout: 10000 });
   }, ben);

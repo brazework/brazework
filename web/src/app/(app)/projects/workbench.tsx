@@ -2,6 +2,7 @@ import { emberCreditCost } from "@/lib/ember-credits";
 import { Cpu, FlaskConical, GitBranch, Wrench } from "lucide-react";
 import Link from "next/link";
 import { ProjectEditor } from "../u/[id]/profile-client";
+import { Ledger, SectionHead } from "@/components/app/workspace";
 import { weekSummary } from "@/lib/build-step";
 import { BenchCard } from "./bench-card";
 
@@ -39,26 +40,21 @@ export function Workbench({ projects, interests, copilot, stack, specsOn = false
       </section>
     );
   }
-  const { thisWeek, signed, waiting } = weekSummary(projects);
+  // Where your projects stand, as a ledger (Projects redesign, 2026-11-30); signed and waiting open
+  // your Record, where they show. Then the projects themselves.
+  const week = weekSummary(projects);
   return (
-    <section aria-label="Your projects" className="mt-6">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Your projects</h2>
-          {/* The week and the record at a glance: what you logged, and how much of your work someone has signed. */}
-          <p className="mt-0.5 text-sm text-muted tabular-nums">
-            {thisWeek ? `${thisWeek} update${thisWeek === 1 ? "" : "s"} this week` : "Nothing logged this week yet"} · <span className={signed ? "font-medium text-ok" : undefined}>{signed} signed result{signed === 1 ? "" : "s"}</span>{waiting ? ` · ${waiting} waiting on a signature` : ""}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 [&_button]:whitespace-nowrap">
-          {copilot && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className="hidden h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:bg-hover sm:inline-flex"><GitBranch className="size-4" /> Import · {emberCreditCost("ask")}</Link>}
-          <ProjectEditor interests={interests} copilot={copilot} stack={stack} specsOn={specsOn} />
-        </div>
-      </div>
-      <ul className="mt-4 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+    <section aria-labelledby="bench-h">
+      <Ledger label="Your week" className="mb-8" cells={[
+        { label: "Logged this week", value: week.thisWeek, hint: week.thisWeek ? `${week.thisWeek} update${week.thisWeek === 1 ? "" : "s"} this week` : "Nothing logged this week" },
+        { label: "Signed results", value: week.signed, href: "/profile#proof", tone: week.signed ? "ok" : undefined, hint: "On your record" },
+        { label: "Waiting to be signed", value: week.waiting, href: "/profile#proof", tone: week.waiting ? "wait" : undefined, hint: week.waiting ? "Asked, not signed yet" : "Nothing waiting" },
+        { label: projects.length === 1 ? "Project" : "Projects", value: projects.length, href: "/profile#projects", hint: `${projects.filter((b) => b.status !== "completed").length} in progress` },
+      ]} />
+      <SectionHead id="bench-h" title="Your projects" count={projects.length} note="Log today’s work, then ask someone who saw it to sign it" />
+      <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
         {projects.map((p) => <BenchCard key={p.id} p={p} attach={filesOn} />)}
       </ul>
-      <h2 className="mt-12 text-lg font-semibold tracking-tight">Explore what people are building</h2>
     </section>
   );
 }

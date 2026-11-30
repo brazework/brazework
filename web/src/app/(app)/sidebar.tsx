@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Bell, CalendarDays, Compass, FolderGit2, GraduationCap, House, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Settings, Sparkles, Sun, UserRound, Users, X } from "lucide-react";
+import { BadgeCheck, Bell, CalendarDays, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Settings, Sparkles, Sun, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -9,8 +9,9 @@ import { UpdatesButton, UpdatesDialog, startTour } from "@/components/tour/tour-
 import { Avatar, Logo, menuCls, menuItemCls } from "@/components/ui";
 import { MyStatus, WithPresence } from "@/components/presence/presence";
 import { cn } from "@/lib/forge";
-import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placesFor, type BadgeKey, type PlaceId } from "@/lib/places";
+import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placesFor, type BadgeKey } from "@/lib/places";
 import { NavTile, TILE } from "@/components/app/nav-tile";
+import { PLACE_ICON } from "@/components/app/workspace";
 
 export type Badges = Record<BadgeKey, number>;
 
@@ -19,7 +20,7 @@ export type Badges = Record<BadgeKey, number>;
 // Chats (who's reaching out?). The list itself, and which place a page belongs to, live in
 // lib/places.ts; here they only get their icons. There is no More drawer: every other page sits inside
 // one of the five, a tab away (components/app/place-tabs.tsx), and settings are on your avatar.
-const PLACE_ICON: Record<PlaceId, typeof Sun> = { home: House, school: GraduationCap, projects: FolderGit2, clubs: Users, record: BadgeCheck, inbox: MessageCircle };
+// The icons live with the place bars (components/app/workspace.tsx), so the sidebar and each page agree.
 const NAV = PLACES.map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
 // At a school, School is a place after Home (lib/places.ts placesFor).
 const navFor = (atSchool: boolean) => placesFor(atSchool).map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
