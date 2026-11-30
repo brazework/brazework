@@ -50,7 +50,8 @@ export function readmeText(md: string, max = 2500) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^#{1,6}\s*/gm, "")
-    .replace(/[*_`>]/g, "")
+    // Any < or > left over (a tag or comment split so stripping one rebuilds another) goes too.
+    .replace(/[*_`<>]/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, max);

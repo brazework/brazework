@@ -25,6 +25,6 @@ export function cueTexts(vtt: string): string[] {
   return vtt.split(/\n\n+/).flatMap((block) => {
     const lines = block.split("\n");
     const at = lines.findIndex((l) => l.includes("-->"));
-    return at === -1 ? [] : [lines.slice(at + 1).join(" ").replace(/<[^>]+>/g, "").trim()].filter(Boolean);
+    return at === -1 ? [] : [lines.slice(at + 1).join(" ").replace(/<[^>]+>/g, "").replace(/[<>]/g, "").trim()].filter(Boolean);
   });
 }
