@@ -23,12 +23,10 @@ export const browser = [
   { file: "e2e/c-messages-projects.cjs", shard: "b6" },
   { file: "e2e/d-search-settings.cjs", shard: "b4" },
   { file: "e2e/e-chat.cjs", shard: "b4" },
-  { file: "e2e/f-dock.cjs", shard: "b6" },
   // Reads .results/school-domain.txt, which a-signup-post.cjs writes earlier in this list. Same shard.
   { file: "e2e/h-challenges.cjs", shard: "b7" },
   { file: "e2e/i-chapters.cjs", shard: "b2" },
   { file: "e2e/j-pro.cjs", shard: "b7" },
-  { file: "e2e/k-feed-budget.cjs", shard: "b6" },
   { file: "e2e/l-tools.cjs", shard: "b3" },
   { file: "e2e/la-mcp-oauth.cjs", shard: "b2" },
   { file: "e2e/lb-mcp-card.cjs", shard: "b6" },

@@ -7,11 +7,14 @@
 // the views play as you scroll; what the others can't show; the band for schools and /schools; who
 // it's for and where each starts; the pilot form; the page stays short; with reduced motion, nothing
 // pins or waits on an animation.
-const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
-// The landing page keeps loading as the hero's examples take turns, so "network idle" (go) may not
-// come in time on a CI runner (shard b1 timed out loading / on 2026-11-30). Wait for the page to load
-// and the hero's build box to hydrate instead.
-const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); await hydrated(p.locator("#hero-build")); };
+const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
+// The landing hero keeps loading as its examples cycle, so lib.cjs's go() (which waits for network
+// idle) timed out on CI now and then (2026-11-30, on several steps). Here, wait for the page's load
+// event, then for React to hydrate, as go() does.
+async function go(page, path) {
+  await page.goto(BASE + path, { waitUntil: "load" });
+  await page.waitForFunction(() => { const el = document.querySelector("main input, main textarea, main button"); return !el || Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 15000 }).catch(() => {});
+}
 
 (async () => {
   const b = await browser();
@@ -24,7 +27,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   const view = (id) => page.locator(`#hero-view-${id}`);
 
   await step("hero: what you type is the milestone in the product window, and it goes with you to sign-up", async () => {
-    await home(page);
+    await go(page, "/");
     await hydrated(page.locator("#hero-build"));
     // The example builds take turns on a timer until the visitor picks one or types; pick the arm.
     await page.getByRole("group", { name: "Example builds" }).getByRole("button", { name: "Robot arm", exact: true }).click();
@@ -65,7 +68,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   }, page);
 
   await step("hero: the example builds take turns on a timer, and picking one stops it", async () => {
-    await home(page);
+    await go(page, "/");
     await hydrated(page.locator("#hero-build"));
     const builds = page.getByRole("group", { name: "Example builds" });
     const shown = () => builds.getByRole("button", { pressed: true }).innerText();
@@ -79,7 +82,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   }, page);
 
   await step("hero: every build draws in 3D in its three views (software ones name theirs), and a club build is verified by its officer", async () => {
-    await home(page);
+    await go(page, "/");
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#cad-stage")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     const drew = (await page.locator("#cad-stage").getAttribute("data-state")) === "ready";
     if (drew && !(await page.locator("#cad-stage canvas").count())) throw new Error("ready, but no canvas");
@@ -110,7 +113,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   }, page);
 
   await step("hero: on a laptop it pins and plays the views as you scroll, and clicking a view scrolls to it", async () => {
-    await home(page);
+    await go(page, "/");
     await hydrated(page.locator("#hero-build"));
     const run = await page.evaluate(() => { const el = document.getElementById("top"); return { top: el.offsetTop, length: el.offsetHeight - innerHeight }; });
     if (run.length < 400) throw new Error(`the hero has no scroll run (${run.length}px)`);
@@ -126,7 +129,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   }, page);
 
   await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework, straight after the hero", async () => {
-    await home(page);
+    await go(page, "/");
     const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
     if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot") throw new Error(`the page runs ${order.join(", ")}`);
     const sec = page.locator("#compare");
@@ -170,7 +173,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
     await portal.getByRole("tab", { name: /Evidence/ }).click();
     await portal.getByText("29", { exact: true }).waitFor();
     if ((await portal.getByRole("list", { name: "Try it" }).getByText("(done)").count()) !== 3) throw new Error("the portal's guide didn't tick all three moves");
-    await home(page);
+    await go(page, "/");
   }, page);
 
   await step("how it works: three steps that are the same for everyone, then Torch: pick an example, scroll it from one sentence to a yes", async () => {
@@ -202,11 +205,11 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
     await sec.getByRole("link", { name: /Bring your club/ }).click();
     await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
     if ((await page.locator("#pilot").getByRole("button", { name: "School or department", pressed: true }).count()) !== 1) throw new Error("the pilot form doesn't start on School");
-    await home(page);
+    await go(page, "/");
     await page.locator("#for").getByRole("link", { name: /Find people by signed work/ }).click();
     await page.waitForURL(/\/pricing#pricing-companies$/, { timeout: 15000 });
     await page.getByText("$15,000").first().waitFor();
-    await home(page);
+    await go(page, "/");
   }, page);
 
   await step("plain answers: someone who already works finds theirs, and the answers open and close", async () => {
@@ -237,10 +240,13 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   }, page);
 
   await step("a page for each: students, professionals and clubs, each told as a scroll story, linked from who it's for", async () => {
-    await go(page, "/");
+    // The landing hero keeps loading as its examples cycle, so "network idle" may never come within
+    // the timeout; wait for the page to load and its heading instead (CI went red on 2026-11-30).
+    const open = async (p) => { await page.goto(BASE + p, { waitUntil: "load" }); };
+    await open("/");
     for (const [who, path, h1, cta] of [["students", "/for/students", /Your work, signed by the people who saw it/, "/signup"], ["professionals", "/for/professionals", /What you ship, signed by the people you ship it with/, "/signup?goal=job"], ["clubs", "/for/clubs", /Run your club\. Stand behind what it builds/, "/#pilot"]]) {
       if ((await page.locator("#for").getByRole("link", { name: `How it works for ${who}` }).getAttribute("href")) !== path) throw new Error(`the ${who} card doesn't link to ${path}`);
-      await go(page, path);
+      await open(path);
       await page.getByRole("heading", { level: 1, name: h1 }).waitFor();
       if ((await page.locator("#top").getByRole("link").first().getAttribute("href")) !== cta) throw new Error(`${path}: the first button doesn't lead to ${cta}`);
       const steps = page.locator("li[data-k]");
@@ -249,7 +255,8 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
       await steps.nth(n - 1).evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForFunction(() => document.querySelectorAll("figure > div:not([inert])").length === 1, null, { timeout: 5000 });
       if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error(`${path} shows a price`);
-      await go(page, "/");
+      await open("/");
+      await page.locator("#for").waitFor();
     }
   }, page);
 
@@ -266,7 +273,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   }, page);
 
   await step("the AI guide: a signed-out visitor follows the footer to /ai and finds the setup, what to ask, the rules and all 20 fields", async () => {
-    await home(page);
+    await go(page, "/");
     await page.locator("footer").getByRole("link", { name: "Connect your AI" }).click();
     await page.waitForURL(/\/ai$/, { timeout: 15000 });
     await page.getByRole("heading", { level: 1, name: /Your AI fills in your record/ }).waitFor();
@@ -295,7 +302,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   // A phone: the build box is full size, the window keeps its height through every view, nothing scrolls sideways.
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   await step("phone: the build box is a full-size field, the hero holds its height through all three acts, and nothing scrolls sideways", async () => {
-    await home(phone);
+    await go(phone, "/");
     const box = await phone.locator("#hero-build").boundingBox();
     if (!box || box.height < 44) throw new Error(`the build box is ${box && Math.round(box.height)}px tall`);
     const hero = phone.locator("#top");
@@ -311,7 +318,7 @@ const home = async (p) => { await p.goto(BASE + "/", { waitUntil: "load" }); awa
   }, phone);
 
   await step("phone: the window rides a rail under the nav, and scrolling plays Build it, Prove it and Own it", async () => {
-    await home(phone);
+    await go(phone, "/");
     await hydrated(phone.locator("#hero-build"));
     const rail = await phone.evaluate(() => {
       const r = document.querySelector(".hero-rail"), st = r?.firstElementChild;

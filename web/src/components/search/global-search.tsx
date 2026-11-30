@@ -143,7 +143,7 @@ export function GlobalSearch({ onAsk, asking = false, joined = false }: { onAsk?
             {(onAsk || cur?.question) && askRow}
             {cur && cur.topics.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2 pb-1">
-                {cur.topics.map((t) => <Link key={t} data-result href={`/feed?tab=latest&tag=${encodeURIComponent(t)}`} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-text-2 transition hover:bg-hover"><Hash className="size-3" /> {t}</Link>)}
+                {cur.topics.map((t) => <Link key={t} data-result href={`/projects?topic=${encodeURIComponent(t)}`} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-text-2 transition hover:bg-hover"><Hash className="size-3" /> {t}</Link>)}
               </div>
             )}
             {nothing && <p className="px-3 py-4 text-sm text-muted">Nothing on Brazework matches &ldquo;{query}&rdquo; yet. Try a name, a field, a club or a topic.</p>}
