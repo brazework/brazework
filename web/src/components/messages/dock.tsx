@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowUp, ChevronDown, ExternalLink, Loader2, MessageSquare, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { foldMotion, useFold } from "@/components/app/rail-card";
+import { foldMotion, RailIcon, useFold } from "@/components/app/rail-card";
 import { Avatar } from "@/components/ui";
 import { cn, timeAgo } from "@/lib/forge";
 import { sendChatMessage, markChatRead } from "@/lib/chats";
@@ -149,10 +149,10 @@ function Dock({ variant }: { variant: "float" | "rail" }) {
   if (variant === "rail") {
     return (
       <div className="glass-card rounded-3xl p-4">
-        <button type="button" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="rail-messages-body" className="group -m-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-2 rounded-xl p-1 text-left">
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-grad text-on-accent"><MessageSquare className="size-3.5" /></span>
+        <button type="button" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="rail-messages-body" className="group -m-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-3 rounded-xl p-1 text-left">
+          <RailIcon><MessageSquare /></RailIcon>
           <span className="min-w-0">
-            <h2 id="rail-messages-title" className="flex items-center gap-1.5 text-sm font-semibold">Messages{unread > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-on-accent tabular-nums">{unread}</span>}</h2>
+            <h2 id="rail-messages-title" className="flex items-center gap-1.5 text-sm font-semibold tracking-tight">Messages{unread > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-on-accent tabular-nums">{unread}</span>}</h2>
             {folded && <span className="block truncate text-xs text-muted">{items?.[0] ? `${items[0].title}: ${items[0].preview || "No messages yet"}` : "Your conversations and club chats"}</span>}
           </span>
           <ChevronDown className={cn("ml-auto size-4 shrink-0 text-faint transition group-hover:text-text", !folded && "rotate-180")} />
