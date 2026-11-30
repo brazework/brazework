@@ -28,7 +28,6 @@ export const browser = [
   { file: "e2e/h-challenges.cjs", shard: "b7" },
   { file: "e2e/i-chapters.cjs", shard: "b2" },
   { file: "e2e/j-pro.cjs", shard: "b7" },
-  { file: "e2e/k-feed-budget.cjs", shard: "b6" },
   { file: "e2e/l-tools.cjs", shard: "b3" },
   { file: "e2e/la-mcp-oauth.cjs", shard: "b2" },
   { file: "e2e/lb-mcp-card.cjs", shard: "b6" },

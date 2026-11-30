@@ -1,4 +1,6 @@
 const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require("./lib.cjs");
+const { execSync } = require("child_process");
+const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 (async () => {
   const b = await browser();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 950 } });
@@ -106,8 +108,11 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
   await step("the build typed on the landing page is waiting in the first-build box on Today", async () => {
     await page.waitForFunction((b) => document.querySelector("#first-build")?.value === b, BUILD, { timeout: 15000 });
   }, page);
-  await step("feed is never empty for a new member", async () => {
-    await page.locator("article").first().waitFor({ timeout: 10000 });
+  // Home is what needs you, not a social feed (BRA-13): no For you, Latest or Following, and the box to
+  // post an update on your work.
+  await step("Home is what needs you, with the box to post an update, and no social feed", async () => {
+    await page.getByRole("heading", { name: "Post an update" }).waitFor({ timeout: 10000 });
+    for (const tab of ["For you", "Latest", "Following"]) if (await page.getByRole("link", { name: tab, exact: true }).count()) throw new Error(`Home still has a ${tab} tab`);
   }, page);
   const body = `Hello Brazework! Thanks @Ben Cho for the static fire writeup ${Date.now() % 1000}`;
   await step("Home shows the first-five-minutes checklist, starting with your club", async () => {
@@ -127,14 +132,16 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     await page.getByRole("button", { name: "Post", exact: true }).click();
     await page.locator("article a", { hasText: "@Ben Cho" }).first().waitFor({ timeout: 15000 });
   }, page);
-  await step("your new post shows first in For you (desktop and phone)", async () => {
+  // Your own latest updates sit under the box, newest first, so what you posted is right there.
+  const yours = (pg) => pg.getByRole("region", { name: "Post an update" }).locator("article");
+  await step("your new post shows first under your latest updates (desktop and phone)", async () => {
     await go(page, "/feed");
-    const first = await page.locator("article").first().innerText();
+    const first = await yours(page).first().innerText();
     if (!first.includes("Hello Brazework! Thanks")) throw new Error("first post is: " + first.slice(0, 80));
     const phone = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, storageState: await page.context().storageState() });
     const pp = await phone.newPage();
     await go(pp, "/feed");
-    const firstPhone = await pp.locator("article").first().innerText();
+    const firstPhone = await yours(pp).first().innerText();
     await phone.close();
     if (!firstPhone.includes("Hello Brazework! Thanks")) throw new Error("phone first post is: " + firstPhone.slice(0, 80));
   }, page);
@@ -152,27 +159,23 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     await ben.waitForURL(/\/post\//, { timeout: 10000 });
     await ben.getByText("Hello Brazework! Thanks").first().waitFor();
   }, ben);
-  await step("Ben answers Maya's question right in his feed", async () => {
-    await go(ben, "/feed");
-    const q = ben.locator("article").filter({ hasText: "Kalman filtering" }).first();
-    await q.getByRole("button", { name: /^Answer/ }).click();
-    const box = q.getByPlaceholder("Write an answer…");
+  // There's no feed to answer in any more (BRA-13): Ben answers from the question's own page, which is
+  // where every link to a post (a notification, a mention, Maya's profile) opens.
+  await step("Ben answers Maya's question on its page", async () => {
+    const qid = psql("select id from public.posts where body like 'Anyone tried Kalman filtering%' limit 1");
+    const href = `/post/${qid}`;
+    await go(ben, href);
+    await ben.locator("article").filter({ hasText: "Kalman filtering" }).first().waitFor({ timeout: 15000 });
+    const thread = ben.getByRole("region", { name: "Comments" });
+    const box = thread.locator("input").last();
+    await hydrated(box);
     await box.fill("Start with a complementary filter.");
-    // The question's own permalink is the time in its header. Any other /post/ link in the card
-    // would be a different post, and following the first one could open that instead.
-    const href = await q.locator("header a[href^='/post/']").getAttribute("href");
-    const otherPosts = await q.locator('a[href^="/post/"]').evaluateAll((els, own) => els.map((a) => a.getAttribute("href")).filter((h) => h !== own), href);
-    if (!href || !/^\/post\/[^/]+$/.test(href) || otherPosts.length) throw new Error("expected only the question's own post link, saw " + [href, ...otherPosts].join(", "));
-    await box.press("Enter");
-    // The box clears only after the server has saved the answer (post-card.tsx sendReply). The words
-    // are already visible in the box before that, so waiting on the text alone used to leave the page
-    // while the insert was still open. The save is not dropped, but the post page can be rendered
-    // before it commits, and that response then has no answer.
+    await thread.getByRole("button", { name: "Post comment" }).click();
+    // The box clears only after the server has saved the answer; with it empty, the only copy of the
+    // text is the answer itself.
     await ben.waitForFunction((el) => el && el.value === "", await box.elementHandle(), { timeout: 10000 });
-    // With the box empty, the only copy of the text is the answer itself.
-    await q.getByText("Start with a complementary filter.", { exact: true }).first().waitFor({ timeout: 10000 });
-    // Saved exactly once: checked on the post's own page. Home's feed is virtualized and ranked, so
-    // after the answer the question can sit below the cards that are rendered (CI saw exactly that).
+    await thread.getByText("Start with a complementary filter.", { exact: true }).first().waitFor({ timeout: 10000 });
+    // Saved exactly once: checked on a fresh load of the post's page.
     await go(ben, href);
     const saved = ben.getByText("Start with a complementary filter.");
     await saved.first().waitFor({ timeout: 15000 }).catch(() => { throw new Error("answer missing after opening the post"); });
@@ -203,7 +206,7 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     await prompt.waitFor({ state: "detached", timeout: 10000 });
     await page.getByText(/· alt/).first().waitFor();
   }, page);
-  await step("the photo post saves and shows in the feed (the database accepts what the upload records)", async () => {
+  await step("the photo post saves and shows under your latest updates (the database accepts what the upload records)", async () => {
     const text = `Gradient test card ${Date.now() % 100000}`;
     await page.locator("#create-box").fill(text);
     await page.getByRole("button", { name: "Post", exact: true }).click();

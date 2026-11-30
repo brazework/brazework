@@ -90,7 +90,7 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
     const denied = await (await mcp("tools/call", { name: "post_update", arguments: { body: "From a read-only token" } }, readOnly)).json();
     // Cursor's token can't post; it can leave a draft instead, and the refusal says so.
     if (!denied.result?.isError || !/can't post for you\. Leave it as a draft/.test(denied.result.content[0].text)) throw new Error("a token that can't post wasn't refused clearly");
-    await go(ben, "/feed?tab=latest");
+    await go(ben, new URL(String(r.result.structuredContent.url), BASE).pathname);
     const card = ben.locator("article").filter({ hasText: text }).first();
     await card.waitFor({ timeout: 15000 });
     await card.getByText("via Codex").waitFor();
