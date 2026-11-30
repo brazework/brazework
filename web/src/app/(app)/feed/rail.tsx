@@ -44,7 +44,7 @@ export function RailView({ events, going: goingSet, top }: { events: HostedEvent
 
 function ComingUp({ events, going }: { events: HostedEvent[]; going: Set<string> }) {
   return (
-    <RailCard id="events" title="Coming up" icon={<CalendarDays className="size-3.5" />} href="/events" summary={events[0] ? `Next: ${events[0].title}` : "Nothing scheduled yet"}>
+    <RailCard id="events" title="Coming up" icon={<CalendarDays />} href="/events" summary={events[0] ? `Next: ${events[0].title}` : "Nothing scheduled yet"}>
       <ul className="mt-3 flex flex-col gap-2">
         {events.map((e) => {
           const d = dateParts(e.starts_at, "UTC");
@@ -64,7 +64,11 @@ function ComingUp({ events, going }: { events: HostedEvent[]; going: Set<string>
           );
         })}
       </ul>
-      {!events.length && <p className="mt-2 text-sm text-muted">Nothing scheduled yet.</p>}
+      {!events.length && (
+        <p className="mt-2 text-sm text-muted">
+          Nothing scheduled yet. <Link href="/events" className="font-medium text-text hover:underline">Find events →</Link>
+        </p>
+      )}
     </RailCard>
   );
 }
