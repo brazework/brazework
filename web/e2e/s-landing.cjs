@@ -178,8 +178,15 @@ const { BASE, step, browser, go, hydrated, summary } = require("./lib.cjs");
     if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
     // Pick the work example, scroll to the last step, and say yes: the screen answers, and sends nothing.
     await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
-    await torch.locator("li[data-k='3']").evaluate((el) => el.scrollIntoView({ block: "center" }));
-    await torch.getByRole("button", { name: "Yes, save it" }).click();
+    // The last step's screen shows once that step crosses the middle of the screen. One smooth jump
+    // can stop short on a slow runner (this step timed out in CI), so jump instantly and try again
+    // until the screen is the one showing, then answer it.
+    const yes = torch.getByRole("button", { name: "Yes, save it" });
+    for (let i = 0; i < 4 && !(await yes.isVisible()); i++) {
+      await torch.locator("li[data-k='3']").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await yes.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+    }
+    await yes.click();
     await torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ }).waitFor();
   }, page);
 
