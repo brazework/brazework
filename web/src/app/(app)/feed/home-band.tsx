@@ -65,12 +65,12 @@ export async function HomeBand({ first, quiet = false }: { first: string; quiet?
   return (
     // One clean glass panel (2026-11-26, the founders' call: glass, no tiles): who you are and where
     // your record stands, the one next thing, then your places as a quiet row inside the same panel.
-    <section aria-label="Where you stand" className="home-glass relative overflow-hidden rounded-3xl">
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:p-7">
+    <section aria-label="Where you stand" className="home-glass relative overflow-hidden rounded-2xl">
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:p-6">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-muted">{atSchool ? [schoolName, terms[0]].filter(Boolean).join(" · ") : professional ? "Your record" : "Your work"}</p>
-          <h1 className={cn(pageTitleCls, "mt-1.5")}>Welcome back, {first}</h1>
-          <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+          <p className="text-xs font-medium text-muted">{atSchool ? [schoolName, terms[0]].filter(Boolean).join(" · ") : professional ? "Your record" : "Your work"}</p>
+          <h1 className={cn(pageTitleCls, "mt-1")}>Welcome back, {first}</h1>
+          <dl className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
             {stats.map((x) => (
               <div key={x.label} className="flex items-center gap-1.5">
                 {x.icon ? <x.icon className={`size-4 ${x.tone}`} aria-hidden="true" /> : <span aria-hidden="true" className="block size-3.5 rounded-full border-2 border-dashed border-wait" />}
@@ -80,19 +80,19 @@ export async function HomeBand({ first, quiet = false }: { first: string; quiet?
             ))}
           </dl>
         </div>
-        {!quiet && <ComposeLink href={cta.href} className="inline-flex h-11 max-w-full shrink-0 items-center gap-2 self-start rounded-xl bg-text px-4 text-sm font-semibold text-bg shadow-[0_8px_24px_-12px_color-mix(in_oklab,var(--text)_70%,transparent)] transition hover:opacity-90 active:scale-[0.98] sm:self-auto">
-          <span className="truncate">{cta.text}</span> <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        {!quiet && <ComposeLink href={cta.href} className="inline-flex h-9 max-w-full shrink-0 items-center gap-1.5 self-start rounded-lg bg-text px-3.5 text-[13px] font-medium text-bg transition hover:opacity-90 active:scale-[0.98] sm:self-auto">
+          <span className="truncate">{cta.text}</span> <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
         </ComposeLink>}
       </div>
       <nav aria-label="Your places" className="grid grid-cols-2 border-t border-[color-mix(in_oklab,var(--border)_70%,transparent)] lg:grid-cols-4">
         {tiles.map((t, i) => (
-          <Link key={t.href} href={t.href} className={`group flex min-w-0 items-center gap-3 px-5 py-3.5 transition hover:bg-[color-mix(in_oklab,var(--surface)_55%,transparent)] sm:px-6 ${i % 2 ? "border-l border-[color-mix(in_oklab,var(--border)_70%,transparent)]" : ""} ${i > 1 ? "border-t border-[color-mix(in_oklab,var(--border)_70%,transparent)] lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:border-[color-mix(in_oklab,var(--border)_70%,transparent)]" : ""}`}>
-            <span className="grid size-8 shrink-0 place-items-center text-text-2 transition group-hover:text-text">
-              {t.icon ? <t.icon className="icon-duo size-[18px]" aria-hidden="true" /> : <Ember size={20} />}
+          <Link key={t.href} href={t.href} className={`group flex min-w-0 items-center gap-2.5 px-5 py-3 transition hover:bg-hover sm:px-6 ${i % 2 ? "border-l border-[color-mix(in_oklab,var(--border)_70%,transparent)]" : ""} ${i > 1 ? "border-t border-[color-mix(in_oklab,var(--border)_70%,transparent)] lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:border-[color-mix(in_oklab,var(--border)_70%,transparent)]" : ""}`}>
+            <span className="grid size-7 shrink-0 place-items-center text-muted transition group-hover:text-text">
+              {t.icon ? <t.icon className="size-4" aria-hidden="true" /> : <Ember size={20} />}
             </span>
             <span className="min-w-0">
-              <span className="block text-xs text-muted">{t.label}</span>
-              <span className="block truncate text-sm font-semibold tracking-tight">{t.line}</span>
+              <span className="block text-[11px] text-muted">{t.label}</span>
+              <span className="block truncate text-[13px] font-medium">{t.line}</span>
             </span>
           </Link>
         ))}

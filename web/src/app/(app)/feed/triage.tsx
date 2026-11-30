@@ -42,7 +42,7 @@ export async function DraftTriage({ node }: { node?: React.ReactNode } = {}) {
     <section id="triage" aria-labelledby="triage-h" className="relative scroll-mt-24">
       {node && <span aria-hidden="true" className="absolute top-0.5 -left-7 grid w-[18px] place-items-center sm:-left-8">{node}</span>}
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h2 id="triage-h" className="text-[15px] font-semibold tracking-tight text-text">{triageHeading(total + restCount)}</h2>
+        <h2 id="triage-h" className="text-sm font-semibold text-text">{triageHeading(total + restCount)}</h2>
         {total > list.length && <Link href="/copilot#drafts" className="text-xs text-muted underline-offset-4 hover:text-text hover:underline">See all {total}</Link>}
       </div>
       {list.length > 0 && (
