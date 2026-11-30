@@ -59,7 +59,9 @@ export async function HomeStream() {
   const goalSet = goal?.status === "active" || goal?.status === "met";
 
   return (
-    <div aria-label="Your day" role="group" className="flex flex-col gap-7">
+    // data-tour: the welcome tour's "What needs you" step (lib/tours.ts). This group is always there,
+    // even when nothing needs you (then it's just the goal check-in).
+    <div aria-label="Your day" role="group" data-tour="needs-you" className="flex flex-col gap-7">
       {/* Once daily-triage.sql has run, the drafts are decided right here, a tap each (triage.tsx). */}
       {f.dailyTriage && <DraftTriage node={<Ember size={18} />} />}
       {toolDrafts.length > 0 && (
