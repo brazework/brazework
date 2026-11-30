@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, ChevronDown, Flame, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { foldMotion, useFold } from "@/components/app/rail-card";
+import { foldMotion, RailIcon, useFold } from "@/components/app/rail-card";
 import { cn, timeAgo } from "@/lib/forge";
 import type { NewsPick } from "@/lib/news";
 
@@ -30,11 +30,9 @@ export function TrendingNews({ trending, news, hasInterests }: { trending: [stri
   return (
     <section data-tour="news" aria-label="Trending and news" className="glass-card rounded-3xl p-4">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="rail-news-body" className="group -m-1 flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1 text-left">
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-grad text-on-accent">
-            {tab === "trending" ? <Flame className="size-3.5" /> : <Newspaper className="size-3.5" />}
-          </span>
-          <span className="min-w-0"><h2 className="text-sm font-semibold">Trending &amp; news</h2>{folded && trending[0] && <span className="block truncate text-xs text-muted">Top: #{trending[0][0]}</span>}</span>
+        <button type="button" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="rail-news-body" className="group -m-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left">
+          <RailIcon>{tab === "trending" ? <Flame /> : <Newspaper />}</RailIcon>
+          <span className="min-w-0"><h2 className="text-sm font-semibold tracking-tight">Trending &amp; news</h2>{folded && trending[0] && <span className="block truncate text-xs text-muted">Top: #{trending[0][0]}</span>}</span>
           <ChevronDown className={cn("ml-auto size-4 shrink-0 text-faint transition group-hover:text-text", !folded && "rotate-180")} />
         </button>
       </div>
