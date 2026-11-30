@@ -31,6 +31,7 @@
 - [github-org-move.md](github-org-move.md): moving the repo into the `brazework` GitHub organization (before, the move, the check script, undo).
 - [../infra/README.md](../infra/README.md): production's settings (Supabase, Vercel, DNS) written down in the repo, and `infra/check.mjs`, which reports any drift (read-only).
 - [slo.md](slo.md): reliability targets (available and responsive), their error budgets, and what we do when one is spent.
+- [ci.md](ci.md): **CI at a glance.** Every check on a pull request, which are required, how long each takes, what runs after a merge, and what to do when one is red.
 - [automation.md](automation.md): what runs by itself (CI, scans, deploys, Linear sync), what needs a person, and what to add next.
 - [data-model.md](data-model.md): the tables and how they relate.
 - [../CONTRIBUTING.md](../CONTRIBUTING.md): how we ship (checks, tests, migrations, secrets, Linear), and the switch to pull requests when the team grows.
