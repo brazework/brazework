@@ -2,12 +2,10 @@ import { GitMerge, MessageSquare, Sparkles, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { List, ListRow } from "@/components/app/list";
 import { Seal } from "@/components/app/verified-seal";
-import { GoalCard, GoalMark } from "@/components/app/goal-card";
 import { Ember } from "@/components/ember/ember";
 import { Avatar } from "@/components/ui";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime, timeAgo } from "@/lib/forge";
-import { loadGoal, loadRecord } from "@/lib/goal-load";
 import { avatarSrc } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
 import type { ToolDraft } from "@/lib/tool-drafts";
@@ -18,7 +16,8 @@ import { loadVerifyInbox, VerifyInbox } from "./verify-inbox";
 //   1. what your tools noticed (drafts they left you: the daily triage, triage.tsx)
 //   2. what needs you (signatures to give, message requests, connection invites)
 //   3. what your clubs shipped (work their officers signed this week)
-//   then your goal: the check-in.
+// Your goal used to close the stream as a card; since the desk redesign (2026-11-30) it's part of
+// the sentence at the top of Home (home-band.tsx), and your profile keeps the full card.
 // Each group is a quiet list on one spine; a group with nothing in it doesn't show, except the
 // clubs group, whose empty state invites the first step. Every query here is your own rows
 // (row-level security), loaded together in one round.
@@ -35,7 +34,7 @@ export async function HomeStream() {
   const now = requestTime();
   const { data: joined } = await supabase.from("community_members").select("community_id").eq("uid", user.id).limit(200);
   const cids = (joined ?? []).map((j) => j.community_id as string);
-  const [drafts, requests, invites, verify, shipped, goal, record] = await Promise.all([
+  const [drafts, requests, invites, verify, shipped] = await Promise.all([
     // Drafts your tools left (supabase/mcp-workflows.sql); none before that step.
     f.mcpWorkflows && !f.dailyTriage ? supabase.from("tool_drafts").select("id, kind, via, source, created_at, payload", { count: "exact" }).eq("status", "waiting").order("created_at", { ascending: false }).limit(TOOLS_SHOWN) : Promise.resolve({ data: [], count: 0 }),
     supabase.from("conversations").select("*", { count: "exact", head: true }).eq("status", "request").neq("started_by", user.id),
@@ -45,8 +44,6 @@ export async function HomeStream() {
       ? supabase.from("milestones").select(`id, title, reviewed_at, community_id, community_name${f.vouches ? ", vouched_by" : ""}, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${f.media ? ", avatar_path" : ""})`)
         .eq("status", "verified").in("community_id", cids).gt("reviewed_at", new Date(now - WEEK_MS).toISOString()).order("reviewed_at", { ascending: false }).limit(SHIPPED_SHOWN + 4)
       : Promise.resolve({ data: [] }),
-    f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
-    f.goals ? loadRecord(supabase, user.id) : Promise.resolve(null),
   ]);
 
   const toolDrafts = (drafts.data ?? []) as ToolDraft[];
@@ -54,12 +51,11 @@ export async function HomeStream() {
   const nRequests = requests.count ?? 0, nInvites = invites.count ?? 0;
   const ships = ((shipped.data ?? []) as unknown as Shipped[]).filter((m) => m.project && !m.project.private && m.owner).slice(0, SHIPPED_SHOWN);
   const needsYou = nRequests > 0 || nInvites > 0 || !!verify;
-  // Your goal shows in full once it's set; until then it's one row that opens the picker (Home asks
-  // one thing at a time: the band or the first-build box asks for the work).
-  const goalSet = goal?.status === "active" || goal?.status === "met";
 
   return (
-    <div aria-label="Your day" role="group" className="flex flex-col gap-7">
+    // data-tour: the welcome tour's "What needs you" step (lib/tours.ts). This group is always there,
+    // even when nothing needs you (then it holds nothing, and the tour still has its place).
+    <div aria-label="Your day" role="group" data-tour="needs-you" className="flex flex-col gap-7">
       {/* Once daily-triage.sql has run, the drafts are decided right here, a tap each (triage.tsx). */}
       {f.dailyTriage && <DraftTriage node={<Ember size={18} />} />}
       {toolDrafts.length > 0 && (
@@ -107,26 +103,6 @@ export async function HomeStream() {
         )}
       </Group>}
 
-      {record && (goalSet ? (
-        <Group label="Where you're headed" node={<GoalMark />}>
-          <GoalCard compact goal={goal} record={record} profileId={user.id} accountType={profile?.account_type} />
-        </Group>
-      ) : (
-        <details className="group/goal glass-card rounded-2xl">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden sm:px-5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-text-2"><GoalMark className="size-4" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">Where are you headed?</span>
-              <span className="block text-sm text-muted">Pick a goal, and your next steps come from your real work.</span>
-            </span>
-            <span className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-xs font-medium transition group-open/goal:hidden hover:border-line-strong">Set a goal</span>
-            <span className="hidden shrink-0 text-xs text-muted group-open/goal:inline">Close</span>
-          </summary>
-          {/* display:none until opened: newer browsers keep a closed <details>'s content laid out (only
-              unpainted), and its tiles would still count for layout and hit-testing checks. */}
-          <div className="hidden border-t border-line p-2 group-open/goal:block sm:p-3"><GoalCard compact goal={goal} record={record} profileId={user.id} accountType={profile?.account_type} /></div>
-        </details>
-      ))}
     </div>
   );
 }

@@ -27,6 +27,8 @@ import type { ReplyPreview } from "./post-card";
 import type { Proof } from "./proof-card";
 import { FeedList, NewPosts, type FeedPage as FirstPage, type FeedParams, type ProofItem } from "./feed-list";
 import { FeedRail } from "./rail";
+import { RecordWeek } from "./record-week";
+import { Orb } from "@/components/landing/orb";
 import { NextUp } from "./discover";
 
 export const metadata: Metadata = { title: "Home" };
@@ -76,7 +78,12 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
   const interests: string[] = profile.interests ?? [];
   const now = requestTime();
   // Started now, used at the end: none of it depends on the posts (one less round trip to wait on).
-  const extrasP = Promise.all([copilotEnabled(), loadGuide()]);
+  const extrasP = Promise.all([
+    copilotEnabled(),
+    loadGuide(),
+    // Has this member connected an AI tool yet (supabase/mcp.sql)? If not, a line under the log box says they can.
+    (async (): Promise<number> => ((await dbFeatures()).mcp ? (await supabase.from("api_tokens").select("id", { count: "exact", head: true }).is("revoked_at", null)).count ?? 1 : 1))(),
+  ]);
 
   let emptyTitle = "No posts yet";
   let emptyBody: React.ReactNode = "Be the first to share what you're building.";
@@ -184,7 +191,8 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
 
   const discover = (tab === "for-you" || tab === "latest") && !tag && !kind;
   // The create box: whether Torch is on, your next guide step, and a club you run (for its weekly update).
-  const [copilotOn, guide] = await extrasP;
+  const [copilotOn, guide, tokens] = await extrasP;
+  const noAiTool = tokens === 0;
   const hideStart = (await cookies()).has(`${DISMISS_PREFIX}feed-start`);
   // New members get the first-five-minutes checklist; once it's done (or hidden), the weekly loop.
   const startOpen = !hideStart && (guide?.loop ?? []).some((s) => !s.done);
@@ -327,20 +335,30 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
             </div>
           </details>}
         hero={<>
-          {/* The top of Home (home-band.tsx): where your record stands, the one next thing, your places. */}
-          <Suspense fallback={<div className="h-[22rem] shimmer rounded-2xl sm:h-64" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
-          {/* Home, top to bottom (section redesign, Nov 2026): the one next step, then one stream in the
-              order you'd act on it (what your tools noticed, what needs you, what your clubs shipped,
-              your goal), then the log-work box and the posts. Your builds live on Projects, not here. */}
+          {/* Home as a desk (2026-11-30, #323), then the community: where your record stands in one
+              sentence, the one log box, what needs you, your record this week. The feed follows,
+              restored; your own new posts show first in For you, so there's no separate list of them. */}
+          <Suspense fallback={<div className="h-20 shimmer rounded-2xl" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
           {noProjects && <FirstBuild first={profile.first_name} chapter={chapter?.name} student={profile.account_type !== "professional"} />}
           {/* When the checklist's next step is the project, the card above already asks it, so the checklist waits. */}
-          {/* The next step is the band's button now; the first-five-minutes checklist still shows for new members. */}
           {startOpen && !(noProjects && nextStep === "project") && <StartChecklist steps={guide?.loop ?? []} />}
+          {/* The one place to log work. */}
+          <section aria-labelledby="your-updates" className="-mt-1">
+            <h2 id="your-updates" className="sr-only">Post an update</h2>
+            <div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
+            {noAiTool && (
+              <Link href="/settings/tools" className="mt-2 flex items-center gap-2 px-1 text-xs text-muted transition hover:text-text">
+                <Orb tone="auto" className="size-4 shrink-0" />
+                <span>Log from Claude, Cursor or VS Code too. It drafts the update and waits for your yes.</span>
+                <span className="ml-auto shrink-0 font-medium text-text">Connect →</span>
+              </Link>
+            )}
+          </section>
           <Suspense fallback={<StreamSkeleton />}><HomeStream /></Suspense>
+          <Suspense fallback={null}><RecordWeek /></Suspense>
           {/* The next event this week, as one line (wide screens have it in the rail). */}
           {discover && <div className="xl:hidden"><Suspense fallback={null}><NextUp /></Suspense></div>}
-          {/* Home has two halves (redesign 2026-11-26): yours above, the community below, with the
-              composer opening it, so it's clear what's yours and what everyone's sharing. */}
+          {/* The community half: what your clubs and the people you follow are building. */}
           <div className="flex items-end justify-between gap-3 border-t border-line pt-5 sm:pt-6">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold">Community</h2>
@@ -348,7 +366,6 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
             </div>
             <Link href="/communities" className="shrink-0 text-[13px] text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>
           </div>
-          <div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
         </>} />
       {(tag || kind) && (
         <div className="mt-3 flex items-center justify-between rounded-2xl border border-line bg-surface-2 px-4 py-2.5 text-sm">

@@ -1,4 +1,4 @@
-import { dbFeatures, eventWithHost } from "@/lib/db-features";
+import { eventWithHost } from "@/lib/db-features";
 import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { DROP_AFTER_MS, dateParts, withHost, type HostedEvent } from "@/lib/events";
@@ -8,23 +8,20 @@ import { RailCard } from "@/components/app/rail-card";
 import { ThisWeekCard } from "./streak";
 import { TrendingNews } from "./trending-news";
 import { newsPool, pickNews, type NewsPick } from "@/lib/news";
-import { ConnectAgentCard } from "./connect-agent";
 import { Suspense } from "react";
 
-// The feed's right rail (wide screens): this week (what the band above the feed doesn't say), what's
-// coming up, then trending and news. The message dock went with BRA-14; Chats is one click away.
+// The feed's right rail (wide screens): this week (what the top of Home doesn't say), what's coming up,
+// then trending and news. The message dock went with BRA-14, and the card about connecting your AI tool
+// became a line under Home's log box (desk redesign, #323).
 export async function FeedRail() {
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) return null;
   const now = requestTime();
   const cutoff = new Date(now - DROP_AFTER_MS).toISOString();
-  const f = await dbFeatures();
   const since = new Date(now - 14 * 864e5).toISOString();
-  const [ev, going, tokens, recent, pool] = await Promise.all([
+  const [ev, going, recent, pool] = await Promise.all([
     supabase.from("events").select(await eventWithHost()).eq("status", "published").gt("ends_at", cutoff).order("starts_at", { ascending: true }).limit(3),
     supabase.from("event_rsvps").select("event_id").eq("user_id", user.id).limit(500),
-    // Has this member connected an AI tool yet (supabase/mcp.sql)? If not, Home suggests it.
-    f.mcp ? supabase.from("api_tokens").select("id", { count: "exact", head: true }).is("revoked_at", null) : Promise.resolve({ count: 1 }),
     supabase.from("posts").select("tags").is("community_id", null).gt("created_at", since).limit(300),
     newsPool().catch(() => []),
   ]);
@@ -35,7 +32,7 @@ export async function FeedRail() {
   const news = pickNews(pool, profile.interests ?? [], profile.field ?? "", 6, now);
   const events = ((ev.data ?? []) as unknown as Parameters<typeof withHost>[0][]).map(withHost) as HostedEvent[];
   const goingSet = new Set((going.data ?? []).map((g) => g.event_id as string));
-  return <RailView top={<><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense>{(tokens.count ?? 1) === 0 && <ConnectAgentCard />}</>} events={events} going={goingSet} trending={trending} news={news} hasInterests={(profile.interests ?? []).length > 0} />;
+  return <RailView top={<><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense></>} events={events} going={goingSet} trending={trending} news={news} hasInterests={(profile.interests ?? []).length > 0} />;
 }
 
 
