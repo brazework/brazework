@@ -97,11 +97,11 @@ export function ThisWeekView({ l }: { l: Pick<Loop, "streak" | "recent" | "week"
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold tracking-tight">This week</h2>
           <p className="truncate text-xs text-muted">
-            {weeks ? (l.streak.thisWeek ? "You showed work this week" : "Show work this week to keep it") : "Show one thing you built to start a streak"}
+            {weeks ? (l.streak.thisWeek ? "You showed work this week" : "Show work this week to keep it") : "No streak yet: show one thing you built"}
           </p>
         </div>
         {weeks > 0 && (
-          <span className="shrink-0 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand)] tabular-nums">{weeks} {weeks === 1 ? "week" : "weeks"}</span>
+          <span className="shrink-0 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand)] tabular-nums">{weeks}-week streak</span>
         )}
       </div>
 
