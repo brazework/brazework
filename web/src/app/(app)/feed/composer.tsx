@@ -21,7 +21,7 @@ const KIND_ICON = { update: Megaphone, question: HelpCircle, result: FlaskConica
 const MAX = 3000;
 const NO_ANSWER: EmberAnswerState = { q: "", text: "", tools: [], proposals: [] };
 
-// Home's box (BRA-13: under what needs you): one box to post an update and to ask. "Post" is the composer (photos and video by
+// The top of the feed: one box to create and to ask. "Post" is the composer (photos and video by
 // pick, drop or paste; Torch can polish the draft in place). "Ask Torch" sends the same box to
 // Copilot, with answers and confirm cards right underneath.
 export function Composer({ first, last, interests, userId, mediaEnabled = false, captionsEnabled = false, avatarSrc, copilot = false, club = null, next = null, mentionsEnabled = false, projects = [], clubs = [], initialProject, defaultShareTo }: { first: string; last: string; interests: string[]; userId: string; mediaEnabled?: boolean; captionsEnabled?: boolean; avatarSrc?: string | null; copilot?: boolean; club?: { id: string; name: string } | null; next?: { label: string; href: string } | null; projects?: { id: string; title: string }[]; clubs?: { id: string; name: string }[]; initialProject?: string; mentionsEnabled?: boolean; defaultShareTo?: string }) {
@@ -44,7 +44,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
   // ("" = no project, after the chip's ×).
   const [chosenProject, setProjectId] = useState<string | null>(projects.find((p) => p.id === initialProject)?.id ?? null);
   const projectId = chosenProject ?? projects[0]?.id ?? "";
-  // Who sees it: your chapter by default when you have one (Linear FIX-71), else your record.
+  // Who sees it: your chapter by default when you have one (Linear FIX-71), else your feed.
   const [shareTo, setShareTo] = useState<string>(clubs.some((c) => c.id === defaultShareTo) ? defaultShareTo! : "");
   const [body, setBody] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -150,7 +150,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
       onDragOver={(e) => { if (mediaEnabled && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
       onDrop={(e) => { if (!mediaEnabled) return; e.preventDefault(); setDragging(false); pickFiles(e.dataTransfer.files); }}
-      // While you type or a menu is open, the box sits above what's around it, so the @ list and the
+      // While you type or a menu is open, the box sits above the pinned feed tabs, so the @ list and the
       // tool menus are never drawn under them (its glass makes it a layer of its own).
       className={cn("relative rounded-2xl p-4 transition focus-within:z-30 focus-within:border-line-strong has-[[aria-expanded=true]]:z-30 has-[[role=listbox]]:z-30", asking ? "ai-border shadow-[var(--shadow)]" : "glass-card", dragging && "scale-[1.01]")}
     >
@@ -408,18 +408,18 @@ function TagTool({ interests, tags, onPick }: { interests: string[]; tags: strin
   );
 }
 
-// Who sees it: your record (your profile and the project), or also one of your clubs (so the club sees work it may verify). A real
+// Who sees it: your feed, or also one of your clubs (so the club sees work it may verify). A real
 // select under the icon, so a phone opens its own picker.
 function AudienceTool({ clubs, shareTo, setShareTo }: { clubs: { id: string; name: string }[]; shareTo: string; setShareTo: (v: string) => void }) {
   const club = clubs.find((c) => c.id === shareTo);
   return (
     <span className={cn(TOOL, "relative", club && "text-text")}>
       <Users className="size-[18px] shrink-0" />
-      <span className="hidden max-w-[9rem] truncate sm:inline">{club ? club.name : "Your record"}</span>
+      <span className="hidden max-w-[9rem] truncate sm:inline">{club ? club.name : "Your feed"}</span>
       {club && <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-ok sm:hidden" />}
       <label className="sr-only" htmlFor="compose-club">Also share with</label>
       <select id="compose-club" value={shareTo} onChange={(e) => setShareTo(e.target.value)} title="Also share with a club" className="absolute inset-0 cursor-pointer opacity-0">
-        <option value="">Your record</option>
+        <option value="">Your feed</option>
         {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
     </span>

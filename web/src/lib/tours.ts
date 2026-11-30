@@ -47,6 +47,9 @@ export const UPDATES: ForgeUpdate[] = [
       "Stories on your interests come first and say which interest they match, then stories in your field.",
       "Each headline opens the full story on the publisher's site.",
     ],
+    tour: [
+      { route: ROUTES.feed, target: "news", title: "News for you", body: "Switch to News to see headlines from around the web on the topics you follow." },
+    ],
   },
   {
     id: "2026-11-09-connectors", date: "2026-11-09", kind: "New",
@@ -166,6 +169,10 @@ export const UPDATES: ForgeUpdate[] = [
       "Latest still shows every post, and Following shows people you follow.",
       "Change your interests in Settings to change what you see.",
     ],
+    tour: [
+      { route: ROUTES.feed, target: "feed-tabs", title: "For you, focused", body: "For you only shows posts tagged with your interests. Switch to Latest to see everything." },
+      { route: ROUTES.feed, target: "interests", title: "Tune it", body: "These are your interests. Tag your own posts with topics so they reach the right people too." },
+    ],
   },
   {
     id: "2026-11-07-notifications", date: "2026-11-07", kind: "New",
@@ -244,15 +251,15 @@ export const RELEASED = UPDATES.filter((u) => u.kind !== "Next");
 // places in lib/places.ts). Every target is a [data-tour] the app renders on that page (checked in
 // tests/tours.test.ts). A step whose target isn't on screen (a feature switched off, a phone layout
 // without it) is skipped, never shown over nothing.
-export const WELCOME_TARGETS = ["menu", "search", "needs-you", "composer", "projects", "proof", "share", "clubs", "ai-tools", "bell"] as const;
+export const WELCOME_TARGETS = ["menu", "search", "feed-tabs", "composer", "projects", "proof", "share", "clubs", "ai-tools", "bell"] as const;
 
 export function welcomeSteps(firstName: string): TourStep[] {
   return [
     { route: ROUTES.feed, title: `Welcome to Brazework, ${firstName || "there"}`, body: "A one-minute look at how it works: log what you build, get it signed by someone who saw it, and let that record speak for you. Close this at any time, or use Back to see a step again." },
     { route: ROUTES.feed, target: "menu", title: "Five places", body: "Home is what needs you. Projects is what you're making. Clubs is your team. Record is what you've proven and who looked. Chats is who's reaching out." },
     { route: ROUTES.feed, target: "search", title: "Ask Torch, or log what you did", body: "One bar above every page. Search people and clubs, ask Torch, Brazework's assistant, a question, or tell it what you built today and it drafts the update for you." },
-    { route: ROUTES.feed, target: "needs-you", title: "What needs you", body: "What your tools noticed, signatures people asked you for, and the work your clubs' officers signed this week. When it's empty, you're caught up." },
-    { route: ROUTES.feed, target: "composer", title: "Post an update", body: "Say what you did on a project and attach the file that shows it. Share it with a club so its officers can sign it." },
+    { route: ROUTES.feed, target: "feed-tabs", title: "Your feed", body: "For you shows posts that match your interests, with a note saying why. Latest has every post, Following the people you follow, and Clubs your clubs." },
+    { route: ROUTES.feed, target: "composer", title: "Share progress", body: "Post an update, a result or a question. Add up to 3 topics so it reaches the people who care about them." },
     { route: "/projects", target: "projects", title: "Projects", body: "Each project keeps its updates, files and 3D models together, with teammates if you build with others. A project stays private until you're ready to show it." },
     { route: ROUTES.profile, target: "proof", title: "Proof", body: "Log a milestone with a link to the evidence, then get it signed: by someone who saw it (any real email; the signature says what kind), by your club's officers, or by GitHub when the code shows it." },
     { route: ROUTES.profile, target: "share", title: "Your record", body: "Everything signed adds up on your profile. Share its link or its résumé, and people see what was proven and who signed it." },

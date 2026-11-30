@@ -66,7 +66,7 @@ if [ "$SHARD" != all ] && [ "$SHARD" != fast ]; then
   node e2e/shards.mjs shard "$SHARD" >/dev/null
 fi
 trap 'kill $(lsof -ti:3200 -sTCP:LISTEN) 2>/dev/null || true; e2e/local-supabase.sh down >/dev/null' EXIT
-# Every Supabase request the gateway answers (a journey can count a page's requests from it).
+# Every Supabase request the gateway answers, so k-feed-budget.cjs can count a feed session's (FIX-77).
 export GW_LOG="${GW_LOG:-/tmp/forge-e2e-gateway-requests.log}"; : > "$GW_LOG"
 
 run_sql() {

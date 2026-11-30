@@ -34,7 +34,7 @@ const field = "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm
 const HEAD = {
   memory: { icon: Bookmark, title: "Remember this", done: "Remembered", href: "/settings#ember", go: "See what Torch remembers" },
   goal: { icon: Target, title: "Set your goal", done: "Goal set", href: "/feed", go: "See your path on Home" },
-  post: { icon: Megaphone, title: "Post an update", done: "Posted", href: "/profile", go: "See it on your record" },
+  post: { icon: Megaphone, title: "Post to the feed", done: "Posted", href: "/feed?tab=latest", go: "See it in the feed" },
   milestone: { icon: Flag, title: "Ask your club to verify", done: "Sent to the club", href: "/profile#projects", go: "See your projects" },
   signature: { icon: PenLine, title: "Ask them to sign", done: "Asked", href: "/profile#projects", go: "See your projects" },
   join: { icon: Users, title: "Join a club", done: "Done", href: "", go: "Open the club" },

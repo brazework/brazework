@@ -1,6 +1,6 @@
 // Chapters, end to end (Linear FIX-71): a lead starts "NSBE - <school>" under NSBE National from their
-// school email, a member joins through the invite and lands in the chapter, posts
-// go to the chapter by default, a first-timer starts their build from one question, the lead sees
+// school email, a member joins through the invite and lands in the chapter, Today opens on My chapter
+// with posts going to the chapter, a first-timer starts their build from one question, the lead sees
 // the week's roster, and the national page ranks chapters signed out.
 const { BASE, step, browser, as, go, hydrated, closeTour, summary } = require("./lib.cjs");
 (async () => {
@@ -40,9 +40,10 @@ const { BASE, step, browser, as, go, hydrated, closeTour, summary } = require(".
     await cara.getByRole("button", { name: `Join ${chapter}` }).click();
     await cara.waitForURL((u) => u.pathname === `/c/${cid}` && u.searchParams.get("joined") === "1", { timeout: 20000 });
   }, cara);
-  await step("a first-timer starts their build from one question on Home", async () => {
+  await step("Today opens on My chapter, and a first-timer starts their build from one question", async () => {
     await go(cara, "/feed");
     await closeTour(cara);
+    await cara.locator('a[aria-current="page"]', { hasText: "My chapter" }).waitFor({ timeout: 15000 });
     const first = cara.getByRole("region", { name: "Your first build" });
     await first.waitFor({ timeout: 15000 });
     await hydrated(cara.locator("#first-build"));
@@ -54,13 +55,13 @@ const { BASE, step, browser, as, go, hydrated, closeTour, summary } = require(".
     await hydrated(cara.locator("#compose-club"));
     if ((await cara.locator("#compose-club").inputValue()) !== cid) throw new Error("the composer should post to the chapter by default");
   }, cara);
-  await step("a post lands on the chapter's page", async () => {
+  await step("a post lands in the chapter's feed", async () => {
     const box = cara.locator("#create-box");
     await hydrated(box);
     await box.fill("Wind tunnel fan arrived. Mounting it this weekend.");
     await cara.getByRole("button", { name: "Post", exact: true }).click();
     await cara.waitForFunction(() => document.querySelector("#create-box")?.value === "", null, { timeout: 30000 });
-    await go(cara, `/c/${cid}`);
+    await go(cara, "/feed?tab=chapter");
     await cara.locator("article").filter({ hasText: "Wind tunnel fan arrived" }).first().waitFor({ timeout: 15000 });
   }, cara);
   await step("the lead's week: who posted, and a brand-new member isn't called quiet", async () => {

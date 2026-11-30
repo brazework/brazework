@@ -64,7 +64,7 @@ export function buildWeek(w: WeekInput): WeekItem[] {
   // What happened.
   for (const v of w.verifiedInClubs.slice(0, 2))
     if (v.n > 0) items.push({ id: `verified-${v.club}`, tone: "news", text: `${plural(v.n, "milestone")} verified in ${v.club} this week`, href: "/communities" });
-  if (w.clubPosts > 0) items.push({ id: "posts", tone: "news", text: `${plural(w.clubPosts, "new post")} in your clubs this week`, href: "/communities" });
+  if (w.clubPosts > 0) items.push({ id: "posts", tone: "news", text: `${plural(w.clubPosts, "new post")} in your clubs this week`, href: "/feed?tab=clubs" });
   // The one next step.
   if (!w.hasClub && !w.working) items.push({ id: "join", tone: "nudge", text: "Join your club so its officers can verify your work", href: "/communities?tab=discover", action: "Find it" });
   else if (!w.hasProject) items.push({ id: "project", tone: "nudge", text: "Add what you're building: a robot, a rig, a model, an app", href: "/projects", action: "Add" });

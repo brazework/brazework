@@ -408,7 +408,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           </SideCard>}
           {p.interests?.length > 0 && (
             <SideCard title="Interests">
-              <div className="flex flex-wrap gap-1.5">{p.interests.map((t) => <Link key={t} href={`/projects?topic=${encodeURIComponent(t)}`} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-text-2 transition hover:border-transparent hover:bg-text hover:text-surface">#{t}</Link>)}</div>
+              <div className="flex flex-wrap gap-1.5">{p.interests.map((t) => <Link key={t} href={`/feed?tab=latest&tag=${encodeURIComponent(t)}`} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-text-2 transition hover:border-transparent hover:bg-text hover:text-surface">#{t}</Link>)}</div>
             </SideCard>
           )}
         </aside>
