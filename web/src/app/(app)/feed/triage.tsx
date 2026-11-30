@@ -23,7 +23,7 @@ export async function DraftTriage({ node }: { node?: React.ReactNode } = {}) {
     supabase.from("email_prefs").select("daily_drafts").eq("user_id", user.id).maybeSingle(),
   ]);
   // Triage decides posts and milestones; the other kinds (a project, an RSVP, a reply from Torch and
-  // the tools) wait on /drafts, where each has its own card. One line here says they're waiting.
+  // the tools) wait on Torch's page, where each has its own card. One line here says they're waiting.
   const list = (drafts.data ?? []) as TriageDraft[];
   const total = drafts.count ?? list.length;
   const rest = (others.data ?? []) as { kind: string; via: string; payload: Record<string, unknown> }[];
@@ -43,7 +43,7 @@ export async function DraftTriage({ node }: { node?: React.ReactNode } = {}) {
       {node && <span aria-hidden="true" className="absolute top-0.5 -left-7 grid w-[18px] place-items-center sm:-left-8">{node}</span>}
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
         <h2 id="triage-h" className="text-[15px] font-semibold tracking-tight text-text">{triageHeading(total + restCount)}</h2>
-        {total > list.length && <Link href="/drafts" className="text-xs text-muted underline-offset-4 hover:text-text hover:underline">See all {total}</Link>}
+        {total > list.length && <Link href="/copilot#drafts" className="text-xs text-muted underline-offset-4 hover:text-text hover:underline">See all {total}</Link>}
       </div>
       {list.length > 0 && (
         <ul className="space-y-2" aria-label="Drafts from your tools">
@@ -53,7 +53,7 @@ export async function DraftTriage({ node }: { node?: React.ReactNode } = {}) {
         </ul>
       )}
       {restCount > 0 && (
-        <Link href="/drafts" className={`${list.length ? "mt-2 " : ""}flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:bg-hover`}>
+        <Link href="/copilot#drafts" className={`${list.length ? "mt-2 " : ""}flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:bg-hover`}>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-text">{waitingElsewhere(restCount, newest ? { kind: newest.kind, title: newestTitle } : null)}</span>
             <span className="block text-xs text-muted">{restCount === 1 ? `From ${newest?.via || "your tools"}, waiting for your OK` : "Waiting for your OK"}</span>

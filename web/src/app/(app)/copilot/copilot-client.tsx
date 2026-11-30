@@ -12,7 +12,6 @@ import { EmberReply, Thinking } from "@/components/copilot/reply";
 import { useStickToBottom } from "@/components/copilot/stick-to-bottom";
 import { Ember } from "@/components/ember/ember";
 import { EmberComposer, type ComposerAction } from "@/components/copilot/composer";
-import { ProposalCard } from "@/components/copilot/proposal-card";
 import { LinkCards } from "@/components/copilot/link-cards";
 import { forgeLinks, splitNext } from "@/lib/copilot-text";
 import { emberActions, emberGreeting, type EmberAction } from "@/lib/ember-actions";
@@ -143,7 +142,7 @@ function NextSteps({ steps, busy, onAsk }: { steps: NextStep[]; busy: boolean; o
 // with real Brazework cards under each answer, tap-to-ask follow-ups, and the confirm cards.
 const ACTION_ICON: Record<EmberAction["id"], ComposerAction["icon"]> = { log: BadgeCheck, post: FileText, github: GitBranch, sign: ShieldCheck, review: ScrollText, story: Waypoints, event: CalendarCheck, people: Users };
 
-export function CopilotChat({ first, field, student = true, initial = "", initialPreset = null, chats = [], chat = null, saving = false, fromTools = null, steps = [] }: { steps?: NextStep[]; first: string; field: string; student?: boolean; initial?: string; initialPreset?: Preset | null; chats?: ChatSummary[]; chat?: { id: string; title: string; messages: SavedMsg[] } | null; saving?: boolean; fromTools?: FromTools | null }) {
+export function CopilotChat({ first, field, student = true, initial = "", initialPreset = null, chats = [], chat = null, saving = false, drafts = null, steps = [] }: { steps?: NextStep[]; first: string; field: string; student?: boolean; initial?: string; initialPreset?: Preset | null; chats?: ChatSummary[]; chat?: { id: string; title: string; messages: SavedMsg[] } | null; saving?: boolean; drafts?: React.ReactNode }) {
   const { run, stop, busy, error, remaining } = useCopilot();
   const [msgs, setMsgs] = useState<Msg[]>(chat?.messages ?? []);
   const [chatId, setChatId] = useState<string | null>(chat?.id ?? null);
@@ -323,7 +322,7 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
                 // A step that starts a sentence waits in the box for the member to finish it.
                 if (s.finish) { setInput(s.text); document.getElementById("copilot-input")?.focus(); } else void send(s.text);
               }} />}
-              {fromTools && <FromYourTools {...fromTools} />}
+              {drafts}
             </div>
           </>
         ) : (
@@ -469,18 +468,3 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-// Drafts your AI tools left over MCP (supabase/tool-actions.sql), as the same cards Torch prepares:
-// Claude drafts it, you confirm it here or on /drafts. Posts and milestones keep their own page.
-export type FromTools = { cards: { draftId: string; via: string; source: string; p: Proposal }[]; others: number };
-function FromYourTools({ cards, others }: FromTools) {
-  if (!cards.length && !others) return null;
-  return (
-    <section aria-label="Waiting from your tools" className="mt-6">
-      <h2 className="mb-1 flex items-center px-1 text-[13px] font-medium text-faint">
-        Waiting from your tools
-        <Link href="/drafts" className="ml-auto text-[11px] font-medium tracking-normal normal-case text-muted hover:text-text">{others ? `${others} more in Drafts` : "All drafts"}</Link>
-      </h2>
-      {cards.map((c) => <ProposalCard key={c.draftId} p={c.p} fromTool={{ draftId: c.draftId, via: c.via, source: c.source }} />)}
-    </section>
-  );
-}

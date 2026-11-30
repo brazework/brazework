@@ -99,10 +99,11 @@ const post = (body) => `jsonb_build_object('body', '${body}', 'kind', 'update', 
     const line = page.getByRole("link", { name: new RegExp(`A new project: .${title.replace(/[()]/g, "\\$&")}`) });
     await line.waitFor({ timeout: 10000 });
     await line.click();
-    await page.waitForURL(/\/drafts$/, { timeout: 15000 });
-    // Torch's card for it, with the title in its editable field.
-    await page.getByText("Add a project", { exact: true }).first().waitFor({ timeout: 15000 });
-    const shown = await page.getByRole("textbox").first().inputValue();
+    await page.waitForURL(/\/copilot/, { timeout: 15000 });
+    // Torch's card for it on Torch's page (BRA-22), with the title in its editable field.
+    const waiting = page.getByRole("region", { name: "Waiting drafts" });
+    await waiting.getByText("Add a project", { exact: true }).first().waitFor({ timeout: 15000 });
+    const shown = await waiting.getByRole("textbox").first().inputValue();
     if (shown !== title) throw new Error(`Drafts shows "${shown}"`);
     psql(`update public.tool_drafts set status = 'dismissed' where user_id = '${ben}' and kind = 'project' and status = 'waiting'`);
     await go(page, "/feed");
