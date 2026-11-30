@@ -5,13 +5,12 @@ import { DROP_AFTER_MS, dateParts, withHost, type HostedEvent } from "@/lib/even
 import { requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { RailCard } from "@/components/app/rail-card";
-import { MessageDock } from "@/components/messages/dock";
 import { ThisWeekCard } from "./streak";
 import { ConnectAgentCard } from "./connect-agent";
 import { Suspense } from "react";
 
-// Home's right rail (wide screens): this week (what the band above doesn't say), what's coming up and
-// your messages. Trending tags and news went with the social feed (BRA-13): Home is what needs you.
+// Home's right rail (wide screens): this week (what the band above doesn't say) and what's coming up.
+// Trending tags and news went with the social feed (BRA-13), the message dock with BRA-14.
 export async function FeedRail() {
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) return null;
@@ -37,7 +36,6 @@ export function RailView({ events, going: goingSet, top }: { events: HostedEvent
       {top}
       <ComingUp events={events} going={goingSet} />
 
-      <MessageDock variant="rail" />
     </div>
   );
 }

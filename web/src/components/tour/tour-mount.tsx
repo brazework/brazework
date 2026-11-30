@@ -62,7 +62,7 @@ export function TourMount() {
   const target = useRef<HTMLElement | null>(null);
   // While the card is on screen the page is locked: it can't scroll or be clicked underneath until you
   // finish or close the tour (FIX-236), so the spotlight stays on what it's explaining. The tour still
-  // scrolls each target into view itself. Corner widgets (the feed's message dock) step aside too.
+  // scrolls each target into view itself.
   const showing = !!step;
   useEffect(() => {
     if (!showing) return;

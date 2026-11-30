@@ -12,7 +12,6 @@ import { loadGuide } from "@/lib/guide";
 import { avatarSrc } from "@/lib/media";
 import { projectsForPosts } from "@/lib/project-posts";
 import { getViewer } from "@/lib/supabase/server";
-import { MessageDock } from "@/components/messages/dock";
 import { Composer } from "./composer";
 import { FirstBuild } from "./first-build";
 import { HomeBand } from "./home-band";
@@ -96,7 +95,6 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
 
   return (
     <>
-      <MessageDock />
       <h1 className="sr-only">Home</h1>
       <div className="flex flex-col gap-5 sm:gap-6">
         {/* Where your record stands, the one next thing, your places. */}
