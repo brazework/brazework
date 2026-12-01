@@ -10,7 +10,7 @@ import { RELATIONSHIPS } from "@/lib/vouch-email";
 
 // One draft on Today, decided in a tap (supabase/daily-triage.sql): Keep, Send to club, Ask to sign or
 // Dismiss for a milestone; Post, Post to club or Dismiss for a post. Big targets, no page change; a
-// tap that needs one more answer (which club, whose email) opens it in place. Editing lives on /drafts.
+// tap that needs one more answer (which club, whose email) opens it in place. Editing lives on Torch's page.
 export function TriageCard({ draft, project, clubs }: { draft: TriageDraft; project: string | null; clubs: TriageClub[] }) {
   const p = draft.payload;
   const isPost = draft.kind === "post";
@@ -69,7 +69,7 @@ export function TriageCard({ draft, project, clubs }: { draft: TriageDraft; proj
       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
         <span>{isPost ? "Post" : "Milestone"}{project && ` · ${project}`}</span>
         {!isPost && !!p.evidence?.length && <span className="inline-flex items-center gap-1"><Link2 className="size-3" />{p.evidence.length} {p.evidence.length === 1 ? "link" : "links"} as evidence</span>}
-        <Link href="/drafts" className="inline-flex items-center gap-1 underline-offset-4 hover:text-text hover:underline"><PenLine className="size-3" />Edit</Link>
+        <Link href="/copilot#drafts" className="inline-flex items-center gap-1 underline-offset-4 hover:text-text hover:underline"><PenLine className="size-3" />Edit</Link>
       </p>
 
       <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Decide this draft">

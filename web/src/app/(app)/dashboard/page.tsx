@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Lock } from "lucide-react";
-import Link from "next/link";
 import { WhoLooked } from "./who-looked";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PageHeader, Skeleton, Tabs } from "@/components/app/page-ui";
+import { Skeleton, Tabs } from "@/components/app/page-ui";
+import { PageTitle, PlaceBar } from "@/components/app/workspace";
+
+const RECORD_TABS = [{ id: "profile", label: "Profile", href: "/profile" }, { id: "analytics", label: "Progress", href: "/dashboard" }];
 import { loadClubReport, type ClubReport } from "@/lib/club-report";
 import { dbFeatures } from "@/lib/db-features";
 import { friendlyError, requestTime } from "@/lib/forge";
@@ -27,7 +29,7 @@ type View = (typeof VIEWS)[number][0];
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <div className="mx-auto max-w-3xl xl:max-w-6xl">
-      <Suspense fallback={<><PageHeader title="Progress" /><Skeleton className="mt-6 h-[620px]" /></>}>
+      <Suspense fallback={<><PlaceBar place="record" label="Record" tabs={RECORD_TABS} active="analytics" /><Skeleton className="h-[620px]" /></>}>
         <Dashboard searchParams={searchParams} />
       </Suspense>
     </div>
@@ -56,12 +58,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const q = (v: View, rg: Range) => `/dashboard?${new URLSearchParams({ ...(v === "progress" ? {} : { view: v }), ...(rg === "30d" ? {} : { range: rg }) })}`.replace(/\?$/, "");
   const head = (
     <>
-      <PageHeader
+      {/* Record's second page: the same full-width bar as Profile (Record redesign, 2026-11-30). */}
+      <PlaceBar place="record" label="Record" tabs={RECORD_TABS} active="analytics" />
+      <PageTitle
         title="Progress"
-        subtitle={<span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Only you can see this. What you&apos;ve built, what&apos;s verified, and who&apos;s looking.</span>}
-        actions={<Link href={`/u/${user.id}`} className="text-sm text-muted hover:text-text">Your profile</Link>}
+        note={<span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Only you can see this. What you&apos;ve built, what&apos;s verified, and who&apos;s looking.</span>}
       />
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <nav aria-label="Dashboard views"><Tabs active={view} tabs={VIEWS.map(([id, label]) => ({ id, label, href: q(id, range) }))} /></nav>
         <nav aria-label="Period"><Tabs active={range} tabs={RANGES.map(([id, label]) => ({ id, label, href: q(view, id) }))} /></nav>
       </div>

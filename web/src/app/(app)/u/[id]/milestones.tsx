@@ -130,7 +130,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false }: { item
                   {/* Proof without revealing (redacted-proof.sql): one public line for private signed work. */}
                   {own && m.status === "verified" && (m.private || projectPrivate) && m.public_line !== undefined && <PublicLine id={m.id} line={m.public_line} />}
                   {/* Résumé verify link (verify-links.sql): a public page and QR code for a signed, public milestone. */}
-                  {own && m.status === "verified" && m.private === false && <VerifyLinkButton id={m.id} title={m.title} />}
+                  {own && m.status === "verified" && m.private === false && <VerifyLinkButton id={m.id} title={m.title} signedAt={m.reviewed_at ?? m.achieved_on} />}
                   {/* Proof cards (FIX-128): share a signed or backed result as a public link. */}
                   {own && m.shared_at !== undefined && (m.status === "verified" || m.status === "pending" || (m.status === "logged" && backingOf(m))) && (
                     <button type="button" onClick={() => setSharing(m.id)} className="inline-flex items-center gap-1 font-medium text-text-2 hover:text-text">
