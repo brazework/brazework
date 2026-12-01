@@ -5,27 +5,14 @@ import { friendlyError } from "@/lib/forge";
 import { MAX_TAGS, hashtagsIn, validTag } from "@/lib/hashtags";
 import { getViewer } from "@/lib/supabase/server";
 
-// Saving, deleting and commenting (public/js/posts.js). The database fills in names and counts.
+// Deleting and commenting (public/js/posts.js). The database fills in names and counts.
 type R = { ok: boolean; message: string };
 const pid = z.string().min(1).max(64);
 
-// Not /feed: re-rendering the whole feed for one save or reply cost ~100 database requests. The card
+// Not /feed: re-rendering the whole feed for one reply cost ~100 database requests. The card
 // keeps what you did (lib/card-marks.ts), and the feed's next page load is fresh (Linear FIX-77).
 function touch(postId?: string) {
-  revalidatePath("/saved");
   if (postId) revalidatePath(`/post/${postId}`);
-}
-
-export async function toggleSave(postId: string, save: boolean): Promise<R> {
-  if (!pid.safeParse(postId).success) return { ok: false, message: "That post couldn't be found." };
-  const { supabase, user } = await getViewer();
-  if (!user) return { ok: false, message: "Log in again." };
-  const { error } = save
-    ? await supabase.from("saved").insert({ post_id: postId })
-    : await supabase.from("saved").delete().eq("user_id", user.id).eq("post_id", postId);
-  if (error && error.code !== "23505") return { ok: false, message: friendlyError(error) };
-  touch(postId);
-  return { ok: true, message: "" };
 }
 
 // The author can change a post's text and topics at any time (supabase/post-edits.sql stamps

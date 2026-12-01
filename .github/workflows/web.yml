@@ -11,8 +11,7 @@ name: Web (Next.js)
 #              app or database file changed. merge_group and a push to main always run them.
 #   security - production dependency audit and a secret scan of the git history
 # Pull requests, the weekly run and Run workflow only (not a push to main, and not the merge
-# queue, to stay inside a free plan's 2,000 Actions minutes a month; it's 7 of the 19 minutes
-# a full run takes):
+# queue: it already ran on the pull request and isn't required):
 #   quality  - Lighthouse budgets (speed, accessibility, best practices) on public and logged-in
 #              pages, and an OWASP ZAP baseline scan of the running app (fails on High risk).
 #              Locally: npm run quality.
@@ -44,6 +43,10 @@ on:
 concurrency:
   group: web-${{ case(github.event_name == 'pull_request', github.ref, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Read-only by default; the e2e gate below also reads the run's jobs.
+permissions:
+  contents: read
 
 jobs:
   changes:
@@ -99,8 +102,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
       # Compiler cache only (web/.next/cache), never the .next build output.
       # https://nextjs.org/docs/app/guides/ci-build-caching
       # Key is OS + lockfile + next.config.* + source, so a source or config change
@@ -116,7 +117,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-${{ hashFiles('web/next.config.*') }}-
             ${{ runner.os }}-nextjs-${{ hashFiles('web/package-lock.json') }}-
-      - run: npm ci
+      # The same installed-packages cache as the e2e jobs (same key, so any job's save serves all).
+      - name: Cache installed packages
+        id: modules
+        uses: actions/cache@v6
+        with:
+          path: web/node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-node22-modules-${{ hashFiles('web/package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
       - run: npx next typegen
       - name: Typecheck
         run: npx tsc --noEmit
@@ -309,9 +318,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
+      - name: Cache installed packages
+        id: modules
+        uses: actions/cache@v6
+        with:
+          path: web/node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-node22-modules-${{ hashFiles('web/package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Lighthouse budgets and OWASP ZAP baseline (web/e2e/quality.sh)
         run: bash e2e/quality.sh
       - name: Keep the reports

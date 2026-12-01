@@ -54,9 +54,9 @@ Agent-authored pull requests (Forge, Rivet, and other cloud agents) follow [docs
    - **e2e**: the full suite (`npm run e2e`), split across parallel jobs. On a pull request it runs only when the change touches `web/e2e/`, `package.json` or `.github/`, or has the `full-e2e` label; otherwise it skips (which counts as passing). It always runs after the merge on `main`, and if it fails there production is rolled back by itself ([docs/verify-after-deploy.md](docs/verify-after-deploy.md))
    - **security**: production dependency audit and a secret scan of the history
 
-   A pull request that touches no app or database file (docs, other workflows) skips checks and e2e, which counts as passing. Also on pull requests, every Monday, and on demand (Actions → Run workflow), but not on every push to `main`, so CI fits a free plan's 2,000 Actions minutes a month:
+   A pull request that touches no app or database file (docs, other workflows) skips checks and e2e, which counts as passing. Also on pull requests, every Monday, and on demand (Actions → Run workflow), not required (the whole picture is in [docs/ci.md](docs/ci.md)):
    - **quality**: Lighthouse budgets on public and logged-in pages (accessibility ≥ 90, best practices ≥ 90, no layout shift; speed is reported) and an OWASP ZAP scan of the running app that fails on any High-risk finding. Run it locally with `npm run quality` before a change to layout, scripts or headers.
-   - **CodeQL**: code security analysis
+   - **CodeQL**: code security analysis, results in the Security tab; it fails on a new high or critical alert. Swift (`ios/`) is analyzed only when it changes, and weekly.
 4. Green: it squash-merges into `main`, Vercel deploys production, and any new database step is applied to production (below). Red: fixing it comes before anything else; push the fix to the same branch and it merges once green. Failure screenshots are attached to the run.
 5. Want the other person's eyes on something risky? Request their review on the pull request. It isn't required.
 

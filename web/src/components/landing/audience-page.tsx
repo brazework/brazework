@@ -30,7 +30,7 @@ const ALL = [
   { id: "students", name: "Students", line: "Classes, clubs and projects in one place, signed by who saw it.", href: "/for/students" },
   { id: "professionals", name: "Professionals", line: "What you ship at work, signed by your team or client.", href: "/for/professionals" },
   { id: "clubs", name: "Clubs", line: "Run the club in one place and stand behind what members build.", href: "/for/clubs" },
-  { id: "schools", name: "Schools", line: "Run project courses on it; every office gets its evidence.", href: "/schools" },
+  { id: "schools", name: "Schools", line: "Show off verified class and club work; connect students with companies.", href: "/schools" },
 ] as const;
 
 export function AudiencePage({ a }: { a: Audience }) {

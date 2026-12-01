@@ -36,9 +36,9 @@ export function RecordYearsChart({ data, own, ember, toggle }: { data: RecordYea
   ].filter(Boolean).join(" · ");
 
   return (
-    <section aria-labelledby="record-years-h" className="rounded-2xl border border-line bg-surface p-5">
+    <section aria-labelledby="record-years-h" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="flex items-center gap-3"><h2 id="record-years-h" className="text-[15px] font-semibold tracking-tight">Record by year</h2>{toggle}</span>
+        <span className="flex items-center gap-3"><h2 id="record-years-h" className="text-[14px] font-semibold tracking-[-0.01em]">Record by year</h2>{toggle}</span>
         <p className="text-sm text-muted">{summary}</p>
       </div>
 
