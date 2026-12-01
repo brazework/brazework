@@ -89,3 +89,8 @@ test("reading the answer: the real title, without the tool's name around it", ()
   assert.equal(cleanTitle("GitHub - eli/rig: A test rig"), "eli/rig: A test rig");
   assert.equal(cleanTitle("x".repeat(200)).length, 118);
 });
+
+test("a page title is decoded once: an escaped entity stays an entity", () => {
+  assert.equal(cleanTitle("Tom &amp; Jerry"), "Tom & Jerry");
+  assert.equal(cleanTitle("a &amp;lt;b&amp;gt; tag"), "a &lt;b&gt; tag");
+});

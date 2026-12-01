@@ -3,7 +3,7 @@
 // they can't disagree. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placeTabsFor, placesFor } from "@/lib/places";
+import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placeIdFor, placeTabsFor, placesFor } from "@/lib/places";
 
 test("five places, in order, on the same routes as before", () => {
   assert.deepEqual(PLACES.map((p) => p.label), ["Home", "Projects", "Clubs", "Record", "Chats"]);
@@ -32,7 +32,8 @@ test("the tab row shows on a place's own pages, never on detail pages", () => {
   assert.deepEqual(tabs("/events"), { place: "clubs", active: "events" });
   assert.deepEqual(tabs("/communities"), { place: "clubs", active: "clubs" });
   assert.equal(placeTabsFor("/network"), null, "Connections is off the navigation (2026-11-26)");
-  assert.deepEqual(tabs("/school"), { place: "clubs", active: "school" });
+  // School draws its own place bar (school/page.tsx): no Clubs tab row above it.
+  assert.equal(tabs("/school"), null);
   assert.deepEqual(tabs("/dashboard"), { place: "record", active: "analytics" });
   assert.deepEqual(tabs("/feed"), { place: "home", active: "home" });
   assert.equal(placeFor("/saved")?.id, "home", "Saved still answers old links, inside Home");
@@ -65,4 +66,13 @@ test("at a school, School is a place right after Home; on a phone it takes Chats
   assert.equal(placeFor("/school", placesFor(true))?.id, "school");
   assert.ok(!placesFor(true).find((p) => p.id === "clubs")!.tabs.some((t) => t.id === "school"));
   assert.equal(placeFor("/school")?.id, "clubs", "without School, /school stays under Clubs");
+});
+
+test("a class's page lights up School for someone at a school, and a club's page stays in Clubs", () => {
+  const school = placesFor(true);
+  assert.equal(placeIdFor("/c/class1", school, ["class1"]), "school");
+  assert.equal(placeIdFor("/c/class1/manage", school, ["class1"]), "school");
+  assert.equal(placeIdFor("/c/club1", school, ["class1"]), "clubs");
+  // Not at a school: no School place, so a class (if they can open one) stays under Clubs.
+  assert.equal(placeIdFor("/c/class1", PLACES, ["class1"]), "clubs");
 });

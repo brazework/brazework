@@ -69,13 +69,12 @@ export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
 
 // What a school gets that's built today, and what's being built with the pilot schools. Every card
 // marks the second kind, so no school pays for something that isn't there yet.
-// (Faculty lists, class projects and the evidence export shipped with the portal, supabase/school-portal.sql;
-// the course core with courses.sql; quizzes, attendance, accommodations, peer evaluation and ABET
-// attainment with courses-b.sql.)
-export const SCHOOL_SOON = ["Discussion threads in each course", "Placement data: which employers viewed and contacted your students"];
+// (Faculty lists, class projects and the evidence export shipped with the portal, supabase/school-portal.sql.)
+// Not a learning platform (founders, 2026-11-29, BRA-8): no courses, grading, quizzes or attendance on a plan.
+export const SCHOOL_SOON = ["Verified work counted by ABET outcome, for the self-study", "Placement data: which employers viewed and contacted your students"];
 
 // What the campus license adds that's still being built, marked the same way.
-export const CAMPUS_SOON = ["Student life, career center and admissions views", "Single sign-on and roster sync from your student system", "Import Canvas and Blackboard courses; LTI for publisher tools"];
+export const CAMPUS_SOON = ["Student life, career center and admissions views", "Single sign-on and roster sync from your student system"];
 
 // Each audience has one primary call to action (featured); the other cards' are quieter.
 export const TIERS: Tier[] = [
@@ -86,9 +85,9 @@ export const TIERS: Tier[] = [
   },
   {
     id: "school", audience: "schools", name: "Department", price: usd(SCHOOL.department), note: `Per year, with ${SCHOOL.seatsIncluded} faculty seats. ${usd(SCHOOL.perSeat)} per extra seat.`, featured: true,
-    points: ["Every student and every club in the department included", "Classes by course and semester, with rosters from a CSV", "Courses: modules, assignments, rubric grading, a private gradebook",
-      "Quizzes, attendance, extensions and accommodations, peer evaluation",
-      "ABET attainment by outcome and course, as a download", "Faculty from your own list verify class projects", "Evidence export for accreditation: every verified milestone", "Your school's numbers: students, classes, verified work, active clubs", ...SCHOOL_SOON.map((x) => `${x} (building with pilot schools)`)],
+    points: ["Every student and every club in the department included", "Classes by semester, with rosters from a CSV", "Faculty from your own list verify class projects",
+      "A public showcase of your students' verified class and club work", "Capstone sponsors sign off results by email, no account needed",
+      "Evidence export for accreditation: every verified milestone", "Your school's numbers: students, classes, verified work, active clubs", ...SCHOOL_SOON.map((x) => `${x} (building with pilot schools)`)],
     cta: { label: "Book a call", href: "/book?kind=school" },
   },
   {

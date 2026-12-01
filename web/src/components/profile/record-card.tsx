@@ -18,7 +18,7 @@ export function RecordCard({ timeline, years, own, goal, ember }: { timeline: Re
     <span role="group" aria-label="Show the record" className="inline-flex rounded-lg border border-line p-0.5 text-xs">
       {([["months", "12 months"], ["years", "By year"]] as const).map(([v, label]) => (
         <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-          className={cn("min-h-7 rounded-md px-2.5 font-medium transition", view === v ? "bg-text text-surface" : "text-muted hover:text-text")}>
+          className={cn("min-h-6 rounded-md px-2 font-medium transition", view === v ? "bg-surface-2 text-text" : "text-muted hover:text-text")}>
           {label}
         </button>
       ))}

@@ -3,8 +3,11 @@
 //    when, that it's still valid, and a QR code; it isn't indexed, and it fits the screen.
 // 2. Private work and unknown links show no record.
 // 3. A revoked milestone keeps its page, marked revoked, without the reason.
-// 4. Ben finds "Verify link" on his profile (link, QR, open the page); hiding the milestone takes the
+// 4. Ben finds "LinkedIn & verify link" on his profile (link, QR, open the page); hiding the milestone takes the
 //    page down at once, even though it was just cached.
+// 5. Ben's proof graph (supabase/proof-graph.sql): who signed his work, as a picture and a list, with
+//    no private or revoked work; shared as a link it opens signed out on a phone with its preview
+//    image and LinkedIn's share box; stopping sharing takes it down.
 const { execSync } = require("child_process");
 const { BASE, step, browser, as, go, openLogs, summary } = require("./lib.cjs");
 
@@ -60,23 +63,75 @@ const rid = `vrev-${Date.now()}`;
   }, anon);
 
   const page = await as(b, "ben@forge.test");
-  await step("Ben's Verify link: the link, its QR code, the page, and Add to LinkedIn", async () => {
+  await step("Ben's verify link: the link, its QR code, the page, and the LinkedIn kit (BRA-10)", async () => {
     await go(page, `/u/${ben}`);
     await openLogs(page); // a long log on the profile is folded (FIX-240)
-    await page.getByRole("button", { name: "Verify link" }).first().click();
+    await page.getByRole("button", { name: "LinkedIn & verify link" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Verify link for your résumé" });
     await dialog.waitFor({ timeout: 10000 });
     const url = await dialog.getByRole("textbox", { name: "Verify link" }).inputValue();
     if (!/\/v\/m[12]$/.test(url)) throw new Error("unexpected link: " + url);
     if (!(await dialog.getByRole("img", { name: /^QR code for / }).isVisible())) throw new Error("no QR code in the dialog");
-    // Add to LinkedIn: LinkedIn's own add-to-profile link, carrying this verify link as the credential.
-    const li = new URL(await dialog.getByRole("link", { name: "Add to LinkedIn" }).getAttribute("href"));
-    if (li.origin + li.pathname !== "https://www.linkedin.com/profile/add" || li.searchParams.get("certUrl") !== url || li.searchParams.get("organizationName") !== "Brazework") throw new Error("Add to LinkedIn link: " + li.href);
+    // Put it on LinkedIn: Licenses & certifications filled in (the verify link as the credential, marked
+    // as coming from LinkedIn, dated when it was signed), the link for a job, school or project, and a post.
+    const kit = dialog.getByRole("region", { name: "Put it on LinkedIn" });
+    const li = new URL(await kit.getByRole("link", { name: "Add to LinkedIn" }).getAttribute("href"));
+    if (li.origin + li.pathname !== "https://www.linkedin.com/profile/add" || li.searchParams.get("certUrl") !== `${url}?src=li` || !(li.searchParams.get("organizationName") === "Brazework" || /^\d+$/.test(li.searchParams.get("organizationId") ?? "")) || !/^\d{4}$/.test(li.searchParams.get("issueYear") ?? "")) throw new Error("Add to LinkedIn link: " + li.href);
+    await kit.getByRole("button", { name: "Copy the link for LinkedIn" }).waitFor();
+    await kit.getByText("Choose Add media, then Add a link, and paste.").waitFor();
+    const post = new URL(await kit.getByRole("link", { name: "Post about it on LinkedIn" }).getAttribute("href"));
+    if (post.searchParams.get("url") !== `${url}?src=li`) throw new Error("Post link: " + post.href);
+  }, page);
+
+  await step("Ben's proof graph: who signed, as a picture and a list; shared, it opens signed out; stopped, it's gone", async () => {
+    await go(page, `/u/${ben}`);
+    const card = page.locator("[data-proof-graph]");
+    await card.waitFor({ timeout: 15000 });
+    const headline = await card.locator("[data-proof-graph-headline]").innerText();
+    if (!/^\d+ results? signed by \d+ (person|people) from \d+ organizations?, across \d+ projects?\.$/.test(headline)) throw new Error("headline: " + headline);
+    if (!(await card.locator('svg[data-proof-graph-svg="wide"]').isVisible())) throw new Error("no graph drawn");
+    if ((await card.locator('svg[data-proof-graph-svg="wide"] [data-node]').count()) > 40) throw new Error("more than 40 nodes");
+    await card.getByText("Show as a list").click();
+    const list = card.locator("[data-proof-graph-list]");
+    await list.getByRole("link", { name: "Static fire at 1.2 kN" }).waitFor({ timeout: 5000 });
+    for (const t of ["Maya Patel", "Rocketry Club", "Robotics Society"]) await list.getByRole("link", { name: t }).first().waitFor({ timeout: 5000 });
+    const text = await card.innerText();
+    for (const t of ["Private milestone", "Verify e2e: igniter timing"]) if (text.includes(t)) throw new Error(`the graph shows "${t}" (private or revoked)`);
+
+    await card.getByRole("button", { name: "Share as a link" }).click();
+    const li = card.getByRole("link", { name: "Post on LinkedIn" });
+    await li.waitFor({ timeout: 15000 });
+    const share = new URL(await li.getAttribute("href"));
+    const link = share.searchParams.get("url") ?? "";
+    if (share.origin + share.pathname !== "https://www.linkedin.com/sharing/share-offsite/" || !/\/g\/[0-9a-f]{32}$/.test(link)) throw new Error("LinkedIn share link: " + share.href);
+    const path = new URL(link).pathname;
+
+    const res = await anon.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+    if (!res || res.status() !== 200 || /\/login/.test(anon.url())) throw new Error(`signed out, the shared graph didn't open (${res && res.status()} ${anon.url()})`);
+    await anon.getByRole("heading", { level: 1, name: /^Ben/ }).waitFor({ timeout: 15000 });
+    if (!(await anon.locator('[data-proof-graph] svg[data-proof-graph-svg="phone"]').isVisible())) throw new Error("no phone graph");
+    const wide = await anon.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth);
+    if (wide > 1) throw new Error(`scrolls sideways by ${wide}px`);
+    if ((await anon.content()).includes("Private milestone")) throw new Error("a private milestone leaked onto the public graph");
+    const robots = await anon.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute("content"));
+    if (!/noindex/.test(robots ?? "")) throw new Error(`the graph should not be indexed (robots: ${robots})`);
+    const og = await anon.evaluate(() => document.querySelector('meta[property="og:image"]')?.getAttribute("content"));
+    if (!og) throw new Error("no preview image for LinkedIn");
+    const img = await anon.request.get(new URL(new URL(og).pathname + new URL(og).search, BASE).href);
+    if (img.status() !== 200 || !/image\/png/.test(img.headers()["content-type"] ?? "")) throw new Error(`preview image: ${img.status()} ${img.headers()["content-type"]}`);
+
+    await card.getByRole("button", { name: "Stop sharing" }).click();
+    await card.getByText("Stopped sharing. The link no longer works.").waitFor({ timeout: 15000 });
+    await anon.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+    await anon.getByRole("heading", { name: "No proof graph at this link" }).waitFor({ timeout: 15000 });
   }, page);
 
   await step("hiding the milestone takes its page down at once", async () => {
-    await anon.goto(`${BASE}/v/m1`, { waitUntil: "networkidle" });
+    // From LinkedIn (BRA-10): the page says whose LinkedIn this is the record behind, and offers a recruiter a next step.
+    await anon.goto(`${BASE}/v/m1?src=li`, { waitUntil: "networkidle" });
     await anon.getByRole("heading", { level: 1, name: "Static fire at 1.2 kN" }).waitFor({ timeout: 15000 });
+    await anon.getByText(/LinkedIn\. This is the record behind it/).waitFor();
+    await anon.getByRole("region", { name: "What next" }).getByRole("link", { name: "Find builders" }).waitFor();
     await go(page, `/u/${ben}`);
     await openLogs(page); // a long log on the profile is folded (FIX-240)
     const hide = page.getByRole("button", { name: /On your profile · Hide/ });
@@ -88,7 +143,7 @@ const rid = `vrev-${Date.now()}`;
   }, page);
 
   // Leave the seed as the other journeys expect it.
-  psql(`update public.milestones set private = false where id = 'm1'; delete from public.milestones where id = '${rid}';`);
+  psql(`update public.milestones set private = false where id = 'm1'; delete from public.milestones where id = '${rid}'; delete from public.proof_graph_shares where owner_id = '${ben}';`);
   await b.close();
   summary();
 })();

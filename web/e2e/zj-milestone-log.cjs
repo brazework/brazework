@@ -60,7 +60,6 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
     // folds the rest; earlier journeys add results of their own, so open the fold if it's in there.
     const proof = maya.locator("#proof"), link = proof.getByRole("link", { name: "Log e2e: hot fire at 900 N" });
     if (!(await link.isVisible())) await proof.locator("details > summary").click();
-    await maya.locator("#projects summary").filter({ hasText: "Project list" }).click();
     await link.click();
     await maya.locator("#milestone-log0").waitFor({ state: "visible", timeout: 10000 });
   }, maya);
