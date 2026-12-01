@@ -43,10 +43,13 @@ async function gh<T>(path: string, accept = "application/vnd.github+json"): Prom
 
 // README to plain text: no badges, images, HTML or link syntax; first ~2,500 characters.
 export function readmeText(md: string, max = 2500) {
-  return md
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/<[^>]+>/g, "")
+  // Comments and tags come out until none are left, so stripping one can't rebuild another.
+  let text = md.replace(/```[\s\S]*?```/g, "");
+  for (let before = ""; before !== text; ) {
+    before = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
+  }
+  return text
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^#{1,6}\s*/gm, "")
