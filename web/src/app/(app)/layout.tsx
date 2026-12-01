@@ -50,7 +50,7 @@ async function SignedInShell() {
 
   // What's waiting for you, shown as badges across the app (supabase/activity.sql, messages.sql).
   const { clubProfile, media, schoolPortal } = await dbFeatures();
-  const [counts, cl, pr, sc, cls] = await Promise.all([
+  const [counts, cl, pr, sc, cls, seen] = await Promise.all([
     // Shared with the place tabs above the page (lib/badges.ts): one set of queries per render.
     loadBadges(),
     // Your clubs, as shortcuts in the sidebar.
@@ -62,8 +62,13 @@ async function SignedInShell() {
     supabase.rpc("my_school"),
     // Your classes, under your school (supabase/school-portal.sql): this term's first, up to five.
     schoolPortal ? supabase.rpc("my_classes") : Promise.resolve({ data: [] }),
+    // Every class this member can open (their own, and for a school's admins the school's), so a
+    // class page lights up School in the sidebar, not Clubs (lib/places.ts placeIdFor).
+    schoolPortal ? supabase.from("communities").select("id").eq("type", "class").limit(300) : Promise.resolve({ data: [] }),
   ]);
-  const myClasses = ((cls.data ?? []) as { id: string; course: string; name: string; term: string }[]).slice(0, 5);
+  const allClasses = (cls.data ?? []) as { id: string; course: string; name: string; term: string }[];
+  const myClasses = allClasses.slice(0, 5);
+  const classIds = [...new Set([...allClasses.map((c) => c.id), ...((seen.data ?? []) as { id: string }[]).map((c) => c.id)])];
   const school = (sc.data as { school?: string } | null)?.school ?? null;
   const myBuilds = ((pr.data ?? []) as { id: string; title: string }[]).map((p) => ({ id: p.id, name: p.title }));
   type ClubRef = { id: string; name: string; logo_path?: string | null; cover_path?: string | null };
@@ -79,10 +84,10 @@ async function SignedInShell() {
       <LiveRefresh tables={["notifications", "conversations", "connections", "chats"]} delay={800} quietOn={["/feed"]} />
       {/* Online status: who has Brazework open right now. */}
       <PresenceMount userId={user.id} />
-      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} school={school} classes={myClasses} />
+      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} school={school} classes={myClasses} classIds={classIds} />
       <CommandPalette />
       <ReportDialog />
-      <MobileBar first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} atSchool={!!school} />
+      <MobileBar first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} atSchool={!!school} classIds={classIds} />
       <ThemeChrome />
       <TourMount />
     </>

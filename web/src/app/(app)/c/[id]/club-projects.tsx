@@ -8,10 +8,12 @@ import { ProjectEditor, ProjectGrid, type ProjectView } from "../../u/[id]/profi
 // club starts and runs them; their teammates build on them like on a personal project. A private one
 // shows its card only, like on a profile. Nothing shows to a member until there's one.
 // A class (supabase/school-portal.sql) is the same, except any student in it starts a class project.
-export async function ClubProjects({ cid, name, lead, interests, isClass = false, member = false }: { cid: string; name: string; lead: boolean; interests: string[]; isClass?: boolean; member?: boolean }) {
+// `startOnly`: just the New project button, for a page that lists the projects itself (a class's groups).
+export async function ClubProjects({ cid, name, lead, interests, isClass = false, member = false, startOnly = false }: { cid: string; name: string; lead: boolean; interests: string[]; isClass?: boolean; member?: boolean; startOnly?: boolean }) {
   const starts = lead || (isClass && member);
   const f = await dbFeatures();
   if (!f.clubProjects) return null;
+  if (startOnly) return starts ? <span className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={interests} stack={f.projectTools} specsOn={false} club={{ id: cid, name, isClass }} /></span> : null;
   const { supabase } = await getViewer();
   const { data } = await supabase.from("projects").select(`id, title, summary, status, year, tags, private, updated_at${f.projectTools ? ", tools" : ""}`)
     .eq("community_id", cid).order("created_at", { ascending: false }).limit(60);

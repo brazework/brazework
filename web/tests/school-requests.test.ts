@@ -1,7 +1,7 @@
 // Club verification requests: "waiting N days" and the reminder email (lib/school-requests.ts). Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSchoolReminder, waitedFor } from "@/lib/school-requests";
+import { buildSchoolReminder, needsYou, waitedFor } from "@/lib/school-requests";
 
 const now = new Date("2026-11-30T12:00:00Z");
 
@@ -43,4 +43,11 @@ test("names are escaped in the email's HTML", () => {
   const e = buildSchoolReminder({ ...base, stage: "week", club: "<b>Hax</b> & Co" });
   assert.ok(e.html.includes("&lt;b&gt;Hax&lt;/b&gt; &amp; Co"));
   assert.ok(!e.html.includes("<b>Hax</b>"));
+});
+
+test("a request needs you when you place it (campus, unplaced) or decide it (the dean's office)", () => {
+  assert.equal(needsYou({ can_place: true, can_decide: true, unit_id: null }), true);
+  assert.equal(needsYou({ can_place: false, can_decide: true, unit_id: "eng" }), true);
+  assert.equal(needsYou({ can_place: true, can_decide: false, unit_id: "eng" }), false, "a department admin who placed it, but can't decide it");
+  assert.equal(needsYou({ can_place: false, can_decide: false, unit_id: "me" }), false, "view-only");
 });

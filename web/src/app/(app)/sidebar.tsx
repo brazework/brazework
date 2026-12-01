@@ -9,7 +9,7 @@ import { UpdatesButton, UpdatesDialog, startTour } from "@/components/tour/tour-
 import { Avatar, Logo, menuCls, menuItemCls } from "@/components/ui";
 import { MyStatus, WithPresence } from "@/components/presence/presence";
 import { cn } from "@/lib/forge";
-import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placesFor, type BadgeKey } from "@/lib/places";
+import { MENU_PAGES, PLACES, phoneTabsFor, placeIdFor, placesFor, type BadgeKey } from "@/lib/places";
 import { NavTile, TILE } from "@/components/app/nav-tile";
 import { PLACE_ICON } from "@/components/app/workspace";
 
@@ -61,10 +61,10 @@ export function SidebarSkeleton() {
 // Remembered in a cookie (not localStorage) so the server draws it at the right width: no jump on load.
 export const SIDEBAR_COOKIE = "forge-sidebar";
 
-export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [] }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[] }) {
+export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [], classIds = [] }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[]; classIds?: string[] }) {
   const path = usePathname();
   const nav = navFor(!!school);
-  const here = placeFor(path, nav)?.id;
+  const here = placeIdFor(path, nav, classIds);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const toggle = () => {
     const next = !collapsed;
@@ -248,7 +248,7 @@ function YouMenu({ first, last, userId, avatar, collapsed, path }: { first: stri
 
 // Phones: a slim top bar (logo, create, notifications, menu) plus a bottom tab bar with the same
 // five places as the sidebar.
-export function MobileBar({ first, last, badges, avatar, atSchool = false }: { first: string; last: string; badges: Badges; avatar?: string | null; atSchool?: boolean }) {
+export function MobileBar({ first, last, badges, avatar, atSchool = false, classIds = [] }: { first: string; last: string; badges: Badges; avatar?: string | null; atSchool?: boolean; classIds?: string[] }) {
   const path = usePathname();
   // Five slots: at a school, School takes Chats' slot and Chats moves up beside the bell.
   const TABS = phoneTabsFor(atSchool).map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
@@ -267,7 +267,7 @@ export function MobileBar({ first, last, badges, avatar, atSchool = false }: { f
   }, [sheet]);
   const rest = MENU_PAGES.map((m) => ({ ...m, icon: MENU_ICON[m.href] ?? Settings }));
   const restCount = badges.invites;
-  const here = placeFor(path, navFor(atSchool))?.id;
+  const here = placeIdFor(path, navFor(atSchool), classIds);
   const tab = (t: (typeof TABS)[number]) => {
     const active = here === t.id;
     const count = t.badge ? badges[t.badge] : 0;
