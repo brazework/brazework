@@ -21,7 +21,8 @@ import { loadVerifyInbox, VerifyInbox } from "./verify-inbox";
 // (row-level security), loaded together in one round.
 const TOOLS_SHOWN = 3;
 
-export async function HomeStream() {
+// firstSession: the first-session card is up on Home (first-session.tsx); it already asks who signs, club or person.
+export async function HomeStream({ firstSession = false }: { firstSession?: boolean } = {}) {
   const { supabase, user, profile } = await getViewer();
   if (!user) return null;
   const f = await dbFeatures();
@@ -75,7 +76,7 @@ export async function HomeStream() {
 
       {/* A student in no club yet: how to get work signed. (Your clubs' signed work, once you're in one,
           shows in the community feed below, community.tsx, so it isn't repeated here.) */}
-      {!cids.length && profile?.account_type !== "professional" && (
+      {!cids.length && profile?.account_type !== "professional" && !firstSession && (
         <Group label="Get your work signed" node={<Seal size={18} />}>
           <Invite cids={0} working={false} />
         </Group>

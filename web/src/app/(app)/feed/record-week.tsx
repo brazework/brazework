@@ -31,7 +31,9 @@ export async function RecordWeek() {
           const signed = m.status === "verified";
           const waiting = m.status === "pending";
           const who = m.reviewer_name || m.community_name;
-          const state = signed ? (who ? `Signed by ${who}` : "Signed") : waiting ? (m.community_name ? `Waiting on ${m.community_name}` : "Waiting for a signature") : m.status === "declined" ? "Not signed" : "Disputed";
+          const state = signed ? (who ? `Signed by ${who}` : "Signed") : waiting ? (m.community_name ? `Waiting on ${m.community_name}` : "Waiting for a signature") : m.status === "declined" ? "Not signed"
+            // A draft nobody was asked about yet (the first-session card, onboarding), or a result GitHub backs: neither is disputed.
+            : m.status === "draft" ? "Draft, not asked yet" : m.status === "logged" ? "Backed by GitHub" : "Disputed";
           return (
             <li key={m.id}>
               <Link href={`/projects/${m.project_id}`} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-hover max-sm:px-5">

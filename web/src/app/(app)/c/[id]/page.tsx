@@ -208,7 +208,9 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
       {typeof sp.chat_error === "string" && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-[13px] text-danger">{sp.chat_error}</p>}
       {sp.joined === "1" && (
         <p className="relative mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] shadow-[var(--shadow)]">
-          <Celebrate /> <PartyPopper className="size-4 text-accent" /> Welcome to {c.name}. Say hello in the club feed below.
+          {/* A new member's next step is their own work, for these officers to verify (Linear BRA-34). */}
+          <Celebrate /> <PartyPopper className="size-4 shrink-0 text-accent" /> <span className="min-w-0 flex-1">Welcome to {c.name}. Its officers verify what members build.</span>
+          <Link href="/feed#first-session" className="shrink-0 font-medium text-text underline-offset-4 hover:underline">Log your work →</Link>
         </p>
       )}
       {sp.created === "chapter" && officer && <ChapterInvite cid={c.id} name={c.name} code={typeof sp.invite === "string" ? sp.invite : null} />}

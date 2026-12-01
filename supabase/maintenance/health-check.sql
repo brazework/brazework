@@ -112,7 +112,8 @@ from (values
   (112, 'campus-admins', to_regprocedure('public.campus_admins_ready()') is not null),
   (113, 'campus-admins-b', to_regprocedure('public.campus_admins_b_ready()') is not null),
   (114, 'talent-alerts', to_regprocedure('public.talent_alerts_ready()') is not null),
-  (115, 'courses-drop', to_regprocedure('public.courses_drop_ready()') is not null)
+  (115, 'courses-drop', to_regprocedure('public.courses_drop_ready()') is not null),
+  (116, 'first-session-funnel', to_regprocedure('public.first_session_funnel_ready()') is not null)
 ) as s(step, file, present)
 order by step;
 

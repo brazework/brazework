@@ -67,9 +67,42 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     if (/semester|club/i.test(box)) throw new Error("the first-build box talks about a semester or a club: " + box.replace(/\s+/g, " ").slice(0, 200));
   }, page);
 
-  await step("after the first build, the steps are about the work and a person who saw it", async () => {
+  // The first session (Linear BRA-34): after the build, its first milestone and a person who saw it,
+  // with no club in it. The test stack sends no email, so the ask says so and leaves nothing behind;
+  // "Save it and ask later" keeps it as a draft.
+  await step("after the first build: its first milestone, then a coworker by email, no club", async () => {
     await page.fill("#first-build", "A pick-and-place cell for the battery line");
     await page.getByRole("button", { name: /Start my build/ }).first().click();
+    const ms = page.getByRole("region", { name: "Your first milestone" });
+    await ms.waitFor({ timeout: 20000 });
+    await hydrated(page.locator("#first-milestone"));
+    await page.fill("#first-milestone", "Cell picked its first 100 parts");
+    await ms.getByLabel("Proof", { exact: true }).fill("https://github.com/voltline/cell/pull/3");
+    await ms.getByRole("button", { name: /Next: who saw it/ }).click();
+    const ask = page.getByRole("region", { name: "Ask someone to sign" });
+    await ask.getByRole("heading", { name: "Who saw this? Ask them to sign" }).waitFor({ timeout: 10000 });
+    if (await ask.getByRole("radio", { name: /My club/ }).count()) throw new Error("a professional with no club was offered a club");
+    if ((await ask.getByRole("combobox").inputValue()) !== "manager") throw new Error("a professional's signer should start as a coworker");
+    await page.fill("#first-signer", "sam.rivera@northwind-payments.io");
+    await ask.getByRole("button", { name: "Ask sam.rivera@northwind-payments.io to sign" }).click();
+    const outcome = await Promise.race([
+      page.getByRole("status").getByText("Asked sam.rivera@northwind-payments.io to sign").waitFor({ timeout: 25000 }).then(() => "asked"),
+      ask.locator('p[role="alert"]').waitFor({ timeout: 25000 }).then(() => "error"),
+    ]);
+    if (outcome === "error") {
+      const msg = await ask.locator('p[role="alert"]').innerText();
+      if (!/isn't available|couldn't send/.test(msg)) throw new Error("unexpected message: " + msg);
+      const left = psql(`select count(*) from public.milestones m join auth.users u on u.id = m.owner_id where u.email = '${email}'`);
+      if (left !== "0") throw new Error(`a milestone was left waiting on an ask that never went out (${left})`);
+      await ask.getByRole("button", { name: "Save it and ask later" }).click();
+      await page.getByRole("status").getByText("Saved as a draft").waitFor({ timeout: 20000 });
+      const row = psql(`select m.status || '|' || m.evidence from public.milestones m join auth.users u on u.id = m.owner_id where u.email = '${email}'`);
+      if (row !== "draft|https://github.com/voltline/cell/pull/3") throw new Error("draft: " + row);
+    }
+    await page.getByRole("status").getByRole("button", { name: "Done" }).click();
+  }, page);
+
+  await step("then the steps are about the work and a person who saw it", async () => {
     const list = page.getByRole("region", { name: "Get started" });
     await list.waitFor({ timeout: 20000 });
     const text = await list.innerText();

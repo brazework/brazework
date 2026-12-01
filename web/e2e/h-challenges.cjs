@@ -41,6 +41,13 @@ const { step, browser, as, go, summary } = require("./lib.cjs");
     const launch = maya.getByRole("region", { name: "Launch numbers" });
     for (const t of ["Signed results last week", "Signed within 48 hours", "Logged a second result", "Companies that looked and wrote"]) await launch.getByText(t, { exact: true }).waitFor();
     if ((await maya.getByRole("list", { name: "Signed results a week" }).getByRole("listitem").count()) !== 8) throw new Error("the weekly chart doesn't show 8 weeks");
+    // How far new members get (first-session-funnel.sql, step 116, BRA-34): five steps, two cohorts.
+    for (const cohort of ["Signed up in the last 30 days", "Everyone"]) {
+      const table = maya.getByRole("figure", { name: cohort });
+      await table.waitFor();
+      const steps = await table.getByRole("rowheader").allInnerTexts();
+      if (steps.join("|") !== "Signed up|Started a project|Logged a milestone|Asked someone to sign|Got it signed") throw new Error(`${cohort}: ${steps.join("|")}`);
+    }
     const row = maya.locator("div").filter({ hasText: title }).filter({ has: maya.getByRole("button", { name: "Approve pilot" }) }).last();
     await row.getByRole("button", { name: "Approve pilot" }).click();
     // Approved requests leave the list.

@@ -11,7 +11,8 @@ import { startProject } from "@/lib/projects";
 const noStore = () => () => {};
 const readBuild = () => { try { return cleanBuild(localStorage.getItem(BUILD_KEY) ?? ""); } catch { return ""; } };
 
-export function FirstBuild({ first, chapter, student = true }: { first: string; chapter?: string | null; student?: boolean }) {
+// `header`: where this sits in the first session (first-session.tsx), above the box.
+export function FirstBuild({ first, chapter, student = true, header }: { first: string; chapter?: string | null; student?: boolean; header?: React.ReactNode }) {
   const copy = firstBuildCopy({ first, chapter, student });
   // The line they typed on the landing page (lib/front-door.ts) is waiting here, ready to start,
   // until they type something else. Read from this browser only (nothing on the server's render).
@@ -27,8 +28,10 @@ export function FirstBuild({ first, chapter, student = true }: { first: string; 
     // One clean row (2026-11-26): the question is the box's placeholder (and its label, for screen
     // readers), the button beside it, and one quiet line under it. No icon or heading.
     // Desk redesign (2026-11-30): it is Home's log box until you have a project (FirstStep below), in
-    // the same flat panel and sizes as the box it stands in for.
-    <section aria-label="Your first build" className="glass-card rounded-2xl p-3">
+    // the same flat panel and sizes as the box it stands in for. First session (BRA-34): starting the
+    // build is step 1 of 3; the card goes on to its first milestone and who saw it (first-session.tsx).
+    <section aria-label="Your first build" className="glass-card rounded-2xl p-3 sm:p-4">
+      {header}
       <form onSubmit={(e) => { e.preventDefault(); setError(""); start(async () => { const r = await startProject(text); if (r.ok) { forget(); router.refresh(); } else setError(r.message); }); }}>
         <label htmlFor="first-build" className="sr-only">{copy.ask}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -39,23 +42,9 @@ export function FirstBuild({ first, chapter, student = true }: { first: string; 
             {pending ? <Loader2 className="size-3.5 animate-spin" /> : null} Start my build <ArrowRight className="size-3.5" />
           </button>
         </div>
-        <p className="mt-2 px-1 text-xs text-muted">{carried ? "What you typed on the way in. Change it, or start as it is." : <>For example: {copy.example}. {copy.why}</>}</p>
+        <p className="mt-2 px-1 text-xs text-muted">{carried ? "What you typed on the way in. Change it, or start as it is." : <>For example: {copy.example}. {copy.why} Next, its first milestone and who saw it.</>}</p>
         {error && <p role="alert" className="mt-1.5 px-1 text-sm text-danger">{error}</p>}
       </form>
     </section>
-  );
-}
-
-// Home's log section for a member with no project yet (desk redesign, 2026-11-30): one box, the
-// first-project question, so a new member sees one clear first step instead of two text boxes. The
-// usual log box (`children`) is one tap away, for posting an update before starting a project.
-export function FirstStep({ children, ...build }: { children: React.ReactNode; first: string; chapter?: string | null; student?: boolean }) {
-  const [post, setPost] = useState(false);
-  if (post) return <>{children}</>;
-  return (
-    <>
-      <FirstBuild {...build} />
-      <button type="button" onClick={() => setPost(true)} className="mt-2 px-1 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Post an update instead</button>
-    </>
   );
 }
