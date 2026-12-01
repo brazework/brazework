@@ -126,7 +126,10 @@ const pw = require("playwright-core");
     // Each button waits for the page to hydrate first: a click before that does nothing.
     await hydrated(cara.getByRole("button", { name: "Save search" }));
     await cara.getByRole("button", { name: "Save search" }).click();
-    await cara.getByText("Saved. You'll get new signed work for it on Fridays.").waitFor({ timeout: 10000 });
+    // Saving refreshes the page and the saved list appears. The confirmation has to outlive that refresh:
+    // it used to unmount with the Save button, so this step failed whenever the refresh won (CI, Dec 1).
+    await cara.getByRole("list", { name: "Saved searches" }).getByText('"labview"').waitFor({ timeout: 10000 });
+    await cara.getByText("Saved. You'll get new signed work for it on Fridays.").waitFor({ timeout: 5000 });
     await go(cara, "/talent?q=labview");
     const saved = cara.getByRole("list", { name: "Saved searches" });
     await saved.getByText('"labview"').waitFor({ timeout: 10000 });

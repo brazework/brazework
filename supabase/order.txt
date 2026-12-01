@@ -123,3 +123,4 @@ proof-graph
 campus-admins
 campus-admins-b
 talent-alerts
+courses-drop
