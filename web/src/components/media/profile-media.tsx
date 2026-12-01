@@ -8,9 +8,9 @@ import { mediaUrl } from "@/lib/media";
 import { setProfileMedia } from "@/lib/projects";
 import { UploadError, removeUploaded, uploadMedia } from "@/lib/upload";
 
-// A cover banner, editable on your own profile.
-// Until they add a photo, the banner is a smooth lit surface (no drawing).
-export function CoverBanner({ path, editable, userId, label }: { path?: string; editable: boolean; userId: string; label?: string }) {
+// A cover banner, editable on your own profile (Record, sleek pass 2026-11-30): a slim strip with the
+// workspace's 1px edge. Until they add a photo it's a soft surface in the theme's own colours.
+export function CoverBanner({ path, editable, userId, className }: { path?: string; editable: boolean; userId: string; className?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [, start] = useTransition();
@@ -27,27 +27,24 @@ export function CoverBanner({ path, editable, userId, label }: { path?: string; 
       setBusy(false);
     }
   };
+  // Buttons sit on the photo (dark glass) or on the plain surface (the theme's own surface).
+  const onPhoto = Boolean(path);
+  const chip = onPhoto ? "border-white/15 bg-black/45 text-white hover:bg-black/60" : "border-line bg-surface/90 text-text hover:bg-hover";
   return (
-    <div className="group relative h-24 overflow-hidden border-b border-line sm:h-32">
-      {path ? <Image src={mediaUrl(path)} alt="" fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover" priority /> : (
-        // No photo yet: a smooth, softly lit surface (globals.css cover-blueprint), no drawing.
-        <div className="cover-blueprint absolute inset-0">
-          {label && <p className="absolute top-3.5 left-4 font-mono text-[10px] tracking-[0.14em] text-white/55 uppercase sm:left-6">{label}</p>}
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" />
-        </div>
-      )}
+    <div className={cn("group relative h-24 overflow-hidden rounded-xl border border-line sm:h-32", className)}>
+      {path ? <Image src={mediaUrl(path)} alt="" fill sizes="(min-width: 768px) 768px, 100vw" className="object-cover" priority /> : <div aria-hidden="true" className="cover-empty absolute inset-0" />}
       {editable && (
         <>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void pick(f); }} />
-          <div className="absolute top-3 right-3 z-20 flex gap-2">
-            <button type="button" onClick={() => input.current?.click()} disabled={busy} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-black/45 px-3 text-xs font-medium text-white shadow-sm backdrop-blur transition hover:bg-black/65 active:scale-95">
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {path ? "Change cover" : "Add a cover"}
+          <div className="absolute top-2.5 right-2.5 z-20 flex gap-1.5">
+            <button type="button" onClick={() => input.current?.click()} disabled={busy} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium backdrop-blur transition active:scale-95", chip)}>
+              {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5" />} {path ? "Change cover" : "Add a cover"}
             </button>
             {path && !busy && (
-              <button type="button" aria-label="Remove cover" onClick={() => start(async () => { await setProfileMedia("cover", ""); })} className="grid size-9 place-items-center rounded-full bg-bg/80 text-text backdrop-blur hover:bg-bg"><Trash2 className="size-4" /></button>
+              <button type="button" aria-label="Remove cover" onClick={() => start(async () => { await setProfileMedia("cover", ""); })} className={cn("grid size-8 place-items-center rounded-md border backdrop-blur transition", chip)}><Trash2 className="size-3.5" /></button>
             )}
           </div>
-          {error && <p role="alert" className="absolute top-3 left-3 z-20 rounded-full bg-bg/90 px-3 py-1 text-xs text-danger">{error}</p>}
+          {error && <p role="alert" className="absolute top-2.5 left-2.5 z-20 rounded-md bg-bg/90 px-2.5 py-1 text-xs text-danger">{error}</p>}
         </>
       )}
     </div>
