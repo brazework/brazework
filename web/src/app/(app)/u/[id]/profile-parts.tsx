@@ -11,8 +11,8 @@ import { confirmedBy, ledTitle, type StudyProof } from "@/lib/study";
 
 export function SideCard({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("border border-line bg-surface rounded-2xl p-5", className)}>
-      <h2 className="text-xs font-medium text-muted">{title}</h2>
+    <section className={cn("rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]", className)}>
+      <h2 className="text-[12px] font-medium text-muted">{title}</h2>
       <div className="mt-2">{children}</div>
     </section>
   );
@@ -28,7 +28,7 @@ export function ProfileStrength({ steps }: { steps: Step[] }) {
   const pct = Math.round((done / steps.length) * 100);
   const todo = steps.filter((s) => !s.done);
   return (
-    <section aria-label="Profile strength" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-3">
+    <section aria-label="Profile strength" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[var(--shadow)]">
       <span className="flex items-center gap-2.5">
         <span className="text-sm font-semibold tabular-nums">{pct}%</span>
         <span className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile strength">
@@ -51,16 +51,16 @@ export type ProofItem = { id: string; title: string; detail: string; achieved_on
 export function ProofTimeline({ items, own, led = [] }: { items: ProofItem[]; own: boolean; led?: StudyProof[] }) {
   if (!items.length && !led.length)
     return own ? (
-      <section className="glass-card rounded-2xl p-5">
-        <h2 className="flex items-center gap-2 font-semibold"><BadgeCheck className="size-4" /> Proof</h2>
+      <section className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+        <h2 className="flex items-center gap-2 text-[14px] font-semibold"><BadgeCheck className="size-4" /> Proof</h2>
         <p className="mt-1 text-sm text-muted">Hit a milestone on a project? Ask someone who saw it to sign it (your club, a professor, a coworker), and it shows here with their name on it.</p>
         <a href="#projects" className="mt-3 inline-flex items-center gap-1 text-sm font-medium hover:underline">Open your projects <ArrowRight className="size-3.5" /></a>
       </section>
     ) : null;
   const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric" });
   return (
-    <section aria-label="Club-verified work" className="border border-line bg-surface rounded-2xl p-5">
-      <h2 className="flex items-center gap-2 font-semibold"><Seal size={20} /> Proof <span className="text-sm font-normal text-muted">· signed by people who saw it</span></h2>
+    <section aria-label="Club-verified work" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+      <h2 className="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.01em]"><Seal size={18} /> Proof <span className="text-[13px] font-normal text-muted">signed by people who saw it</span></h2>
       <ol className="relative mt-4 space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-line">
         {items.slice(0, SHOWN).map((m) => <ProofRow key={m.id} m={m} day={day} />)}
         {led.slice(0, 4).map((s) => (
@@ -115,7 +115,7 @@ function ProofRow({ m, day }: { m: ProofItem; day: (d: string) => string }) {
 export function SharedContext({ clubs, mutual, mutualCount }: { clubs: { id: string; name: string }[]; mutual: string[]; mutualCount: number }) {
   if (!clubs.length && !mutualCount) return null;
   return (
-    <p className="border border-line bg-surface flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl px-4 py-3 text-sm text-text-2">
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] text-text-2 shadow-[var(--shadow)]">
       <Users className="size-4 shrink-0 text-faint" />
       {clubs.length > 0 && <span>You&apos;re both in {clubs.slice(0, 2).map((c, i) => <span key={c.id}>{i > 0 && " and "}<Link href={`/c/${c.id}`} className="font-medium text-text hover:underline">{c.name}</Link></span>)}{clubs.length > 2 && ` and ${clubs.length - 2} more`}.</span>}
       {mutualCount > 0 && <span>{followedBy(mutual.filter(Boolean).slice(0, 2), mutualCount)}</span>}

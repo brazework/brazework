@@ -23,7 +23,7 @@ export function MoreMenu({ items, label = "More", className, tour }: { items: Mo
   if (!items.length) return null;
   return (
     <div ref={root} className={cn("relative", className)}>
-      <button type="button" data-tour={tour} aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen((o) => !o)} className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-surface text-text-2 transition hover:bg-hover hover:text-text active:scale-95">
+      <button type="button" data-tour={tour} aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen((o) => !o)} className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface text-text-2 transition hover:bg-hover hover:text-text active:scale-95">
         <MoreHorizontal className="size-4" />
       </button>
       {open && (
