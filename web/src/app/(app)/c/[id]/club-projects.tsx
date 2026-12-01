@@ -25,10 +25,10 @@ export async function ClubProjects({ cid, name, lead, interests, isClass = false
   const projects: ProjectView[] = rows.map((r) => ({ ...r, details: details.get(r.id)?.details ?? null, link: details.get(r.id)?.link ?? null }));
 
   return (
-    <section id="projects" aria-label={isClass ? "Class projects" : "Club projects"} className="mt-6 scroll-mt-24">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight">Projects</h2>
-        {starts && <ProjectEditor interests={interests} stack={f.projectTools} specsOn={false} club={{ id: cid, name, isClass }} />}
+    <section id="projects" aria-label={isClass ? "Class projects" : "Club projects"} className="mt-6 scroll-mt-24 first:mt-0">
+      <div className="mb-2.5 flex min-h-8 items-center justify-between gap-3">
+        <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Projects{projects.length > 0 && <span className="ml-2 rounded-md bg-raised px-1.5 text-[11px] leading-5 font-normal text-text-2 tabular-nums">{projects.length}</span>}</h2>
+        {starts && <span className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={interests} stack={f.projectTools} specsOn={false} club={{ id: cid, name, isClass }} /></span>}
       </div>
       {projects.length > 0
         ? <ProjectGrid projects={projects} own={lead} interests={interests} stack={f.projectTools} />

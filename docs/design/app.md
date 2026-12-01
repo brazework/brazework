@@ -61,6 +61,7 @@ it, who signed it and what's still waiting.
 | `PlaceBar` | `workspace.tsx` | The top of Record, Projects, Torch and Chats: the place's icon and name, a breadcrumb or tabs, actions on the right. One 48px line; no banners or tall headers above the work. |
 | `Ledger` | `workspace.tsx` | The numbers that matter, Mercury-style: label over figure in one ruled box. Proof cells take proof's colour; each cell links to the place that explains it. |
 | `SectionHead`, `Rows`, `Row` | `workspace.tsx` | A section's 14px head with count and action; dense hairline rows (Linear's list) for projects, chats and people. |
+| `PageTitle` | `workspace.tsx` | A page's own small title under its place bar (Clubs, Events, Progress): 22px, one note line, actions on the right. |
 | `Properties`, `PropertyGroup` | `workspace.tsx` | A page's side column as one property panel, not a stack of cards. |
 | `.sheet-grid` | `globals.css` | The drawing-sheet grid behind a cover or an empty state. Once per page at most. |
 
