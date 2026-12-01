@@ -191,6 +191,18 @@ select public.remove_school_unit(current_setting('t.bus'));
 reset role;
 select t.ok(not exists (select 1 from public.school_admins where uid = :'cara'), 'removing a college removes its admins');
 
+-- Removing a department with a class in it sends the class back to the campus (BRA-37, step 114).
+select t.as_('ben'); set local role authenticated;
+select public.place_class('ca-me410', current_setting('t.me'));
+select public.remove_school_unit(current_setting('t.me'));
+reset role;
+select t.ok((select unit_id is null from public.communities where id = 'ca-me410'), 'removing a department with a class in it sends the class back to the campus');
+select t.as_('dana'); set local role authenticated;
+select t.must_fail($$update public.communities set unit_id = null where id = 'ca-me410'$$, 'permission denied');
+reset role;
+-- And the guard still stops anyone moving a class straight into a unit, even past the column grants.
+select t.must_fail(format($$update public.communities set unit_id = %L where id = 'ca-me410'$$, current_setting('t.eng')), 'A school admin places classes');
+
 -- A campus admin removed by Brazework leaves the school's organization account too.
 select t.as_('maya'); set local role authenticated;
 select public.remove_school_admin('ucampus.edu', null, current_setting('t.josh')::uuid);
