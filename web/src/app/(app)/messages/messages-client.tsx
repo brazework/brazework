@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronDown, Hash, Search, Users, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui";
 import { WithPresence } from "@/components/presence/presence";
 import { cn, timeAgo } from "@/lib/forge";
@@ -12,11 +12,13 @@ import { CommunityBadge } from "../communities/_components/badge";
 
 // Two panes on desktop; on phones the list shows until a thread page (marked data-thread) is open.
 // Pure CSS (:has), so the layout needs no runtime URL read and still prerenders.
+// Its group is named "pane", not "msg": each message bubble is a group/msg, and Tailwind matches any
+// hovered ancestor of that name, so hovering anywhere in Chats showed every message's toolbar at once.
 export function PaneSwitch({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="group/msg grid h-[calc(100dvh-12rem)] min-h-[420px] grid-cols-1 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] md:h-[calc(100dvh-11.5rem)] md:grid-cols-[300px_1fr] 2xl:grid-cols-[340px_1fr]">
-      <aside className="flex min-h-0 flex-col border-line group-has-[[data-thread]]/msg:hidden md:flex! md:border-r">{list}</aside>
-      <section className="hidden min-h-0 flex-col group-has-[[data-thread]]/msg:flex md:flex">{children}</section>
+    <div className="group/pane grid h-[calc(100dvh-12rem)] min-h-[420px] grid-cols-1 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] md:h-[calc(100dvh-11.5rem)] md:grid-cols-[300px_1fr] 2xl:grid-cols-[340px_1fr]">
+      <aside className="flex min-h-0 flex-col border-line group-has-[[data-thread]]/pane:hidden md:flex! md:border-r">{list}</aside>
+      <section className="hidden min-h-0 flex-col group-has-[[data-thread]]/pane:flex md:flex">{children}</section>
     </div>
   );
 }
@@ -31,6 +33,16 @@ export function ConvList({ convs, requestsOn, groups = null }: { convs: Conv[]; 
   const inGroup = path.startsWith("/messages/g/");
   const activeGroup = inGroup ? decodeURIComponent(path.split("/")[3] ?? "") : "";
   const activeId = path.startsWith("/messages/") ? decodeURIComponent(path.split("/")[2] ?? "") : "";
+  // The list lives in the layout, which a move between threads doesn't reload: a conversation you just
+  // opened from someone's profile ("Message") wasn't in it until you sent something. Read it again, once.
+  const router = useRouter();
+  const refreshedFor = useRef("");
+  const missing = !inGroup && !!activeId && activeId !== "new" && !convs.some((c) => c.id === activeId);
+  useEffect(() => {
+    if (!missing || refreshedFor.current === activeId) return;
+    refreshedFor.current = activeId;
+    router.refresh();
+  }, [missing, activeId, router]);
   const requests = convs.filter(isRequestToMe);
   // With the request inbox off, requests stay in the Inbox, marked "Not connected".
   const inbox = requestsOn ? convs.filter((c) => !isRequestToMe(c)) : convs;

@@ -58,8 +58,15 @@ function describe(items: N[]) {
     case "connect_accepted": return { icon: Users, href: `/u/${n.actor_id}`, text: <>{who} accepted your connection request</> };
     case "community_request": return { icon: Users, href: `/c/${n.community_id}/manage`, text: <>{who} asked to join <strong className="font-medium text-text">{n.community_name}</strong></>, cta: "Review" };
     case "milestone_request": return { icon: BadgeCheck, href: `/c/${n.community_id}/manage?tab=verify`, text: <>{who} asked <strong className="font-medium text-text">{n.community_name}</strong> to verify a milestone</>, quote: n.snippet, cta: "Review" };
-    case "milestone_verified": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> verified your milestone</>, quote: n.snippet };
-    case "milestone_declined": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> didn&apos;t verify your milestone. See why</>, quote: n.snippet };
+    // A person who saw the work signed it by email (supabase/vouches.sql answer_vouch): no club, and the
+    // signer's name (or "Someone at <domain>" on a decline) is in actor_first. Before, these read
+    // " verified your milestone" with a blank where the club's name goes.
+    case "milestone_verified": return n.community_name
+      ? { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> verified your milestone</>, quote: n.snippet }
+      : { icon: BadgeCheck, href: "/profile#projects", text: <>{who} signed your result. It&apos;s on your record with their name</>, quote: n.snippet, cta: "See it and share" };
+    case "milestone_declined": return n.community_name
+      ? { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> didn&apos;t verify your milestone. See why</>, quote: n.snippet }
+      : { icon: BadgeCheck, href: "/profile#projects", text: <>{who} couldn&apos;t sign this one. Ask someone else who saw it</>, quote: n.snippet, cta: "Ask someone" };
     // Campus admins (BRA-7): a club waiting for the school to verify it, and the decision for its owner.
     case "school_club_waiting": return { icon: GraduationCap, href: "/school?tab=clubs#club-requests", text: <>{n.snippet || <>A club is waiting for verification</>}</>, cta: "Review" };
     case "school_club_decided": return { icon: BadgeCheck, href: `/c/${n.community_id}/manage?tab=school`, text: <>{n.snippet || <>Your school decided on <strong className="font-medium text-text">{n.community_name}</strong></>}</> };

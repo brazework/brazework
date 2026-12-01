@@ -1,6 +1,8 @@
 "use client";
 import { emberCreditCost } from "@/lib/ember-credits";
-import { bubbleCls, dayPillCls } from "@/components/chat/bubble";
+import { bubbleCls, dayPillCls, threadColCls } from "@/components/chat/bubble";
+import { JumpToLatest, useAutosize, useThreadScroll } from "@/components/chat/thread-scroll";
+import { copiesOf, stillSending } from "@/lib/chat-pending";
 import { ArrowUp, Check, ChevronDown, Eye, Hash, Loader2, Megaphone, Plus, Search, SmilePlus, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -37,7 +39,6 @@ export function MarkChatRead({ id, count }: { id: string; count: number }) {
 // announcements stand out as cards (officers see who's seen them); what you send shows at once.
 export function GroupThread({ msgs, pics = {}, me, myName, chatId, seen = {}, reactions = [], extras = false }: { msgs: GroupMsg[]; pics?: Record<string, string | null>; me: string; myName: string; chatId: string; seen?: Seen; reactions?: Reaction[]; extras?: boolean }) {
   const tz = useTimeZone();
-  const end = useRef<HTMLDivElement>(null);
   const rx = useReactions("group", me, reactions);
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
@@ -45,17 +46,28 @@ export function GroupThread({ msgs, pics = {}, me, myName, chatId, seen = {}, re
   }, [active]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
-  const [pending, setPending] = useState<GroupMsg[]>([]);
+  const [pending, setPending] = useState<(GroupMsg & { base: number })[]>([]);
   const [typing, setTyping] = useState<Record<string, number>>({});
   const [emberBusy, setEmberBusy] = useState(false);
-  const mine = new Set(msgs.filter((m) => m.sender_id === me).slice(-20).map((m) => m.body));
-  const all = [...msgs, ...pending.filter((p) => !mine.has(p.body))].filter((m) => !rx.removed.has(m.id));
+  // A message you sent shows at once, "Sending…", until the server's copy of it is in the list.
+  const waiting = stillSending(pending, msgs, me);
+  // Forget the ones that arrived, so unsending one later can't bring back its "Sending…" copy.
+  if (waiting.length !== pending.length) setPending(waiting);
+  const all = [...msgs, ...waiting].filter((m) => !rx.removed.has(m.id));
+  const latest = useRef({ msgs, pending });
+  useEffect(() => { latest.current = { msgs, pending }; }, [msgs, pending]);
   const byId = new Map(all.map((m) => [m.id, m]));
   const nameOf = (m: GroupMsg) => (m.ember ? "Torch" : m.sender_id === me ? "You" : `${m.sender_first} ${m.sender_last}`.trim());
 
   useEffect(() => {
-    const onSent = (e: Event) => { const d = (e as CustomEvent<{ id: string; body: string; announcement: boolean }>).detail; if (d.id === chatId) setPending((p) => [...p, { id: `pending-${Date.now()}`, sender_id: me, sender_first: myName, sender_last: "", body: d.body, announcement: d.announcement, created_at: new Date().toISOString() }]); };
-    const onFailed = (e: Event) => { const d = (e as CustomEvent<{ id: string; body: string }>).detail; if (d.id === chatId) setPending((p) => p.filter((m) => m.body !== d.body)); };
+    const onSent = (e: Event) => {
+      const d = (e as CustomEvent<{ id: string; body: string; announcement: boolean }>).detail;
+      if (d.id !== chatId) return;
+      const base = copiesOf(d.body, latest.current.msgs, stillSending(latest.current.pending, latest.current.msgs, me), me);
+      setPending((p) => [...p, { id: `pending-${Date.now()}-${p.length}`, sender_id: me, sender_first: myName, sender_last: "", body: d.body, announcement: d.announcement, created_at: new Date().toISOString(), base }]);
+    };
+    // A failed send takes back only that one message (its text goes back in the box).
+    const onFailed = (e: Event) => { const d = (e as CustomEvent<{ id: string; body: string }>).detail; if (d.id === chatId) setPending((p) => { const i = p.findLastIndex((m) => m.body === d.body); return i < 0 ? p : [...p.slice(0, i), ...p.slice(i + 1)]; }); };
     const onEmber = (e: Event) => { const d = (e as CustomEvent<{ id: string; on: boolean }>).detail; if (d.id === chatId) setEmberBusy(d.on); };
     window.addEventListener(SENT, onSent);
     window.addEventListener(FAILED, onFailed);
@@ -80,10 +92,13 @@ export function GroupThread({ msgs, pics = {}, me, myName, chatId, seen = {}, re
     return () => { window.removeEventListener(EMBER, onEmber); window.removeEventListener(SENT, onSent); window.removeEventListener(FAILED, onFailed); window.removeEventListener(TYPING, onTyping); sb.removeChannel(ch); };
   }, [chatId, me, myName]);
   const typers = Object.keys(typing);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [all.length, typers.length, emberBusy]);
+  const last = all[all.length - 1];
+  const { box: scrollBox, onScroll, unseen, away, jump } = useThreadScroll(all.length, `${all.length}:${typers.length}:${emberBusy}`, last?.id ?? "", !!last && last.sender_id === me && !last.ember);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={scrollBox} onScroll={onScroll} data-thread-scroll className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
+    <div className={threadColCls}>
       {!all.length && <p className="py-12 text-center text-sm text-muted">No messages yet. Start the conversation.</p>}
       <ol className="flex flex-col">
         {all.map((m, i) => {
@@ -167,7 +182,9 @@ export function GroupThread({ msgs, pics = {}, me, myName, chatId, seen = {}, re
           {typers.length === 1 ? `${typers[0]} is typing…` : `${typers.slice(0, 2).join(" and ")}${typers.length > 2 ? " and others" : ""} are typing…`}
         </div>
       )}
-      <div ref={end} />
+    </div>
+    </div>
+    <JumpToLatest unseen={unseen} away={away} onJump={jump} />
     </div>
   );
 }
@@ -184,6 +201,7 @@ export function GroupComposer({ chatId, canAnnounce = false, placeholder = "Writ
     return () => window.removeEventListener(REPLY, on);
   }, [chatId]);
   const [pending, start] = useTransition();
+  useAutosize(ref, body);
   const send = () => {
     const text = body.trim();
     if (!text) return;
@@ -217,7 +235,8 @@ export function GroupComposer({ chatId, canAnnounce = false, placeholder = "Writ
     });
   };
   return (
-    <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-line p-3">
+    <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-line px-4 py-3">
+      <div className={threadColCls}>
       {error && <p role="alert" className="mb-2 px-1 text-xs text-danger">{error}</p>}
       {ember && !body && (
         <button type="button" onClick={() => { setBody("@Torch "); ref.current?.focus(); }} className="mb-2 mr-3 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-text-2 transition hover:bg-hover"><Ember size={16} /> Ask Torch · {emberCreditCost("group_ask")}</button>
@@ -247,6 +266,7 @@ export function GroupComposer({ chatId, canAnnounce = false, placeholder = "Writ
         <button type="submit" disabled={!body.trim()} aria-label="Send" className="bg-accent-grad grid size-10 shrink-0 place-items-center rounded-full text-on-accent transition active:scale-90 disabled:opacity-40">
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
         </button>
+      </div>
       </div>
     </form>
   );

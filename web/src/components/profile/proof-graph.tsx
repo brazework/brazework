@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { buildProofGraph, graphHeadline, initials, labelSide, PHONE_GEOMETRY, PROFILE_GEOMETRY, shortLabel, type Geometry, type GraphMilestone, type GraphNode, type ProofGraph } from "@/lib/proof-graph";
+import { buildProofGraph, graphBounds, graphHeadline, initials, labelFor, PHONE_GEOMETRY, PROFILE_GEOMETRY, type Geometry, type GraphMilestone, type GraphNode, type ProofGraph } from "@/lib/proof-graph";
 import { verifyDay } from "@/lib/verify-public";
 
 // The proof graph (lib/proof-graph.ts) as a card: the sentence it makes, the picture, and the same
@@ -52,8 +52,11 @@ const halo = { paintOrder: "stroke", stroke: "var(--surface)", strokeWidth: 5, s
 export function GraphSvg({ graph, geometry, labels, className }: { graph: ProofGraph; geometry: Geometry; labels: boolean; className?: string }) {
   const at = new Map(graph.nodes.map((n) => [n.id, n]));
   const small = geometry.width < 600;
+  // Cropped to what's drawn (lib/proof-graph.ts graphBounds), and never drawn bigger than life size, so
+  // two results make a neat strip rather than a dot in an empty square.
+  const b = graphBounds(graph, { labels });
   return (
-    <svg viewBox={`0 0 ${geometry.width} ${geometry.height}`} className={`h-auto w-full ${className ?? ""}`} aria-hidden="true" focusable="false" data-proof-graph-svg={small ? "phone" : "wide"}>
+    <svg viewBox={`${b.x} ${b.y} ${b.width} ${b.height}`} style={{ maxWidth: b.width }} className={`mx-auto h-auto w-full overflow-visible ${className ?? ""}`} aria-hidden="true" focusable="false" data-proof-graph-svg={small ? "phone" : "wide"}>
       {graph.edges.map((e) => {
         const a = at.get(e.from)!;
         const b = at.get(e.to)!;
@@ -81,7 +84,7 @@ function GraphNodeMark({ n, small, labels }: { n: GraphNode; small: boolean; lab
         return (
           <g data-node="project">
             <rect x={n.x - s / 2} y={n.y - s / 2} width={s} height={s} rx={4} style={{ fill: "var(--surface)", stroke: "var(--text)", strokeWidth: 2 }} />
-            {labels && <NodeLabel n={n} offset={16} size={13} max={18} />}
+            {labels && <NodeLabelText n={n} />}
           </g>
         );
       }
@@ -107,7 +110,7 @@ function GraphNodeMark({ n, small, labels }: { n: GraphNode; small: boolean; lab
           <g data-node="org">
             <rect x={n.x - s / 2} y={n.y - s / 2} width={s} height={s} rx={4} transform={`rotate(45 ${n.x} ${n.y})`} style={{ fill: "var(--surface-2)", stroke: "var(--text)", strokeWidth: 1.75 }} />
             {small && <text x={n.x} y={n.y} textAnchor="middle" dominantBaseline="central" style={{ fill: "var(--text)", fontSize: 10, fontWeight: 600 }}>{initials(n.label)}</text>}
-            {labels && <NodeLabel n={n} offset={20} size={15} max={20} />}
+            {labels && <NodeLabelText n={n} />}
           </g>
         );
       }
@@ -116,18 +119,11 @@ function GraphNodeMark({ n, small, labels }: { n: GraphNode; small: boolean; lab
   return n.href ? <a href={n.href} tabIndex={-1}><title>{tip}</title>{body}</a> : <g><title>{tip}</title>{body}</g>;
 }
 
-/** A label outward from its node: to the right on the right half, left on the left, above or below at the top and bottom. */
-function NodeLabel({ n, offset, size, max }: { n: GraphNode; offset: number; size: number; max: number }) {
-  const side = labelSide(n.angle);
-  const rad = (n.angle * Math.PI) / 180;
-  const top = Math.cos(rad) > 0;
-  const x = side === "middle" ? n.x : n.x + (side === "start" ? offset : -offset);
-  const y = side === "middle" ? n.y + (top ? -offset : offset) : n.y;
-  return (
-    <text x={x} y={y} textAnchor={side} dominantBaseline={side === "middle" ? (top ? "auto" : "hanging") : "central"} style={{ ...halo, fill: "var(--text)", fontSize: size, fontWeight: 500 }}>
-      {shortLabel(n.label, max)}
-    </text>
-  );
+/** A project's or organization's name, where lib/proof-graph.ts labelFor puts it (beside a project's line, outward from an organization). */
+function NodeLabelText({ n }: { n: GraphNode }) {
+  const l = labelFor(n);
+  if (!l) return null;
+  return <text x={l.x} y={l.y} textAnchor={l.anchor} dominantBaseline={l.baseline} style={{ ...halo, fill: "var(--text)", fontSize: l.size, fontWeight: 500 }}>{l.text}</text>;
 }
 
 /** The same facts as a list: every project, result, signer and where they're from (nothing folded). */

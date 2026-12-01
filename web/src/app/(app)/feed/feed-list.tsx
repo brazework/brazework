@@ -63,7 +63,7 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     const done = !q.hasNextPage;
     if (ranked) {
       let j = 0;
-      cards.forEach((c, i) => { out.push(card(c, i)); if (i % 5 === 2 && j < proofs.length) out.push(proof(proofs[j++])); });
+      cards.forEach((c, i) => { out.push(card(c, i)); if (i % 3 === 1 && j < proofs.length) out.push(proof(proofs[j++])); }); // signed work every third card
       if (done) while (j < proofs.length) out.push(proof(proofs[j++]));
     } else {
       const old = params?.sort === "old";

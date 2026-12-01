@@ -4,15 +4,37 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { answerVouch } from "@/lib/vouches";
+import { KNOWS_STARTERS, OWN_WORDS_MIN, SAW_STARTERS, ownWords, recallSigner, rememberSigner, startWith } from "@/lib/signer-ease";
 
 // The two questions that make a vouch mean something (what you saw, how you know their work), then
 // vouch or decline. What they write is shown on the member's record with their name and domain.
+// Easier without being emptier (2026-11-29): your name and role are remembered on this device for the
+// next ask to the same address (filled in when you reach the name field), and a tap starts each answer with a phrase you finish in your own
+// words. The database still asks for a real sentence (20+ characters of what you saw).
 export function AnswerForm({ token, domain, email }: { token: string; domain: string; email: string }) {
   const [done, setDone] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   const [f, setF] = useState({ name: "", title: "", saw: "", knowsFrom: "" });
+  // Signed from this device before: the name and role fill in when you reach the first field (on focus,
+  // not on load, so the server and the browser draw the same empty form).
+  const recall = () => {
+    if (f.name || f.title) return;
+    const r = recallSigner(email);
+    if (r) setF((v) => ({ ...v, name: r.name, title: r.title }));
+  };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
-  const send = (vouch: boolean) => start(async () => setDone(await answerVouch({ token, vouch, ...f })));
+  const send = (vouch: boolean) => start(async () => {
+    // A starter is only the first words: what they saw has to be theirs.
+    if (vouch && ownWords(f.saw) < OWN_WORDS_MIN) { setDone({ ok: false, message: "Finish what you saw in your own words: what they did, and what showed it worked." }); return; }
+    const r = await answerVouch({ token, vouch, ...f });
+    if (r.ok && vouch) rememberSigner(email, f.name, f.title);
+    setDone(r);
+  });
+  const starter = (k: "saw" | "knowsFrom", phrase: string) => () => {
+    setF((v) => ({ ...v, [k]: startWith(v[k], phrase) }));
+    // Put the cursor at the end, ready to finish the sentence.
+    requestAnimationFrame(() => { const el = document.getElementById(`vouch-${k}`) as HTMLTextAreaElement | HTMLInputElement | null; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+  };
 
   if (done?.ok) return (
     <>
@@ -28,18 +50,27 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
     </>
   );
   const field = "mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none transition focus:border-line-strong";
+  const chip = "rounded-full border border-line px-2.5 py-1 text-xs text-text-2 transition hover:border-line-strong hover:text-text";
   return (
     <form className="mt-6 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); send(true); }}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-medium">Your name<input required minLength={2} maxLength={80} autoComplete="name" value={f.name} onChange={set("name")} className={field} /></label>
+        <label className="text-sm font-medium">Your name<input required minLength={2} maxLength={80} autoComplete="name" value={f.name} onFocus={recall} onChange={set("name")} className={field} /></label>
         <label className="text-sm font-medium">Your role <span className="font-normal text-faint">(optional)</span><input maxLength={80} placeholder="e.g. Assistant Professor" autoComplete="organization-title" value={f.title} onChange={set("title")} className={field} /></label>
       </div>
-      <label className="text-sm font-medium">What did you see them do?
-        <textarea required minLength={20} maxLength={600} rows={3} placeholder="e.g. I watched the calibration run in the lab; the readings matched the reference." value={f.saw} onChange={set("saw")} className={field} />
-      </label>
-      <label className="text-sm font-medium">How do you know their work?
-        <input required minLength={3} maxLength={300} placeholder="e.g. I'm their research advisor" value={f.knowsFrom} onChange={set("knowsFrom")} className={field} />
-      </label>
+      <div>
+        <label className="text-sm font-medium" htmlFor="vouch-saw">What did you see them do?</label>
+        <textarea id="vouch-saw" required minLength={20} maxLength={600} rows={3} placeholder="e.g. I watched the calibration run in the lab; the readings matched the reference." value={f.saw} onChange={set("saw")} className={field} />
+        <div role="group" aria-label="Start your answer" className="mt-2 flex flex-wrap gap-1.5">
+          {SAW_STARTERS.map((p) => <button key={p} type="button" onClick={starter("saw", p)} className={chip}>{p}…</button>)}
+        </div>
+      </div>
+      <div>
+        <label className="text-sm font-medium" htmlFor="vouch-knowsFrom">How do you know their work?</label>
+        <input id="vouch-knowsFrom" required minLength={3} maxLength={300} placeholder="e.g. I'm their research advisor" value={f.knowsFrom} onChange={set("knowsFrom")} className={field} />
+        <div role="group" aria-label="Start your answer" className="mt-2 flex flex-wrap gap-1.5">
+          {KNOWS_STARTERS.map((p) => <button key={p} type="button" onClick={starter("knowsFrom", p)} className={chip}>{p}…</button>)}
+        </div>
+      </div>
       <p className="text-xs text-faint">Shown on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote. You sign as yourself, as someone who saw it, not on behalf of your employer.</p>
       {done && !done.ok && <p role="alert" className="text-sm text-danger">{done.message}</p>}
       <div className="flex flex-wrap gap-2">
