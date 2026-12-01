@@ -20,11 +20,18 @@ export function toVtt(raw: unknown): string | null {
   return s;
 }
 
+// Tags out, repeated until nothing changes, so a tag split in two can't rebuild one; then any stray < or >.
+function stripTags(s: string): string {
+  let prev: string;
+  do { prev = s; s = s.replace(/<[^<>]*>/g, ""); } while (s !== prev);
+  return s.replace(/[<>]/g, "");
+}
+
 // The cues as plain lines (for a quick preview in the editor).
 export function cueTexts(vtt: string): string[] {
   return vtt.split(/\n\n+/).flatMap((block) => {
     const lines = block.split("\n");
     const at = lines.findIndex((l) => l.includes("-->"));
-    return at === -1 ? [] : [lines.slice(at + 1).join(" ").replace(/<[^>]+>/g, "").replace(/[<>]/g, "").trim()].filter(Boolean);
+    return at === -1 ? [] : [stripTags(lines.slice(at + 1).join(" ")).trim()].filter(Boolean);
   });
 }

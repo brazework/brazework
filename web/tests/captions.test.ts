@@ -39,7 +39,7 @@ test("only videos carry captions and transcripts, and they're checked", () => {
 });
 
 test("a cue's text never keeps a tag rebuilt from pieces", () => {
-  assert.deepEqual(cueTexts("WEBVTT\n\n00:00.000 --> 00:01.000\n<<b>script>Hi"), ["scriptHi"]);
+  assert.deepEqual(cueTexts("WEBVTT\n\n00:00.000 --> 00:01.000\n<<b>script>Hi"), ["Hi"]);
 });
 
 test("a README's text has no tag or comment rebuilt from pieces", async () => {
