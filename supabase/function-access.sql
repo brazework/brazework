@@ -22,6 +22,8 @@
 --   vouch_preview, answer_vouch,                      vouchers answer by emailed link, without an account;
 --   answer_vouches, vouch_inbox                       each needs the link's hash and checks its expiry
 --   public_verify                                     the public /v/ verification page
+--   public_proof_graph                                the public /g/ proof graph (proof-graph.sql), by its
+--                                                     owner's random share token only
 --   founding_places_left                              landing page; returns only a count of places left
 --   public_club_report, public_proof, network_page,   public pages and the health check
 --   public_stats

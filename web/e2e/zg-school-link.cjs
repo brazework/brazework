@@ -5,12 +5,13 @@
 //    email and can't send; signed in with their confirmed school address, they can.
 // 3. The reviewer (a Brazework admin, until the school has its account) sees which officers' school
 //    addresses back the ask, and verifies it.
-// 4. The club shows "Verified club of <school>" on its page and on its card in Clubs.
+// 4. The club shows "<school> club" on its page and on its card in Clubs (BRA-7).
 // 5. A student at the school finds it under Clubs in the sidebar (school-first, 2026-11-26): Your
 //    school lists its verified clubs, and says the school isn't on Brazework yet.
+// 6. The daily school-reminder job (BRA-7) needs its secret; a dry run only counts.
 // Ben's sign-in email is switched to a school address for part of this and always put back.
 const { execSync } = require("child_process");
-const { step, browser, as, go, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const setBen = (addr) => psql(`update auth.users set email = '${addr}', email_confirmed_at = now() where id = (select id from auth.users where email in ('ben@forge.test', 'ben@hartford.edu'))`);
@@ -72,9 +73,9 @@ const SCHOOL = "University of Hartford";
 
     await step("the club shows its university, on its page and its card in Clubs", async () => {
       await go(ben, "/c/rkt");
-      await ben.getByText(`Verified club of ${SCHOOL}`).first().waitFor({ timeout: 15000 });
+      await ben.getByText(`${SCHOOL} club`, { exact: true }).first().waitFor({ timeout: 15000 });
       await go(ben, "/communities");
-      await ben.locator("article, li, div").filter({ hasText: "Rocketry Club" }).getByText(`Verified club of ${SCHOOL}`).first().waitFor({ timeout: 15000 });
+      await ben.locator("article, li, div").filter({ hasText: "Rocketry Club" }).getByText(`${SCHOOL} club`, { exact: true }).first().waitFor({ timeout: 15000 });
     }, ben);
 
     await step("Your school: the sidebar names it under Clubs, and its page lists the verified club and what's coming", async () => {
@@ -86,12 +87,21 @@ const SCHOOL = "University of Hartford";
       await row.click();
       await ben.waitForURL(/\/school$/, { timeout: 15000 });
       await ben.getByRole("heading", { level: 1, name: SCHOOL }).waitFor({ timeout: 15000 });
-      await ben.locator("main").getByRole("link", { name: /Rocketry Club/ }).waitFor();
+      // In the verified clubs list (his own record's chart may link the club too).
+      await ben.getByRole("list", { name: "Verified clubs" }).getByRole("link", { name: /Rocketry Club/ }).waitFor();
       await ben.getByText(`${SCHOOL} isn't on Brazework yet`).waitFor();
       await ben.getByRole("link", { name: /What schools get/ }).waitFor();
-      await ben.getByText("Verified class projects").waitFor();
+      await ben.getByText("Work your professor signs").waitFor();
       if (await ben.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the page overflows sideways");
     }, ben);
+
+    await step("the daily school-reminder job needs its secret, and a dry run only counts (BRA-7)", async () => {
+      const no = await fetch(`${BASE}/api/cron/school-reminders`);
+      if (no.status !== 401) throw new Error(`without the secret: ${no.status}`);
+      const r = await fetch(`${BASE}/api/cron/school-reminders?dry=1`, { headers: { Authorization: "Bearer cron_forge_e2e" } });
+      const j = await r.json();
+      if (!r.ok || !j.dry || typeof j.due !== "number" || j.sent !== 0) throw new Error("cron: " + JSON.stringify(j));
+    });
   } finally {
     setBen("ben@forge.test");
     psql("delete from public.club_school_links where community_id = 'rkt'");

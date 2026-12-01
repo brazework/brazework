@@ -22,16 +22,16 @@ export function BenchCard({ p, attach = false }: { p: BenchProject; attach?: boo
   const logId = `log-${p.id}`;
   const step = nextBuildStep(p), path = buildPath(p), active = activeWeeks(p.weeks);
   return (
-    <li className="glass-card flex flex-col rounded-2xl p-5">
+    <li className="flex flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] transition hover:border-line-strong">
       {/* What it is. */}
       <div className="flex items-start gap-3">
         {p.cover && (
-          <Link href={`/projects/${p.id}`} aria-hidden="true" tabIndex={-1} className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2">
-            <Image src={p.cover.src} alt="" fill sizes="56px" className="object-cover" />
+          <Link href={`/projects/${p.id}`} aria-hidden="true" tabIndex={-1} className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2">
+            <Image src={p.cover.src} alt="" fill sizes="44px" className="object-cover" />
           </Link>
         )}
         <div className="min-w-0 flex-1">
-          <Link href={`/projects/${p.id}`} className="block truncate text-[17px] font-semibold tracking-tight hover:underline">{p.title}</Link>
+          <Link href={`/projects/${p.id}`} className="block truncate text-[15px] font-semibold tracking-[-0.01em] hover:underline">{p.title}</Link>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5"><span className={cn("size-1.5 rounded-full", p.status === "completed" ? "bg-ok" : "bg-text")} aria-hidden="true" />{p.status === "completed" ? "Completed" : "In progress"}</span>
             {p.private && <span className="inline-flex items-center gap-1"><Lock className="size-3" /> Private</span>}
@@ -71,16 +71,16 @@ export function BenchCard({ p, attach = false }: { p: BenchProject; attach?: boo
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Link href={`/projects/${p.id}#milestones`} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium transition", step.kind === "verify" ? "bg-text text-surface hover:opacity-90" : "bg-[color-mix(in_oklab,var(--text)_6%,transparent)] hover:bg-[color-mix(in_oklab,var(--text)_10%,transparent)]")}>
+        <Link href={`/projects/${p.id}#milestones`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition", step.kind === "verify" ? "bg-text text-surface hover:opacity-90" : "border border-line hover:border-line-strong hover:bg-hover")}>
           <ShieldCheck className="size-3.5" /> {step.kind === "verify" ? "Get it signed" : p.verified ? "Milestones" : "Add a milestone"}
         </Link>
-        {p.verified > 0 && <Link href="/profile" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color-mix(in_oklab,var(--text)_6%,transparent)] px-3.5 text-xs font-medium transition hover:bg-[color-mix(in_oklab,var(--text)_10%,transparent)]"><BadgeCheck className="size-3.5" /> On your record</Link>}
+        {p.verified > 0 && <Link href="/profile" className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12.5px] font-medium transition hover:border-line-strong hover:bg-hover"><BadgeCheck className="size-3.5" /> On your record</Link>}
         {p.model && (
-          <button type="button" onClick={() => setIn3d(!in3d)} aria-expanded={in3d} title={p.model.name} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color-mix(in_oklab,var(--text)_6%,transparent)] px-3.5 text-xs font-medium transition hover:bg-[color-mix(in_oklab,var(--text)_10%,transparent)]">
+          <button type="button" onClick={() => setIn3d(!in3d)} aria-expanded={in3d} title={p.model.name} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12.5px] font-medium transition hover:border-line-strong hover:bg-hover">
             {in3d ? <X className="size-3.5" /> : <Box className="size-3.5" />} {in3d ? "Close 3D" : "View in 3D"}
           </button>
         )}
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={logId} className="ml-auto inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs text-muted transition hover:bg-hover hover:text-text">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={logId} className="ml-auto inline-flex h-8 items-center gap-1 rounded-md px-2 text-[12.5px] text-muted transition hover:bg-hover hover:text-text">
           Log <span className="tabular-nums">({p.updates})</span> <ChevronDown className={cn("size-3.5 transition", open && "rotate-180")} />
         </button>
       </div>

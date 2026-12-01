@@ -55,7 +55,7 @@ export async function SpotlightStrip() {
   const posts = (data ?? []) as unknown as Post[];
   if (posts.length < 2) return null;
   return (
-    <Carousel title="Spotlight: what people are building" icon={<Sparkles className="size-3.5" />} href="/feed?tab=latest">
+    <Carousel title="Spotlight: what people are building" icon={<Sparkles className="size-3.5" />} href="/projects">
       {posts.map((p) => <SpotlightCard key={p.id} post={p} />)}
     </Carousel>
   );

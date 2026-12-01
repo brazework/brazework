@@ -24,8 +24,8 @@ export function ActivityStrip({ weeks }: { weeks: number[] }) {
 
 /** One timeline, newest first: updates (with what was posted with them), verified milestones, and
  *  what happened on the project's GitHub repo (FIX-92 phase 3). */
-export function BuildLogTimeline({ entries, liked, saved, me, projectId, ownerId, filesByPost, replies, viewer }: {
-  entries: LogEntry<Post>[]; liked: Set<string>; saved: Set<string>; me: string; projectId: string; ownerId: string; filesByPost: Map<string, ProjectFileItem[]>;
+export function BuildLogTimeline({ entries, liked, me, projectId, ownerId, filesByPost, replies, viewer }: {
+  entries: LogEntry<Post>[]; liked: Set<string>; me: string; projectId: string; ownerId: string; filesByPost: Map<string, ProjectFileItem[]>;
   replies?: Map<string, ReplyPreview[]>; viewer?: { id: string; first: string; last: string };
 }) {
   return (
@@ -41,7 +41,7 @@ export function BuildLogTimeline({ entries, liked, saved, me, projectId, ownerId
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              <PostCard post={e.post} liked={liked.has(e.post.id)} saved={saved.has(e.post.id)} own={e.post.author_id === me} index={i} replies={replies?.get(e.post.id) ?? []} viewer={viewer} showFiles={false} />
+              <PostCard post={e.post} liked={liked.has(e.post.id)} own={e.post.author_id === me} index={i} replies={replies?.get(e.post.id) ?? []} viewer={viewer} showFiles={false} />
               {filesByPost.has(e.post.id) && <ProjectFiles projectId={projectId} items={filesByPost.get(e.post.id)!} me={me} ownerId={ownerId} variant="update" />}
             </div>
           )}
@@ -94,7 +94,7 @@ export function AboutBuild({ link, specs, tools, uses, details, ember }: { link:
 export function ThirtySeconds({ lines, ownerId }: { lines: string[]; ownerId: string }) {
   return (
     <section aria-label="In 30 seconds" className="glass-card rounded-xl p-5">
-      <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-[0.06em] text-faint uppercase"><Timer className="size-3.5" /> In 30 seconds</p>
+      <p className="flex items-center gap-1.5 text-[13px] font-medium text-faint"><Timer className="size-3.5" /> In 30 seconds</p>
       <ul className="mt-3 flex flex-col gap-2">
         {lines.map((l) => <li key={l} className="text-sm leading-relaxed text-text-2">{l}</li>)}
       </ul>

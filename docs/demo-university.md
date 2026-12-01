@@ -8,14 +8,21 @@ Made-up people and work, built by `web/e2e/demo-university.sh` (people) and `web
 
 | Who | Email | What to show |
 | --- | --- | --- |
-| Dean (the school's admin) | `dean@<domain>` | School: students, classes, verified work, courses run on Brazework, **evidence by ABET outcome** and both CSV exports |
-| Professor | `prof@<domain>` | ME 410 · Capstone Design: modules, the gradebook (released grades, a late hand-in, an accommodation), ABET attainment, the design review with peer ratings, a quiz with its answer key, attendance across four lectures, the class board with a milestone waiting to verify |
-| Teaching assistant | `ta@<domain>` | The same course as staff: grading and attendance |
-| Students | `ava`, `ben`, `cleo`, `dev`, `eli`, `fay` `@<domain>` | Due next, the quiz to take, released grades and feedback, rating teammates, check-in, verified milestones on their record, the robotics club |
+| Dean (the school's admin) | `dean@<domain>` | School: the school's numbers, then its analytics (signed work week by week, classes with signed work, where work gets signed, who signs), every class, the evidence export (what was signed, by whom, with the proof), clubs asking to be verified, faculty and the school's structure |
+| Professor | `prof@<domain>` | ME 410 · Capstone Design: two milestones waiting to sign, signed right on the class page; the class pulse (the term week by week, students with signed work, time to sign, each student's work); both project groups with what's signed and waiting; who isn't on a project yet; the roster |
+| Teaching assistant | `ta@<domain>` | The same class as staff: signs milestones too |
+| Students | `ava`, `ben`, `cleo`, `dev`, `eli`, `fay` `@<domain>` | Their group's project, its milestones (signed, or waiting for the professor), the one next step, their own analytics (Your record on School, Your progress on the class), signed work on their record, the robotics club |
 
-The course is mid-semester: the requirements memo is graded and released (rubric rows tagged with ABET
-outcomes 1, 2 and 3), the greenhouse team's design review is graded with peer ratings in, the
-stair-climber team's waits, a gear-trains quiz is open, and the build-and-test module is still a draft.
+The class is mid-semester, with ten weeks of signed work behind it (proposals, reviews, tests): the
+greenhouse team has a sensor calibration waiting and the stair-climber team has Dev's 12-stair climb
+waiting. The robotics club has three milestones its officer signed; it counts as a verified club only
+on a real school domain (`.edu`), so on `demo.brazework.test` it stays unverified. To see the club side
+locally, run it with `DEMO_DOMAIN=demo.brazework.edu` too (local only; nothing is emailed). No grades,
+quizzes or attendance: Brazework sits beside the school's LMS (BRA-12).
+
+The demo loop: log in as Dev, see the climb waiting for Professor Ruiz; log in as the professor, sign it
+on the class page; back as Dev, it's signed and on his record; as the dean, it counts on the school page
+and is in the evidence export.
 
 ## Run it locally (today)
 
@@ -29,7 +36,7 @@ local stack to click through it. Running it again rebuilds the class and club.
 ## Host it for sales calls (when we have the domain)
 
 Never production. A demo school lives in its own Supabase project, so nothing in it can reach real
-students or real grades.
+students or their work.
 
 1. **Domain.** Pick the demo domain (for example `demo.brazework.com`) and point a Vercel project at
    it (a second project, not `forge-app`).
