@@ -6,6 +6,10 @@ name: Load test
 on:
   workflow_dispatch:
 
+# Read-only token: these jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   load:
     name: k6 load test (local stack)

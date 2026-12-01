@@ -1,4 +1,14 @@
 const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require("./lib.cjs");
+const { execSync } = require("child_process");
+const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
+// With no project yet, Home's one box is the first-project question; the log box is a tap away.
+async function openBox(pg) {
+  // Home streams in: wait for whichever of the two boxes it shows.
+  await pg.locator('#create-box, button:has-text("Post an update instead")').first().waitFor({ timeout: 15000 });
+  const instead = pg.getByRole("button", { name: "Post an update instead" });
+  if (await instead.count()) { await hydrated(instead); await instead.click(); }
+  await pg.locator("#create-box").waitFor({ timeout: 15000 });
+}
 (async () => {
   const b = await browser();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 950 } });
@@ -106,8 +116,12 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
   await step("the build typed on the landing page is waiting in the first-build box on Today", async () => {
     await page.waitForFunction((b) => document.querySelector("#first-build")?.value === b, BUILD, { timeout: 15000 });
   }, page);
-  await step("feed is never empty for a new member", async () => {
-    await page.locator("article").first().waitFor({ timeout: 10000 });
+  // Home: what needs you and the box to post an update on top, then the community feed, which is
+  // never empty for a new member (2026-11-30: the feed is back under the desk).
+  await step("Home has the box to post an update, then the community feed, never empty for a new member", async () => {
+    await page.getByRole("heading", { name: "Post an update" }).waitFor({ timeout: 10000 });
+    for (const tab of ["For you", "Latest", "Following"]) await page.getByRole("link", { name: tab, exact: true }).first().waitFor({ timeout: 10000 });
+    await page.getByRole("region", { name: "Community" }).locator("article").first().waitFor({ timeout: 10000 });
   }, page);
   const body = `Hello Brazework! Thanks @Ben Cho for the static fire writeup ${Date.now() % 1000}`;
   await step("Home shows the first-five-minutes checklist, starting with your club", async () => {
@@ -118,6 +132,7 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     if (!text.includes("0/5")) throw new Error("progress should start at 0/5");
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
+    await openBox(page);
     const box = page.locator("#create-box");
     await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
     await page.getByRole("option", { name: /Ben Cho/ }).waitFor({ timeout: 10000 });
@@ -127,14 +142,16 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     await page.getByRole("button", { name: "Post", exact: true }).click();
     await page.locator("article a", { hasText: "@Ben Cho" }).first().waitFor({ timeout: 15000 });
   }, page);
+  // Your new post shows first in the community feed, so what you posted is right there.
+  const yours = (pg) => pg.getByRole("region", { name: "Community" }).locator("article");
   await step("your new post shows first in For you (desktop and phone)", async () => {
     await go(page, "/feed");
-    const first = await page.locator("article").first().innerText();
+    const first = await yours(page).first().innerText();
     if (!first.includes("Hello Brazework! Thanks")) throw new Error("first post is: " + first.slice(0, 80));
     const phone = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, storageState: await page.context().storageState() });
     const pp = await phone.newPage();
     await go(pp, "/feed");
-    const firstPhone = await pp.locator("article").first().innerText();
+    const firstPhone = await yours(pp).first().innerText();
     await phone.close();
     if (!firstPhone.includes("Hello Brazework! Thanks")) throw new Error("phone first post is: " + firstPhone.slice(0, 80));
   }, page);
@@ -152,24 +169,29 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     await ben.waitForURL(/\/post\//, { timeout: 10000 });
     await ben.getByText("Hello Brazework! Thanks").first().waitFor();
   }, ben);
-  await step("Ben answers Maya's question right in his feed", async () => {
-    await go(ben, "/feed");
-    const q = ben.locator("article").filter({ hasText: "Kalman filtering" }).first();
-    await q.getByRole("button", { name: /^Answer/ }).click();
-    const box = q.getByPlaceholder("Write an answer…");
+  // There's no feed to answer in any more (BRA-13): Ben answers from the question's own page, which is
+  // where every link to a post (a notification, a mention, Maya's profile) opens.
+  await step("Ben answers Maya's question on its page", async () => {
+    const qid = psql("select id from public.posts where body like 'Anyone tried Kalman filtering%' limit 1");
+    const href = `/post/${qid}`;
+    await go(ben, href);
+    await ben.locator("article").filter({ hasText: "Kalman filtering" }).first().waitFor({ timeout: 15000 });
+    const thread = ben.getByRole("region", { name: "Comments" });
+    const box = thread.locator("input").last();
+    await hydrated(box);
     await box.fill("Start with a complementary filter.");
-    await box.press("Enter");
-    // Sent once the server has saved it: the box empties only then (post-card.tsx). Waiting on the text
-    // alone wasn't enough: React mirrors a textarea's value into its text, so the answer still sitting
-    // in the box matched, and the reload below could cancel the save before it reached the server.
+    await thread.getByRole("button", { name: "Post comment" }).click();
+    // The box clears only after the server has saved the answer; with it empty, the only copy of the
+    // text is the answer itself.
     await ben.waitForFunction((el) => el && el.value === "", await box.elementHandle(), { timeout: 10000 });
-    // With the box empty, the only copy of the text is the answer itself.
-    await q.getByText("Start with a complementary filter.", { exact: true }).first().waitFor({ timeout: 10000 });
-    // Saved exactly once: checked on the post's own page. Home's feed is virtualized and ranked, so
-    // after the answer the question can sit below the cards that are rendered (CI saw exactly that).
-    const href = await q.locator('a[href^="/post/"]').first().getAttribute("href");
+    await thread.getByText("Start with a complementary filter.", { exact: true }).first().waitFor({ timeout: 10000 });
+    // Saved exactly once: checked on a fresh load of the post's page.
     await go(ben, href);
     const saved = ben.getByText("Start with a complementary filter.");
+    await saved.first().waitFor({ timeout: 15000 }).catch(() => { throw new Error("answer missing after opening the post"); });
+    if ((await saved.count()) !== 1) throw new Error(`answer shown ${await saved.count()} times after opening the post`);
+    // A new load of the same page, after the one the save just rendered. The answer has to still be there.
+    await ben.reload({ waitUntil: "domcontentloaded" });
     await saved.first().waitFor({ timeout: 15000 }).catch(() => { throw new Error("answer missing after reload"); });
     if ((await saved.count()) !== 1) throw new Error(`answer shown ${await saved.count()} times after reload`);
   }, ben);
@@ -185,6 +207,7 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
     require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
     await go(page, "/feed");
+    await openBox(page);
     await page.locator('input[type="file"][accept^="image"]').first().setInputFiles(file);
     const prompt = page.getByRole("button", { name: "Add description" });
     await prompt.waitFor({ timeout: 20000 });
@@ -213,6 +236,7 @@ const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require(".
     const resumable = [];
     page.on("request", (r) => { if (r.url().includes("/storage/v1/upload/resumable")) resumable.push(r.method()); });
     await go(page, "/feed");
+    await openBox(page);
     // Home streams its stream above the composer, so wait for the composer itself to hydrate before
     // picking the file (go() only waits for the first input on the page, the Ask Torch bar).
     await hydrated(page.locator("#create-box"));
