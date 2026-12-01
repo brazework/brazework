@@ -108,11 +108,12 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
   await step("the build typed on the landing page is waiting in the first-build box on Today", async () => {
     await page.waitForFunction((b) => document.querySelector("#first-build")?.value === b, BUILD, { timeout: 15000 });
   }, page);
-  // Home is what needs you, not a social feed (BRA-13): no For you, Latest or Following, and the box to
-  // post an update on your work.
-  await step("Home is what needs you, with the box to post an update, and no social feed", async () => {
+  // Home: what needs you and the box to post an update on top, then the community feed, which is
+  // never empty for a new member (2026-11-30: the feed is back under the desk).
+  await step("Home has the box to post an update, then the community feed, never empty for a new member", async () => {
     await page.getByRole("heading", { name: "Post an update" }).waitFor({ timeout: 10000 });
-    for (const tab of ["For you", "Latest", "Following"]) if (await page.getByRole("link", { name: tab, exact: true }).count()) throw new Error(`Home still has a ${tab} tab`);
+    for (const tab of ["For you", "Latest", "Following"]) await page.getByRole("link", { name: tab, exact: true }).first().waitFor({ timeout: 10000 });
+    await page.getByRole("region", { name: "Community" }).locator("article").first().waitFor({ timeout: 10000 });
   }, page);
   const body = `Hello Brazework! Thanks @Ben Cho for the static fire writeup ${Date.now() % 1000}`;
   await step("Home shows the first-five-minutes checklist, starting with your club", async () => {
@@ -132,9 +133,9 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     await page.getByRole("button", { name: "Post", exact: true }).click();
     await page.locator("article a", { hasText: "@Ben Cho" }).first().waitFor({ timeout: 15000 });
   }, page);
-  // Your own latest updates sit lower on Home, newest first, so what you posted is right there.
-  const yours = (pg) => pg.getByRole("region", { name: "Your latest updates" }).locator("article");
-  await step("your new post shows first under your latest updates (desktop and phone)", async () => {
+  // Your new post shows first in the community feed, so what you posted is right there.
+  const yours = (pg) => pg.getByRole("region", { name: "Community" }).locator("article");
+  await step("your new post shows first in For you (desktop and phone)", async () => {
     await go(page, "/feed");
     const first = await yours(page).first().innerText();
     if (!first.includes("Hello Brazework! Thanks")) throw new Error("first post is: " + first.slice(0, 80));
