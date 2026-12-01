@@ -18,7 +18,7 @@ const COURSE = `ME ${400 + (Date.now() % 90)}`;
   try {
     await step("the school's admin adds faculty from a pasted list, and only addresses at the school count", async () => {
       await go(maya, "/school");
-      await maya.getByText("School admin", { exact: true }).waitFor({ timeout: 15000 });
+      await maya.getByText("Campus admin", { exact: true }).first().waitFor({ timeout: 15000 });
       const form = maya.getByRole("form", { name: "Add faculty" });
       await hydrated(form.getByRole("button", { name: /Add faculty/ }));
       await form.getByLabel("Faculty list").fill("email,name,title\nben@forge.test,Ben Cho,Professor\nsomeone@gmail.com,Not Here,Visitor");

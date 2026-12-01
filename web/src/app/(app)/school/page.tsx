@@ -11,6 +11,8 @@ import { termsAround } from "@/lib/school-roster";
 import { dueText } from "@/lib/course-math";
 import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty, RosterForm } from "./portal-forms";
+import { CampusAdmins, type Placeable } from "./campus-admins";
+import { myTitle, type ScopeRow, type StaffRow } from "@/lib/school-scope";
 import { CheckInForm } from "../c/[id]/course/course-client";
 import { ABET_OUTCOMES } from "@/lib/course-math";
 
@@ -60,7 +62,7 @@ async function School() {
 
   const domain = mine.domain;
   const name = mine.school || domain;
-  const { schoolLinks, schoolPortal, courses, coursesB } = await dbFeatures();
+  const { schoolLinks, schoolPortal, courses, coursesB, campusAdmins } = await dbFeatures();
   // Join any class whose roster has your email before reading your classes.
   if (schoolPortal) await supabase.rpc("sync_my_classes");
   const [org, clubsRes, classesRes, facultyRes, runsRes, dueRes] = await Promise.all([
@@ -102,7 +104,17 @@ async function School() {
   const overview = overviewRes.data as Overview | null;
   const faculty = (facultyList.data ?? []) as Faculty[];
 
-  const role = runs ? "School admin" : isFaculty ? "Faculty" : null;
+  // Campus admins (campus-admins.sql, BRA-7): everyone with a role at the school sees their own part of it.
+  const staffRes = campusAdmins ? await supabase.rpc("is_school_staff", { p_domain: domain }) : { data: false };
+  const isStaff = staffRes.data === true;
+  const [scopeRes, adminsRes, placeRes] = isStaff
+    ? await Promise.all([supabase.rpc("school_scope", { p_domain: domain }), supabase.rpc("school_admin_list", { p_domain: domain }), supabase.rpc("school_placeable", { p_domain: domain })])
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  const scope = (scopeRes.data ?? []) as ScopeRow[];
+  const staff = (adminsRes.data ?? []) as StaffRow[];
+  const placeable = (placeRes.data ?? []) as Placeable[];
+
+  const role = runs ? "Campus admin" : (isStaff && myTitle(scope)) || (isFaculty ? "Faculty" : null);
 
   return (
     <>
@@ -281,6 +293,15 @@ async function School() {
           <p className="mt-3 text-sm leading-relaxed text-muted">No verified clubs yet. A club officer can ask to be verified as one of {name}&apos;s clubs from the club&apos;s Manage page.</p>
         )}
       </section>
+
+      {/* Admins and structure: colleges, departments and who runs each, scoped to what you can see. */}
+      {isStaff && scope.length > 0 && (
+        <section className="mt-10" aria-labelledby="school-structure">
+          <h2 id="school-structure"><Kicker>Admins and structure</Kicker></h2>
+          <p className="mt-1 text-sm text-muted">Each college and department sees only its own clubs, classes and students. Brazework sets up campus admins; everyone else is added from here.</p>
+          <div className="mt-4"><CampusAdmins domain={domain} rows={scope} staff={staff} items={placeable} me={user.id} /></div>
+        </section>
+      )}
 
       {/* The school's admins keep the faculty list: only people on it can start a class. */}
       {runs && (
