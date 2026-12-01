@@ -6,32 +6,43 @@ import { requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { RailCard } from "@/components/app/rail-card";
 import { ThisWeekCard } from "./streak";
+import { TrendingNews } from "./trending-news";
+import { newsPool, pickNews } from "@/lib/news";
 import { Suspense } from "react";
 
 // Home's right rail (wide screens): this week (what the band above doesn't say) and what's coming up.
-// Trending tags and news went with the social feed (BRA-13), the message dock with BRA-14, and the
-// card about connecting your AI tool became a line under Home's log box (desk redesign 2026-11-30).
+// Then trending topics and news, back with the community feed (2026-11-30). The message dock went with
+// BRA-14, and the card about connecting your AI tool is a line under Home's log box.
 export async function FeedRail() {
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) return null;
   const now = requestTime();
   const cutoff = new Date(now - DROP_AFTER_MS).toISOString();
-  const [ev, going] = await Promise.all([
+  const since = new Date(now - 14 * 864e5).toISOString();
+  const [ev, going, recent, pool] = await Promise.all([
     supabase.from("events").select(await eventWithHost()).eq("status", "published").gt("ends_at", cutoff).order("starts_at", { ascending: true }).limit(3),
     supabase.from("event_rsvps").select("event_id").eq("user_id", user.id).limit(500),
+    supabase.from("posts").select("tags").is("community_id", null).gt("created_at", since).limit(300),
+    newsPool().catch(() => []),
   ]);
+  // Trending tags on public posts in the last two weeks, and news on your interests first.
+  const counts = new Map<string, number>();
+  for (const r of (recent.data ?? []) as { tags: string[] }[]) for (const t of r.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  const trending = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const news = pickNews(pool, profile.interests ?? [], profile.field ?? "", 5, now);
   const events = ((ev.data ?? []) as unknown as Parameters<typeof withHost>[0][]).map(withHost) as HostedEvent[];
   const goingSet = new Set((going.data ?? []).map((g) => g.event_id as string));
-  return <RailView top={<><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense></>} events={events} going={goingSet} />;
+  return <RailView top={<><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense></>} events={events} going={goingSet} after={<TrendingNews trending={trending} news={news} hasInterests={(profile.interests ?? []).length > 0} />} />;
 }
 
 
 // The rail's markup, separate from its queries so it can be previewed with sample data.
-export function RailView({ events, going: goingSet, top }: { events: HostedEvent[]; going: Set<string>; top?: React.ReactNode }) {
+export function RailView({ events, going: goingSet, top, after }: { events: HostedEvent[]; going: Set<string>; top?: React.ReactNode; after?: React.ReactNode }) {
   return (
     <div className="no-scrollbar sticky top-6 flex max-h-[calc(100dvh-3rem)] flex-col gap-3 [&>*]:shrink-0 overflow-y-auto overscroll-contain pb-2">
       {top}
       <ComingUp events={events} going={goingSet} />
+      {after}
 
     </div>
   );

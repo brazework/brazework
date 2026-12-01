@@ -37,3 +37,12 @@ test("only videos carry captions and transcripts, and they're checked", () => {
   assert.equal(validMedia([{ type: "image", path: `${owner}/a.jpg`, tx: "a transcript" }], owner), null);
   assert.equal(validMedia([{ ...video, tx: "x".repeat(5001) }], owner), null);
 });
+
+test("a cue's text never keeps a tag rebuilt from pieces", () => {
+  assert.deepEqual(cueTexts("WEBVTT\n\n00:00.000 --> 00:01.000\n<<b>script>Hi"), ["Hi"]);
+});
+
+test("a README's text has no tag or comment rebuilt from pieces", async () => {
+  const { readmeText } = await import("@/lib/connectors/github");
+  assert.equal(readmeText("Hi <!<!---->-- there <<b>i>"), "Hi i");
+});

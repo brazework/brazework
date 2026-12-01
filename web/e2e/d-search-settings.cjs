@@ -143,6 +143,37 @@ const pw = require("playwright-core");
     await go(j, "/talent");
     await j.getByRole("link", { name: "Register your organization" }).waitFor();
   }, cara);
+  await step("a saved search: Cara saves it, turns its Friday email off and on, the cron does a dry run, she removes it", async () => {
+    await go(cara, "/talent?q=labview");
+    // Each button waits for the page to hydrate first: a click before that does nothing.
+    await hydrated(cara.getByRole("button", { name: "Save search" }));
+    await cara.getByRole("button", { name: "Save search" }).click();
+    // Saving refreshes the page and the saved list appears. The confirmation has to outlive that refresh:
+    // it used to unmount with the Save button, so this step failed whenever the refresh won (CI, Dec 1).
+    await cara.getByRole("list", { name: "Saved searches" }).getByText('"labview"').waitFor({ timeout: 10000 });
+    await cara.getByText("Saved. You'll get new signed work for it on Fridays.").waitFor({ timeout: 5000 });
+    await go(cara, "/talent?q=labview");
+    const saved = cara.getByRole("list", { name: "Saved searches" });
+    await saved.getByText('"labview"').waitFor({ timeout: 10000 });
+    await saved.getByText(/1 person matches/).waitFor();
+    if (await cara.getByRole("button", { name: "Save search" }).count()) throw new Error("the search on screen is already saved; Save search should be gone");
+    await hydrated(saved.getByRole("button", { name: /Turn off the Friday email/ }));
+    await saved.getByRole("button", { name: /Turn off the Friday email/ }).click();
+    await saved.getByText(/Friday email off/).waitFor({ timeout: 15000 });
+    await hydrated(saved.getByRole("button", { name: /Turn on the Friday email/ }));
+    await saved.getByRole("button", { name: /Turn on the Friday email/ }).click();
+    await saved.getByRole("button", { name: /Turn off the Friday email/ }).waitFor({ timeout: 10000 });
+    const url = BASE + "/api/cron/talent-alerts";
+    const secret = process.env.CRON_SECRET || "cron_forge_e2e";
+    if ((await fetch(url)).status !== 401) throw new Error("no secret should be refused");
+    const r = await fetch(url, { headers: { authorization: `Bearer ${secret}` } });
+    if (r.status !== 200) throw new Error("talent alerts " + r.status + " " + (await r.text()));
+    const out = await r.json();
+    if (out.dry !== true || out.sent !== 0 || out.wouldSend + out.quiet < 1) throw new Error("a dry run should look at Cara's search: " + JSON.stringify(out));
+    await hydrated(saved.getByRole("button", { name: /Remove/ }));
+    await saved.getByRole("button", { name: /Remove/ }).click();
+    await cara.getByRole("list", { name: "Saved searches" }).waitFor({ state: "detached", timeout: 10000 });
+  }, cara);
   await step("signed-out visitors can't open app pages", async () => {
     const ctx = await b.newContext(); const p = await ctx.newPage();
     for (const path of ["/feed", "/messages", "/settings", "/talent", "/u/00000000-0000-0000-0000-000000000000", "/copilot"]) {

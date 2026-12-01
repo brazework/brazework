@@ -24,6 +24,7 @@ const ON_MAIN: [string, string][] = [
   ["e2e/h-challenges.cjs", "b7"],
   ["e2e/i-chapters.cjs", "b2"],
   ["e2e/j-pro.cjs", "b7"],
+  ["e2e/k-feed-budget.cjs", "b6"],
   ["e2e/l-tools.cjs", "b3"],
   ["e2e/la-mcp-oauth.cjs", "b2"],
   ["e2e/lb-mcp-card.cjs", "b6"],
@@ -58,10 +59,9 @@ const ON_MAIN: [string, string][] = [
   ["e2e/zp-post-files.cjs", "b4"],
   ["e2e/zq-club-projects.cjs", "b2"],
   ["e2e/zr-school-portal.cjs", "b4"],
-  ["e2e/zs-courses.cjs", "b5"],
   ["e2e/zt-progress.cjs", "b6"],
-  ["e2e/zu-courses-b.cjs", "b3"],
   ["e2e/zv-project-steps.cjs", "b2"],
+  ["e2e/zw-campus-admins.cjs", "b5"],
   ["e2e/g-account.cjs", "b7"],
   ["e2e/zj-milestone-log.cjs", "b3"],
 ];
@@ -69,7 +69,7 @@ const ON_MAIN: [string, string][] = [
 test("browser journeys match main, each in exactly one shard", () => {
   check();
   assert.equal(browser.length, ON_MAIN.length);
-  assert.equal(ON_MAIN.length, 50); // 52 until k-feed-budget (BRA-13) and f-dock (BRA-14) went
+  assert.equal(ON_MAIN.length, 50); // 52 until f-dock went (BRA-14); 49 after the course journeys went (BRA-12); 50 with zw-campus-admins (BRA-7)
   assert.deepEqual(
     browser.map((row) => [row.file, row.shard]),
     ON_MAIN,
@@ -87,7 +87,7 @@ test("browser journeys match main, each in exactly one shard", () => {
   assert.deepEqual(shardIds(), ["sql", "b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
   assert.deepEqual(
     ["b1", "b2", "b3", "b4", "b5", "b6", "b7"].map((id) => specsFor(id).length),
-    [2, 8, 8, 8, 8, 7, 9], // b6 had 9 before k-feed-budget (BRA-13) and f-dock (BRA-14) went
+    [2, 8, 7, 8, 8, 8, 9], // b6 had 9 before f-dock went (BRA-14); b3 and b5 had 8 before the course journeys went (BRA-12); b5 has zw-campus-admins (BRA-7)
   );
 });
 
@@ -160,7 +160,7 @@ test("the sql shard is every database rule test on disk", () => {
     .sort();
   const listed = sqlTests().map((path) => path.split("/").pop());
   assert.deepEqual(listed, onDisk);
-  assert.equal(onDisk.length, 86);
+  assert.equal(onDisk.length, 88);
   assert.equal(specsFor("sql").length, onDisk.length);
 });
 

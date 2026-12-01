@@ -64,7 +64,7 @@ async function Org() {
       {officialSchool && (
         <section className="mt-8" aria-label="Your school's clubs">
           <Kicker>Clubs asking to be verified · {asking.length}</Kicker>
-          <p className="mt-1 text-xs text-faint">Verify the clubs that really operate under {org.name}. They get a &ldquo;Verified club of {org.name}&rdquo; badge and are listed with your school&apos;s clubs.</p>
+          <p className="mt-1 text-xs text-faint">Verify the clubs that really operate under {org.name}. They get a &ldquo;{org.name} club&rdquo; badge and are listed with your school&apos;s clubs.</p>
           <div className="mt-3 flex flex-col gap-2">
             {asking.map((a) => (
               <Panel key={a.community_id} className="flex flex-wrap items-start gap-3 p-4 text-sm">

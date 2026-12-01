@@ -28,7 +28,7 @@ export function draftToProposal(d: Pick<ToolDraftRow, "id" | "kind" | "payload">
     case "project": {
       const link = s(p.link, 300);
       return { id, kind: "project", title: s(p.title, 120), summary: s(p.summary, 600), details: s(p.details), link, tags: appTopics(p.tags),
-        status: p.status === "completed" ? "completed" : "in_progress", year: s(p.year, 4), source: link.includes("github.com") ? "GitHub" : "" };
+        status: p.status === "completed" ? "completed" : "in_progress", year: s(p.year, 4), source: /^https?:\/\/(www\.)?github\.com\//i.test(link) ? "GitHub" : "" };
     }
     case "project_edit": {
       const b = (p.before ?? {}) as Record<string, unknown>;

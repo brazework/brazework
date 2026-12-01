@@ -142,7 +142,7 @@ Home has no endless feed any more: it's what needs you (`feed/stream.tsx`: draft
 
 ## Quality gates
 
-Every push to main runs checks, end-to-end, and the audit and secret scan (about 12 Actions minutes). The speed, accessibility and security scan and CodeQL run on pull requests, every Monday and on demand, which keeps CI inside a free plan's 2,000 minutes a month.
+Every push to main runs checks, end-to-end, and the audit and secret scan (about 12 Actions minutes). The speed, accessibility and security scan runs on pull requests, every Monday and on demand; CodeQL also runs on every push to main. See [ci.md](ci.md).
 
 | Job | What it proves |
 |---|---|
