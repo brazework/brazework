@@ -99,7 +99,12 @@ async function signUp(email, first, last) {
       if ((await row.getByRole("link", { name: /Their proof/ }).getAttribute("href")) !== `https://${DOMAIN}/orgs/formula`) throw new Error("the proof link is missing");
       await hydrated(row.getByRole("button", { name: "Verify" }));
       await row.getByRole("button", { name: "Verify" }).click();
-      await row.getByRole("status").getByText("Verified.").waitFor({ timeout: 15000 });
+      // The page refreshes on its own once the club is verified (LiveRefresh), which can move it into
+      // Verified clubs before the "Verified." line is read: either one shows it worked.
+      await Promise.any([
+        row.getByRole("status").getByText("Verified.").waitFor({ timeout: 15000 }),
+        dean.getByRole("list", { name: "Verified clubs" }).getByText(CLUB).waitFor({ timeout: 15000 }),
+      ]);
       if (psql(`select status from public.club_school_links where community_id = '${CID}'`) !== "verified") throw new Error("not verified");
     }, dean);
 
