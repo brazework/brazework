@@ -192,7 +192,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-faint">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "verified or backed" : "verified"} work{q ? ` matching "${q}"` : ""}</p>
-        {current && !isSaved && <SaveSearch params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"))} name={searchName(current, clubName)} />}
+        {current && <SaveSearch key={searchHref(current)} saved={isSaved} params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"))} name={searchName(current, clubName)} />}
       </div>
       <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
         {list.slice(0, 60).map((b) => {

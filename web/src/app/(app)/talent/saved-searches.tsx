@@ -4,20 +4,23 @@ import { useState, useTransition } from "react";
 import { removeSearch, saveSearch, setAlert, type SavedState } from "./actions";
 
 // Save the search on screen; Friday brings the people who match it and had work signed that week.
-export function SaveSearch({ params, name }: { params: Record<string, string>; name: string }) {
+// It stays mounted once the search is saved (`saved`), with only the button gone: saving revalidates
+// /talent, and unmounting with the refresh used to take the "Saved." confirmation with it, sometimes
+// before anyone saw it. The page keys it by the search, so another search starts without a message.
+export function SaveSearch({ params, name, saved = false }: { params: Record<string, string>; name: string; saved?: boolean }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<SavedState | null>(null);
   return (
     <span className="inline-flex flex-wrap items-center gap-2" aria-live="polite">
-      <button
+      {!saved && <button
         type="button"
         disabled={pending}
         onClick={() => start(async () => setMsg(await saveSearch(params, name)))}
         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-text transition hover:border-line-strong hover:bg-hover disabled:opacity-60"
       >
         {pending ? <Loader2 className="size-3.5 animate-spin" /> : <BookmarkPlus className="size-3.5" />} Save search
-      </button>
-      {msg && <span role="status" className={`text-xs ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.message}</span>}
+      </button>}
+      {msg &&<span role="status" className={`text-xs ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.message}</span>}
     </span>
   );
 }
