@@ -17,6 +17,7 @@ import { RecordWeek } from "./record-week";
 import { StartChecklist } from "./start-checklist";
 import { HomeStream, StreamSkeleton } from "./stream";
 import { CommunityFeed } from "./community";
+import { HomePulse } from "./pulse";
 import { Orb } from "@/components/landing/orb";
 
 export const metadata: Metadata = { title: "Home" };
@@ -109,6 +110,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
       </section>
       <Suspense fallback={<StreamSkeleton />}><HomeStream /></Suspense>
       <Suspense fallback={null}><RecordWeek /></Suspense>
+      {/* Who else is building, so Home never feels empty (pulse.tsx). */}
+      <Suspense fallback={null}><HomePulse /></Suspense>
       <Suspense fallback={<div className="h-64 shimmer rounded-2xl" aria-hidden="true" />}><CommunityFeed sp={sp} /></Suspense>
     </div>
   );
