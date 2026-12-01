@@ -10,13 +10,14 @@ import { loadGuide } from "@/lib/guide";
 import { avatarSrc } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
 import { Composer } from "./composer";
-import { FirstBuild } from "./first-build";
+import { FirstStep } from "./first-build";
 import { HomeBand } from "./home-band";
 import { FeedRail } from "./rail";
 import { RecordWeek } from "./record-week";
 import { StartChecklist } from "./start-checklist";
 import { HomeStream, StreamSkeleton } from "./stream";
 import { CommunityFeed } from "./community";
+import { HomePulse } from "./pulse";
 import { Orb } from "@/components/landing/orb";
 
 export const metadata: Metadata = { title: "Home" };
@@ -92,14 +93,14 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
     <div className="flex flex-col gap-6 sm:gap-7">
       {/* Where your record stands, in one sentence (the page's heading). */}
       <Suspense fallback={<div className="h-20 shimmer rounded-2xl" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
-      {noProjects && <FirstBuild first={profile.first_name} chapter={chapter?.name} student={profile.account_type !== "professional"} />}
       {/* When the checklist's next step is the project, the card above already asks it, so the checklist waits. */}
       {startOpen && !(noProjects && nextStep === "project") && <StartChecklist steps={guide?.loop ?? []} />}
       {/* The one place to log work. */}
       <section aria-labelledby="your-updates" className="-mt-1">
         <h2 id="your-updates" className="sr-only">Post an update</h2>
-        <div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
-        {noAiTool && (
+        {/* No project yet: the first-project question is the one box (FirstStep), the log box a tap away. */}
+        {noProjects ? <div data-tour="composer" className="scroll-mt-24"><FirstStep first={profile.first_name} chapter={chapter?.name} student={profile.account_type !== "professional"}><div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div></FirstStep></div> : <div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>}
+        {noAiTool && !noProjects && (
           <Link href="/settings/tools" className="mt-2 flex items-center gap-2 px-1 text-xs text-muted transition hover:text-text">
             <Orb tone="auto" className="size-4 shrink-0" />
             <span>Log from Claude, Cursor or VS Code too. It drafts the update and waits for your yes.</span>
@@ -109,6 +110,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
       </section>
       <Suspense fallback={<StreamSkeleton />}><HomeStream /></Suspense>
       <Suspense fallback={null}><RecordWeek /></Suspense>
+      {/* Who else is building, so Home never feels empty (pulse.tsx). */}
+      <Suspense fallback={null}><HomePulse /></Suspense>
       <Suspense fallback={<div className="h-64 shimmer rounded-2xl" aria-hidden="true" />}><CommunityFeed sp={sp} /></Suspense>
     </div>
   );

@@ -1,6 +1,14 @@
 const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require("./lib.cjs");
 const { execSync } = require("child_process");
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
+// With no project yet, Home's one box is the first-project question; the log box is a tap away.
+async function openBox(pg) {
+  // Home streams in: wait for whichever of the two boxes it shows.
+  await pg.locator('#create-box, button:has-text("Post an update instead")').first().waitFor({ timeout: 15000 });
+  const instead = pg.getByRole("button", { name: "Post an update instead" });
+  if (await instead.count()) { await hydrated(instead); await instead.click(); }
+  await pg.locator("#create-box").waitFor({ timeout: 15000 });
+}
 (async () => {
   const b = await browser();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 950 } });
@@ -124,6 +132,7 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     if (!text.includes("0/5")) throw new Error("progress should start at 0/5");
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
+    await openBox(page);
     const box = page.locator("#create-box");
     await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
     await page.getByRole("option", { name: /Ben Cho/ }).waitFor({ timeout: 10000 });
@@ -211,6 +220,7 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
     require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
     await go(page, "/feed");
+    await openBox(page);
     await page.locator('input[type="file"][accept^="image"]').first().setInputFiles(file);
     const prompt = page.getByRole("button", { name: "Add description" });
     await prompt.waitFor({ timeout: 20000 });
@@ -220,7 +230,7 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     await prompt.waitFor({ state: "detached", timeout: 10000 });
     await page.getByText(/· alt/).first().waitFor();
   }, page);
-  await step("the photo post saves and shows under your latest updates (the database accepts what the upload records)", async () => {
+  await step("the photo post saves and shows in the feed (the database accepts what the upload records)", async () => {
     const text = `Gradient test card ${Date.now() % 100000}`;
     await page.locator("#create-box").fill(text);
     await page.getByRole("button", { name: "Post", exact: true }).click();
@@ -239,6 +249,7 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     const resumable = [];
     page.on("request", (r) => { if (r.url().includes("/storage/v1/upload/resumable")) resumable.push(r.method()); });
     await go(page, "/feed");
+    await openBox(page);
     // Home streams its stream above the composer, so wait for the composer itself to hydrate before
     // picking the file (go() only waits for the first input on the page, the Ask Torch bar).
     await hydrated(page.locator("#create-box"));
