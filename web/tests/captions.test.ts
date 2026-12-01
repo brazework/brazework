@@ -44,5 +44,10 @@ test("a cue's text never keeps a tag rebuilt from pieces", () => {
 
 test("a README's text has no tag or comment rebuilt from pieces", async () => {
   const { readmeText } = await import("@/lib/connectors/github");
-  assert.equal(readmeText("Hi <!<!---->-- there <<b>i>"), "Hi i");
+  // What's left of a broken comment can vary; what matters is that no "<" or ">" survives.
+  for (const s of ["Hi <!<!---->-- there <<b>i>", "<scr<script>ipt>alert(1)</script>", "<!<!--- x -->-- y -->", "a <!-- b > c --> d"]) {
+    assert.doesNotMatch(readmeText(s), /[<>]/, s);
+  }
+  assert.equal(readmeText("Hi <!<!---->-- there <<b>i>"), "Hi -- there i");
+  assert.equal(readmeText('<p align="center"><img src="logo.png"></p>\n\n## Install\n`npm i` <!-- note -->'), "Install\nnpm i");
 });
