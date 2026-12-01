@@ -146,3 +146,17 @@ export function PropertyGroup({ title, action, children }: { title: string; acti
     </section>
   );
 }
+
+// A page's own title under its place bar, when the page needs one (Clubs, Events): 22px, a one-line
+// note, actions on the right. Much smaller than the old page headers; the bar already says where you are.
+export function PageTitle({ title, note, actions, tour }: { title: string; note?: React.ReactNode; actions?: React.ReactNode; tour?: string }) {
+  return (
+    <header data-tour={tour} className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h1 className="text-[1.375rem] leading-tight font-semibold tracking-[-0.025em] text-text">{title}</h1>
+        {note && <p className="mt-1 max-w-2xl text-[13.5px] text-muted">{note}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-1.5">{actions}</div>}
+    </header>
+  );
+}
