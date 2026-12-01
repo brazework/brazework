@@ -18,6 +18,10 @@ concurrency:
   group: linear-sync
   cancel-in-progress: false
 
+# Read-only token: these jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   sync:
     name: Update Linear

@@ -17,7 +17,7 @@ Checked against the code on branch `josh/next-redesign` (HEAD `69be8fe`). SQL in
 | Print | `web/src/app/(print)/u/[id]/resume/` | One-page "proof résumé" |
 | API | `web/src/app/api/copilot/route.ts`, `web/src/app/api/mcp/route.ts` | Ember streaming; MCP server |
 | Libraries | `web/src/lib/` | Server actions and data: `milestones.ts`, `projects.ts`, `posts.ts`, `communities.ts`, `messages.ts`, `chats.ts`, `network.ts`, `search.ts`, `feed-rank.ts`, `club-report.ts`, `guide.ts`, `copilot*.ts`, `mcp.ts`, `api-tokens.ts`, `connectors/*`, `db-features.ts`, `supabase/{client,server}.ts` |
-| Components | `web/src/components/` | `app/` (shared UI), `copilot/` (proposal cards), `ember/`, `landing/` (marketing), `media/`, `mentions/`, `messages/dock.tsx`, `network/`, `search/global-search.tsx`, `tour/`, `ui.tsx` |
+| Components | `web/src/components/` | `app/` (shared UI), `copilot/` (proposal cards), `ember/`, `landing/` (marketing), `media/`, `mentions/`, `network/`, `search/global-search.tsx`, `tour/`, `ui.tsx` |
 | Feature flags by schema | `web/src/lib/db-features.ts` | Probes for 14 optional SQL files (club events, media, invites, copilot, milestones, integrations, group chats, project stack, club profile, mentions, copilot chats, profile extras, MCP, chat extras) and hides features whose tables/columns are missing. Rechecked every 60 s |
 | Legacy app | `public/` | Original vanilla JS app, kept until production is confirmed on `web/` (`README.md`) |
 | iOS | `ios/` | SwiftUI app (`ios/Brazework/Features/{Feed,Clubs,Events,Messages,Alerts,Profile,Me,Search,Settings,Auth}`) on `ios/ForgeKit` (data layer: `API.swift`, `FeedRank.swift`, `SignUp.swift`…). Same Supabase + RLS. **No projects, milestones or verification on iOS**; Ember opens on the web |

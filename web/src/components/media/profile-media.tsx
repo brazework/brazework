@@ -74,12 +74,12 @@ export function ProfilePhoto({ path, first, last, editable, userId, size = 84 }:
   };
   return (
     <div className="relative inline-flex">
-      <Avatar first={first} last={last} size={size} src={path ? mediaUrl(path) : null} className="border-4 border-surface text-3xl" />
+      <Avatar first={first} last={last} size={size} src={path ? mediaUrl(path) : null} className={size < 72 ? "border border-line text-xl" : "border-4 border-surface text-3xl"} />
       {editable && (
         <>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void pick(f); }} />
-          <button type="button" onClick={() => input.current?.click()} disabled={busy} aria-label={path ? "Change profile photo" : "Add a profile photo"} className={cn("absolute right-0 bottom-0 grid size-9 place-items-center rounded-full border-2 border-surface bg-accent-grad text-on-accent shadow-lg transition hover:scale-110 active:scale-95")}>
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+          <button type="button" onClick={() => input.current?.click()} disabled={busy} aria-label={path ? "Change profile photo" : "Add a profile photo"} className={cn("absolute grid place-items-center rounded-full border-2 border-surface bg-accent-grad text-on-accent shadow-lg transition hover:scale-110 active:scale-95", size < 72 ? "-right-1 -bottom-1 size-7 [&_svg]:size-3.5" : "right-0 bottom-0 size-9 [&_svg]:size-4")}>
+            {busy ? <Loader2 className="animate-spin" /> : <Camera />}
           </button>
           {error && <p role="alert" className="absolute top-full left-0 mt-2 w-56 text-xs text-danger">{error}</p>}
         </>

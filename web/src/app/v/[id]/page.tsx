@@ -13,6 +13,9 @@ import { evidenceLinks, roleLabel, signerLine, stateLine, verifyDay, verifyUrl }
 // A résumé verify link (supabase/verify-links.sql): one signed milestone as a recruiter checks it,
 // signed in or not. What was built, the evidence, who signed it, their role and when, and whether it
 // still stands. Only public milestones; a revoked one says so. Not indexed by search engines.
+// It's also the proof behind a LinkedIn profile (BRA-10): the credential and media links on LinkedIn
+// carry ?src=li, so a visitor from LinkedIn is told what they're looking at, and a recruiter gets a
+// next step. The preview image beside this file is what LinkedIn shows for the link.
 export async function generateMetadata({ params }: PageProps<"/v/[id]">): Promise<Metadata> {
   const v = await loadVerify((await params).id);
   if (!v) return { title: "Verification not found", robots: { index: false, follow: false } };
@@ -20,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/v/[id]">): Promis
   return { title: `Verify: ${v.title} · ${who}`, description: `${stateLine(v).text}. ${signerLine(v)}.`, robots: { index: false, follow: false } };
 }
 
-export default function VerifyPage({ params }: PageProps<"/v/[id]">) {
+export default function VerifyPage({ params, searchParams }: PageProps<"/v/[id]">) {
   return (
     <main className="min-h-dvh bg-bg text-text print:bg-white">
       <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-8 sm:px-6 sm:py-12">
@@ -29,7 +32,7 @@ export default function VerifyPage({ params }: PageProps<"/v/[id]">) {
           <span className="text-xs font-medium tracking-wide text-faint uppercase">Verification record</span>
         </div>
         <Suspense fallback={<div className="mt-10 h-[28rem] shimmer rounded-3xl" aria-busy="true" />}>
-          <Verify params={params} />
+          <Verify params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
@@ -42,8 +45,9 @@ const TONE = {
   warn: { cls: "bg-[color-mix(in_oklab,var(--pro)_13%,transparent)] text-pro", Icon: AlertTriangle },
 };
 
-async function Verify({ params }: { params: PageProps<"/v/[id]">["params"] }) {
+async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["params"]; searchParams: PageProps<"/v/[id]">["searchParams"] }) {
   const { id } = await params;
+  const fromLinkedin = (await searchParams).src === "li";
   const v = await loadVerify(id);
   if (!v) {
     return (
@@ -64,6 +68,11 @@ async function Verify({ params }: { params: PageProps<"/v/[id]">["params"] }) {
 
   return (
     <>
+      {fromLinkedin && (
+        <p data-from="linkedin" className="mt-8 rounded-2xl border border-line bg-surface-2/60 px-4 py-3 text-sm leading-relaxed text-text-2 print:hidden">
+          You opened this from {v.member.first || who}&apos;s LinkedIn. This is the record behind it: what was built, the evidence, and who saw it, checked live.
+        </p>
+      )}
       <article data-verify={v.state} className="mt-8 overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-float)] print:shadow-none">
         <p role="status" className={`flex items-center gap-2 px-6 py-3 text-sm font-semibold sm:px-8 ${tone.cls}`}><tone.Icon className="size-4 shrink-0" />{state.text}</p>
         <div className="p-6 sm:p-8">
@@ -121,8 +130,17 @@ async function Verify({ params }: { params: PageProps<"/v/[id]">["params"] }) {
       <p className="mt-4 text-sm leading-relaxed text-muted print:hidden">
         Brazework is the record of what people build, signed by the people who saw it. A club officer verifies work from their club; a professor, coworker or mentor signs from their university or work email, and the signature says when the company isn&apos;t verified here. The member can&apos;t sign their own work or edit it after it&apos;s signed.
       </p>
-      <section className="mt-auto pt-12 print:hidden">
-        <Link href="/signup" prefetch={false} className="inline-flex h-11 items-center rounded-lg border border-line px-5 text-[15px] font-medium hover:bg-hover">Start your own record</Link>
+      <section aria-label="What next" className="mt-auto grid gap-3 pt-12 sm:grid-cols-2 print:hidden">
+        <div className="rounded-2xl border border-line bg-surface p-5">
+          <p className="text-[15px] font-semibold">Hiring?</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">Find more people by work someone verified, in their field and class year, and message them.</p>
+          <Link href="/book?kind=talent" prefetch={false} className="mt-4 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90">Find builders</Link>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-5">
+          <p className="text-[15px] font-semibold">Build things too?</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">Get your work signed by the people who saw it, and put the proof on your LinkedIn. Free.</p>
+          <Link href="/signup" prefetch={false} className="mt-4 inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-hover">Start your own record</Link>
+        </div>
       </section>
     </>
   );
