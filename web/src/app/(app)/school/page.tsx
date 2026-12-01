@@ -12,6 +12,7 @@ import { dueText } from "@/lib/course-math";
 import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty, RosterForm } from "./portal-forms";
 import { CampusAdmins, type Placeable } from "./campus-admins";
+import { ClubRequests, type QueueRow } from "./club-requests";
 import { myTitle, type ScopeRow, type StaffRow } from "@/lib/school-scope";
 import { CheckInForm } from "../c/[id]/course/course-client";
 import { ABET_OUTCOMES } from "@/lib/course-math";
@@ -62,7 +63,7 @@ async function School() {
 
   const domain = mine.domain;
   const name = mine.school || domain;
-  const { schoolLinks, schoolPortal, courses, coursesB, campusAdmins } = await dbFeatures();
+  const { schoolLinks, schoolPortal, courses, coursesB, campusAdmins, campusAdminsB } = await dbFeatures();
   // Join any class whose roster has your email before reading your classes.
   if (schoolPortal) await supabase.rpc("sync_my_classes");
   const [org, clubsRes, classesRes, facultyRes, runsRes, dueRes] = await Promise.all([
@@ -113,6 +114,13 @@ async function School() {
   const scope = (scopeRes.data ?? []) as ScopeRow[];
   const staff = (adminsRes.data ?? []) as StaffRow[];
   const placeable = (placeRes.data ?? []) as Placeable[];
+  // Club requests (campus-admins-b.sql, BRA-7): the waiting ones in your part of the school.
+  const [queueRes, settingsRes] = isStaff && campusAdminsB
+    ? await Promise.all([supabase.rpc("school_link_queue", { p_domain: domain }), supabase.from("school_settings").select("chairs_verify").eq("domain", domain).maybeSingle()])
+    : [{ data: [] }, { data: null }];
+  const queue = (queueRes.data ?? []) as QueueRow[];
+  const chairsVerify = (settingsRes.data as { chairs_verify?: boolean } | null)?.chairs_verify === true;
+  const campusAdmin = scope.some((r) => r.kind === "campus" && r.my_role === "admin");
 
   const role = runs ? "Campus admin" : (isStaff && myTitle(scope)) || (isFaculty ? "Faculty" : null);
 
@@ -293,6 +301,15 @@ async function School() {
           <p className="mt-3 text-sm leading-relaxed text-muted">No verified clubs yet. A club officer can ask to be verified as one of {name}&apos;s clubs from the club&apos;s Manage page.</p>
         )}
       </section>
+
+      {/* Clubs asking to be verified: placed by the campus, decided by the dean's office (BRA-7). */}
+      {isStaff && campusAdminsB && (
+        <section id="club-requests" className="mt-10 scroll-mt-24" aria-labelledby="club-requests-h">
+          <h2 id="club-requests-h"><Kicker>Clubs asking to be verified{queue.length ? ` · ${queue.length}` : ""}</Kicker></h2>
+          <p className="mt-1 text-sm text-muted">The campus places each request in a college; that college&apos;s dean&apos;s office verifies it. Reminders go out after one week, and to campus admins after two.</p>
+          <div className="mt-4"><ClubRequests domain={domain} queue={queue} rows={scope} chairsVerify={chairsVerify} campusAdmin={campusAdmin} /></div>
+        </section>
+      )}
 
       {/* Admins and structure: colleges, departments and who runs each, scoped to what you can see. */}
       {isStaff && scope.length > 0 && (

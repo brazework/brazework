@@ -25,12 +25,12 @@ export function SchoolLinkPanel({ cid, link, canEdit, email = "", needsSchoolEma
   return (
     <section aria-labelledby="school-title">
       <h2 id="school-title" className="inline-flex items-center gap-2 text-base font-semibold"><GraduationCap className="size-5 text-muted" /> School</h2>
-      <p className="mt-1 text-sm text-muted">If your club operates under a university, get it verified: it shows a &ldquo;Verified club of&rdquo; badge and is listed among the school&apos;s clubs.</p>
+      <p className="mt-1 text-sm text-muted">If your club operates under a university, get it verified: it shows the school&apos;s club badge (for example &ldquo;University of Hartford club&rdquo;) and is listed among the school&apos;s clubs.</p>
 
       {link && !editing && (
         <div className="mt-4 rounded-2xl border border-line bg-surface-2/60 p-4">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            {link.status === "verified" && <span className="inline-flex items-center gap-1.5 font-medium text-ok"><BadgeCheck className="size-4" /> Verified club of {link.school_name}</span>}
+            {link.status === "verified" && <span className="inline-flex items-center gap-1.5 font-medium text-ok"><BadgeCheck className="size-4" /> {link.school_name} club</span>}
             {link.status === "pending" && <span className="inline-flex items-center gap-1.5 font-medium"><Clock className="size-4 text-muted" /> Waiting for review: {link.school_name}</span>}
             {link.status === "declined" && <span className="inline-flex items-center gap-1.5 font-medium text-danger"><XCircle className="size-4" /> Not verified: {link.school_name}</span>}
             <span suppressHydrationWarning className="text-xs text-faint">{link.school_domain} · asked {timeAgo(link.requested_at)}</span>

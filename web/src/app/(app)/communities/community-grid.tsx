@@ -86,7 +86,7 @@ export function ClubRow({ c, role, pulse }: { c: Community; role: Role; pulse?: 
             {role !== "member" && <RoleChip role={role} />}
           </div>
           <MetaLine parts={[membersLabel(c.member_count), c.field, TYPE_LABEL[c.type]]} />
-          {pulse?.school && <p className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-1.5 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">Verified club of {pulse.school}</span></p>}
+          {pulse?.school && <p className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-1.5 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">{pulse.school} club</span></p>}
           {(c.tagline || c.about) && <p className="mt-1.5 line-clamp-2 text-[13.5px] text-text-2 sm:line-clamp-1">{c.tagline || c.about}</p>}
         </div>
         {pulse && <MemberFaces faces={pulse.faces} ids={pulse.ids} total={c.member_count} size={24} className="hidden shrink-0 sm:flex" />}
@@ -123,7 +123,7 @@ export function CommunityCard({ c, role, joinable, pulse }: { c: Community; role
         </div>
         {pulse && pulse.week > 0 && <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-text-2 tabular-nums"><Flame className="size-3" /> {pulse.week} this week</span>}
       </div>
-      {pulse?.school && <p className="mt-2 inline-flex max-w-full items-center gap-1 self-start rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-1.5 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">Verified club of {pulse.school}</span></p>}
+      {pulse?.school && <p className="mt-2 inline-flex max-w-full items-center gap-1 self-start rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-1.5 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">{pulse.school} club</span></p>}
       <p className="mt-2 line-clamp-2 flex-1 text-[13.5px] text-text-2">{c.tagline || c.about}</p>
       <div className="mt-3 flex items-center justify-between gap-3">
         {pulse ? <MemberFaces faces={pulse.faces} ids={pulse.ids} total={c.member_count} size={22} /> : <span />}
