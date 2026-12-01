@@ -33,7 +33,7 @@ export function ProofCard({ p, reason = "" }: { p: Proof; reason?: string }) {
         </div>
       </div>
       <div className="flex items-center justify-between border-t border-line px-5 py-3 text-xs text-faint sm:px-6">
-        <span>Club-verified milestone</span>
+        <span className="font-medium text-ok">Signed work</span>
         <Link prefetch={false} href={`/projects/${p.project.id}`} className="group/see inline-flex items-center gap-1 font-medium text-text hover:underline">See the project <ArrowRight className="size-3.5 transition group-hover/see:translate-x-0.5" /></Link>
       </div>
     </article>
