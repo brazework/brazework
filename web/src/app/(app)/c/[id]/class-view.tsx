@@ -1,6 +1,7 @@
 import { BadgeCheck, ClipboardCheck, FolderGit2, Lock, MessagesSquare, PenLine, Settings, UserRoundX, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BarList, ChartCard, Figure, Legend, Ring, WeekChart } from "@/components/app/charts";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { Timeline, TimelineRow } from "@/components/app/timeline";
@@ -12,6 +13,7 @@ import { classBoard, type BoardMilestone, type BoardProject } from "@/lib/class-
 import { rank, type Community } from "@/lib/communities";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime, timeAgo } from "@/lib/forge";
+import { fmtHours, medianHoursToSign, signedStreak, weekHint, weekly } from "@/lib/school-analytics";
 import { getViewer } from "@/lib/supabase/server";
 import { RosterForm } from "../../school/portal-forms";
 import { termStart } from "./builders";
@@ -84,6 +86,18 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
   const own = mine.filter((m) => m.owner_id === user.id);
   const mySigned = own.filter((m) => m.status === "verified").length;
   const myWaiting = own.filter((m) => m.status === "pending" || m.status === "disputed").length;
+  // Analytics (lib/school-analytics.ts): the class week by week, who has signed work, how fast faculty sign.
+  const weeks = weekly(milestones, now, 12);
+  const signedBy = new Set(milestones.filter((m) => m.status === "verified").map((m) => m.owner_id));
+  const withSigned = students.filter((s) => signedBy.has(s.uid)).length;
+  const median = medianHoursToSign(milestones);
+  const perStudent = students.map((s) => {
+    const theirs = milestones.filter((m) => m.owner_id === s.uid);
+    return { key: s.uid, label: s.name, href: `/u/${s.uid}`, signed: theirs.filter((m) => m.status === "verified").length, waiting: theirs.filter((m) => m.status === "pending" || m.status === "disputed").length };
+  }).sort((a, b) => b.signed - a.signed || b.waiting - a.waiting || String(a.label).localeCompare(String(b.label)));
+  // A student's own: their weeks, their pace, their part of the group's signed work.
+  const myWeeks = weekly(own, now, 12);
+  const groupSigned = mine.filter((m) => m.status === "verified").length;
   const recentSigned = milestones.filter((m) => m.status === "verified").sort((a, b) => Date.parse(b.reviewed_at ?? b.created_at) - Date.parse(a.reviewed_at ?? a.created_at)).slice(0, 6);
 
   return (
@@ -115,7 +129,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
         // The school's admins (and anyone else who can open it): totals only.
         <div className="mt-6 flex flex-col gap-4">
           <Ledger label="This class" cells={[
-            { label: "Students", value: Math.max(0, (totals?.members ?? c.member_count) - 1) },
+            { label: "Members", value: totals?.members ?? c.member_count, hint: "Students and class staff" },
             ...(totals ? [
               { label: "Projects", value: totals.projects },
               { label: "Signed", value: totals.verified, tone: totals.verified ? ("ok" as const) : undefined, hint: "By its faculty" },
@@ -136,7 +150,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
           ] : [
             { label: "Your signed work", value: mySigned, tone: mySigned ? "ok" : undefined, href: "/profile#proof", hint: "On your record" },
             { label: `Waiting for ${professor?.first || "your professor"}`, value: myWaiting, tone: myWaiting ? "wait" : undefined, hint: myWaiting ? "They're notified" : "Nothing waiting" },
-            { label: "Class projects", value: board.rows.length, href: "#projects" },
+            { label: "Class projects", value: board.rows.length, href: myRows.length ? "#mine" : "#projects" },
             { label: "Classmates", value: Math.max(0, students.length - 1) },
           ]} />
 
@@ -179,7 +193,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
 
               {/* A student's own project in this class, with its milestones. */}
               {!faculty && myRows.length > 0 && (
-                <section aria-labelledby="mine-h">
+                <section id="mine" aria-labelledby="mine-h" className="scroll-mt-24">
                   <SectionHead id="mine-h" title="Your project" />
                   <Rows label="Your projects in this class">
                     {myRows.map((r) => (
@@ -203,10 +217,54 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                 </section>
               )}
 
+              {/* A student's own analytics: their weeks, their pace, their part of the group's signed work. */}
+              {!faculty && myRows.length > 0 && (
+                <section id="progress" aria-labelledby="progress-h" className="scroll-mt-24">
+                  <SectionHead id="progress-h" title="Your progress" note="Your own numbers in this class" action={<Legend />} />
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
+                    <ChartCard title="Your milestones, week by week" aside={signedStreak(myWeeks) > 1 ? `${signedStreak(myWeeks)}-week streak` : weekHint(myWeeks)}>
+                      <WeekChart weeks={myWeeks} label="Your milestones per week" />
+                    </ChartCard>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
+                      <ChartCard title="Your part of the group's work" className="col-span-2 md:col-span-1">
+                        <Ring part={mySigned} whole={groupSigned} label={groupSigned ? "Of what's signed" : "Nothing signed yet"} sub={myRows[0]?.title} size={76} />
+                      </ChartCard>
+                      <ChartCard title="Time to sign" className="col-span-2 md:col-span-1">
+                        <Figure value={fmtHours(medianHoursToSign(own))} label={`Median for ${professor?.first || "your professor"} to sign yours`} hint={myWaiting ? `${myWaiting} waiting now` : "Nothing waiting"} />
+                      </ChartCard>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* The class at a glance, for faculty: the term week by week, who has signed work, how fast. */}
+              {faculty && (
+                <section id="pulse" aria-labelledby="pulse-h" className="scroll-mt-24">
+                  <SectionHead id="pulse-h" title="Class pulse" note="The last 12 weeks" action={<Legend />} />
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
+                    <ChartCard title="Signed and waiting, week by week" aside={weekHint(weeks)}>
+                      <WeekChart weeks={weeks} label="Class milestones per week" />
+                    </ChartCard>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
+                      <ChartCard title="Students with signed work" className="col-span-2 md:col-span-1">
+                        <Ring part={withSigned} whole={students.length} label={withSigned === students.length && students.length ? "Everyone has signed work" : "Have signed work"} sub={students.length - withSigned ? `${students.length - withSigned} still to go` : undefined} size={76} />
+                      </ChartCard>
+                      <ChartCard title="Time to sign" className="col-span-2 md:col-span-1">
+                        <Figure value={fmtHours(median)} label="Median, asked to signed" hint={median === null ? "Shows once you've signed something" : median <= 48 ? "Students hear back fast" : "Quicker signatures keep groups moving"} />
+                      </ChartCard>
+                    </div>
+                  </div>
+                  <ChartCard title="Each student's work" className="mt-3" aside={`${students.length} students`}>
+                    <BarList rows={perStudent} label="Each student's signed and waiting work" empty="No students have joined yet." />
+                  </ChartCard>
+                </section>
+              )}
+
               {/* Every project group, for faculty. */}
               {faculty && (
                 <section id="groups" aria-labelledby="groups-h" className="scroll-mt-24">
-                  <SectionHead id="groups-h" title="Project groups" count={board.rows.length} note={board.rows.length ? `${board.verified} signed · ${board.waiting} waiting` : undefined} />
+                  <SectionHead id="groups-h" title="Project groups" count={board.rows.length} note={board.rows.length ? `${board.verified} signed · ${board.waiting} waiting` : undefined}
+                    action={<Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} isClass member startOnly /></Suspense>} />
                   {board.rows.length ? (
                     <Rows label="Project groups">
                       {board.rows.map((r) => (
@@ -216,7 +274,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                       ))}
                     </Rows>
                   ) : (
-                    <p className="rounded-xl border border-dashed border-line-strong px-4 py-4 text-[13px] text-muted">No projects yet. Students start their group&apos;s project from this page; you can start one for a group below.</p>
+                    <p className="rounded-xl border border-dashed border-line-strong px-4 py-4 text-[13px] text-muted">No projects yet. Students start their group&apos;s project from this page; you can start one for a group with New project.</p>
                   )}
                   {board.unassigned.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted">
@@ -248,8 +306,9 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                 </section>
               )}
 
-              {/* Start or open a class project (any student; faculty for a group). */}
-              <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} isClass member /></Suspense>
+              {/* A student not on a project yet: start one, or see the class's projects to ask to join one.
+                  Everyone else sees the projects above (Your project, Project groups), so not twice. */}
+              {!faculty && !myRows.length && <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} isClass member /></Suspense>}
             </div>
 
             <Properties label="Class details" className="lg:sticky lg:top-6 lg:self-start">

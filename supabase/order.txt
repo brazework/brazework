@@ -122,3 +122,4 @@ function-access
 proof-graph
 campus-admins
 campus-admins-b
+talent-alerts

@@ -11,6 +11,7 @@ import { dbFeatures, postSelect } from "@/lib/db-features";
 import { avatarSrc } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
 import { FeedHeader, TABS, type TabId } from "./header";
+import { SectionHead } from "./section-head";
 import type { ReplyPreview } from "./post-card";
 import type { Proof } from "./proof-card";
 import { FeedList, NewPosts, type FeedPage as FirstPage, type FeedParams, type ProofItem } from "./feed-list";
@@ -233,13 +234,8 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   return (
     <section aria-labelledby="community" className="border-t border-line pt-6">
       <NewPosts me={user.id} />
-      <div className="mb-3 flex items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h2 id="community" className="text-sm font-semibold">Community</h2>
-          <p className="mt-0.5 text-[13px] text-muted">What your clubs and the people you follow are building.</p>
-        </div>
-        <Link href="/communities" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>
-      </div>
+      <SectionHead id="community" title="Community" note="What your clubs and the people you follow are building."
+        action={<Link href="/communities" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>} />
       <FeedHeader tab={tab} chapter={Boolean(chapter)} hrefFor={(t) => href({ tab: t })}
         filter={/* One Filter menu for the feed: order, kind of post and your topics (they were a sort pill, a kind row and a topics chip). */
           <details key={`${tab}:${kind}:${tag}:${sort}`} data-tour="interests" className="group relative shrink-0">
@@ -287,7 +283,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
           <Link href={href({ kind: "", tag: "", sort: "" })} className="text-muted hover:text-text">Clear</Link>
         </div>
       )}
-      <div className="mt-3 flex flex-col gap-3">
+      <div className="mt-4 flex flex-col gap-3">
         {first.items.length === 0 && <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />}
         <FeedList first={first} params={params} proofs={proofs} ranked={tab === "for-you" && sort === "best"} me={user.id} viewer={viewer} slots={{}}
           end={first.items.length > 0 ? <FeedEnd tab={tab} /> : null} />
