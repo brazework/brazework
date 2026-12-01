@@ -43,7 +43,7 @@ export async function HomeStream() {
   return (
     // data-tour: the welcome tour's "What needs you" step (lib/tours.ts). This group is always there,
     // even when nothing needs you (then it holds nothing, and the tour still has its place).
-    <div aria-label="Your day" role="group" data-tour="needs-you" className="flex flex-col gap-7">
+    <div aria-label="Your day" role="group" data-tour="needs-you" className="flex flex-col gap-7 empty:-my-3">
       {/* Once daily-triage.sql has run, the drafts are decided right here, a tap each (triage.tsx). */}
       {f.dailyTriage && <DraftTriage node={<Ember size={18} />} />}
       {toolDrafts.length > 0 && (
