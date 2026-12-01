@@ -61,13 +61,16 @@ function describe(items: N[]) {
     case "milestone_verified": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> verified your milestone</>, quote: n.snippet };
     case "milestone_declined": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> didn&apos;t verify your milestone. See why</>, quote: n.snippet };
     // Campus admins (BRA-7): a club waiting for the school to verify it, and the decision for its owner.
-    case "school_club_waiting": return { icon: GraduationCap, href: "/school#club-requests", text: <>{n.snippet || <>A club is waiting for verification</>}</>, cta: "Review" };
+    case "school_club_waiting": return { icon: GraduationCap, href: "/school?tab=clubs#club-requests", text: <>{n.snippet || <>A club is waiting for verification</>}</>, cta: "Review" };
     case "school_club_decided": return { icon: BadgeCheck, href: `/c/${n.community_id}/manage?tab=school`, text: <>{n.snippet || <>Your school decided on <strong className="font-medium text-text">{n.community_name}</strong></>}</> };
     case "community_approved": return { icon: Users, href: `/c/${n.community_id}`, text: <>You&apos;re in: your request to join <strong className="font-medium text-text">{n.community_name}</strong> was approved</> };
     // A verified company looked at your profile (who-looked.sql): named by company, never by person.
     case "company_view": return { icon: Building2, href: "/dashboard", text: <><strong className="font-medium text-text">{n.community_name}</strong> looked at your profile</>, cta: "See who looked" };
     // Someone shared a result you signed as a public card (witness-invites.sql, FIX-129).
     case "proof_shared": return { icon: BadgeCheck, href: n.milestone_id ? `/p/${n.milestone_id}` : "/notifications", text: <>{who} shared a result you signed</>, quote: n.snippet, cta: "See the card" };
+    // A kind this page no longer shows (Brazework Courses' class_announcement, assignment_posted and
+    // grade_released, cut in BRA-12) stays in the table until it ages out; skip it instead of failing.
+    default: return null;
   }
 }
 
@@ -76,21 +79,22 @@ async function Notifications() {
   if (!user) redirect("/login");
   const { data } = await supabase.from("notifications").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
   const list = (data ?? []) as N[];
-  const unread = list.filter((n) => !n.read).length;
-  const groups = group(list);
+  const groups = group(list).flatMap((g) => { const d = describe(g.items); return d ? [{ ...g, d }] : []; });
+  const unread = groups.reduce((n, g) => n + g.items.filter((x) => !x.read).length, 0);
+  const anyUnread = list.some((n) => !n.read);
 
   return (
     <>
       <PageHeader title="Notifications" subtitle={unread ? `${unread} new` : "You're all caught up"} />
       {/* Opening the page marks everything read; what was new stays highlighted until you leave. */}
-      {unread > 0 && <MarkRead />}
+      {anyUnread && <MarkRead />}
       <div className="mt-6">
         {!groups.length ? (
           <EmptyState icon={<Bell className="size-5" />} title="No notifications yet" body="Likes, comments, follows and requests show up here. Posting what you're building is the fastest way to get some." action={<Link href="/feed" className="text-sm underline underline-offset-4">Post an update</Link>} />
         ) : (
           <Panel className="divide-y divide-line p-0">
             {groups.map((g) => {
-              const d = describe(g.items);
+              const d = g.d;
               const fresh = g.items.some((n) => !n.read);
               const Icon = d.icon;
               return (
