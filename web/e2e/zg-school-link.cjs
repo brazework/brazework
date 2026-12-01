@@ -90,7 +90,7 @@ const SCHOOL = "University of Hartford";
       await ben.locator("main").getByRole("link", { name: /Rocketry Club/ }).waitFor();
       await ben.getByText(`${SCHOOL} isn't on Brazework yet`).waitFor();
       await ben.getByRole("link", { name: /What schools get/ }).waitFor();
-      await ben.getByText("Verified class projects").waitFor();
+      await ben.getByText("Work your professor signs").waitFor();
       if (await ben.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the page overflows sideways");
     }, ben);
 

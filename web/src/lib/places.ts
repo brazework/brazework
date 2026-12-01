@@ -68,13 +68,20 @@ export function placeFor(path: string, places: Place[] = PLACES): Place | null {
   return places.find((p) => p.match.some((m) => onPage(path, m))) ?? null;
 }
 
+/** The place a path lights up. A class's page (/c/<id>) shares its route with clubs, but for someone at
+ * a school it belongs to School, beside the class in the sidebar. */
+export function placeIdFor(path: string, places: Place[], classIds: string[] = []): PlaceId | undefined {
+  if (places.some((p) => p.id === "school") && classIds.some((id) => onPage(path, `/c/${id}`))) return "school";
+  return placeFor(path, places)?.id;
+}
+
 // The tab row for this page, if it has one: only a place's own top pages, never a detail page under
 // them (/events shows it, /events/<id> doesn't). /profile redirects to /u/<you>, and only you get
 // tabs there, so the profile page renders its own row (PlaceTabsRow).
 export function placeTabsFor(path: string): { place: Place; active: string } | null {
   const at = path.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
   for (const place of PLACES) {
-    const tab = place.tabs.find((t) => t.href === at && t.href !== "/profile");
+    const tab = place.tabs.find((t) => t.href === at && t.href !== "/profile" && t.href !== "/school");
     if (tab) return { place, active: tab.id };
   }
   return null;

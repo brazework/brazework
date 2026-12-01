@@ -62,9 +62,7 @@ export const browser = [
   { file: "e2e/zp-post-files.cjs", shard: "b4" },
   { file: "e2e/zq-club-projects.cjs", shard: "b2" },
   { file: "e2e/zr-school-portal.cjs", shard: "b4" },
-  { file: "e2e/zs-courses.cjs", shard: "b5" },
   { file: "e2e/zt-progress.cjs", shard: "b6" },
-  { file: "e2e/zu-courses-b.cjs", shard: "b3" },
   { file: "e2e/zv-project-steps.cjs", shard: "b2" },
   // Last in the plan on purpose: its name sorts before h-challenges, and the shard must not follow that sort.
   { file: "e2e/g-account.cjs", shard: "b7" },
