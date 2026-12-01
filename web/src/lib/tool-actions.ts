@@ -2,11 +2,11 @@ import type { Proposal, Spec } from "@/lib/copilot-agent";
 import { ALL_TOPICS } from "@/lib/forge";
 
 // One set of actions behind AI tools (MCP) and Torch (supabase/tool-actions.sql, docs/mcp-workflows.md).
-// A tool's draft is stored with the same kind as a Torch card and shown as that card, on /drafts and
+// A tool's draft is stored with the same kind as a Torch card and shown as that card, on Torch's page and
 // on Torch's page: Confirm runs the app's own action, exactly as when Torch proposed it. Pure, so the
 // server, the pages and tests share it (tests/tool-actions.test.ts).
 
-/** Kinds a tool can leave as a draft. post and milestone keep their own card (drafts/draft-card.tsx). */
+/** Kinds a tool can leave as a draft. post and milestone keep their own card (components/drafts/draft-card.tsx). */
 export const CARD_KINDS = ["project", "project_edit", "teammate", "rsvp", "join", "invite", "message", "event", "club_post", "follow"] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 export const isCardKind = (k: string): k is CardKind => (CARD_KINDS as readonly string[]).includes(k);
@@ -28,7 +28,7 @@ export function draftToProposal(d: Pick<ToolDraftRow, "id" | "kind" | "payload">
     case "project": {
       const link = s(p.link, 300);
       return { id, kind: "project", title: s(p.title, 120), summary: s(p.summary, 600), details: s(p.details), link, tags: appTopics(p.tags),
-        status: p.status === "completed" ? "completed" : "in_progress", year: s(p.year, 4), source: link.includes("github.com") ? "GitHub" : "" };
+        status: p.status === "completed" ? "completed" : "in_progress", year: s(p.year, 4), source: /^https?:\/\/(www\.)?github\.com\//i.test(link) ? "GitHub" : "" };
     }
     case "project_edit": {
       const b = (p.before ?? {}) as Record<string, unknown>;

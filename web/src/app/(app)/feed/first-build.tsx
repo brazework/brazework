@@ -26,20 +26,36 @@ export function FirstBuild({ first, chapter, student = true }: { first: string; 
   return (
     // One clean row (2026-11-26): the question is the box's placeholder (and its label, for screen
     // readers), the button beside it, and one quiet line under it. No icon or heading.
-    <section aria-label="Your first build" className="glass-card mb-4 rounded-2xl p-3 sm:p-3.5">
+    // Desk redesign (2026-11-30): it is Home's log box until you have a project (FirstStep below), in
+    // the same flat panel and sizes as the box it stands in for.
+    <section aria-label="Your first build" className="glass-card rounded-2xl p-3">
       <form onSubmit={(e) => { e.preventDefault(); setError(""); start(async () => { const r = await startProject(text); if (r.ok) { forget(); router.refresh(); } else setError(r.message); }); }}>
         <label htmlFor="first-build" className="sr-only">{copy.ask}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input id="first-build" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off"
             placeholder={copy.ask.replace(/, [^?]+\?$/, "?")}
-            className="h-12 min-w-0 shrink-0 rounded-xl border border-line bg-surface px-4 text-[16px] transition outline-none placeholder:text-muted focus:border-line-strong focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_9%,transparent)] sm:flex-1 sm:shrink" />
-          <button type="submit" disabled={pending || text.trim().length < 3} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-text px-5 text-sm font-semibold text-surface transition hover:opacity-90 active:scale-[0.98] disabled:opacity-40">
-            {pending ? <Loader2 className="size-4 animate-spin" /> : null} Start my build <ArrowRight className="size-4" />
+            className="h-10 min-w-0 shrink-0 rounded-lg border border-line bg-surface-2/50 px-3.5 text-[16px] transition outline-none placeholder:text-muted focus:border-line-strong focus:bg-surface sm:flex-1 sm:shrink sm:text-sm" />
+          <button type="submit" disabled={pending || text.trim().length < 3} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-text px-4 text-[13px] font-medium text-surface transition hover:opacity-90 active:scale-[0.98] disabled:opacity-40">
+            {pending ? <Loader2 className="size-3.5 animate-spin" /> : null} Start my build <ArrowRight className="size-3.5" />
           </button>
         </div>
-        <p className="mt-2 px-1 text-[13px] text-muted">{carried ? "What you typed on the way in. Change it, or start as it is." : <>For example: {copy.example}. {copy.why}</>}</p>
+        <p className="mt-2 px-1 text-xs text-muted">{carried ? "What you typed on the way in. Change it, or start as it is." : <>For example: {copy.example}. {copy.why}</>}</p>
         {error && <p role="alert" className="mt-1.5 px-1 text-sm text-danger">{error}</p>}
       </form>
     </section>
+  );
+}
+
+// Home's log section for a member with no project yet (desk redesign, 2026-11-30): one box, the
+// first-project question, so a new member sees one clear first step instead of two text boxes. The
+// usual log box (`children`) is one tap away, for posting an update before starting a project.
+export function FirstStep({ children, ...build }: { children: React.ReactNode; first: string; chapter?: string | null; student?: boolean }) {
+  const [post, setPost] = useState(false);
+  if (post) return <>{children}</>;
+  return (
+    <>
+      <FirstBuild {...build} />
+      <button type="button" onClick={() => setPost(true)} className="mt-2 px-1 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Post an update instead</button>
+    </>
   );
 }

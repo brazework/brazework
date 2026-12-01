@@ -1,0 +1,9 @@
+# CodeQL settings for .github/workflows/codeql.yml.
+# Test code and test fixtures never reach members, so their findings are noise.
+name: Brazework CodeQL
+paths-ignore:
+  - web/tests
+  - web/e2e
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - ios/ForgeUITests

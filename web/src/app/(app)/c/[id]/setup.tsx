@@ -42,10 +42,10 @@ export function ClubSetup({ cid, name, steps, origin, invite }: { cid: string; n
   };
 
   return (
-    <section aria-label="Set up your club" className="mt-4 rounded-3xl border border-line bg-surface p-5">
+    <section aria-label="Set up your club" className="mt-4 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] first:mt-0 sm:p-5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">Set up your club</h2>
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Set up your club</h2>
           <p className="mt-0.5 text-sm text-muted">{done} of {total} done. Most clubs finish in about five minutes.</p>
         </div>
         <DismissButton id={`club-setup-${cid}`} label="Hide setup for this club" />
@@ -87,7 +87,7 @@ export function ClubSetup({ cid, name, steps, origin, invite }: { cid: string; n
 
       {/* The invite, ready to paste into the group chat the club already uses. */}
       {code && steps.some((s) => (s.id === "invite" || s.id === "members") && !s.done) && (
-        <div className="mt-3 rounded-2xl border border-line bg-surface-2/60 p-3">
+        <div className="mt-3 rounded-lg border border-line bg-surface-2/60 p-3">
           <p className="text-xs font-medium text-text-2">Paste this in your club&apos;s group chat</p>
           <textarea ref={field} readOnly value={text} rows={3} aria-label="Invite message" onFocus={(e) => e.currentTarget.select()} className="mt-2 w-full resize-none rounded-xl border border-line bg-surface px-3 py-2 text-sm text-text-2" />
           <div className="mt-2 flex flex-wrap items-center gap-2">
