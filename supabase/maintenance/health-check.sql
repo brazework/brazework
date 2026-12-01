@@ -109,7 +109,8 @@ from (values
   (109, 'ember-card-counts', to_regprocedure('public.ember_card_counts_ready()') is not null),
   (110, 'function-access', to_regprocedure('public.function_access_ready()') is not null),
   (111, 'proof-graph', to_regprocedure('public.proof_graph_ready()') is not null),
-  (112, 'campus-admins', to_regprocedure('public.campus_admins_ready()') is not null)
+  (112, 'campus-admins', to_regprocedure('public.campus_admins_ready()') is not null),
+  (113, 'campus-admins-b', to_regprocedure('public.campus_admins_b_ready()') is not null)
 ) as s(step, file, present)
 order by step;
 

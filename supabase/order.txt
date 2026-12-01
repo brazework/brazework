@@ -121,3 +121,4 @@ ember-card-counts
 function-access
 proof-graph
 campus-admins
+campus-admins-b

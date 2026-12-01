@@ -29,6 +29,7 @@ export async function decideSchoolLink(cid: string, approve: boolean, note = "")
   revalidatePath(`/c/${cid}`);
   revalidatePath("/admin");
   revalidatePath("/org");
+  revalidatePath("/school");
   return { ok: true, message: approve ? "Verified." : "Declined." };
 }
 

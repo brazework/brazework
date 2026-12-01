@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Notifications" };
 
 type N = {
   id: number; actor_id: string | null; actor_first: string; actor_last: string;
-  kind: "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "class_announcement" | "assignment_posted" | "grade_released";
+  kind: "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "class_announcement" | "assignment_posted" | "grade_released" | "school_club_waiting" | "school_club_decided";
   post_id: string | null; community_id: string | null; milestone_id?: string | null; community_name: string; snippet: string; read: boolean; created_at: string;
 };
 
@@ -60,6 +60,9 @@ function describe(items: N[]) {
     case "milestone_request": return { icon: BadgeCheck, href: `/c/${n.community_id}/manage?tab=verify`, text: <>{who} asked <strong className="font-medium text-text">{n.community_name}</strong> to verify a milestone</>, quote: n.snippet, cta: "Review" };
     case "milestone_verified": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> verified your milestone</>, quote: n.snippet };
     case "milestone_declined": return { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> didn&apos;t verify your milestone. See why</>, quote: n.snippet };
+    // Campus admins (BRA-7): a club waiting for the school to verify it, and the decision for its owner.
+    case "school_club_waiting": return { icon: GraduationCap, href: "/school#club-requests", text: <>{n.snippet || <>A club is waiting for verification</>}</>, cta: "Review" };
+    case "school_club_decided": return { icon: BadgeCheck, href: `/c/${n.community_id}/manage?tab=school`, text: <>{n.snippet || <>Your school decided on <strong className="font-medium text-text">{n.community_name}</strong></>}</> };
     case "community_approved": return { icon: Users, href: `/c/${n.community_id}`, text: <>You&apos;re in: your request to join <strong className="font-medium text-text">{n.community_name}</strong> was approved</> };
     // A verified company looked at your profile (who-looked.sql): named by company, never by person.
     case "company_view": return { icon: Building2, href: "/dashboard", text: <><strong className="font-medium text-text">{n.community_name}</strong> looked at your profile</>, cta: "See who looked" };

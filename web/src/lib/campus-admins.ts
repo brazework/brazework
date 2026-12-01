@@ -61,3 +61,13 @@ export async function placeItem(kind: "club" | "class", id: string, unitId: stri
   revalidatePath("/school");
   return { ok: true, message: "Moved." };
 }
+
+// Let department chairs decide the club requests placed in their department (campus admins only).
+export async function setChairsVerify(domain: string, on: boolean): Promise<CampusState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const { error } = await supabase.rpc("set_chairs_verify", { p_domain: domain, p_on: on });
+  if (error) return { ok: false, message: said(error) };
+  revalidatePath("/school");
+  return { ok: true, message: on ? "Department chairs can now verify clubs placed in their department." : "Only the dean's office verifies clubs now." };
+}

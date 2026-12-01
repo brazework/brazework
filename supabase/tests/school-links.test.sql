@@ -56,7 +56,7 @@ select t.ok((select count(*) = 1 from public.club_school_links where community_i
 select public.decide_school_link('rkt', true, '');
 reset role;
 select t.ok((select status = 'verified' and decided_by = current_setting('t.maya')::uuid from public.club_school_links where community_id = 'rkt'), 'approved, and who approved it is recorded');
-select t.ok((select count(*) = 1 from public.notifications where user_id = current_setting('t.ben')::uuid and community_id = 'rkt' and snippet like '%verified club of University of Hartford%'), 'the club''s owner is told');
+select t.ok((select count(*) = 1 from public.notifications where user_id = current_setting('t.ben')::uuid and community_id = 'rkt' and kind = 'school_club_decided' and snippet like '%is now a verified University of Hartford club%'), 'the club''s owner is told (BRA-7: its own notification, with the badge''s wording)');
 
 select t.as_('cara'); set local role authenticated;
 select t.ok((select count(*) = 1 from public.club_school_links where community_id = 'rkt' and status = 'verified'), 'a verified link is public (the badge)');
