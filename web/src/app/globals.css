@@ -300,6 +300,28 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* The record timeline's lanes draw in once, left to right (components/profile/record-timeline.tsx). */
 /* Only `transform` here: Tailwind's -translate-y-1/2 centres the lane through the separate `translate`. */
 @keyframes tl-draw { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+/* Charts draw in once, the first time they're on screen (components/app/draw-in.tsx), like the record
+   timeline's lanes: bars grow from their base, a bar list fills from the left row by row, a ring's arc
+   draws round. --i staggers them. Without JavaScript, with reduced motion and in print they're simply
+   there. A week's work slides in under the chart when you pick the week (week-chart.tsx). */
+@keyframes draw-y { from { transform: scaleY(0); } }
+@keyframes draw-x { from { transform: scaleX(0); } }
+@keyframes draw-arc { from { stroke-dashoffset: var(--arc); } }
+@keyframes week-item-in { from { opacity: 0; transform: translateY(4px); } }
+.draw-y { transform-origin: 50% 100%; }
+.draw-x { transform-origin: 0 50%; }
+[data-draw="wait"] .draw-y { transform: scaleY(0); }
+[data-draw="wait"] .draw-x { transform: scaleX(0); }
+[data-draw="wait"] .draw-arc { stroke-dashoffset: var(--arc); }
+[data-draw="go"] .draw-y { animation: draw-y 0.7s var(--ease) both; animation-delay: calc(var(--i, 0) * 38ms); }
+[data-draw="go"] .draw-x { animation: draw-x 0.8s var(--ease) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
+[data-draw="go"] .draw-arc { animation: draw-arc 1.1s var(--ease) 0.1s both; }
+.week-item { animation: week-item-in 0.32s var(--ease) both; animation-delay: calc(var(--i, 0) * 30ms); }
+@media (scripting: none), (prefers-reduced-motion: reduce), print {
+  [data-draw] .draw-y, [data-draw] .draw-x { transform: none; animation: none; }
+  [data-draw] .draw-arc { stroke-dashoffset: 0; animation: none; }
+  .week-item { animation: none; }
+}
 .hero-progress { animation: progress-fill 4.2s linear forwards; }
 .step-progress { animation: progress-fill 6s linear forwards; }
 

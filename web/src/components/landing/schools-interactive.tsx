@@ -1,5 +1,5 @@
 "use client";
-import { Download } from "lucide-react";
+import { BadgeCheck, Mail } from "lucide-react";
 import { useId, useState } from "react";
 import { cn } from "@/lib/forge";
 import { SCHOOL_OUTCOMES } from "./sections";
@@ -8,33 +8,22 @@ import { SCHOOL_OUTCOMES } from "./sections";
 // report it gets (examples, marked). The portal to try is portal.tsx.
 
 
-function Preview({ k }: { k: number }) {
-  if (k === 0) return (
+// One preview per office, in SCHOOL_OUTCOMES's order (sections.tsx): admissions, career center, corporate
+// relations, student life. Keyed by the office, not the position, so reordering the offices can't pair
+// an office with another's report again (2026-12-01: admissions showed the ABET report).
+function Preview({ office }: { office: string }) {
+  if (office === "Admissions") return (
     <div>
-      <p className="text-sm font-medium">ABET attainment, Fall 2026</p>
-      <ul className="mt-4 flex flex-col gap-2.5">
-        {[["SO 1 Solving complex problems", 0.86], ["SO 2 Engineering design", 0.74], ["SO 5 Teamwork", 0.79], ["SO 6 Experimentation and analysis", 0.91]].map(([o, v]) => (
-          <li key={o as string} className="grid grid-cols-[minmax(0,1fr)_7rem_2.5rem] items-center gap-3 text-[13px]">
-            <span className="truncate text-text-2">{o}</span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-[linear-gradient(90deg,var(--brand),var(--heat-amber))]" style={{ width: `${(v as number) * 100}%` }} /></span>
-            <span className="text-right text-muted tabular-nums">{Math.round((v as number) * 100)}%</span>
-          </li>
-        ))}
-      </ul>
-      <span className="mt-5 inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-xs"><Download className="size-3.5" aria-hidden="true" /> Download for the self-study</span>
-    </div>
-  );
-  if (k === 1) return (
-    <div>
-      <p className="text-sm font-medium">Clubs this semester</p>
-      <ul className="mt-4 divide-y divide-line text-[13px]">
-        {[["Rocketry Club", 34, 9], ["Aerial Robotics Club", 21, 6], ["ACM Club", 58, 12], ["Formula SAE", 27, 4]].map(([c, m, b]) => (
-          <li key={c as string} className="flex items-center justify-between gap-3 py-2"><span>{c}</span><span className="text-muted tabular-nums">{m} members, {b} verified builds</span></li>
+      <p className="text-sm font-medium">Built at Demo University</p>
+      <p className="mt-1 text-[12px] text-muted">Your public showcase: work students made public, each signed by who saw it</p>
+      <ul className="mt-4 grid grid-cols-2 gap-2 text-[13px]">
+        {[["Dual-deploy flight computer", "Rocketry Club"], ["Benchtop cobot arm", "ME 482 Robotics"], ["Pratt truss, 1:10 scale", "CE 310 Structures"], ["Weld-defect classifier", "CS 474 Vision"]].map(([t, where]) => (
+          <li key={t} className="rounded-lg border border-line bg-surface-2/50 p-3"><span className="block h-12 rounded-md bg-[radial-gradient(120%_90%_at_30%_0%,color-mix(in_oklab,var(--brand)_22%,transparent),transparent)]" /><span className="mt-2 block truncate font-medium">{t}</span><span className="mt-0.5 flex items-center gap-1 truncate text-[11.5px] text-muted"><BadgeCheck className="size-3 shrink-0 text-ok" aria-hidden="true" />{where}</span></li>
         ))}
       </ul>
     </div>
   );
-  if (k === 2) return (
+  if (office === "Career center") return (
     <div>
       <p className="text-sm font-medium">Employers looking at your students</p>
       <ul className="mt-4 divide-y divide-line text-[13px]">
@@ -44,12 +33,23 @@ function Preview({ k }: { k: number }) {
       </ul>
     </div>
   );
+  if (office === "Corporate relations") return (
+    <div>
+      <p className="text-sm font-medium">Capstone sponsors this term</p>
+      <ul className="mt-4 divide-y divide-line text-[13px]">
+        {[["Northbridge Automation", "Team Atlas", "3 results signed off"], ["Halden Aerospace", "Team Kestrel", "2 signed off · 1 waiting"], ["Greenline Growers", "Team Vent", "2 results signed off"]].map(([c, team, s]) => (
+          <li key={c} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 truncate">{c} <span className="text-muted">· {team}</span></span><span className="shrink-0 text-muted">{s}</span></li>
+        ))}
+      </ul>
+      <p className="mt-4 inline-flex items-center gap-1.5 text-[12px] text-faint"><Mail className="size-3.5" aria-hidden="true" /> Sponsors sign off from an email link, no account</p>
+    </div>
+  );
   return (
     <div>
-      <p className="text-sm font-medium">Built at Demo University</p>
-      <ul className="mt-4 grid grid-cols-2 gap-2 text-[13px]">
-        {["Dual-deploy flight computer", "Benchtop cobot arm", "Pratt truss, 1:10 scale", "Weld-defect classifier"].map((t) => (
-          <li key={t} className="rounded-lg border border-line bg-surface-2/50 p-3"><span className="block h-12 rounded-md bg-[radial-gradient(120%_90%_at_30%_0%,color-mix(in_oklab,var(--brand)_22%,transparent),transparent)]" /><span className="mt-2 block truncate">{t}</span></li>
+      <p className="text-sm font-medium">Clubs this semester</p>
+      <ul className="mt-4 divide-y divide-line text-[13px]">
+        {[["Rocketry Club", 34, 9], ["Aerial Robotics Club", 21, 6], ["ACM Club", 58, 12], ["Formula SAE", 27, 4]].map(([c, m, b]) => (
+          <li key={c as string} className="flex items-center justify-between gap-3 py-2"><span>{c}</span><span className="text-muted tabular-nums">{m} members, {b} verified builds</span></li>
         ))}
       </ul>
     </div>
@@ -80,7 +80,7 @@ export function Offices() {
       <div id={`${id}-p`} role="tabpanel" aria-labelledby={`${id}-t${k}`} className="hero-window relative min-h-[20rem] rounded-2xl border border-line bg-surface p-6">
         <div key={k} className="hero-rise">
           <p className="mb-5 text-xs text-faint">What the {o.office.toLowerCase()} sees, with example data</p>
-          <Preview k={k} />
+          <Preview office={o.office} />
         </div>
       </div>
     </div>
