@@ -46,7 +46,8 @@ export function RecordTimelineChart({ data, own, goal, toggle }: { data: RecordT
           <ol aria-label="Projects over time" className="relative flex flex-col">
             {lanes.map((lane, li) => (
               <li key={lane.id} className="grid grid-cols-1 items-center sm:grid-cols-[9.5rem_minmax(0,1fr)]">
-                <Link href={lane.href} className="truncate pt-2 text-[13px] text-text-2 sm:pt-0 sm:pr-3 transition hover:text-text hover:underline" title={lane.title}>{lane.title}</Link>
+                {/* Two lines before it's cut: "Liquid engine test stand" reads whole instead of "Liquid engine test sta…". */}
+                <Link href={lane.href} className="line-clamp-2 pt-2 text-[13px] leading-snug text-text-2 [overflow-wrap:anywhere] sm:pt-0 sm:pr-3 transition hover:text-text hover:underline" title={lane.title}>{lane.title}</Link>
                 <div className="relative h-12">
                   <span aria-hidden="true" className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
                   <span
