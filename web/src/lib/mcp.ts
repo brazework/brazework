@@ -139,7 +139,7 @@ export function absolutize(value: unknown, origin: string): unknown {
 // Step 65 (supabase/tool-actions.sql): the member's intents, as Torch's cards. Each of these is one
 // action kind shared with Torch (lib/tool-actions.ts). A token that may post does it once the member
 // says yes in chat; a token that drafts (or draft: true) leaves it as a card the member confirms in
-// Brazework (/drafts, and on Torch's page). The database checks it as the member either way.
+// Brazework (on Torch's page). The database checks it as the member either way.
 const DRAFT_ARG = { draft: { type: "boolean", description: "Leave it in the member's Brazework drafts for them to confirm, instead of doing it now. Always the case for a token that can't post." } };
 const actSchema = (properties: Record<string, unknown>, required: string[], draftOnly = false) => ({ type: "object", properties: { ...properties, ...(draftOnly ? {} : DRAFT_ARG), ...SOURCE }, required, additionalProperties: false });
 MCP_TOOLS.push(

@@ -6,11 +6,11 @@ import { cn } from "@/lib/forge";
 export function Screen({ title, sub, children, className }: { title: string; sub?: string; children: React.ReactNode; className?: string }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-line px-4 pt-4 pb-3 lg:pt-11">
-        <p className="text-[15px] font-semibold tracking-tight">{title}</p>
-        {sub && <p className="mt-0.5 text-[12px] text-faint">{sub}</p>}
+      <div className="px-4 pt-4 pb-3 lg:pt-[3.6rem]">
+        {sub && <p className="text-[12px] text-faint">{sub}</p>}
+        <p className="text-[15px] font-semibold tracking-tight lg:text-[22px] lg:leading-tight lg:tracking-[-0.02em]">{title}</p>
       </div>
-      <div className={cn("min-h-0 flex-1 overflow-hidden p-3.5", className)}>{children}</div>
+      <div className={cn("min-h-0 flex-1 overflow-hidden px-3.5 pt-1 pb-3.5 lg:pb-8", className)}>{children}</div>
     </div>
   );
 }
