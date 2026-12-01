@@ -10,7 +10,7 @@ import { Bars, Sparkline, type Unit } from "./charts";
 // saw it has verified and who, the tools behind it, your streak and your goal. Sentences first, then
 // one number, one small chart and one line per section, in the dashboard's chart rules (charts.tsx:
 // one series in ink). The same for a student (classes and clubs) and a builder who isn't one
-// (vouches from managers and mentors). Only you see it; grades never appear here.
+// (vouches from managers and mentors). Only you see it.
 export function ProgressView({ p, unit, period }: { p: Progress; unit: Unit; period: string }) {
   if (!p.everLogged)
     return (
@@ -109,7 +109,7 @@ export function ProgressView({ p, unit, period }: { p: Progress; unit: Unit; per
           ) : (
             <p className="mt-3 text-sm text-muted">Set a goal (an internship, a job, grad school, a competition) and this shows how your verified work adds up toward it.</p>
           )}
-          <p className="mt-4 flex items-center gap-1.5 text-xs text-faint"><Lock className="size-3 shrink-0" /> Only you see this page. Grades from your courses never appear here.</p>
+          <p className="mt-4 flex items-center gap-1.5 text-xs text-faint"><Lock className="size-3 shrink-0" /> Only you see this page.</p>
         </Panel>
       </div>
     </div>

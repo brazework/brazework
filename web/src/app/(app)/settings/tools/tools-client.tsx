@@ -68,7 +68,7 @@ export function ToolsHub({ tokens, endpoint, writes = false, drafts = false, pro
           </div>
         </div>
         {drafts ? (
-          <p className="relative mt-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-3.5 py-3 text-sm text-text-2"><PenLine className="mt-0.5 size-4 shrink-0 text-muted" /><span><strong className="font-medium text-text">It turns your work into your record.</strong> Start with <code className="font-mono text-[13px]">/start</code>, then <code className="font-mono text-[13px]">/shipped</code>, <code className="font-mono text-[13px]">/result</code> or <code className="font-mono text-[13px]">/week</code> in your assistant and it drafts the post or milestone from your own tools, with the proof. It waits in <Link href="/drafts" className="font-medium text-text underline-offset-4 hover:underline">Drafts</Link> for you to approve, or, if you let a tool post, it shows you first and asks.</span></p>
+          <p className="relative mt-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-3.5 py-3 text-sm text-text-2"><PenLine className="mt-0.5 size-4 shrink-0 text-muted" /><span><strong className="font-medium text-text">It turns your work into your record.</strong> Start with <code className="font-mono text-[13px]">/start</code>, then <code className="font-mono text-[13px]">/shipped</code>, <code className="font-mono text-[13px]">/result</code> or <code className="font-mono text-[13px]">/week</code> in your assistant and it drafts the post or milestone from your own tools, with the proof. It waits in <Link href="/copilot#drafts" className="font-medium text-text underline-offset-4 hover:underline">Torch</Link> for you to approve, or, if you let a tool post, it shows you first and asks.</span></p>
         ) : writes && (
           <p className="relative mt-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-3.5 py-3 text-sm text-text-2"><PenLine className="mt-0.5 size-4 shrink-0 text-muted" /><span><strong className="font-medium text-text">If you let it,</strong> it can also post a build update for you, or log a milestone with its evidence for your club to verify. It asks you first, and the post or milestone says which tool made it.</span></p>
         )}
@@ -220,7 +220,7 @@ function SetupSheet({ tool, endpoint, tokens, writes, projects, clubs, onClose, 
 
           <StepRow n={3} done={connected} dim={!token} title={connected ? `${tool.name} is connected` : "Check it works"}>
             {connected ? (
-              <p className="text-sm text-text-2">{automation ? <>Merge a pull request: its milestone draft appears in <Link href="/drafts" className="font-medium text-text underline-offset-4 hover:underline">Drafts</Link>.</> : <>Try asking it: <span className="text-text">&ldquo;{canPost ? "Post an update about what I just shipped on my project." : ASK[0]}&rdquo;</span></>}</p>
+              <p className="text-sm text-text-2">{automation ? <>Merge a pull request: its milestone draft appears on <Link href="/copilot#drafts" className="font-medium text-text underline-offset-4 hover:underline">Torch</Link>.</> : <>Try asking it: <span className="text-text">&ldquo;{canPost ? "Post an update about what I just shipped on my project." : ASK[0]}&rdquo;</span></>}</p>
             ) : token ? (
               <p role="status" className="inline-flex items-center gap-2 text-sm text-muted"><Loader2 className="size-3.5 animate-spin" /> Waiting for {tool.name}&apos;s first request…</p>
             ) : <p className="text-sm text-muted">We&apos;ll show it here the moment {tool.name} connects.</p>}

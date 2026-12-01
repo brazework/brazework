@@ -99,7 +99,7 @@ export function CreateCommunity({ interests, field, term, startType = "field", s
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" name="underSchool" checked={underSchool} onChange={(e) => setUnderSchool(e.target.checked)} className="mt-0.5 size-4 accent-current" />
             <span><span className="inline-flex items-center gap-1.5 font-medium"><GraduationCap className="size-4 text-muted" /> This club operates under a university</span>
-              <span className="mt-0.5 block text-xs text-faint">Once the school approves, the club shows a &ldquo;Verified club of&rdquo; badge and is listed among its clubs. You can also do this later.</span></span>
+              <span className="mt-0.5 block text-xs text-faint">Once the school approves, the club shows the school&apos;s club badge (&ldquo;University of Hartford club&rdquo;) and is listed among its clubs. You can also do this later.</span></span>
           </label>
           {underSchool && (
             <div className="mt-4 flex flex-col gap-3">

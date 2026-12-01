@@ -24,7 +24,7 @@ The steps above are how the founders ship. Agent-authored pull requests follow [
 
 ## Testing the school side
 
-The school portal and Courses show you the school your account is confirmed with (your university
+The school portal shows you the school your account is confirmed with (your university
 email). There are three ways to see them:
 
 1. **Locally, with Demo University (best for testing everything):** needs Docker (OrbStack or Docker
@@ -68,4 +68,3 @@ email). There are three ways to see them:
 - **Bot pull requests** (Dependabot updates, Vercel's analytics drafts) are open and unreviewed. Merge
   the dependency updates once CI is green; close the drafts that duplicate #237.
 - **Demo University** isn't hosted yet: a sales demo needs the demo domain set up first.
-- **Courses in the iPhone app** aren't built yet: schools will ask.
