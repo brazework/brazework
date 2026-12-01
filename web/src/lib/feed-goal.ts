@@ -32,7 +32,7 @@ export function goalFirst<T extends Item>(items: T[], goal: { kind: GoalKind; ta
   const hit = (p: T) => {
     if (p.author_id === me) return false;
     const text = `${(p.tags ?? []).join(" ")} ${p.body ?? ""}`.toLowerCase();
-    return words.some((w) => (w.includes(" ") ? text.includes(w) : new RegExp(`(^|[^a-z0-9])${w.replace(/[+#]/g, "\\$&")}([^a-z0-9]|$)`).test(text)));
+    return words.some((w) => (w.includes(" ") ? text.includes(w) : new RegExp(`(^|[^a-z0-9])${w.replace(/[\\^$.*+?()[\]{}|#]/g, "\\$&")}([^a-z0-9]|$)`).test(text)));
   };
   const yes: T[] = [], no: T[] = [];
   for (const p of items) (hit(p) ? yes : no).push(p);

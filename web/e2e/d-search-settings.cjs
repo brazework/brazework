@@ -87,6 +87,28 @@ const pw = require("playwright-core");
     await go(josh, "/profile");
     await josh.getByText("Class of 2027").first().waitFor({ timeout: 10000 });
   }, josh);
+  // The banner (Record, sleek pass 2026-11-30): a slim cover with the photo on its edge. It went
+  // missing once in a redesign with nothing to notice, so add one, see it stick, and take it off.
+  await step("profile banner: add a cover, it shows after a reload, and removing it leaves the plain banner", async () => {
+    const file = require("path").join(require("os").tmpdir(), "forge-e2e-cover.png");
+    const zlib = require("zlib"), w = 96, h = 32, raw = Buffer.alloc((w * 3 + 1) * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * (w * 3 + 1) + 1 + x * 3; raw[i] = x * 2; raw[i + 1] = 90; raw[i + 2] = y * 6; }
+    const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc = (buf) => { let r = 0xffffffff; for (const x of buf) r = table[(r ^ x) & 255] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
+    const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+    require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
+    await go(josh, "/profile");
+    const add = josh.getByRole("button", { name: "Add a cover" });
+    await add.waitFor();
+    // The cover's own file box sits next to its button (the photo has another).
+    await add.locator("xpath=ancestor::div[contains(@class,'group')][1]").locator('input[type="file"]').setInputFiles(file);
+    await josh.getByRole("button", { name: "Change cover" }).waitFor({ timeout: 20000 });
+    await josh.reload({ waitUntil: "load" });
+    await josh.getByRole("button", { name: "Change cover" }).waitFor({ timeout: 15000 });
+    await josh.getByRole("button", { name: "Remove cover" }).click();
+    await josh.getByRole("button", { name: "Add a cover" }).waitFor({ timeout: 15000 });
+  }, josh);
   await step("Torch & your data section is there", async () => {
     await go(josh, "/settings#ember");
     await josh.getByText("What it never reads:").waitFor();

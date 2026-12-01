@@ -117,7 +117,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       onAnimationComplete={() => markCard(post.id, { seen: true })}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index, 8) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-      className={cn("group/post feed-card relative rounded-2xl p-4 max-sm:rounded-none sm:p-5", sheet ? "feed-sheet max-sm:px-5 max-sm:py-4" : "max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none")}
+      className={cn("group/post feed-card post-indent relative rounded-2xl p-4 max-sm:rounded-none sm:px-6 sm:py-5", sheet ? "feed-sheet max-sm:px-5 max-sm:py-4" : "max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none")}
       onDoubleClick={(e) => {
         if ((e.target as Element).closest("a,button,video,input,textarea")) return;
         window.getSelection()?.removeAllRanges();
@@ -139,7 +139,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
           </motion.span>
         )}
       </AnimatePresence>
-      {reason && <p className="mb-3 text-xs text-faint">{reason}</p>}
+      {reason && <p className="post-reason mb-3 text-xs text-faint">{reason}</p>}
       <header className="flex items-center gap-3">
         <Link prefetch={false} href={`/u/${post.author_id}`} aria-hidden="true" tabIndex={-1} className="shrink-0 rounded-full"><Avatar first={post.author_first} last={post.author_last} size={40} src={avatarSrc(post.author)} /></Link>
         <div className="min-w-0">

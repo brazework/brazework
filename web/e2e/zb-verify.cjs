@@ -91,6 +91,14 @@ const rid = `vrev-${Date.now()}`;
     if (!/^\d+ results? signed by \d+ (person|people) from \d+ organizations?, across \d+ projects?\.$/.test(headline)) throw new Error("headline: " + headline);
     if (!(await card.locator('svg[data-proof-graph-svg="wide"]').isVisible())) throw new Error("no graph drawn");
     if ((await card.locator('svg[data-proof-graph-svg="wide"] [data-node]').count()) > 40) throw new Error("more than 40 nodes");
+    // Cropped to what's drawn, and every name inside the picture (a small record isn't a dot in an empty square).
+    const fit = await card.locator('svg[data-proof-graph-svg="wide"]').evaluate((svg) => {
+      const vb = svg.viewBox.baseVal;
+      const out = [...svg.querySelectorAll("text")].filter((t) => { const b = t.getBBox(); return b.x < vb.x - 1 || b.y < vb.y - 1 || b.x + b.width > vb.x + vb.width + 1 || b.y + b.height > vb.y + vb.height + 1; }).map((t) => t.textContent);
+      return { height: vb.height, out };
+    });
+    if (fit.height >= 600) throw new Error(`the drawing wasn't cropped (${fit.height}px tall)`);
+    if (fit.out.length) throw new Error(`names cut off at the edge: ${fit.out.join(", ")}`);
     await card.getByText("Show as a list").click();
     const list = card.locator("[data-proof-graph-list]");
     await list.getByRole("link", { name: "Static fire at 1.2 kN" }).waitFor({ timeout: 5000 });

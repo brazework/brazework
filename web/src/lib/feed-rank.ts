@@ -51,7 +51,8 @@ export function rankForYou<T extends RankPost>(sources: Partial<Record<Source, T
     .sort((a, b) => b.score - a.score);
 }
 
-// A verified milestone scored on the same scale: proof counts for a lot, and fades like a post.
+// A verified milestone scored on the same scale: signed work is what Brazework is for, so it counts
+// for three days of freshness (was 40 hours), and fades like a post.
 export function scoreProof(reviewedAt: string, fromMyClub: boolean, now: number) {
-  return -Math.max(0, (now - Date.parse(reviewedAt)) / HOUR) + 40 + (fromMyClub ? 48 : 0);
+  return -Math.max(0, (now - Date.parse(reviewedAt)) / HOUR) + 72 + (fromMyClub ? 48 : 0);
 }

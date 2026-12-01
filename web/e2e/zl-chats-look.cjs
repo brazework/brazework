@@ -1,6 +1,7 @@
 // Chats and pictures: the sidebar calls Messages "Chats"; the connections list shows each person's
 // profile photo; a club's picture shows on its club page, in the Groups list and in the chat header,
-// and its owner can change it from the club page.
+// and its owner can change it from the club page. A chat opens at its newest message, centred in its
+// pane; hovering a message shows only its tools; scrolled back, Latest takes you down.
 const { execSync } = require("child_process");
 const { step, browser, as, go, summary } = require("./lib.cjs");
 
@@ -43,6 +44,49 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
       const head = await page.locator("header img").first().getAttribute("src");
       if (!head || !head.includes("e2e-club.webp")) throw new Error(`the chat header shows ${head}`);
     }, page);
+
+    // A long chat with Cara (40 messages, written straight into the database).
+    const [ua, ub] = [josh, cara].sort();
+    const madeConv = psql(`insert into public.conversations (user_a, user_b, started_by, status) values ('${ua}', '${ub}', '${josh}', 'active') on conflict (user_a, user_b) do nothing returning id`);
+    const cid = madeConv || psql(`select id from public.conversations where user_a = '${ua}' and user_b = '${ub}'`);
+    psql(`insert into public.messages (conversation_id, sender_id, body, created_at) select '${cid}', case when g % 2 = 0 then '${josh}'::uuid else '${cara}'::uuid end, 'e2e-look message ' || g, now() - interval '2 hours' + make_interval(mins => g) from generate_series(1, 40) g`);
+    try {
+      await step("a chat opens at its newest message, centred in its pane, with the box you type in lined up under it", async () => {
+        await go(page, `/messages/${cid}`);
+        const box = page.locator("[data-thread-scroll]");
+        await box.getByText("e2e-look message 40", { exact: true }).waitFor({ timeout: 15000 });
+        await page.waitForTimeout(400);
+        const m = await box.evaluate((el) => {
+          const col = el.firstElementChild.getBoundingClientRect(), pane = el.getBoundingClientRect();
+          const form = document.querySelector("form textarea#msg").closest("form").firstElementChild.getBoundingClientRect();
+          return { gap: el.scrollHeight - el.scrollTop - el.clientHeight, col: col.left + col.width / 2, pane: pane.left + pane.width / 2, form: form.left + form.width / 2, width: col.width };
+        });
+        if (m.gap > 4) throw new Error(`it opened ${m.gap}px above the newest message`);
+        if (Math.abs(m.col - m.pane) > 2) throw new Error(`the conversation sits ${Math.round(m.col - m.pane)}px off the pane's centre`);
+        if (Math.abs(m.form - m.col) > 2) throw new Error("the message box isn't lined up with the conversation");
+        if (m.width > 770) throw new Error(`the conversation runs ${m.width}px wide`);
+      }, page);
+
+      await step("hovering a message shows its own tools, not every message's", async () => {
+        await page.locator("[data-thread-scroll]").getByText("e2e-look message 39", { exact: true }).hover();
+        await page.waitForTimeout(250);
+        const shown = await page.locator("[data-message-tools]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible").length);
+        if (shown !== 1) throw new Error(`${shown} toolbars showed for one hovered message`);
+      }, page);
+
+      await step("scrolled back, a Latest button takes you down to the newest message", async () => {
+        const box = page.locator("[data-thread-scroll]");
+        await box.evaluate((el) => { el.scrollTop = 0; });
+        const jump = page.locator("[data-jump-latest]");
+        await jump.waitFor({ timeout: 5000 });
+        await jump.click();
+        await page.waitForFunction(() => { const el = document.querySelector("[data-thread-scroll]"); return el.scrollHeight - el.scrollTop - el.clientHeight < 4; }, null, { timeout: 5000 });
+        if (await jump.count()) throw new Error("the Latest button stayed after jumping down");
+      }, page);
+    } finally {
+      if (madeConv) psql(`delete from public.conversations where id = '${cid}'`);
+      else psql(`delete from public.messages where conversation_id = '${cid}' and body like 'e2e-look message %'`);
+    }
   } finally {
     psql(`update public.profiles set avatar_path = '${caraWas}' where id = '${cara}'`);
     psql(`update public.communities set logo_path = '${logoWas}' where id = 'rkt'`);

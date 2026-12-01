@@ -110,6 +110,18 @@ export function meanAngle(angles: number[]): number {
 }
 
 /**
+ * Where a signer sits: the average direction of what they signed. When that work points every which
+ * way (one result on the left, one on the right), the average means nothing and its lines would cut
+ * through the member in the middle, so they sit at the top, where lines from both sides meet cleanly.
+ */
+export function signerAngle(angles: number[]): number {
+  if (angles.length < 2) return meanAngle(angles);
+  const x = angles.reduce((s, a) => s + Math.cos((a * Math.PI) / 180), 0);
+  const y = angles.reduce((s, a) => s + Math.sin((a * Math.PI) / 180), 0);
+  return Math.hypot(x, y) / angles.length < 0.35 ? 0 : meanAngle(angles);
+}
+
+/**
  * Spread points on a ring so neighbours are at least `gap` degrees apart, moving each as little as
  * it can, in a fixed number of passes (deterministic). Order around the ring is kept.
  */
@@ -222,7 +234,9 @@ export function buildProofGraph(input: { member: { id: string; name: string }; m
   };
   node({ id: "member", kind: "member", label: input.member.name, detail: "", href: null, ring: 0, angle: 0 });
   const unit = weight ? 360 / weight : 360;
-  let cursor = 0;
+  // The biggest project points right (90°), so a small record reads left to right across a wide card
+  // instead of falling down a column; the rest follow clockwise.
+  let cursor = slots.length ? 90 - (slots[0].kids.length * unit) / 2 : 0;
   const msAngle = new Map<string, number>();
   for (const s of slots) {
     const span = s.kids.length * unit;
@@ -259,7 +273,7 @@ export function buildProofGraph(input: { member: { id: string; name: string }; m
     }
   }
   const personKeys = [...personInfo.keys()].sort();
-  const personAngles = spread(personKeys.map((k) => meanAngle(personInfo.get(k)!.angles)), 360 / 28);
+  const personAngles = spread(personKeys.map((k) => signerAngle(personInfo.get(k)!.angles)), 360 / 28);
   const personAngle = new Map<string, number>();
   personKeys.forEach((key, i) => {
     const { s, ms } = personInfo.get(key)!;
@@ -294,6 +308,59 @@ export function graphHeadline(t: ProofGraph["totals"]): string {
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   const from = t.orgs ? ` from ${n(t.orgs, "organization", "organizations")}` : "";
   return `${n(t.milestones, "result", "results")} signed by ${n(t.people, "person", "people")}${from}, across ${n(t.projects, "project", "projects")}.`;
+}
+
+export type NodeLabel = { text: string; x: number; y: number; anchor: "start" | "middle" | "end"; baseline: "auto" | "central" | "hanging"; size: number };
+const LABEL = { project: { offset: 16, size: 13, max: 18 }, org: { offset: 20, size: 15, max: 20 } } as const;
+
+/**
+ * Where a project's or organization's name goes, or null for nodes without one. An organization is on
+ * the outside ring, so its name goes outward. A project sits on a line that carries on outward to its
+ * results, so its name goes beside the line instead of on it: under the node when the line runs
+ * sideways, to its right when the line runs up or down.
+ */
+export function labelFor(n: GraphNode): NodeLabel | null {
+  if (n.kind !== "project" && n.kind !== "org") return null;
+  const { offset, size, max } = LABEL[n.kind];
+  const text = shortLabel(n.label, max);
+  const rad = (n.angle * Math.PI) / 180;
+  const sin = Math.sin(rad);
+  if (n.kind === "project") {
+    // Sideways: under the node, starting at its inner edge and running outward, so it never covers
+    // the member in the middle.
+    if (Math.abs(sin) >= 0.5) return sin > 0 ? { text, x: n.x - 10, y: n.y + offset, anchor: "start", baseline: "hanging", size } : { text, x: n.x + 10, y: n.y + offset, anchor: "end", baseline: "hanging", size };
+    return { text, x: n.x + offset, y: n.y, anchor: "start", baseline: "central", size };
+  }
+  // Only an organization almost straight up or down gets its name centred above or below it; two
+  // near the top go left and right, so their names don't run into each other.
+  const side = Math.abs(sin) < 0.08 ? "middle" : sin > 0 ? "start" : "end";
+  const top = Math.cos(rad) > 0;
+  if (side === "middle") return { text, x: n.x, y: n.y + (top ? -offset : offset), anchor: "middle", baseline: top ? "auto" : "hanging", size };
+  return { text, x: n.x + (side === "start" ? offset : -offset), y: n.y, anchor: side, baseline: "central", size };
+}
+
+/**
+ * The part of the drawing that has something in it, labels included, plus a margin: the viewBox. A
+ * small record then fills its card instead of floating in the middle of an empty square, and a long
+ * name near the edge is never cut off.
+ */
+export function graphBounds(graph: ProofGraph, opts: { labels: boolean; pad?: number }): { x: number; y: number; width: number; height: number } {
+  const pad = opts.pad ?? 12;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const take = (ax: number, ay: number, bx: number, by: number) => { x0 = Math.min(x0, ax); y0 = Math.min(y0, ay); x1 = Math.max(x1, bx); y1 = Math.max(y1, by); };
+  for (const n of graph.nodes) {
+    const r = n.kind === "member" ? 30 : n.kind === "milestone" ? 7 : 18;
+    take(n.x - r, n.y - r, n.x + r, n.y + r);
+    const l = opts.labels ? labelFor(n) : null;
+    if (!l) continue;
+    const w = l.text.length * l.size * 0.6; // a little wider than the average glyph, so it never clips
+    const h = l.size * 1.3;
+    const left = l.anchor === "start" ? l.x : l.anchor === "end" ? l.x - w : l.x - w / 2;
+    const top = l.baseline === "hanging" ? l.y : l.baseline === "auto" ? l.y - h : l.y - h / 2;
+    take(left, top, left + w, top + h);
+  }
+  if (!Number.isFinite(x0)) return { x: 0, y: 0, width: 0, height: 0 };
+  return { x: round(x0 - pad), y: round(y0 - pad), width: round(x1 - x0 + 2 * pad), height: round(y1 - y0 + 2 * pad) };
 }
 
 /** A label cut to fit beside a node. */

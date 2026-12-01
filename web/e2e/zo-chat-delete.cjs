@@ -37,7 +37,9 @@ const BODY = `Delete-chat e2e ${Date.now() % 100000}`;
       await page.getByRole("button", { name: "Delete chat" }).click();
       await page.waitForURL(/\/messages$/, { timeout: 15000 });
       // exact: the empty state also has a "Your club chats" heading, and a loose match finds both.
-      await page.getByRole("heading", { name: "Chats", exact: true }).waitFor();
+      // first(): for a moment after the redirect the old and new pages can both be mounted, and a strict
+      // locator throws on two matches instead of waiting (it failed main's CI once on 2026-12-01).
+      await page.getByRole("heading", { name: "Chats", exact: true }).first().waitFor();
       if (await page.locator(`a[href="/messages/${conv}"]`).count()) throw new Error("the deleted chat is still listed");
       await go(page, `/messages/${conv}`);
       await page.getByPlaceholder("Write a message").waitFor({ timeout: 15000 });
