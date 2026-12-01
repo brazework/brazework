@@ -28,6 +28,9 @@ revoke all on public.talent_searches from anon, authenticated;
 grant select on public.talent_searches to authenticated;
 drop policy if exists "your saved searches" on public.talent_searches;
 create policy "your saved searches" on public.talent_searches for select to authenticated using (uid = auth.uid());
+-- Like every table members read (members-only.sql): only finished, confirmed accounts.
+drop policy if exists "members only" on public.talent_searches;
+create policy "members only" on public.talent_searches as restrictive for select to authenticated using ((select public.is_member()));
 
 create table if not exists public.talent_alert_sends (
   search_id uuid not null references public.talent_searches (id) on delete cascade,
