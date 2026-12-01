@@ -116,7 +116,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
       {/* The one place to log work. */}
       <section aria-labelledby="your-updates" className="-mt-1">
         <h2 id="your-updates" className="sr-only">Post an update</h2>
-        {/* Until the first ask has gone out, the first-session card is the one box, the log box a tap away. */}
+        {/* The first-session card: the box itself until there's a project (posting a tap away), then above the log box until the first ask. */}
         <div id="first-session" data-tour="composer" className="scroll-mt-24"><FirstSession state={firstSession} first={profile.first_name} chapter={chapter?.name} student={student} field={profile.field} clubs={composeClubs} askLinkedin={askLinkedin}>{composer}</FirstSession></div>
         {noAiTool && !firstSession && (
           <Link href="/settings/tools" className="mt-2 flex items-center gap-2 px-1 text-xs text-muted transition hover:text-text">
