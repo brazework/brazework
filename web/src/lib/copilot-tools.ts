@@ -739,7 +739,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         const status = a.status === "completed" ? "completed" : "in_progress";
         const year = status === "completed" && typeof a.year === "string" && /^\d{4}$/.test(a.year) ? a.year : "";
         const tags = (Array.isArray(a.tags) ? a.tags : []).filter((t): t is string => typeof t === "string" && ALL_TOPICS.includes(t)).slice(0, 3);
-        propose({ id: pid(), kind: "project", title, summary, details: typeof a.details === "string" ? a.details.trim().slice(0, 5000) : "", link, tags, status, year, source: link.includes("github.com") ? "GitHub" : "" });
+        propose({ id: pid(), kind: "project", title, summary, details: typeof a.details === "string" ? a.details.trim().slice(0, 5000) : "", link, tags, status, year, source: /^https?:\/\/(www\.)?github\.com\//i.test(link) ? "GitHub" : "" });
         return SHOWN;
       }
       case "offer_choices": {

@@ -33,7 +33,8 @@ export function checkPlan(raw: string): CheckPlan | null {
 
 const SIGN_IN = /^https:\/\/(accounts\.google\.com|github\.com\/login|www\.google\.com\/accounts)/i;
 
-const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+// &amp; last, so "&amp;lt;" decodes once to "&lt;" and not on to "<".
+const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, "&");
 
 /** A page's title without the tool's own name around it. */
 export function cleanTitle(raw: string): string {

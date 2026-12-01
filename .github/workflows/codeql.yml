@@ -1,45 +1,70 @@
-name: CodeQL (code security analysis)
+name: CodeQL
 
-# GitHub's static analysis for JavaScript/TypeScript: injection, XSS, unsafe redirects and more.
-# Weekly, on pull requests and on demand (Run workflow), not on every push: it's about 6 Actions
-# minutes a run, and a free plan has 2,000 a month. The repo is private on a personal account, where GitHub's
-# Security tab (code scanning) isn't available, so results are kept as a SARIF artifact, printed in
-# the log, and the job fails on any high or critical finding.
+# GitHub's code security analysis. Results go to the Security tab (Code scanning), and the
+# "CodeQL" check on a pull request fails when it adds a high or critical alert.
+#
+# This replaces GitHub's "default setup", which analyzed Swift on a macOS runner for every
+# pull request (~24 minutes, and macOS runners queue). Here:
+#   - JavaScript/TypeScript and the workflows themselves: every pull request, every push to main
+#     (the baseline pull requests are compared against), weekly, and on demand. ~2 minutes.
+#   - Swift (ios/): only when a pull request touches ios/, weekly, and on demand.
+# Test code (web/tests, web/e2e) is left out in .github/codeql/codeql-config.yml: it never ships.
 on:
   pull_request:
-    paths: ["web/**"]
+  push:
+    branches: [main]
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  analyze:
+  plan:
+    name: Pick languages
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 3
+    outputs:
+      languages: ${{ steps.p.outputs.languages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: p
+        run: |
+          langs='"javascript-typescript","actions"'
+          if [ "${{ github.event_name }}" != pull_request ] && [ "${{ github.event_name }}" != push ]; then
+            langs="$langs,\"swift\""
+          elif [ "${{ github.event_name }}" = pull_request ] && git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -q '^ios/'; then
+            langs="$langs,\"swift\""
+          fi
+          echo "languages=[$langs]" >> "$GITHUB_OUTPUT"
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: plan
+    runs-on: ${{ matrix.language == 'swift' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: ${{ matrix.language == 'swift' && 45 || 15 }}
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJson(needs.plan.outputs.languages) }}
     steps:
       - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v4
         with:
-          languages: javascript-typescript
-          queries: security-extended
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'swift' && 'autobuild' || 'none' }}
+          config-file: ./.github/codeql/codeql-config.yml
       - uses: github/codeql-action/analyze@v4
         with:
-          upload: never
-          output: codeql-results
-      - name: Keep the results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: codeql-sarif
-          path: codeql-results/
-          retention-days: 30
-      - name: Fail on high or critical findings
-        run: |
-          f=$(ls codeql-results/*.sarif | head -1)
-          jq -r '.runs[].results[] as $r | .runs[].tool.driver.rules[] | select(.id == $r.ruleId) | "\(.properties["security-severity"] // "0")\t\($r.ruleId)\t\($r.locations[0].physicalLocation.artifactLocation.uri):\($r.locations[0].physicalLocation.region.startLine)\t\($r.message.text)"' "$f" | sort -rn | tee findings.tsv
-          echo "$(wc -l < findings.tsv) finding(s)"
-          if awk -F'\t' '$1 >= 7.0 { bad = 1 } END { exit !bad }' findings.tsv; then echo "High or critical findings above"; exit 1; fi
+          category: "/language:${{ matrix.language }}"
