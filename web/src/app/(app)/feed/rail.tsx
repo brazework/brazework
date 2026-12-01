@@ -6,11 +6,13 @@ import { requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { RailCard } from "@/components/app/rail-card";
 import { ThisWeekCard } from "./streak";
+import { RailMessages, RailPeople } from "./rail-people";
 import { TrendingNews } from "./trending-news";
 import { newsPool, pickNews } from "@/lib/news";
 import { Suspense } from "react";
 
-// Home's right rail (wide screens): this week (what the band above doesn't say) and what's coming up.
+// Home's right rail (wide screens): this week (what the band above doesn't say), your latest messages
+// and people to know (rail-people.tsx, back 2026-12-01), and what's coming up.
 // Then trending topics and news, back with the community feed (2026-11-30). The message dock went with
 // BRA-14, and the card about connecting your AI tool is a line under Home's log box.
 export async function FeedRail() {
@@ -32,7 +34,12 @@ export async function FeedRail() {
   const news = pickNews(pool, profile.interests ?? [], profile.field ?? "", 5, now);
   const events = ((ev.data ?? []) as unknown as Parameters<typeof withHost>[0][]).map(withHost) as HostedEvent[];
   const goingSet = new Set((going.data ?? []).map((g) => g.event_id as string));
-  return <RailView top={<><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense></>} events={events} going={goingSet} after={<TrendingNews trending={trending} news={news} hasInterests={(profile.interests ?? []).length > 0} />} />;
+  return <RailView top={<>
+    <Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense>
+    {/* Your latest chats and people worth following (rail-people.tsx, 2026-12-01). */}
+    <Suspense fallback={<div className="h-48 shimmer rounded-3xl" aria-hidden="true" />}><RailMessages /></Suspense>
+    <Suspense fallback={null}><RailPeople /></Suspense>
+  </>} events={events} going={goingSet} after={<TrendingNews trending={trending} news={news} hasInterests={(profile.interests ?? []).length > 0} />} />;
 }
 
 
