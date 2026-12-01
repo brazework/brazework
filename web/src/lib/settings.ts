@@ -7,6 +7,8 @@ import { cleanEmail, personalEmailProblem, personalEmailSent } from "@/lib/gradu
 import { cleanLinkedin } from "@/lib/linkedin";
 import { parseGradYear } from "@/lib/profile-meta";
 import { getViewer } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { countFiles, gatherAccountFiles, removeAccountFiles } from "@/lib/account-files";
 
 // Settings (public/js/views/settings.js). Messaging settings and blocks per supabase/messages.sql.
 export type SettingsState = { ok: boolean; message: string };
@@ -159,16 +161,25 @@ export async function changePassword(_: SettingsState, form: FormData): Promise<
   return { ok: true, message: "Password changed." };
 }
 
-// Delete your account (supabase/account.sql): your files first, then everything you authored.
+// Delete your account (supabase/account.sql), then every file you uploaded (lib/account-files.ts).
 export async function deleteAccount(confirm: string): Promise<SettingsState> {
   if (confirm !== "DELETE") return { ok: false, message: "Type DELETE to confirm." };
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };
-  // Your uploads live in your own folder of the media bucket; remove them while you still can.
-  const { data: files } = await supabase.storage.from("media").list(user.id, { limit: 1000 });
-  if (files?.length) await supabase.storage.from("media").remove(files.map((f) => `${user.id}/${f.name}`));
+  // Gather your files while the rows that list them still exist; remove them only once the account is
+  // gone, so a refused deletion (a club to hand off) costs you nothing. The service key does both: the
+  // projects you own, and teammates' uploads in them, are deleted with the account.
+  const admin = createAdminClient();
+  const gathered = admin ? await gatherAccountFiles(admin, user.id) : null;
   const { error } = await supabase.rpc("delete_my_account", { p_confirm: confirm });
   if (error) return { ok: false, message: error.code === "P0001" ? error.message : friendlyError(error) };
+  if (!admin || !gathered) console.error(`deleteAccount ${user.id}: no service key, so the account's files were left in Storage`);
+  else {
+    const failed = await removeAccountFiles(admin, gathered.files);
+    if (gathered.problems.length || failed.length) {
+      console.error(`deleteAccount ${user.id}: ${countFiles(gathered.files)} files gathered; couldn't read: ${gathered.problems.join("; ") || "none"}; couldn't remove: ${failed.join("; ") || "none"}`);
+    }
+  }
   await supabase.auth.signOut();
   return { ok: true, message: "Your account and everything you posted are deleted." };
 }
