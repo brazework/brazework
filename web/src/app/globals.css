@@ -386,6 +386,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 /* The feed's two columns (posts, then the rail), widening with the screen. The search row above the
    page takes the same frame on the feed, so the search bar lines up with the posts. */
+/* Home redesign (2026-12-01): the frame stops growing at a reading width. Before, it widened with the
+   screen up to 1840px, so on a big monitor a post was 1,300px wide, a video filled the screen and the
+   page read as empty space. Now the posts stay at about 700px and the rail at 320-340px, centred. */
 .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row {
   display: grid;
   gap: 2rem;
@@ -393,10 +396,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   max-width: 42rem;
 }
 /* Phones show the row too: the Ask Torch bar is on every page (components/ember/ask-bar.tsx). */
-@media (width >= 80rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 72rem; grid-template-columns: minmax(0, 1fr) 300px; } }
-@media (width >= 96rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 80rem; grid-template-columns: minmax(0, 1fr) 340px; } }
-@media (width >= 112.5rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 1520px; grid-template-columns: minmax(0, 1fr) 380px; } }
-@media (width >= 137.5rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 1840px; grid-template-columns: minmax(0, 1fr) 740px; } }
+@media (width >= 80rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 66rem; gap: 2.5rem; grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (width >= 96rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 71rem; gap: 3rem; grid-template-columns: minmax(0, 1fr) 340px; } }
 
 /* Cards in the same glass as the sidebar: translucent, a bright top edge, a slightly firmer edge on hover. */
 /* (2026-11-26) Real glass: the app's soft lights show through, a bright top edge catches them, and a
@@ -438,6 +439,15 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* On a phone, a Home card is a full-width sheet: out past main's side padding (px-5), square, no side
    edges or shadow; sheets sit 8px apart on the page ground. !important so it wins over the card's own
    radius and the feed-card lift whatever order the utilities land in. Padding stays the card's own. */
+/* Home redesign (2026-12-01): on wider screens a post's body, media, project and actions line up
+   under the author's name, not under the avatar, so each post reads as one column (as on Threads or
+   Linear's activity). The header, the "why you're seeing this" line, the double-tap heart and the
+   replies keep the full width. Phones keep the full width for everything. */
+@media (width >= 40rem) {
+  .post-indent > :not(header):not(footer):not(.post-reason):not(.absolute) { margin-left: 52px; }
+  /* The action buttons have their own 12px padding, so the row starts 12px earlier to line up its icons. */
+  .post-indent > footer { margin-left: 40px; }
+}
 @utility feed-sheet {
   @media (width < 40rem) {
     margin-inline: -1.25rem !important;

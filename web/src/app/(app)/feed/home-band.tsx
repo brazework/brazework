@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime, cn } from "@/lib/forge";
 import { loadGoal } from "@/lib/goal-load";
@@ -30,21 +31,26 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
   const working = goal && goal.status === "active" ? goalTitle(goal) : "";
 
   return (
-    <section aria-label="Where you stand">
-      {/* Brazework's mark: a small copper bead, the brand's one warm note on Home. */}
-      <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+    // Home redesign (2026-12-01): a real page head. Where you are as a quiet line, a bigger greeting,
+    // and your record as chips you can open, in proof's colours (signed green, waiting dashed, the
+    // streak copper) instead of a run of grey text.
+    <section aria-label="Where you stand" className="pt-1">
+      <p className="flex items-center gap-1.5 text-[12px] font-medium tracking-[0.01em] text-muted">
         <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--brand)]" />
         {schoolName || (professional ? "Your record" : "Your work")}
       </p>
-      <h1 className={cn(pageTitleCls, "mt-1")}>Welcome back, {first}</h1>
-      <p className="mt-1.5 text-[13px] text-muted">
-        <span className="text-text-2"><b className="font-medium text-text tabular-nums">{verified}</b> signed</span>
-        <Dot /><span className="text-text-2"><b className="font-medium text-text tabular-nums">{nWaiting}</b> waiting</span>
-        {streak.weeks > 0 && <span className="xl:hidden"><Dot /><span className="text-text-2"><b className="font-medium text-[var(--brand)] tabular-nums">{streak.weeks}</b>-week streak</span></span>}
-        {working && <><Dot /><span>Working toward {working.charAt(0).toLowerCase() + working.slice(1)}</span></>}
-      </p>
+      <h1 className={cn(pageTitleCls, "mt-2 text-[1.75rem] tracking-[-0.03em] sm:text-[2rem]")}>Welcome back, {first}</h1>
+      <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <Chip href="/profile#projects"><span aria-hidden="true" className="size-2 rounded-full bg-[var(--ok)]" /><span><b className="font-semibold text-text tabular-nums">{verified}</b> signed</span></Chip>
+        <Chip href="/profile#projects"><span aria-hidden="true" className="size-2 rounded-full border border-dashed border-text-2" /><span><b className="font-semibold text-text tabular-nums">{nWaiting}</b> waiting</span></Chip>
+        {streak.weeks > 0 && <Chip className="xl:hidden"><span aria-hidden="true" className="size-2 rounded-full bg-[var(--brand)]" /><span><b className="font-semibold text-[var(--brand)] tabular-nums">{streak.weeks}</b>-week streak</span></Chip>}
+        {working && <span className="ml-1 text-[13px] text-muted">Working toward {working.charAt(0).toLowerCase() + working.slice(1)}</span>}
+      </div>
     </section>
   );
 }
 
-const Dot = () => <span aria-hidden="true" className="mx-1.5 text-faint">·</span>;
+function Chip({ href, className, children }: { href?: string; className?: string; children: React.ReactNode }) {
+  const cls = cn("inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] text-text-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)]", href && "transition hover:border-line-strong hover:text-text", className);
+  return href ? <Link href={href} className={cls}>{children}</Link> : <span className={cls}>{children}</span>;
+}
