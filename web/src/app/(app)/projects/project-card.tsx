@@ -22,39 +22,33 @@ export function ProjectIcon({ tools = [], className }: { tools?: string[]; class
   }
 }
 
-// A project in Explore: what it is, how far along, what a club has verified, what it's built with
-// (the whole stack shows on hover), and who built it.
-export function ExploreCard({ p }: { p: ExploreProject }) {
+// A project in Explore as one row (Projects redesign, 2026-11-30, a Linear list): what kind of work,
+// the title and summary, who built it, what's signed (in the seal's green), where it stands, and when
+// it last moved. The whole row opens the project; the builder's name opens their Record.
+export function ExploreRow({ p }: { p: ExploreProject }) {
   const name = `${p.owner?.first_name ?? ""} ${p.owner?.last_name ?? ""}`.trim() || "Brazework member";
   const tools = p.tools ?? [];
   return (
-    <article className="glass-card group relative flex h-full flex-col rounded-2xl p-5">
-      <div className="flex items-center gap-2">
-        <span className="shrink-0 text-text-2 transition group-hover:text-text"><ProjectIcon tools={tools} className="size-5" /></span>
-        <span className="ml-auto flex flex-wrap justify-end gap-1.5">
-          {p.verified > 0 && <span className="inline-flex items-center gap-1 px-1 py-0.5 text-[11px] font-medium text-ok"><BadgeCheck className="size-3.5" /> {p.verified} verified</span>}
-          <span className="inline-flex items-center gap-1 px-1 py-0.5 text-[11px] text-muted">
-            {p.status === "completed" ? <><CheckCircle2 className="size-3 text-ok" /> Completed{p.year ? ` ${p.year}` : ""}</> : <><span className="size-1.5 rounded-full bg-text" /> Building</>}
-          </span>
+    <li className="group relative flex items-center gap-3 px-3.5 py-2.5 transition hover:bg-hover/50">
+      <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-text-2 transition group-hover:text-text"><ProjectIcon tools={tools} className="size-3.5" /></span>
+      <span className="min-w-0 flex-1">
+        <Link href={`/projects/${p.id}`} className="block truncate text-[14px] font-medium text-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-text">{p.title}</Link>
+        <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+          {p.summary}
+          {tools.length > 0 && <span className="font-mono text-[11px] text-faint">{p.summary ? "  ·  " : ""}{tools.slice(0, 3).join(" · ")}{tools.length > 3 ? ` +${tools.length - 3}` : ""}</span>}
         </span>
-      </div>
-      <Link href={`/projects/${p.id}`} className="mt-4 text-lg leading-snug font-semibold tracking-tight after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:underline">{p.title}</Link>
-      <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-text-2">{p.summary}</p>
-      {tools.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1" aria-label={`Built with ${tools.join(", ")}`}>
-          {tools.map((t, i) => (
-            <span key={t} className={i < 4 ? "rounded-md bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-text-2" : "hidden rounded-md bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-text-2 group-hover:inline"}>{t}</span>
-          ))}
-          {tools.length > 4 && <span className="rounded-md px-1.5 py-0.5 font-mono text-[11px] text-faint group-hover:hidden">+{tools.length - 4}</span>}
-        </div>
-      )}
-      {p.tags.length > 0 && <p className="mt-2 truncate text-xs text-faint">{p.tags.map((t) => `#${t}`).join("  ")}</p>}
-      <div className="min-h-4 flex-1" aria-hidden="true" />
-      <div className="mt-auto flex items-center gap-2 pt-1 text-xs text-muted">
-        <Avatar first={p.owner?.first_name ?? ""} last={p.owner?.last_name ?? ""} size={22} className="text-[9px]" />
-        <span className="truncate"><span className="font-medium text-text-2">{name}</span>{p.owner?.field ? ` · ${p.owner.field}` : ""}</span>
-        <span className="ml-auto shrink-0 text-faint">{p.updates > 0 ? `${p.updates} update${p.updates === 1 ? "" : "s"} · ` : ""}{timeAgo(p.updated_at)}</span>
-      </div>
-    </article>
+      </span>
+      <span className="hidden w-40 shrink-0 items-center gap-2 text-[12.5px] text-text-2 md:flex">
+        <Avatar first={p.owner?.first_name ?? ""} last={p.owner?.last_name ?? ""} size={20} className="text-[8px]" />
+        <Link href={`/u/${p.owner_id}`} className="relative z-10 truncate hover:text-text hover:underline">{name}</Link>
+      </span>
+      <span className={`hidden w-20 shrink-0 items-center gap-1 text-[12.5px] sm:inline-flex ${p.verified ? "font-medium text-ok" : "text-faint"}`}>
+        {p.verified > 0 ? <><BadgeCheck className="size-3.5" /> {p.verified} signed</> : "Not signed"}
+      </span>
+      <span className="hidden w-32 shrink-0 items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted lg:inline-flex">
+        {p.status === "completed" ? <><CheckCircle2 className="size-3.5 text-ok" /> Completed{p.year ? ` ${p.year}` : ""}</> : <><span className="size-1.5 rounded-full bg-text" /> Building</>}
+      </span>
+      <span suppressHydrationWarning className="w-10 shrink-0 text-right text-[12px] text-faint tabular-nums">{timeAgo(p.updated_at)}</span>
+    </li>
   );
 }

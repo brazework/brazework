@@ -17,8 +17,8 @@ export function EventCard({ event: e, going, saved, now, match = "", friends = [
   const over = isOver(e, now);
   const badge = whenBadge(e, now);
   return (
-    <article id={`ev-${e.id}`} className="border border-line bg-surface grid scroll-mt-24 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-2xl p-4 transition duration-300 sm:flex sm:p-5">
-      <div className={cn("flex w-14 shrink-0 flex-col self-start items-center justify-center rounded-2xl py-2 text-center transition-colors", marks.going ? "bg-text text-surface" : "bg-raised")}>
+    <article id={`ev-${e.id}`} className="grid scroll-mt-24 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] transition duration-300 sm:flex sm:p-5">
+      <div className={cn("flex w-14 shrink-0 flex-col self-start items-center justify-center rounded-lg py-2 text-center transition-colors", marks.going ? "bg-text text-surface" : "bg-raised")}>
         <span className={cn("font-mono text-[10px]", marks.going ? "opacity-80" : "text-muted")}>{d.mon}</span>
         <span className="text-2xl leading-none font-semibold">{d.day}</span>
         <span className={cn("mt-0.5 text-[10px]", marks.going ? "opacity-80" : "text-faint")}>{marks.going ? "Going" : d.dow}</span>

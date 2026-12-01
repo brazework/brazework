@@ -95,13 +95,6 @@ export const EXAMPLES: Example[] = [
     search: "backend, load testing, verified", major: "Computer Science", outcome: "5 · Teamwork", modes: ["Render", "Inside", "Load"], field: ["Idle", "Saturated"],
   },
   {
-    id: "gearbox", chip: "Gearbox", kind: "class", where: "ME 410 Capstone · Fall 2026", name: "5:1 planetary reduction",
-    milestone: "Ran 2 hours at 40 N·m with no slip, case under 50 °C", proof: "dyno-run-2h.mp4", model: "planetary-5to1.step",
-    signer: "Prof. Sato", role: "ME 410, Fall 2026", callouts: { ratio: "Carrier · 5:1", tooth: "Module 1.0 · 20° PA", shaft: "40 N·m output" },
-    team: [{ name: MAYA, part: "Gear design, dyno test" }, { name: "Sam Ortiz", part: "Housing, bearings" }, { name: "Priya Nair", part: "Test rig, data logging" }],
-    search: "drivetrain test, verified", major: "Mechanical Engineering", outcome: "6 · Experimentation and analysis",
-  },
-  {
     id: "avionics", chip: "Rocket avionics", kind: "club", where: "Rocketry Club", name: "Dual-deploy flight computer",
     milestone: "First certification flight: 1,140 m up, both parachutes out on time", proof: "flight-log-0412.csv", model: "av-bay-98mm.step",
     signer: "J. Reyes", role: "safety officer, Rocketry Club", callouts: { imu: "IMU + baro · 200 Hz", pyro: "Drogue / main pyro", frame: "Ø98 mm carbon airframe" },

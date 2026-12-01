@@ -4,7 +4,7 @@ import { MessageSquare, Send, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui";
-import { List, ListRow } from "@/components/app/list";
+import { Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Messages" };
 // Not an empty screen: your club chats and the people in your clubs, one click from a conversation.
 export default function MessagesHome() {
   return (
-    <div className="h-full overflow-y-auto p-6 sm:p-8">
+    <div className="h-full overflow-y-auto p-6 sm:p-10">
       {/* Centred in the pane both ways while it fits; it scrolls from the top once it doesn't. */}
       <div className="flex min-h-full flex-col justify-center">
         <Suspense fallback={<Intro />}>
@@ -28,9 +28,9 @@ export default function MessagesHome() {
 function Intro() {
   return (
     <div className="flex flex-col items-center text-center">
-      <div className="grid size-12 place-items-center rounded-2xl bg-raised text-muted"><MessageSquare className="size-5" /></div>
-      <p className="mt-4 font-medium">Pick a conversation, or start one</p>
-      <p className="mt-1 max-w-xs text-sm text-muted">People you&apos;re not connected with arrive as requests, so your inbox stays yours.</p>
+      <div className="grid size-10 place-items-center rounded-lg border border-line text-muted"><MessageSquare className="size-4" /></div>
+      <p className="mt-3 text-[15px] font-medium">Pick a conversation, or start one</p>
+      <p className="mt-1 max-w-xs text-[13px] text-muted">People you&apos;re not connected with arrive as requests, so your inbox stays yours.</p>
     </div>
   );
 }
@@ -64,26 +64,27 @@ async function Starts() {
       )}
       {rooms.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold">Your club chats</h2>
+          <SectionHead title="Your club chats" count={rooms.length} />
           {/* One column: this panel is narrow even on wide screens, and two columns cut club names off. */}
-          <List label="Your club chats">
+          <Rows label="Your club chats">
             {rooms.map((c) => (
-              <ListRow key={c.id} href={`/messages/g/${c.id}`} title={c.title} meta={c.subtitle}
-                leading={<span className="grid size-9 place-items-center rounded-lg bg-surface-2 text-text-2"><Users className="size-4" /></span>} />
+              <Row key={c.id} href={`/messages/g/${c.id}`} title={c.title} meta={c.subtitle}
+                leading={<span className="grid size-7 place-items-center rounded-md border border-line text-text-2"><Users className="size-3.5" /></span>} />
             ))}
-          </List>
+          </Rows>
         </section>
       )}
       {people.length > 0 && (
         <section className="mt-6">
-          <h2 className="mb-2 text-sm font-semibold">People in your clubs</h2>
-          <List label="People in your clubs">
+          <SectionHead title="People in your clubs" note="Open their record, or say hello" />
+          <Rows label="People in your clubs">
             {people.map((p) => (
-              <ListRow key={p.uid} title={`${p.first_name} ${p.last_name}`.trim()} meta={p.headline || undefined}
-                leading={<Avatar first={p.first_name} last={p.last_name} size={36} src={pic.get(p.uid)} />}
-                trailing={<Link href={`/messages/new?to=${p.uid}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium transition hover:border-line-strong"><Send className="size-3.5" /> Message</Link>} />
+              // The row opens their Record; the button starts the chat.
+              <Row key={p.uid} href={`/u/${p.uid}`} title={`${p.first_name} ${p.last_name}`.trim()} meta={p.headline || undefined}
+                leading={<Avatar first={p.first_name} last={p.last_name} size={28} src={pic.get(p.uid)} />}
+                trailing={<Link href={`/messages/new?to=${p.uid}`} className={btnCls}><Send /> Message</Link>} />
             ))}
-          </List>
+          </Rows>
         </section>
       )}
     </div>

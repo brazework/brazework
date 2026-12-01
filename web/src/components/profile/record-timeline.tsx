@@ -30,9 +30,9 @@ export function RecordTimelineChart({ data, own, goal, toggle }: { data: RecordT
   ].filter(Boolean).join(" · ");
 
   return (
-    <section aria-labelledby="record-tl-h" className="rounded-2xl border border-line bg-surface p-5">
+    <section aria-labelledby="record-tl-h" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="flex items-center gap-3"><h2 id="record-tl-h" className="text-[15px] font-semibold tracking-tight">Record over time</h2>{toggle}</span>
+        <span className="flex items-center gap-3"><h2 id="record-tl-h" className="text-[14px] font-semibold tracking-[-0.01em]">Record over time</h2>{toggle}</span>
         <p className="text-sm text-muted">{summary}{data.since ? ` since ${data.since}` : ""}</p>
       </div>
       {goal && <p className="mt-1 flex items-center gap-1.5 text-xs text-text-2"><Flag className="size-3.5 text-muted" /> Heading toward {goal}</p>}

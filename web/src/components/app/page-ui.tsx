@@ -8,7 +8,8 @@ import { TabRow } from "@/components/app/tab-row";
 
 // A page's main heading, on the landing page's scale (app design pass, 2026-11-27). PageHeader uses
 // it; pages that draw their own top (Home, a club, an event) use it too, so every title matches.
-export const pageTitleCls = "text-[clamp(1.9rem,5vw,2.5rem)] leading-[1.05] font-semibold tracking-[-0.035em] text-balance break-words";
+// Sleek pass (2026-11-30, Linear/Mercury-like): a page title is a heading, not a poster.
+export const pageTitleCls = "text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] text-balance break-words sm:text-2xl";
 
 // The top of every page (docs/design/app.md): the title, a one-line subtitle, optional `back` link
 // above and `meta` line below (a status, a count), actions on the right.

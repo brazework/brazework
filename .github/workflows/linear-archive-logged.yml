@@ -11,6 +11,10 @@ on:
         type: boolean
         default: false
 
+# Read-only token: these jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   archive:
     name: Archive auto-logged commit issues

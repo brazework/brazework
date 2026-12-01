@@ -23,7 +23,6 @@ export const browser = [
   { file: "e2e/c-messages-projects.cjs", shard: "b6" },
   { file: "e2e/d-search-settings.cjs", shard: "b4" },
   { file: "e2e/e-chat.cjs", shard: "b4" },
-  { file: "e2e/f-dock.cjs", shard: "b6" },
   // Reads .results/school-domain.txt, which a-signup-post.cjs writes earlier in this list. Same shard.
   { file: "e2e/h-challenges.cjs", shard: "b7" },
   { file: "e2e/i-chapters.cjs", shard: "b2" },
@@ -63,10 +62,9 @@ export const browser = [
   { file: "e2e/zp-post-files.cjs", shard: "b4" },
   { file: "e2e/zq-club-projects.cjs", shard: "b2" },
   { file: "e2e/zr-school-portal.cjs", shard: "b4" },
-  { file: "e2e/zs-courses.cjs", shard: "b5" },
   { file: "e2e/zt-progress.cjs", shard: "b6" },
-  { file: "e2e/zu-courses-b.cjs", shard: "b3" },
   { file: "e2e/zv-project-steps.cjs", shard: "b2" },
+  { file: "e2e/zw-campus-admins.cjs", shard: "b5" },
   // Last in the plan on purpose: its name sorts before h-challenges, and the shard must not follow that sort.
   { file: "e2e/g-account.cjs", shard: "b7" },
   { file: "e2e/zj-milestone-log.cjs", shard: "b3" },

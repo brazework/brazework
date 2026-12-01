@@ -40,7 +40,7 @@ const psqlFile = (f) => execSync(`docker exec -i ${db} psql -U postgres -h local
       for (const [label, n] of [["Club officers", "2"], ["Professors and TAs", "1"]]) await who.getByRole("listitem").filter({ hasText: label }).getByText(n, { exact: true }).waitFor();
       const tools = maya.getByRole("list", { name: "Tools" });
       for (const t of ["Python", "ROS 2", "SolidWorks"]) await tools.getByText(t, { exact: true }).waitFor();
-      await maya.getByText("Grades from your courses never appear here.", { exact: false }).waitFor();
+      await maya.getByText("Only you see this page.", { exact: false }).waitFor();
       // Who looked, by company, still sits under it.
       await maya.getByRole("heading", { name: /Companies that looked/ }).waitFor();
     }, maya);

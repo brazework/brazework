@@ -16,7 +16,7 @@ import { CommunityBadge } from "../communities/_components/badge";
 // hovered ancestor of that name, so hovering anywhere in Chats showed every message's toolbar at once.
 export function PaneSwitch({ list, children }: { list: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="group/pane grid border border-line bg-surface grid-cols-1 h-[calc(100dvh-12rem)] min-h-[420px] overflow-hidden rounded-2xl md:h-[calc(100dvh-7.5rem)] md:grid-cols-[320px_1fr] 2xl:grid-cols-[360px_1fr]">
+    <div className="group/pane grid h-[calc(100dvh-12rem)] min-h-[420px] grid-cols-1 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] md:h-[calc(100dvh-11.5rem)] md:grid-cols-[300px_1fr] 2xl:grid-cols-[340px_1fr]">
       <aside className="flex min-h-0 flex-col border-line group-has-[[data-thread]]/pane:hidden md:flex! md:border-r">{list}</aside>
       <section className="hidden min-h-0 flex-col group-has-[[data-thread]]/pane:flex md:flex">{children}</section>
     </div>
@@ -65,26 +65,27 @@ export function ConvList({ convs, requestsOn, groups = null }: { convs: Conv[]; 
 
   return (
     <>
-      <div className="border-b border-line p-4">
-        <h1 className="text-xl font-semibold tracking-tight">Messages</h1>
-        <div role="tablist" aria-label="Conversations" className="mt-3 flex gap-1">
+      <div className="border-b border-line p-3">
+        {/* The place bar names the page on wide screens; a phone shows the title here. */}
+        <h1 className="mb-2.5 px-1 text-[15px] font-semibold tracking-[-0.01em] md:sr-only">Chats</h1>
+        <div role="tablist" aria-label="Conversations" className="flex gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5">
           {tabs.map(([id, label, n]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm transition", tab === id ? "bg-accent text-on-accent" : "text-muted hover:bg-hover hover:text-text")}>
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-[13px] transition", tab === id ? "bg-surface font-medium text-text shadow-[var(--shadow)]" : "text-muted hover:text-text")}>
               {label}
-              {n > 0 && <span className={cn("rounded-full px-1.5 font-mono text-[10px]", tab === id ? "bg-on-accent/15" : "bg-raised")}>{n}</span>}
+              {n > 0 && <span className="rounded bg-text px-1 font-mono text-[10px] leading-4 text-surface tabular-nums">{n}</span>}
             </button>
           ))}
         </div>
-        <div className="relative mt-3">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" />
+        <div className="relative mt-2.5">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" />
           <label htmlFor="conv-q" className="sr-only">Search messages</label>
-          <input id="conv-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people and messages" style={{ outline: "none" }} className="h-9 w-full rounded-lg bg-surface-2/70 pr-8 pl-9 text-sm placeholder:text-faint focus:bg-surface-2" />
+          <input id="conv-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people and messages" style={{ outline: "none" }} className="h-8 w-full rounded-md border border-line bg-surface pr-8 pl-8 text-[13px] placeholder:text-faint focus:border-line-strong" />
           {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-faint hover:text-text"><X className="size-3.5" /></button>}
         </div>
       </div>
       {tab === "requests" && <p className="border-b border-line px-4 py-3 text-xs text-muted">People you&apos;re not connected with land here first. They can&apos;t see that you&apos;ve read their message until you accept.</p>}
       {tab === "groups" ? (
-        <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+        <ul className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {/* One row per club (FIX-248): its team chats fold under it, closed until you open them or
               you're in one; a search that matches a team opens its club. */}
           {nestGroups(shownGroups).map(({ chat: g, teams, teamUnread }) => {
@@ -98,18 +99,18 @@ export function ConvList({ convs, requestsOn, groups = null }: { convs: Conv[]; 
             return (
               <li key={g.id}>
                 <div className="relative">
-                  <Link href={`/messages/g/${g.id}`} aria-current={g.id === activeGroup ? "page" : undefined} className={cn("flex gap-3 rounded-2xl px-3 py-3 transition hover:bg-hover/70", g.id === activeGroup && "nav-pill", teams.length > 0 && "pr-11")}>
-                    {g.logo ? <CommunityBadge id={g.community_id ?? g.id} name={g.title} size={40} logo={g.logo} /> : <span className="nav-tile grid size-10 shrink-0 place-items-center rounded-xl text-text-2"><Icon className="size-[18px]" /></span>}
+                  <Link href={`/messages/g/${g.id}`} aria-current={g.id === activeGroup ? "page" : undefined} className={cn("flex gap-2.5 rounded-lg px-2.5 py-2 transition hover:bg-hover/70", g.id === activeGroup && "bg-raised", teams.length > 0 && "pr-11")}>
+                    {g.logo ? <CommunityBadge id={g.community_id ?? g.id} name={g.title} size={34} logo={g.logo} /> : <span className="grid size-[34px] shrink-0 place-items-center rounded-lg border border-line text-text-2"><Icon className="size-4" /></span>}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <span className={cn("truncate text-sm", g.unread || (!open && teamUnread) ? "font-semibold" : "font-medium")}>{g.title}</span>
                         {g.lastAt && <span suppressHydrationWarning className="shrink-0 text-[11px] text-faint">{timeAgo(g.lastAt)}</span>}
                       </div>
-                      <p className={cn("truncate text-sm", g.unread ? "text-text" : "text-muted")}>
+                      <p className={cn("truncate text-[13px]", g.unread ? "text-text" : "text-muted")}>
                         {g.lastBody ? <>{g.lastFromMe ? "You" : g.lastSenderName || "Someone"}: {g.lastBody}</> : <span className="text-faint">{g.subtitle} · say hello</span>}
                       </p>
                     </div>
-                    {(g.unread || (!open && teamUnread)) && <span className="mt-2 size-2 shrink-0 rounded-full bg-accent" aria-label={g.unread ? "Unread" : "Unread in a team chat"} />}
+                    {(g.unread || (!open && teamUnread)) && <span className="mt-2 size-1.5 shrink-0 rounded-full bg-text" aria-label={g.unread ? "Unread" : "Unread in a team chat"} />}
                   </Link>
                   {teams.length > 0 && (
                     <button type="button" onClick={toggle} aria-expanded={open} aria-controls={`teams-${g.id}`} aria-label={`${open ? "Hide" : "Show"} ${g.title}'s ${teams.length} team chat${teams.length === 1 ? "" : "s"}`}
@@ -122,7 +123,7 @@ export function ConvList({ convs, requestsOn, groups = null }: { convs: Conv[]; 
                   <ul id={`teams-${g.id}`} aria-label={`${g.title} team chats`} className="mb-1 ml-8 border-l border-line pl-2">
                     {teams.map((t) => (
                       <li key={t.id}>
-                        <Link href={`/messages/g/${t.id}`} aria-current={t.id === activeGroup ? "page" : undefined} className={cn("flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm transition hover:bg-hover/70", t.id === activeGroup && "nav-pill")}>
+                        <Link href={`/messages/g/${t.id}`} aria-current={t.id === activeGroup ? "page" : undefined} className={cn("flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition hover:bg-hover/70", t.id === activeGroup && "bg-raised")}>
                           <Hash className="size-3.5 shrink-0 text-muted" />
                           <span className={cn("min-w-0 flex-1 truncate", t.unread ? "font-semibold" : "text-text-2")}>{t.title}</span>
                           {t.lastAt && <span suppressHydrationWarning className="shrink-0 text-[11px] text-faint">{timeAgo(t.lastAt)}</span>}
@@ -138,24 +139,24 @@ export function ConvList({ convs, requestsOn, groups = null }: { convs: Conv[]; 
           {!shownGroups.length && <li className="p-6 text-sm text-muted">{needle ? <>Nothing matches &ldquo;{q}&rdquo;.</> : "Join a club or RSVP to an event and its chat shows up here."}</li>}
         </ul>
       ) : (
-      <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+      <ul className="min-h-0 flex-1 overflow-y-auto p-1.5">
         {shown.map((c) => (
           <li key={c.id}>
-            <Link href={`/messages/${c.id}`} aria-current={c.id === activeId ? "page" : undefined} className={cn("flex gap-3 rounded-2xl px-3 py-3 transition hover:bg-hover/70", c.id === activeId && "nav-pill")}>
-              <WithPresence id={c.other.id} className="self-start"><Avatar first={c.other.firstName} last={c.other.lastName} size={40} src={c.other.avatar} /></WithPresence>
+            <Link href={`/messages/${c.id}`} aria-current={c.id === activeId ? "page" : undefined} className={cn("flex gap-2.5 rounded-lg px-2.5 py-2 transition hover:bg-hover/70", c.id === activeId && "bg-raised")}>
+              <WithPresence id={c.other.id} className="self-start"><Avatar first={c.other.firstName} last={c.other.lastName} size={34} src={c.other.avatar} /></WithPresence>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className={cn("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>{`${c.other.firstName} ${c.other.lastName}`.trim() || "Brazework member"}</span>
                   {c.lastAt && <span suppressHydrationWarning className="shrink-0 text-[11px] text-faint">{timeAgo(c.lastAt)}</span>}
                 </div>
-                <p className={cn("truncate text-sm", c.unread ? "text-text" : "text-muted")}>
+                <p className={cn("truncate text-[13px]", c.unread ? "text-text" : "text-muted")}>
                   {c.status === "request" && c.startedByMe && <span className="text-faint">Request sent · </span>}
                   {isRequestToMe(c) && !requestsOn && <span className="text-faint">Not connected · </span>}
                   {c.lastFromMe && "You: "}
                   {c.lastBody || "No messages yet"}
                 </p>
               </div>
-              {c.unread && <span className="mt-2 size-2 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
+              {c.unread && <span className="mt-2 size-1.5 shrink-0 rounded-full bg-text" aria-label="Unread" />}
             </Link>
           </li>
         ))}

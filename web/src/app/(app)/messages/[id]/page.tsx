@@ -2,11 +2,13 @@ import { avatarSrc } from "@/lib/media";
 import type { Reaction } from "@/components/chat/message-tools";
 import { dbFeatures } from "@/lib/db-features";
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/app/page-ui";
+import { btnCls } from "@/components/app/workspace";
+import { cn } from "@/lib/forge";
 import { Avatar } from "@/components/ui";
 import { OnlineLabel, WithPresence } from "@/components/presence/presence";
 import { getViewer } from "@/lib/supabase/server";
@@ -57,15 +59,17 @@ async function Thread({ params }: { params: PageProps<"/messages/[id]">["params"
     <div data-thread className="contents">
       {/* Read receipts stay private: marking read never tells the sender, and requests aren't marked until accepted. */}
       {!requestToMe && <MarkRead cid={id} />}
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+      <header className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2">
         <Link href="/messages" aria-label="Back to messages" className="grid size-9 place-items-center rounded-full text-muted hover:bg-hover hover:text-text md:hidden"><ArrowLeft className="size-4" /></Link>
         <Link href={`/u/${otherId}`} className="flex min-w-0 items-center gap-3">
-          <WithPresence id={otherId} dot="size-2.5"><Avatar first={other.firstName ?? ""} last={other.lastName ?? ""} size={36} src={otherPic} /></WithPresence>
+          <WithPresence id={otherId} dot="size-2.5"><Avatar first={other.firstName ?? ""} last={other.lastName ?? ""} size={32} src={otherPic} /></WithPresence>
           <div className="min-w-0">
             <div className="flex items-center gap-2"><span className="truncate text-sm font-medium hover:underline">{name}</span><OnlineLabel id={otherId} /></div>
             {other.headline && <div className="truncate text-xs text-faint">{other.headline}</div>}
           </div>
         </Link>
+        {/* Their Record, one click from the conversation: the four places link to each other. */}
+        <Link href={`/u/${otherId}`} className={cn(btnCls, "hidden sm:ml-auto sm:inline-flex")}><BadgeCheck /> Record</Link>
         <DeleteChat cid={id} name={name} />
       </header>
       {requestToMe && <RequestBar cid={id} firstName={other.firstName ?? ""} />}

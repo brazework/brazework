@@ -15,16 +15,16 @@ export function ProofGraphCard({ member, milestones, own, action }: { member: { 
   const phone = buildProofGraph({ member, milestones, geometry: PHONE_GEOMETRY });
   const first = member.name.split(" ")[0] || "this member";
   return (
-    <section id="proof-graph" data-proof-graph aria-labelledby="proof-graph-title" className="scroll-mt-24 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <section id="proof-graph" data-proof-graph aria-labelledby="proof-graph-title" className="scroll-mt-24 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="proof-graph-title" className="text-lg font-semibold">Who stands behind {own ? "your" : `${first}'s`} work</h2>
+          <h2 id="proof-graph-title" className="text-[14px] font-semibold tracking-[-0.01em]">Who stands behind {own ? "your" : `${first}'s`} work</h2>
           <p data-proof-graph-headline className="mt-0.5 text-sm text-text-2">{graphHeadline(wide.totals)}</p>
         </div>
         {action}
       </div>
       <div className="mt-3">
-        <GraphSvg graph={wide} geometry={PROFILE_GEOMETRY} labels className="hidden sm:block" />
+        <GraphSvg graph={wide} geometry={PROFILE_GEOMETRY} labels className="mx-auto hidden max-h-[22rem] sm:block" />
         <GraphSvg graph={phone} geometry={PHONE_GEOMETRY} labels={false} className="sm:hidden" />
       </div>
       <Legend />
@@ -130,7 +130,7 @@ function NodeLabelText({ n }: { n: GraphNode }) {
 function GraphList({ graph }: { graph: ProofGraph }) {
   return (
     <details className="group/graph-list mt-3">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-line px-3 text-sm font-medium hover:bg-hover [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-medium hover:bg-hover [&::-webkit-details-marker]:hidden">
         Show as a list
         <ChevronDown aria-hidden="true" className="ml-auto size-4 text-muted transition-transform group-open/graph-list:rotate-180" />
       </summary>
