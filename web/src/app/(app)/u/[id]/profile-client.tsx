@@ -60,8 +60,8 @@ export function EditProfile({ headline, bio }: { headline: string; bio: string }
         setSaved(false);
         element?.showModal();
         element?.querySelector<HTMLInputElement>('input[name="headline"]')?.focus();
-      }} className="inline-flex min-h-10 scroll-mt-24 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent transition hover:opacity-85">
-        <Pencil aria-hidden="true" className="size-4" /> Edit profile
+      }} className="inline-flex h-8 scroll-mt-24 items-center gap-1.5 rounded-md bg-text px-3 text-[13px] font-medium text-surface transition hover:opacity-90 active:scale-[0.98]">
+        <Pencil aria-hidden="true" className="size-3.5" /> Edit profile
       </button>
       <span role="status" className="sr-only">{saved ? "Profile saved." : ""}</span>
       <dialog ref={dialog} onCancel={(event) => { if (pending) event.preventDefault(); }} onKeyDown={(event) => {
@@ -108,26 +108,24 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
   const act = (fn: () => Promise<ProjectState>) => start(async () => { const r = await fn(); setMsg(r.ok ? r.message : r.message); });
 
   return (
-    <article className="glass-card group relative flex h-full flex-col overflow-hidden rounded-2xl transition duration-300">
-      {/* A soft lit strip with what's verified, so a recruiter scanning a profile sees each build's
-          standing before reading a word. No drawing or grid (the founders' call, 2026-11-26). */}
-      <Link href={`/projects/${project.id}`} tabIndex={-1} aria-hidden="true" className="theme-dark cover-blueprint relative block h-14 overflow-hidden">
-        <span className="absolute bottom-2.5 left-4 flex items-center gap-2">
-          {verified > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#4ccb82]/15 px-2 py-0.5 text-[11px] font-medium text-[#4ccb82] backdrop-blur-sm"><BadgeCheck className="size-3.5" /> {verified} verified</span>}
-          {project.private && <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/30 px-2 py-0.5 text-[11px] text-white/75 backdrop-blur-sm"><Lock className="size-3" /> Private</span>}
-        </span>
-      </Link>
-      <div className="flex flex-1 flex-col p-5 pt-4">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] transition hover:border-line-strong">
+      {/* No banner strip (Record redesign, 2026-11-30): what's signed sits beside the title, in the
+          seal's green, so a recruiter scanning a record still sees each build's standing first. */}
+      <div className="flex flex-1 flex-col p-4">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg font-semibold tracking-tight"><Link href={`/projects/${project.id}`} className="hover:underline">{project.title}</Link></h3>
+        <h3 className="min-w-0 text-[15px] leading-snug font-semibold tracking-[-0.01em]"><Link href={`/projects/${project.id}`} className="hover:underline">{project.title}</Link></h3>
+        <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
+          {verified > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-medium text-ok"><BadgeCheck className="size-3.5" /> {verified} signed</span>}
+          {project.private && <span className="inline-flex items-center gap-1 rounded-md border border-line px-1.5 text-[11px] leading-5 text-muted"><Lock className="size-3" /> Private</span>}
+        </span>
       </div>
       <p suppressHydrationWarning className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
         {project.status === "completed" ? <CheckCircle2 className="size-3.5 text-ok" /> : <span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-50" /><span className="relative size-2 rounded-full bg-accent" /></span>}
         {meta(project)}
       </p>
       {project.club && <p className="mt-1 text-xs text-muted">with <Link href={`/c/${project.club.id}`} className="font-medium text-text-2 hover:underline">{project.club.name}</Link></p>}
-      <p className="mt-3 text-sm leading-relaxed text-text-2">{project.summary}</p>
-      {project.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{project.tags.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-text-2">#{t}</span>)}</div>}
+      <p className="mt-2.5 text-[13.5px] leading-relaxed text-text-2">{project.summary}</p>
+      {project.tags.length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{project.tags.map((t) => <span key={t} className="rounded-md border border-line px-1.5 text-[11.5px] leading-5 text-muted">#{t}</span>)}</div>}
       {!!project.tools?.length && <p className="mt-2 truncate text-xs text-muted"><span className="text-faint">Built with</span> {project.tools.slice(0, 5).join(" · ")}{project.tools.length > 5 ? ` +${project.tools.length - 5}` : ""}</p>}
       {project.milestones && <MilestoneLog items={project.milestones} own={own} projectPrivate={project.private} />}
       {own && clubs && <div className="mt-3"><AddMilestone projectId={project.id} projectTitle={project.title} clubs={clubs} vouches={vouches} backing={backing} field={field} /></div>}
@@ -148,7 +146,7 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
         )}
       </AnimatePresence>
       {edit && (
-        <div className="mt-auto flex flex-wrap items-center gap-1 pt-4">
+        <div className="-mx-4 -mb-2.5 mt-auto flex flex-wrap items-center gap-0.5 border-t border-line px-2.5 pt-1.5">
           <IconBtn label="Edit" onClick={() => setEditing(true)}><Pencil className="size-4" /></IconBtn>
           <IconBtn label="Share to feed" onClick={() => setSharing((v) => !v)}><Share2 className="size-4" /></IconBtn>
           <IconBtn label={project.private ? "Make public" : "Make private"} onClick={() => act(() => setProjectPrivate(project.id, !project.private))} disabled={pending}><Lock className="size-4" /></IconBtn>
@@ -177,16 +175,16 @@ export function ProjectGrid({ projects, own, interests, copilot = false, clubs, 
   return (
     <>
       {projects.length > 1 && (
-        <div role="radiogroup" aria-label="Filter projects" className="mb-4 inline-flex gap-1 rounded-full bg-surface-2 p-1">
+        <div role="radiogroup" aria-label="Filter projects" className="mb-3 inline-flex gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5">
           {FILTERS.map((f) => (
-            <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} onClick={() => setFilter(f.id)} className={cn("relative rounded-full px-3.5 py-1.5 text-xs font-medium transition", filter === f.id ? "text-on-accent" : "text-muted hover:text-text")}>
-              {filter === f.id && <motion.span layoutId="project-filter" className="bg-text absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+            <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} onClick={() => setFilter(f.id)} className={cn("relative h-7 rounded-md px-2.5 text-[13px] transition", filter === f.id ? "font-medium text-text" : "text-muted hover:text-text")}>
+              {filter === f.id && <motion.span layoutId="project-filter" className="absolute inset-0 rounded-md bg-surface shadow-[var(--shadow)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
               <span className="relative">{f.label} · {count(f.id)}</span>
             </button>
           ))}
         </div>
       )}
-      <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <motion.div layout className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {shown.map((pr) => (
             <motion.div key={pr.id} layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.25 }}>
@@ -202,7 +200,7 @@ export function ProjectGrid({ projects, own, interests, copilot = false, clubs, 
 
 function IconBtn({ label, children, ...rest }: { label: string; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" aria-label={label} title={label} className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-hover hover:text-text disabled:opacity-50" {...rest}>
+    <button type="button" aria-label={label} title={label} className="grid size-8 place-items-center rounded-md text-muted transition hover:bg-hover hover:text-text disabled:opacity-50 [&_svg]:size-3.5" {...rest}>
       {children}
     </button>
   );

@@ -48,7 +48,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
       {res.topics.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-1.5 text-sm">
           <span className="text-muted">Topics:</span>
-          {res.topics.map((t) => <Link key={t} href={`/feed?tab=latest&tag=${encodeURIComponent(t)}`} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-xs text-text-2 transition hover:bg-hover"><Hash className="size-3" /> {t}</Link>)}
+          {res.topics.map((t) => <Link key={t} href={`/projects?topic=${encodeURIComponent(t)}`} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-xs text-text-2 transition hover:bg-hover"><Hash className="size-3" /> {t}</Link>)}
         </div>
       )}
       {!total && (

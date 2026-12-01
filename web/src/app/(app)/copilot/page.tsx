@@ -11,8 +11,9 @@ import { dbFeatures } from "@/lib/db-features";
 import { nextSteps } from "@/lib/ember-record";
 import { loadEmberRecord } from "@/lib/ember-record-load";
 import { getViewer } from "@/lib/supabase/server";
-import { draftToProposal, isCardKind, type ToolDraftRow } from "@/lib/tool-actions";
-import { CopilotChat, CopilotSoon, type FromTools } from "./copilot-client";
+import { WaitingDrafts } from "@/components/drafts/waiting-drafts";
+import { loadBadges } from "@/lib/badges";
+import { CopilotChat, CopilotSoon, type Workspace } from "./copilot-client";
 
 export const metadata: Metadata = { title: "Torch" };
 
@@ -32,7 +33,9 @@ async function Copilot({ searchParams }: { searchParams: PageProps<"/copilot">["
   const preset = q ? presetFromQuery(sp) : null;
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) redirect("/login");
-  if (!(await copilotEnabled())) return <div className="mx-auto max-w-3xl xl:max-w-4xl"><CopilotSoon /></div>;
+  // What your tools drafted waits here too (BRA-22: /drafts redirects to this page).
+  const drafts = <Suspense fallback={null}><WaitingDrafts /></Suspense>;
+  if (!(await copilotEnabled())) return <CopilotSoon drafts={drafts} />;
   // Saved chats (supabase/copilot-chats.sql): the list for the rail, and the one in ?chat= if any.
   const saving = (await dbFeatures()).copilotChats;
   const id = typeof sp.chat === "string" ? sp.chat : "";
@@ -41,14 +44,19 @@ async function Copilot({ searchParams }: { searchParams: PageProps<"/copilot">["
   // First, the chat they were last in, if it was in the last few days (lib/ember-continuity.ts).
   const pickUp = chat || q ? null : continueStep(chats, requestTime());
   const steps = chat || q ? [] : [...(pickUp ? [pickUp] : []), ...nextSteps(await loadEmberRecord(supabase, user.id, profile.account_type, { withGitHub: true }))].slice(0, 3);
-  return <CopilotChat first={profile.first_name} field={profile.field} student={profile.account_type !== "professional"} initial={chat ? "" : q} initialPreset={chat ? null : preset} chats={chats} chat={chat} saving={saving} steps={steps} fromTools={await fromTools(supabase)} />;
+  return <CopilotChat first={profile.first_name} field={profile.field} student={profile.account_type !== "professional"} initial={chat ? "" : q} initialPreset={chat ? null : preset} chats={chats} chat={chat} saving={saving} steps={steps} drafts={drafts} workspace={await workspace(supabase, user.id)} />;
 }
 
-// What your AI tools drafted for you (supabase/tool-actions.sql), as Torch cards.
-async function fromTools(supabase: Awaited<ReturnType<typeof getViewer>>["supabase"]): Promise<FromTools | null> {
-  if (!(await dbFeatures()).toolActions) return null;
-  const { data } = await supabase.from("tool_drafts").select("id, kind, via, source, created_at, payload").eq("status", "waiting").order("created_at", { ascending: false }).limit(30);
-  const rows = (data ?? []) as ToolDraftRow[];
-  const cards = rows.filter((d) => isCardKind(d.kind)).slice(0, 5).flatMap((d) => { const p = draftToProposal(d); return p ? [{ draftId: d.id, via: d.via, source: d.source, p }] : []; });
-  return { cards, others: rows.length - cards.length };
+// What Torch can see of your workspace, on the right of the chat (Torch redesign, 2026-11-30): your
+// record's counts, your latest projects and your unread chats, each a link to its place. The same
+// numbers Record and Projects show, so the four places agree.
+async function workspace(supabase: Awaited<ReturnType<typeof getViewer>>["supabase"], uid: string): Promise<Workspace> {
+  const { milestones } = await dbFeatures();
+  const [projects, signed, waiting, badges] = await Promise.all([
+    supabase.from("projects").select("id, title, status").eq("owner_id", uid).order("updated_at", { ascending: false }).limit(4),
+    milestones ? supabase.from("milestones").select("*", { count: "exact", head: true }).eq("owner_id", uid).eq("status", "verified") : Promise.resolve({ count: 0 }),
+    milestones ? supabase.from("milestones").select("*", { count: "exact", head: true }).eq("owner_id", uid).eq("status", "pending") : Promise.resolve({ count: 0 }),
+    loadBadges(),
+  ]);
+  return { projects: (projects.data ?? []) as Workspace["projects"], signed: signed.count ?? 0, waiting: waiting.count ?? 0, unread: badges?.messages ?? 0 };
 }

@@ -2,13 +2,9 @@ import { GitMerge, MessageSquare, Sparkles, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { List, ListRow } from "@/components/app/list";
 import { Seal } from "@/components/app/verified-seal";
-import { GoalCard, GoalMark } from "@/components/app/goal-card";
 import { Ember } from "@/components/ember/ember";
-import { Avatar } from "@/components/ui";
 import { dbFeatures } from "@/lib/db-features";
-import { requestTime, timeAgo } from "@/lib/forge";
-import { loadGoal, loadRecord } from "@/lib/goal-load";
-import { avatarSrc } from "@/lib/media";
+import { timeAgo } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import type { ToolDraft } from "@/lib/tool-drafts";
 import { DraftTriage } from "./triage";
@@ -18,58 +14,46 @@ import { loadVerifyInbox, VerifyInbox } from "./verify-inbox";
 //   1. what your tools noticed (drafts they left you: the daily triage, triage.tsx)
 //   2. what needs you (signatures to give, message requests, connection invites)
 //   3. what your clubs shipped (work their officers signed this week)
-//   then your goal: the check-in.
+// Your goal used to close the stream as a card; since the desk redesign (2026-11-30) it's part of
+// the sentence at the top of Home (home-band.tsx), and your profile keeps the full card.
 // Each group is a quiet list on one spine; a group with nothing in it doesn't show, except the
 // clubs group, whose empty state invites the first step. Every query here is your own rows
 // (row-level security), loaded together in one round.
-const WEEK_MS = 7 * 864e5;
 const TOOLS_SHOWN = 3;
-const SHIPPED_SHOWN = 4;
-
-type Shipped = { id: string; title: string; reviewed_at: string; community_id: string | null; community_name: string; vouched_by?: string | null; project: { id: string; title: string; private: boolean } | null; owner: { id: string; first_name: string; last_name: string; avatar_path?: string | null } | null };
 
 export async function HomeStream() {
   const { supabase, user, profile } = await getViewer();
   if (!user) return null;
   const f = await dbFeatures();
-  const now = requestTime();
   const { data: joined } = await supabase.from("community_members").select("community_id").eq("uid", user.id).limit(200);
   const cids = (joined ?? []).map((j) => j.community_id as string);
-  const [drafts, requests, invites, verify, shipped, goal, record] = await Promise.all([
+  const [drafts, requests, invites, verify] = await Promise.all([
     // Drafts your tools left (supabase/mcp-workflows.sql); none before that step.
     f.mcpWorkflows && !f.dailyTriage ? supabase.from("tool_drafts").select("id, kind, via, source, created_at, payload", { count: "exact" }).eq("status", "waiting").order("created_at", { ascending: false }).limit(TOOLS_SHOWN) : Promise.resolve({ data: [], count: 0 }),
     supabase.from("conversations").select("*", { count: "exact", head: true }).eq("status", "request").neq("started_by", user.id),
     supabase.from("connections").select("*", { count: "exact", head: true }).eq("to_id", user.id).eq("status", "pending"),
     loadVerifyInbox(supabase, user.id),
-    f.milestones && cids.length
-      ? supabase.from("milestones").select(`id, title, reviewed_at, community_id, community_name${f.vouches ? ", vouched_by" : ""}, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${f.media ? ", avatar_path" : ""})`)
-        .eq("status", "verified").in("community_id", cids).gt("reviewed_at", new Date(now - WEEK_MS).toISOString()).order("reviewed_at", { ascending: false }).limit(SHIPPED_SHOWN + 4)
-      : Promise.resolve({ data: [] }),
-    f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
-    f.goals ? loadRecord(supabase, user.id) : Promise.resolve(null),
   ]);
 
   const toolDrafts = (drafts.data ?? []) as ToolDraft[];
   const toolCount = drafts.count ?? toolDrafts.length;
   const nRequests = requests.count ?? 0, nInvites = invites.count ?? 0;
-  const ships = ((shipped.data ?? []) as unknown as Shipped[]).filter((m) => m.project && !m.project.private && m.owner).slice(0, SHIPPED_SHOWN);
   const needsYou = nRequests > 0 || nInvites > 0 || !!verify;
-  // Your goal shows in full once it's set; until then it's one row that opens the picker (Home asks
-  // one thing at a time: the band or the first-build box asks for the work).
-  const goalSet = goal?.status === "active" || goal?.status === "met";
 
   return (
-    <div aria-label="Your day" role="group" className="flex flex-col gap-7">
+    // data-tour: the welcome tour's "What needs you" step (lib/tours.ts). This group is always there,
+    // even when nothing needs you (then it holds nothing, and the tour still has its place).
+    <div aria-label="Your day" role="group" data-tour="needs-you" className="flex flex-col gap-7 empty:-my-3">
       {/* Once daily-triage.sql has run, the drafts are decided right here, a tap each (triage.tsx). */}
       {f.dailyTriage && <DraftTriage node={<Ember size={18} />} />}
       {toolDrafts.length > 0 && (
         <Group label={`Your tools noticed ${toolCount === 1 ? "1 thing" : `${toolCount} things`}`} node={<Ember size={18} />}
-          more={toolCount > toolDrafts.length ? <Link href="/drafts" className={moreCls}>See all {toolCount}</Link> : null}>
+          more={toolCount > toolDrafts.length ? <Link href="/copilot#drafts" className={moreCls}>See all {toolCount}</Link> : null}>
           <List label="Drafts from your tools">
             {toolDrafts.map((d) => (
-              <ListRow key={d.id} href="/drafts" leading={<Tile><GitMerge /></Tile>} title={draftTitle(d)}
+              <ListRow key={d.id} href="/copilot#drafts" leading={<Tile><GitMerge /></Tile>} title={draftTitle(d)}
                 meta={<>{d.kind === "milestone" ? "Milestone" : "Post"} drafted via {d.via || "your tools"} <span suppressHydrationWarning>{timeAgo(d.created_at)}</span></>}
-                trailing={<Link href="/drafts" tabIndex={-1} className={actionCls}>Review</Link>} />
+                trailing={<Link href="/copilot#drafts" tabIndex={-1} className={actionCls}>Review</Link>} />
             ))}
           </List>
         </Group>
@@ -89,44 +73,14 @@ export async function HomeStream() {
         </Group>
       )}
 
-      {/* What was signed this week. With nothing signed yet it says how to get there, but only for a
-          member whose next step above isn't already saying it (less clutter, Nov 21): someone with
-          projects is shown "ask someone who saw it" there, so the empty box would repeat it. */}
-      {(ships.length > 0 || (!cids.length && profile?.account_type !== "professional")) && <Group label={profile?.account_type === "professional" && !cids.length ? "Signed this week" : "Your clubs shipped this week"} node={<Seal size={18} />}
-        more={ships.length ? <Link href="/communities" className={moreCls}>Your clubs</Link> : null}>
-        {ships.length ? (
-          <List label="Signed this week in your clubs">
-            {ships.map((m) => (
-              <ListRow key={m.id} href={`/projects/${m.project!.id}`} leading={<Avatar first={m.owner!.first_name} last={m.owner!.last_name} size={32} src={avatarSrc(m.owner)} />}
-                title={m.title} meta={`${`${m.owner!.first_name} ${m.owner!.last_name}`.trim()} on ${m.project!.title}`}
-                trailing={<span className="inline-flex items-center gap-1.5 text-xs font-medium text-ok"><Seal size={16} /><span className="hidden sm:inline">{m.vouched_by ? "Signed" : `Signed by ${m.community_name}`}</span></span>} />
-            ))}
-          </List>
-        ) : (
-          <Invite cids={cids.length} working={profile?.account_type === "professional"} />
-        )}
-      </Group>}
-
-      {record && (goalSet ? (
-        <Group label="Where you're headed" node={<GoalMark />}>
-          <GoalCard compact goal={goal} record={record} profileId={user.id} accountType={profile?.account_type} />
+      {/* A student in no club yet: how to get work signed. (Your clubs' signed work, once you're in one,
+          shows in the community feed below, community.tsx, so it isn't repeated here.) */}
+      {!cids.length && profile?.account_type !== "professional" && (
+        <Group label="Get your work signed" node={<Seal size={18} />}>
+          <Invite cids={0} working={false} />
         </Group>
-      ) : (
-        <details className="group/goal glass-card rounded-2xl">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden sm:px-5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-text-2"><GoalMark className="size-4" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold tracking-tight">Where are you headed?</span>
-              <span className="block text-sm text-muted">Pick a goal, and your next steps come from your real work.</span>
-            </span>
-            <span className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-xs font-medium transition group-open/goal:hidden hover:border-line-strong">Set a goal</span>
-            <span className="hidden shrink-0 text-xs text-muted group-open/goal:inline">Close</span>
-          </summary>
-          {/* display:none until opened: newer browsers keep a closed <details>'s content laid out (only
-              unpainted), and its tiles would still count for layout and hit-testing checks. */}
-          <div className="hidden border-t border-line p-2 group-open/goal:block sm:p-3"><GoalCard compact goal={goal} record={record} profileId={user.id} accountType={profile?.account_type} /></div>
-        </details>
-      ))}
+      )}
+
     </div>
   );
 }
@@ -149,7 +103,7 @@ function Group({ label, node, more, children }: { label: string; node: React.Rea
     <section aria-labelledby={id}>
       {/* A clear section title (2026-11-26, Home redesign): each group says what it's for. */}
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h2 id={id} className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-text"><span aria-hidden="true" className="grid w-4 place-items-center text-muted [&_svg]:size-4">{node}</span>{label}</h2>
+        <h2 id={id} className="flex items-center gap-2 text-sm font-semibold text-text"><span aria-hidden="true" className="grid w-4 place-items-center text-muted [&_svg]:size-4">{node}</span>{label}</h2>
         {more}
       </div>
       {children}
