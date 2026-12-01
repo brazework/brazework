@@ -45,7 +45,7 @@ export function Workbench({ projects, interests, copilot, stack, specsOn = false
   const week = weekSummary(projects);
   return (
     <section aria-labelledby="bench-h">
-      <Ledger label="Your week" className="mb-8" cells={[
+      <Ledger label="This week on your projects" className="mb-8" cells={[
         { label: "Logged this week", value: week.thisWeek, hint: week.thisWeek ? `${week.thisWeek} update${week.thisWeek === 1 ? "" : "s"} this week` : "Nothing logged this week" },
         { label: "Signed results", value: week.signed, href: "/profile#proof", tone: week.signed ? "ok" : undefined, hint: "On your record" },
         { label: "Waiting to be signed", value: week.waiting, href: "/profile#proof", tone: week.waiting ? "wait" : undefined, hint: week.waiting ? "Asked, not signed yet" : "Nothing waiting" },
