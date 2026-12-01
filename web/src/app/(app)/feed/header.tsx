@@ -19,7 +19,8 @@ export function FeedHeader({ tab, hero, hrefFor, filter, chapter = false }: { ta
   return (
     <header className="flex flex-col gap-5">
       {hero && <div className="flex flex-col gap-5">{hero}</div>}
-      <div data-tour="feed-tabs" className="sticky top-[var(--m-top)] z-20 bg-bg md:top-0">
+      {/* A soft fade under the pinned tabs, so posts slide under them instead of being cut by a hard line. */}
+      <div data-tour="feed-tabs" className="sticky top-[var(--m-top)] z-20 bg-bg after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-gradient-to-b after:from-bg after:to-transparent md:top-0">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1"><Tabs active={tab ?? ""} tabs={TABS.filter((t) => chapter || t.id !== "chapter").map((t) => ({ id: t.id, label: t.label, href: hrefFor ? hrefFor(t.id) : t.id === "for-you" ? "/feed" : `/feed?tab=${t.id}` }))} /></div>
           {filter}

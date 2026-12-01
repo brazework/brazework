@@ -191,7 +191,7 @@ select public.remove_school_unit(current_setting('t.bus'));
 reset role;
 select t.ok(not exists (select 1 from public.school_admins where uid = :'cara'), 'removing a college removes its admins');
 
--- Removing a department with a class in it sends the class back to the campus (BRA-37, step 114).
+-- Removing a department with a class in it sends the class back to the campus (BRA-37, step 116).
 select t.as_('ben'); set local role authenticated;
 select public.place_class('ca-me410', current_setting('t.me'));
 select public.remove_school_unit(current_setting('t.me'));

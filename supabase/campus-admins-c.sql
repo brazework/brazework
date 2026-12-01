@@ -1,4 +1,4 @@
--- Step 114: removing a college or department that has classes placed in it (Linear BRA-37).
+-- Step 116: removing a college or department that has classes placed in it (Linear BRA-37).
 -- Removing a unit clears its classes' placement (communities.unit_id is "on delete set null"), sending
 -- them back to the campus, the same as its clubs. The guard from step 112, which stops a professor
 -- from moving their own class, blocked that too, so the removal failed. A placement may now also be

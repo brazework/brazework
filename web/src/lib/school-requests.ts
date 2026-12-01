@@ -11,6 +11,12 @@ export function waitedFor(requestedAt: string, now: Date = new Date()): string {
   return `Waiting ${days} ${days === 1 ? "day" : "days"}`;
 }
 
+// Whether a request waits on you: the campus has to place it in a college, or your office decides it.
+// Anything else in your part of the school is someone else's call. Puts those first and counts them.
+export function needsYou(r: { can_place: boolean; can_decide: boolean; unit_id: string | null }): boolean {
+  return (r.can_place && !r.unit_id) || r.can_decide;
+}
+
 export type ReminderStage = "week" | "fortnight";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

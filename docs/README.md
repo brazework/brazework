@@ -10,7 +10,7 @@
 
 ## The company
 
-- [strategy.md](strategy.md): who pays, go-to-market (starting with NSBE at UHart), what YC wants to see.
+- [strategy.md](strategy.md): who pays, go-to-market (starting with NSBE at UHart), what YC wants to see, and (30 Nov) how the record fills itself from the tools where work happens.
 - [product-audit-2026-12.md](product-audit-2026-12.md): every member-facing area held to one test (does it get work verified, shown or seen?), with keep, merge or cut, and the Linear issue for each change (BRA-12 to BRA-25).
 - [pilot-adopt-a-project.md](pilot-adopt-a-project.md): the four-week, no-code pilot that decides whether "adopt a project" gets built.
 - [positioning.md](positioning.md): market research, with sources.

@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { reportThis } from "@/components/report/report-dialog";
-import { ArrowRight, ArrowUp, BadgeCheck, Check, FolderGit2, Heart, Link2, Loader2, Lock, MessageSquare, Pencil, Sparkles, Trash2, Flag } from "lucide-react";
+import { ArrowRight, ArrowUp, BadgeCheck, Check, FolderGit2, Heart, Link2, Loader2, Lock, MessageSquare, Pencil, Trash2, Flag } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { cardMark, markCard } from "@/lib/card-marks";
@@ -27,7 +27,8 @@ export type ReplyPreview = { id: string; author_id: string; author_first: string
 const KIND_DOT: Record<string, string> = { result: "bg-ok", question: "bg-amber-500", project: "bg-sky-500" };
 
 // showFiles: the card draws what's attached (FIX-259); the project page draws an update's files itself.
-export function PostCard({ post, liked, own = false, index, project = null, reason = "", replies = [], viewer, showFiles = true }: { post: Post & { community_name?: string | null }; liked: boolean; own?: boolean; index: number; project?: PostProject | null; reason?: string; replies?: ReplyPreview[]; viewer?: { id: string; first: string; last: string }; showFiles?: boolean }) {
+// sheet: on a phone the card is a full-width sheet (Home's feed); elsewhere it stays a hairline-ruled row.
+export function PostCard({ post, liked, own = false, index, project = null, reason = "", replies = [], viewer, showFiles = true, sheet = false }: { post: Post & { community_name?: string | null }; liked: boolean; own?: boolean; index: number; project?: PostProject | null; reason?: string; replies?: ReplyPreview[]; viewer?: { id: string; first: string; last: string }; showFiles?: boolean; sheet?: boolean }) {
   const [, start] = useTransition();
   const [error, setError] = useState("");
   // What you did here this session survives the card scrolling out of the (virtualized) feed and back.
@@ -116,7 +117,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       onAnimationComplete={() => markCard(post.id, { seen: true })}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index, 8) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-      className="group/post glass-card relative rounded-2xl p-4 transition-colors duration-200 hover:border-line-strong max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none sm:p-5"
+      className={cn("group/post feed-card relative rounded-2xl p-4 max-sm:rounded-none sm:p-5", sheet ? "feed-sheet max-sm:px-5 max-sm:py-4" : "max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none")}
       onDoubleClick={(e) => {
         if ((e.target as Element).closest("a,button,video,input,textarea")) return;
         window.getSelection()?.removeAllRanges();
@@ -138,11 +139,11 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
           </motion.span>
         )}
       </AnimatePresence>
-      {reason && <p className="mb-3 flex items-center gap-1.5 text-xs text-faint"><Sparkles className="size-3.5 shrink-0" /> {reason}</p>}
+      {reason && <p className="mb-3 text-xs text-faint">{reason}</p>}
       <header className="flex items-center gap-3">
         <Link prefetch={false} href={`/u/${post.author_id}`} aria-hidden="true" tabIndex={-1} className="shrink-0 rounded-full"><Avatar first={post.author_first} last={post.author_last} size={40} src={avatarSrc(post.author)} /></Link>
         <div className="min-w-0">
-          <Link prefetch={false} href={`/u/${post.author_id}`} className="-my-[3px] inline-block py-[3px] text-sm font-medium hover:underline">{post.author_first} {post.author_last}</Link>
+          <Link prefetch={false} href={`/u/${post.author_id}`} className="-my-[3px] inline-block py-[3px] text-[15px] font-semibold tracking-[-0.01em] hover:underline">{post.author_first} {post.author_last}</Link>
           <div className="truncate text-xs text-faint">
             {post.author_headline}{post.author_headline && " · "}
             <Link prefetch={false} suppressHydrationWarning href={`/post/${post.id}`} className="-my-1 inline-block min-w-6 py-1 text-center hover:underline">{timeAgo(post.created_at)}</Link>
@@ -185,7 +186,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
           onSaved={(next) => { setEdited(next); setEditing(false); }}
         />
       ) : body.trim() ? (
-        <p className={cn("mt-2.5 text-sm leading-relaxed whitespace-pre-wrap text-text-2", long && !expanded && "line-clamp-6")}><MentionText body={body} mentions={post.mentions} tags={tags} project={project} /></p>
+        <p className={cn("mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text", long && !expanded && "line-clamp-6")}><MentionText body={body} mentions={post.mentions} tags={tags} project={project} /></p>
       ) : null}
       {!editing && long && <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-sm font-medium text-text hover:underline">{expanded ? "Show less" : "Show more"}</button>}
       {/* Tags written inline are already coloured in the text; only the rest get a line of their own. */}
@@ -197,7 +198,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       {post.media && post.media.length > 0 && <MediaGrid media={post.media} alt={`Shared by ${post.author_first} ${post.author_last}`} />}
       {showFiles && files.length > 0 && <div className="mt-4"><ProjectFiles projectId={post.project_id ?? null} items={files} me={own ? post.author_id : viewer?.id ?? ""} ownerId={post.author_id} variant="update" /></div>}
       {project && <BuildStrip project={project} own={own} />}
-      <footer className="mt-3 flex items-center gap-0.5 text-sm text-faint">
+      <footer className="mt-3 -ml-3 flex items-center gap-0.5 text-sm text-faint [&_svg]:stroke-[1.75]">
         <button onClick={() => like(!opt.liked)} aria-pressed={opt.liked} aria-label={opt.liked ? "Unlike" : "Like"} className="tap inline-flex h-9 items-center gap-1.5 rounded-lg px-3 transition hover:bg-hover hover:text-text active:scale-90">
           <motion.span className="relative" animate={opt.liked ? { scale: [1, 1.35, 1] } : {}} transition={{ duration: 0.35 }}>
             {burst > 0 && <HeartBurst key={burst} />}

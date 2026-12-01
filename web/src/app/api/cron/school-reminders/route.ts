@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     if (to.length) counts.claimed++;
     for (const r of to) {
       if (!mail.enabled) { counts.wouldSend++; continue; }
-      const res = await mail.send({ to: r.email, ...buildSchoolReminder({ stage: d.stage, firstName: r.first_name, club: r.club, school: r.school_name, where: r.unit_name, days: r.days, requester: r.requester, link: `${env.siteUrl}/school#club-requests` }) });
+      const res = await mail.send({ to: r.email, ...buildSchoolReminder({ stage: d.stage, firstName: r.first_name, club: r.club, school: r.school_name, where: r.unit_name, days: r.days, requester: r.requester, link: `${env.siteUrl}/school?tab=clubs#club-requests` }) });
       if (res.ok) counts.sent++; else counts.failed++;
     }
   }

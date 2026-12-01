@@ -10,7 +10,7 @@ import { emailAtDomain, schoolDomain } from "@/lib/school-domain";
 // (once Brazework has set up its official account) or the Brazework team reviews it. Since FIX-237 the
 // ask goes from an officer's confirmed email at the school (`needsSchoolEmail`), so the school knows
 // they're its students; `email` is yours, to say which address it goes from before you send it.
-export function SchoolLinkPanel({ cid, link, canEdit, email = "", needsSchoolEmail = false, notice = "" }: { cid: string; link: SchoolLink | null; canEdit: boolean; email?: string; needsSchoolEmail?: boolean; notice?: string }) {
+export function SchoolLinkPanel({ cid, link, canEdit, email = "", needsSchoolEmail = false, notice = "", schoolOn = false }: { cid: string; link: SchoolLink | null; canEdit: boolean; email?: string; needsSchoolEmail?: boolean; notice?: string; schoolOn?: boolean }) {
   const [editing, setEditing] = useState(!link);
   const [school, setSchool] = useState(link?.school_name ?? "");
   const [website, setWebsite] = useState(link ? `https://${link.school_domain}` : "");
@@ -36,7 +36,7 @@ export function SchoolLinkPanel({ cid, link, canEdit, email = "", needsSchoolEma
             <span suppressHydrationWarning className="text-xs text-faint">{link.school_domain} · asked {timeAgo(link.requested_at)}</span>
           </div>
           {link.status === "declined" && link.decision_note && <p className="mt-2 text-sm text-text-2">&ldquo;{link.decision_note}&rdquo;</p>}
-          {link.status === "pending" && <p className="mt-2 text-xs text-muted">The school reviews this once Brazework has set up its official account; until then the Brazework team does.</p>}
+          {link.status === "pending" && <p className="mt-2 text-xs text-muted">{schoolOn ? <>{link.school_name} places it with your college, and that dean&apos;s office verifies it. You&apos;ll get a notification when they decide.</> : <>{link.school_name} isn&apos;t on Brazework yet, so the Brazework team reviews it. You&apos;ll get a notification when it&apos;s decided.</>}</p>}
           {canEdit && (
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={() => setEditing(true)} className="h-9 rounded-lg border border-line px-3.5 text-sm font-medium transition hover:bg-hover">{link.status === "declined" ? "Ask again" : "Change school"}</button>
