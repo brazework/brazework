@@ -3,13 +3,14 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, Panel, Skeleton, Tabs } from "@/components/app/page-ui";
+import { EmptyState, Panel, Skeleton, Tabs, pageTitleCls } from "@/components/app/page-ui";
 import { Avatar } from "@/components/ui";
 import { PERMS, ROLE_LABEL, ROLES, can, rank, type Ban, type JoinRequest, type Member } from "@/lib/communities";
 import { timeAgo } from "@/lib/forge";
 import { RoleChip } from "../../../communities/_components/badge";
 import { loadCommunity } from "../data";
 import { dbFeatures } from "@/lib/db-features";
+import { DeleteClubForm } from "./delete-club";
 import { ClubCoverUpload } from "./cover-upload";
 import { ClubLook } from "./club-look";
 import { InviteLinks } from "./invites";
@@ -61,10 +62,14 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
     { id: "members", label: "Members", show: true },
     { id: "bans", label: "Bans", show: can(role, "removeMembers") },
     { id: "settings", label: "Settings", show: can(role, "editInfo") },
+    // Its link to a university (step 56; officers since FIX-237, step 89).
+    { id: "school", label: "School", show: rank(role) >= (features.schoolLinkEmail ? 3 : 4) && features.schoolLinks },
     { id: "roles", label: "Roles", show: true },
     { id: "handoff", label: "Hand off", show: rank(role) >= 3 && features.handoff },
   ].filter((t) => t.show);
   const tab = tabs.find((t) => t.id === sp.tab)?.id ?? (rank(role) >= 3 ? "report" : c.privacy === "approval" && can(role, "approve") ? "requests" : "members");
+  const canDelete = tab === "settings" && role === "owner" && c.owner_id === user.id
+    && (await supabase.rpc("owner_club_deletion_ready")).data === true;
   const [report, copilotOn] = tab === "report" ? await Promise.all([loadClubReport(supabase, id, features), copilotEnabled()]) : [null, false];
   // The live share link, for owners and admins (club-reports.sql; absent before that step).
   const shareToken = tab === "report" && rank(role) >= 4
@@ -72,8 +77,10 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
     : null;
 
   const feat = await dbFeatures();
-  // Settings → School (step 56): this club's link to its school, if any.
-  const schoolLink = tab === "settings" && feat.schoolLinks ? ((await supabase.from("club_school_links").select("community_id, school_name, school_domain, evidence_url, status, requester_at_school, requested_at, decided_at, decision_note").eq("community_id", id).maybeSingle()).data as SchoolLink | null) : null;
+  // Manage → School (step 56): this club's link to its school, if any.
+  const schoolLink = tab === "school" && feat.schoolLinks ? ((await supabase.from("club_school_links").select("community_id, school_name, school_domain, evidence_url, status, requester_at_school, requested_at, decided_at, decision_note").eq("community_id", id).maybeSingle()).data as SchoolLink | null) : null;
+  // Whether that school is on Brazework (its own admins decide) or not yet (the Brazework team does).
+  const schoolOn = schoolLink ? (((await supabase.from("organizations").select("official").eq("type", "school").eq("domain", schoolLink.school_domain).maybeSingle()).data as { official?: boolean } | null)?.official === true) : false;
   const MS_COLS = (feat.verification ? "dispute_note, escalated, revoked_reason, evidence_items, " : "") + (feat.mcpMilestones ? "via, " : "") + "id, owner_id, title, detail, evidence, achieved_on, created_at, status, reviewer_name, review_note, project:projects(title, summary), owner:profiles!milestones_owner_id_fkey(first_name, last_name, headline)";
   const [reqs, members, bans, invites, queue, reviewed] = await Promise.all([
     tab === "requests" ? supabase.from("community_requests").select("*").eq("community_id", id).order("at", { ascending: true }).limit(100) : Promise.resolve({ data: [] }),
@@ -88,7 +95,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
   return (
     <>
       <Link href={`/c/${id}`} className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> {c.name}</Link>
-      <h1 className="text-3xl font-semibold tracking-tight">Manage</h1>
+      <h1 className={pageTitleCls}>Manage</h1>
       <p className="mt-1.5 text-sm text-muted">You&apos;re {/^[aeiou]/i.test(ROLE_LABEL[role!]) ? "an" : "a"} {ROLE_LABEL[role!].toLowerCase()}. You can act on people below your own role.</p>
       <div className="mt-6"><Tabs active={tab} tabs={tabs.map((t) => ({ id: t.id, label: t.label, href: `/c/${id}/manage?tab=${t.id}`, count: "count" in t ? (t.count as number) : undefined }))} /></div>
       <div className="mt-6">
@@ -97,7 +104,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
         {tab === "report" && report && <ReportView r={report} clubId={id} copilot={copilotOn} />}
         {tab === "report" && rank(role) >= 4 && <div className="mt-4"><ShareReport clubId={id} token={shareToken} /></div>}
         {tab === "verify" && (((queue.data ?? []) as unknown as QueueItem[]).length ? <VerifyQueue items={(queue.data ?? []) as unknown as QueueItem[]} /> : (
-          <EmptyState icon={<BadgeCheck className="size-6" />} title="Nothing to verify" body="When members ask the club to vouch for a milestone (a test, a build, a result), it shows up here." />
+          <EmptyState icon={<BadgeCheck className="size-6" />} title="Nothing to verify" body="When members ask the club to vouch for a milestone (a test, a build, a result), it shows up here. Members ask from a milestone on their project page." action={<Link href={`/c/${id}`} className="text-sm underline underline-offset-4">Remind the club in a post</Link>} />
         ))}
         {tab === "verify" && <RecentReviews items={(reviewed.data ?? []) as unknown as QueueItem[]} isOwner={rank(role) >= 5} />}
         {tab === "invite" && <Panel className="p-6"><InviteLinks cid={id} clubName={c.name} origin={env.siteUrl} invites={(invites.data ?? []) as Invite[]} /></Panel>}
@@ -111,7 +118,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
               </div>
             ))}
           </Panel>
-        ) : <EmptyState title="No requests waiting" body="People who ask to join show up here." />)}
+        ) : <EmptyState title="No requests waiting" body="People who ask to join show up here. An invite link lets people join without waiting for approval." action={features.invites ? <Link href={`/c/${id}/manage?tab=invite`} className="text-sm underline underline-offset-4">Make an invite link</Link> : undefined} />)}
 
         {tab === "members" && (
           <Panel className="divide-y divide-line p-0">
@@ -132,21 +139,25 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
 
         {tab === "bans" && (((bans.data ?? []) as Ban[]).length ? (
           <Panel className="divide-y divide-line p-0">{((bans.data ?? []) as Ban[]).map((b) => <BanRow key={b.uid} cid={id} uid={b.uid} name={b.name} at={timeAgo(b.at)} />)}</Panel>
-        ) : <EmptyState title="No one is banned" />)}
+        ) : <EmptyState title="No one is banned" body="Banned people are removed and can't rejoin. To ban someone, use Ban next to their name in Members." action={<Link href={`/c/${id}/manage?tab=members`} className="text-sm underline underline-offset-4">Open Members</Link>} />)}
 
         {tab === "settings" && features.media && features.clubProfile && <Panel className="mb-4 p-6"><h2 className="mb-4 text-base font-semibold">Club look</h2><ClubLook cid={id} name={c.name} logo={c.logo_path} tagline={c.tagline} website={c.website} accent={c.accent} userId={user.id} /></Panel>}
         {tab === "settings" && features.media && <Panel className="mb-4 p-6"><ClubCoverUpload cid={id} path={c.cover_path} userId={user.id} /></Panel>}
-        {tab === "settings" && feat.schoolLinks && <Panel className="mb-4 p-6"><SchoolLinkPanel cid={id} link={schoolLink} canEdit={rank(role) >= 4} /></Panel>}
+        {tab === "school" && <Panel className="mb-4 p-6"><SchoolLinkPanel cid={id} link={schoolLink} schoolOn={schoolOn} canEdit={rank(role) >= (feat.schoolLinkEmail ? 3 : 4)} email={user.email ?? ""} needsSchoolEmail={feat.schoolLinkEmail} notice={typeof sp.schoolError === "string" ? sp.schoolError.slice(0, 300) : ""} /></Panel>}
         {tab === "settings" && <Panel className="p-6"><SettingsForm cid={id} about={c.about} rules={c.rules} privacy={c.privacy} words={(c.automod?.words ?? []).join("\n")} holdNewLinks={!!c.automod?.holdNewLinks} canAutomod={can(role, "automod")} /></Panel>}
+
+        {canDelete && <Panel className="mt-6 border-danger/30 p-6"><DeleteClubForm id={id} name={c.name} /></Panel>}
 
         {tab === "handoff" && (
           <HandOff cid={id} role={role ?? "member"} candidates={((members.data ?? []) as Member[]).filter((m) => rank(m.role) < rank(role)).map((m) => ({ uid: m.uid, name: `${m.first_name} ${m.last_name}`.trim() || "Member", role: m.role }))} />
         )}
         {tab === "roles" && (
+          // Six roles don't fit a phone: the table scrolls sideways with the permission column pinned.
           <Panel className="overflow-x-auto p-0">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-line text-left"><th className="px-5 py-3 font-medium">Permission</th>{ROLES.map((r) => <th key={r} className="px-3 py-3 text-center font-mono text-[10px] tracking-wide text-muted uppercase">{ROLE_LABEL[r]}</th>)}</tr></thead>
-              <tbody>{PERMS.map(([key, label]) => <tr key={key} className="border-b border-line last:border-0"><td className="px-5 py-3 text-text-2">{label}</td>{ROLES.map((r) => <td key={r} className="px-3 py-3 text-center">{can(r, key) ? "✓" : <span className="text-faint">—</span>}</td>)}</tr>)}</tbody>
+            <p className="px-5 pt-4 text-xs text-muted sm:hidden">Swipe the table to see every role.</p>
+            <table className="w-full min-w-[34rem] text-sm">
+              <thead><tr className="border-b border-line text-left"><th className="sticky left-0 z-10 bg-surface px-5 py-3 font-medium">Permission</th>{ROLES.map((r) => <th key={r} className="px-3 py-3 text-center text-xs text-muted">{ROLE_LABEL[r]}</th>)}</tr></thead>
+              <tbody>{PERMS.map(([key, label]) => <tr key={key} className="border-b border-line last:border-0"><td className="sticky left-0 z-10 w-44 bg-surface px-5 py-3 text-text-2">{label}</td>{ROLES.map((r) => <td key={r} className="px-3 py-3 text-center">{can(r, key) ? "✓" : <span className="text-faint">—</span>}</td>)}</tr>)}</tbody>
             </table>
           </Panel>
         )}

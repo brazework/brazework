@@ -1,3 +1,4 @@
+import { emberCreditCost } from "@/lib/ember-credits";
 import { eventWithHost } from "@/lib/db-features";
 import type { Metadata } from "next";
 import { ArrowLeft, BadgeCheck, Clock, ExternalLink, MapPin, MessagesSquare, Navigation, Users, Video } from "lucide-react";
@@ -9,12 +10,12 @@ import { dbFeatures } from "@/lib/db-features";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, Panel, Skeleton } from "@/components/app/page-ui";
+import { EmptyState, Panel, Skeleton, pageTitleCls } from "@/components/app/page-ui";
 import { ORG_LABEL, pluralize, whenBadge, whereLabel, withHost, type HostedEvent } from "@/lib/events";
 import { CopyLink } from "@/components/app/copy-link";
 import { SendPost } from "@/components/share/send-post";
 import { Ember } from "@/components/ember/ember";
-import { requestTime } from "@/lib/forge";
+import { requestTime, cn } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { CalendarButton } from "../event-controls";
 import { DetailActions } from "./detail-actions";
@@ -83,7 +84,7 @@ async function EventView({ params }: { params: PageProps<"/events/[id]">["params
                 <span className="text-xs font-medium text-muted">{e.type} · {e.topic} · {e.format}</span>
                 {badge && e.status !== "cancelled" && <span className={`inline-flex items-center gap-1 rounded-full px-2 py-px text-[11px] font-medium ${badge.live ? "bg-emerald-500/12 text-emerald-500" : "bg-surface-2 text-text-2"}`}>{badge.live && <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />}{badge.text}</span>}
               </div>
-              <h1 className="mt-1.5 text-3xl leading-tight font-semibold tracking-tight">{e.title}</h1>
+              <h1 className={cn(pageTitleCls, "mt-1.5")}>{e.title}</h1>
               <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-text-2"><Clock className="size-4 text-faint" /> <LocalTime kind="full" value={e.starts_at} /> · <LocalTime kind="range" value={e} /></p>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-text-2"><MapPin className="size-4 text-faint" /> {whereLabel(e)}</p>
               {e.host && (e.community_id
@@ -108,7 +109,7 @@ async function EventView({ params }: { params: PageProps<"/events/[id]">["params
 
         {e.description && (
           <Panel className="p-6">
-            <h2 className="text-xs font-medium tracking-wide text-faint uppercase">About this event</h2>
+            <h2 className="text-xs font-medium text-muted">About this event</h2>
             <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">{e.description}</p>
           </Panel>
         )}
@@ -129,22 +130,22 @@ async function EventView({ params }: { params: PageProps<"/events/[id]">["params
           <Panel className="flex items-center gap-4 p-5">
             <span className="nav-tile grid size-11 shrink-0 place-items-center rounded-xl text-text"><Video className="size-5" /></span>
             <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Join online</span><span className="block truncate text-xs text-muted">{link.replace(/^https?:\/\//, "")}</span></span>
-            <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent-grad px-4 text-sm font-medium text-on-accent"><ExternalLink className="size-4" /> Open link</a>
+            <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-text px-4 text-sm font-medium text-surface"><ExternalLink className="size-4" /> Open link</a>
           </Panel>
         )}
         {e.format === "In person" && link && <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4"><ExternalLink className="size-4" /> Event link</a>}
 
         {!over && e.status !== "cancelled" && (
-          <Link href={`/copilot?q=${encodeURIComponent(prep)}`} className="glass-card flex items-center gap-3 rounded-3xl p-5 transition">
+          <Link href={`/copilot?q=${encodeURIComponent(prep)}`} className="border border-line bg-surface flex items-center gap-3 rounded-2xl p-5 transition">
             <Ember size={40} />
-            <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Prep me with Ember</span><span className="block text-xs text-muted">What to bring, who to meet and what to ask.</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-medium">Prep me with Torch</span><span className="block text-xs text-muted">{emberCreditCost("ask")} · What to bring, who to meet and what to ask.</span></span>
           </Link>
         )}
       </div>
 
       <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
         <Panel className="p-5">
-          <h2 className="text-xs font-medium tracking-wide text-faint uppercase">Going</h2>
+          <h2 className="text-xs font-medium text-muted">Going</h2>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{e.rsvp_count}</p>
           <p className="text-xs text-muted">{going ? "Including you. " : ""}{people.length ? `${people.length} of your connections ${people.length === 1 ? "is" : "are"} going.` : "Connections who RSVP show here."}</p>
           {people.length > 0 && (
@@ -157,7 +158,7 @@ async function EventView({ params }: { params: PageProps<"/events/[id]">["params
         </Panel>
         {c && (
           <Panel className="p-5">
-            <h2 className="text-xs font-medium tracking-wide text-faint uppercase">Host</h2>
+            <h2 className="text-xs font-medium text-muted">Host</h2>
             <Link href={`/c/${c.id}`} className="mt-3 flex items-center gap-3">
               <CommunityBadge id={c.id} name={c.name} size={44} logo={c.logo_path || null} accent={c.accent || null} />
               <span className="min-w-0"><span className="block truncate font-medium hover:underline">{c.name}</span><span className="block text-xs text-muted">{pluralize(c.member_count, "member", "members")}</span></span>
@@ -167,7 +168,7 @@ async function EventView({ params }: { params: PageProps<"/events/[id]">["params
         )}
         {[["More from the host", moreList], ["Similar events", similarList]].map(([title, list]) => (list as Mini[]).length > 0 && (
           <Panel key={title as string} className="p-5">
-            <h2 className="text-xs font-medium tracking-wide text-faint uppercase">{title as string}</h2>
+            <h2 className="text-xs font-medium text-muted">{title as string}</h2>
             <ul className="mt-2 space-y-1">
               {(list as Mini[]).map((x) => (
                 <li key={x.id}>

@@ -1,15 +1,18 @@
+import { avatarSrc } from "@/lib/media";
 import type { Reaction } from "@/components/chat/message-tools";
 import { dbFeatures } from "@/lib/db-features";
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/app/page-ui";
+import { btnCls } from "@/components/app/workspace";
+import { cn } from "@/lib/forge";
 import { Avatar } from "@/components/ui";
 import { OnlineLabel, WithPresence } from "@/components/presence/presence";
 import { getViewer } from "@/lib/supabase/server";
-import { Composer, MarkRead, RequestBar, ThreadScroll, type Msg } from "./thread-client";
+import { Composer, DeleteChat, MarkRead, RequestBar, ThreadScroll, type Msg } from "./thread-client";
 
 export const metadata: Metadata = { title: "Conversation" };
 
@@ -33,12 +36,19 @@ async function Thread({ params }: { params: PageProps<"/messages/[id]">["params"
   const otherId = conv.user_a === me ? conv.user_b : conv.user_a;
   const other = (conv.people?.[otherId] ?? {}) as { firstName?: string; lastName?: string; headline?: string };
   const name = `${other.firstName ?? ""} ${other.lastName ?? ""}`.trim() || "Brazework member";
+  const { data: op } = await supabase.from("profiles").select("avatar_path").eq("id", otherId).maybeSingle();
+  const otherPic = avatarSrc(op as { avatar_path?: string | null } | null);
   const requestToMe = conv.status === "request" && conv.started_by !== me;
   const requestFromMe = conv.status === "request" && conv.started_by === me;
 
   // Replies and reactions exist once supabase/chat-extras.sql has run.
   const extras = (await dbFeatures()).chatExtras;
-  const { data } = await supabase.from("messages").select(extras ? "id, sender_id, body, created_at, reply_to" : "id, sender_id, body, created_at").eq("conversation_id", id).order("created_at", { ascending: true }).limit(300);
+  // A chat you deleted (supabase/chat-delete.sql) shows only what came after; none before that step.
+  const { data: mine } = await supabase.from("conversation_reads").select("cleared_at").eq("conversation_id", id).eq("user_id", me).maybeSingle();
+  const cleared = (mine as { cleared_at?: string | null } | null)?.cleared_at ?? null;
+  let q = supabase.from("messages").select(extras ? "id, sender_id, body, created_at, reply_to" : "id, sender_id, body, created_at").eq("conversation_id", id);
+  if (cleared) q = q.gt("created_at", cleared);
+  const { data } = await q.order("created_at", { ascending: true }).limit(300);
   const msgs = (data ?? []) as unknown as Msg[];
   const { data: rxRows } = extras && msgs.length ? await supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", msgs.map((m) => m.id)) : { data: [] };
   const iSent = msgs.some((m) => m.sender_id === me);
@@ -47,15 +57,18 @@ async function Thread({ params }: { params: PageProps<"/messages/[id]">["params"
     <div data-thread className="contents">
       {/* Read receipts stay private: marking read never tells the sender, and requests aren't marked until accepted. */}
       {!requestToMe && <MarkRead cid={id} />}
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+      <header className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2">
         <Link href="/messages" aria-label="Back to messages" className="grid size-9 place-items-center rounded-full text-muted hover:bg-hover hover:text-text md:hidden"><ArrowLeft className="size-4" /></Link>
         <Link href={`/u/${otherId}`} className="flex min-w-0 items-center gap-3">
-          <WithPresence id={otherId} dot="size-2.5"><Avatar first={other.firstName ?? ""} last={other.lastName ?? ""} size={36} /></WithPresence>
+          <WithPresence id={otherId} dot="size-2.5"><Avatar first={other.firstName ?? ""} last={other.lastName ?? ""} size={32} src={otherPic} /></WithPresence>
           <div className="min-w-0">
             <div className="flex items-center gap-2"><span className="truncate text-sm font-medium hover:underline">{name}</span><OnlineLabel id={otherId} /></div>
             {other.headline && <div className="truncate text-xs text-faint">{other.headline}</div>}
           </div>
         </Link>
+        {/* Their Record, one click from the conversation: the four places link to each other. */}
+        <Link href={`/u/${otherId}`} className={cn(btnCls, "hidden sm:ml-auto sm:inline-flex")}><BadgeCheck /> Record</Link>
+        <DeleteChat cid={id} name={name} />
       </header>
       {requestToMe && <RequestBar cid={id} firstName={other.firstName ?? ""} />}
       <ThreadScroll msgs={msgs} me={me} cid={id} otherName={other.firstName ?? ""} reactions={(rxRows ?? []) as Reaction[]} extras={extras && !requestToMe} myName={profile?.first_name || "You"} />

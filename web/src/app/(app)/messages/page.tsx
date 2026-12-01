@@ -1,8 +1,10 @@
+import { avatarSrc } from "@/lib/media";
 import type { Metadata } from "next";
 import { MessageSquare, Send, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui";
+import { Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
 
@@ -12,7 +14,7 @@ export const metadata: Metadata = { title: "Messages" };
 // Not an empty screen: your club chats and the people in your clubs, one click from a conversation.
 export default function MessagesHome() {
   return (
-    <div className="h-full overflow-y-auto p-6 sm:p-8">
+    <div className="h-full overflow-y-auto p-6 sm:p-10">
       <Suspense fallback={<Intro />}>
         <Starts />
       </Suspense>
@@ -23,9 +25,9 @@ export default function MessagesHome() {
 function Intro() {
   return (
     <div className="flex flex-col items-center text-center">
-      <div className="grid size-12 place-items-center rounded-2xl bg-raised text-muted"><MessageSquare className="size-5" /></div>
-      <p className="mt-4 font-medium">Pick a conversation, or start one</p>
-      <p className="mt-1 max-w-xs text-sm text-muted">People you&apos;re not connected with arrive as requests, so your inbox stays yours.</p>
+      <div className="grid size-10 place-items-center rounded-lg border border-line text-muted"><MessageSquare className="size-4" /></div>
+      <p className="mt-3 text-[15px] font-medium">Pick a conversation, or start one</p>
+      <p className="mt-1 max-w-xs text-[13px] text-muted">People you&apos;re not connected with arrive as requests, so your inbox stays yours.</p>
     </div>
   );
 }
@@ -44,38 +46,42 @@ async function Starts() {
     : { data: [] };
   const seen = new Set<string>();
   const people = ((mates ?? []) as { uid: string; first_name: string; last_name: string; headline: string }[]).filter((m) => !seen.has(m.uid) && seen.add(m.uid)).slice(0, 6);
+  const { data: pics } = people.length ? await supabase.from("profiles").select("id, avatar_path").in("id", people.map((p) => p.uid)) : { data: [] };
+  const pic = new Map(((pics ?? []) as { id: string; avatar_path?: string | null }[]).map((p) => [p.id, avatarSrc(p)]));
   const rooms = ((chats.data ?? []) as { id: string; kind: string; title: string; subtitle: string }[]).filter((c) => c.kind !== "event").slice(0, 4);
   return (
     <div className="mx-auto max-w-lg">
       <Intro />
+      {/* No club chats and nobody in a club yet: say where the first conversation can come from. */}
+      {!rooms.length && !people.length && (
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link href="/network?tab=suggested" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent"><Users className="size-4" /> Find people</Link>
+          <Link href="/communities?tab=discover" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium transition hover:bg-hover">Join a club</Link>
+        </div>
+      )}
       {rooms.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-xs font-medium tracking-wide text-faint uppercase">Your club chats</h2>
+          <SectionHead title="Your club chats" count={rooms.length} />
           {/* One column: this panel is narrow even on wide screens, and two columns cut club names off. */}
-          <ul className="mt-2 grid grid-cols-1 gap-2">
+          <Rows label="Your club chats">
             {rooms.map((c) => (
-              <li key={c.id}>
-                <Link href={`/messages/g/${c.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:bg-hover">
-                  <span className="bg-accent-grad grid size-9 shrink-0 place-items-center rounded-xl text-on-accent"><Users className="size-4" /></span>
-                  <span className="min-w-0"><span className="block truncate text-sm font-medium">{c.title}</span><span className="block truncate text-xs text-muted">{c.subtitle}</span></span>
-                </Link>
-              </li>
+              <Row key={c.id} href={`/messages/g/${c.id}`} title={c.title} meta={c.subtitle}
+                leading={<span className="grid size-7 place-items-center rounded-md border border-line text-text-2"><Users className="size-3.5" /></span>} />
             ))}
-          </ul>
+          </Rows>
         </section>
       )}
       {people.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-xs font-medium tracking-wide text-faint uppercase">People in your clubs</h2>
-          <ul className="mt-2 flex flex-col gap-1">
+          <SectionHead title="People in your clubs" note="Open their record, or say hello" />
+          <Rows label="People in your clubs">
             {people.map((p) => (
-              <li key={p.uid} className="flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-hover">
-                <Avatar first={p.first_name} last={p.last_name} size={36} />
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{`${p.first_name} ${p.last_name}`.trim()}</span>{p.headline && <span className="block truncate text-xs text-muted">{p.headline}</span>}</span>
-                <Link href={`/messages/new?to=${p.uid}`} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium transition hover:bg-surface"><Send className="size-3.5" /> Message</Link>
-              </li>
+              // The row opens their Record; the button starts the chat.
+              <Row key={p.uid} href={`/u/${p.uid}`} title={`${p.first_name} ${p.last_name}`.trim()} meta={p.headline || undefined}
+                leading={<Avatar first={p.first_name} last={p.last_name} size={28} src={pic.get(p.uid)} />}
+                trailing={<Link href={`/messages/new?to=${p.uid}`} className={btnCls}><Send /> Message</Link>} />
             ))}
-          </ul>
+          </Rows>
         </section>
       )}
     </div>

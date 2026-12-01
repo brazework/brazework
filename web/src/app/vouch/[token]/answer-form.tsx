@@ -7,7 +7,7 @@ import { answerVouch } from "@/lib/vouches";
 
 // The two questions that make a vouch mean something (what you saw, how you know their work), then
 // vouch or decline. What they write is shown on the member's record with their name and domain.
-export function AnswerForm({ token, domain }: { token: string; domain: string }) {
+export function AnswerForm({ token, domain, email }: { token: string; domain: string; email: string }) {
   const [done, setDone] = useState<{ ok: boolean; message: string } | null>(null);
   const [pending, start] = useTransition();
   const [f, setF] = useState({ name: "", title: "", saw: "", knowsFrom: "" });
@@ -17,11 +17,13 @@ export function AnswerForm({ token, domain }: { token: string; domain: string })
   if (done?.ok) return (
     <>
       <p role="status" className="mt-6 flex items-start gap-2 rounded-xl border border-line bg-surface-2/60 p-4 text-sm"><BadgeCheck className="mt-0.5 size-4 shrink-0" /> {done.message}</p>
+      {/* Signer tools (signer-tools.sql): everything signed from this address, for letters and reviews. */}
+      <p className="mt-4 text-sm text-muted">Keep a list of everything you sign, for recommendation letters and reviews: sign in to Brazework with <b className="font-medium text-text-2">{email}</b> and open <Link href="/signed" className="font-medium text-text underline underline-offset-4">What you&apos;ve signed</Link>.</p>
       {/* Witness invitations (FIX-129): the people who sign are builders too. */}
       <div className="mt-6 rounded-xl border border-line p-4">
         <p className="text-sm font-medium">Want a record like this for your own work?</p>
-        <p className="mt-1 text-sm text-muted">Log what you build, and the people who saw it sign it. Free.</p>
-        <Link href="/signup" className="mt-3 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90">Start your record</Link>
+        <p className="mt-1 text-sm text-muted">Your AI drafts the proof from the tools you already use; the people who saw it sign. Free, always.</p>
+        <Link href="/signup?ref=signer" className="mt-3 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90">Start your record</Link>
       </div>
     </>
   );
@@ -38,7 +40,7 @@ export function AnswerForm({ token, domain }: { token: string; domain: string })
       <label className="text-sm font-medium">How do you know their work?
         <input required minLength={3} maxLength={300} placeholder="e.g. I'm their research advisor" value={f.knowsFrom} onChange={set("knowsFrom")} className={field} />
       </label>
-      <p className="text-xs text-faint">Shown on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote.</p>
+      <p className="text-xs text-faint">Shown on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote. You sign as yourself, as someone who saw it, not on behalf of your employer.</p>
       {done && !done.ok && <p role="alert" className="text-sm text-danger">{done.message}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}><BadgeCheck className="size-4" /> Vouch</Button>

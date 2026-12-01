@@ -69,7 +69,7 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
         {list.map((c) => {
           const left = daysLeft(c.deadline, now);
           return (
-            <Link key={c.id} href={`/challenges/${c.id}`} className="glass-card group flex min-w-0 flex-col gap-3 rounded-3xl p-5 transition">
+            <Link key={c.id} href={`/challenges/${c.id}`} className="border border-line bg-surface group flex min-w-0 flex-col gap-3 rounded-2xl p-5 transition">
               <div className="flex items-center gap-2 text-xs text-faint">
                 <Building2 className="size-3.5" /> <span className="truncate">{c.organizations?.name ?? "Sponsor"}</span>
                 <span className="ml-auto shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-text-2">
@@ -96,7 +96,7 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
           icon={<Trophy className="size-5" />}
           title={tab === "open" ? "No open challenges right now" : tab === "past" ? "No past challenges yet" : canPost ? "You haven't posted a challenge" : "You haven't entered a challenge"}
           body={canPost ? "Post a brief, sponsor it, and every club on Brazework can enter." : "When a company or school sponsors a build challenge, it shows up here. Keep adding verified work to your projects so you're ready."}
-          action={canPost ? <Link href="/challenges/new" className="text-sm font-medium underline">Post a challenge</Link> : undefined}
+          action={canPost ? <Link href="/challenges/new" className="text-sm font-medium underline">Post a challenge</Link> : <Link href="/projects" className="text-sm font-medium underline">Add to your projects</Link>}
         />
       )}
     </>

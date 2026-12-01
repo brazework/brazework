@@ -31,7 +31,7 @@ export function VouchStamp({ by, when, className }: { by: string; when?: string 
     <span className={cn("flex max-w-full min-w-0 items-center gap-2", className)}>
       <Seal size={18} />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-xs font-semibold text-text">Vouched for by {by}</span>
+        <span className="block truncate text-xs font-semibold text-text" title={`Signed by ${by}`}>Signed by {by}</span>
         {when && <span suppressHydrationWarning className="block truncate text-[11px] text-faint">Saw the work · {when}</span>}
       </span>
     </span>
@@ -48,6 +48,21 @@ export function VerifiedStamp({ club, clubId, by, when, size = "md", className }
         <span className={cn("block truncate font-semibold text-text", size === "sm" ? "text-xs" : "text-sm")}>{club ? <>Verified by {name}</> : "Verified"}</span>
         {/* "· 1m" can tick over between the server render and the browser's: not a real mismatch. */}
         {(by || when) && <span suppressHydrationWarning className="block truncate text-[11px] text-faint">{by ? `Checked by ${by}` : "Checked by an officer"}{when ? ` · ${when}` : ""}</span>}
+      </span>
+    </span>
+  );
+}
+
+// Not signed yet: a dashed ring where the seal will go, and who it's waiting for. Never green, so it
+// can't be mistaken for signed work (docs/design/app.md).
+export function WaitingStamp({ forWhom, since, size = "md", className }: { forWhom: string; since?: string | null; size?: "sm" | "md"; className?: string }) {
+  const d = size === "sm" ? 18 : 28;
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-2", className)}>
+      <span aria-hidden="true" className="shrink-0 rounded-full border-2 border-dashed border-wait" style={{ width: d, height: d }} />
+      <span className="min-w-0 leading-tight">
+        <span className={cn("block truncate font-medium text-text-2", size === "sm" ? "text-xs" : "text-sm")}>Waiting for {forWhom}</span>
+        {since && <span suppressHydrationWarning className="block truncate text-[11px] text-faint">Asked {since}</span>}
       </span>
     </span>
   );

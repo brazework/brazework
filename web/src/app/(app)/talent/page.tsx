@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
+import { SeatsLine } from "./seats-line";
 import { BadgeCheck, Building2, GitMerge, Search, Send, Trophy, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState, PageHeader, Panel, Skeleton, chipCls } from "@/components/app/page-ui";
 import { Avatar, Button } from "@/components/ui";
+import { approvedLine } from "@/lib/backing";
 import { dbFeatures } from "@/lib/db-features";
 import { OPEN_TO, classOf, openToLabel } from "@/lib/profile-meta";
+import { requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
+import { freshMatches, savedFrom, toTalentFilters, searchHref, searchName, type SavedSearch } from "@/lib/talent-alert";
+import { Rows, Row, SectionHead } from "@/components/app/workspace";
+import { SaveSearch, SavedControls } from "./saved-searches";
 import { buildBuilders, classYears, rankBuilders, type Person, type VerifiedRow } from "@/lib/talent";
 import { GOAL_KINDS, goalTitle, isGoalKind, type GoalKind } from "@/lib/goals";
 
@@ -39,7 +45,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
       <>
         <PageHeader title="Find builders" subtitle="Search people by work their clubs verified, not by keywords they wrote about themselves." />
         <Panel className="mt-6 flex flex-col items-start gap-4 p-6">
-          <span className="bg-accent-grad grid size-12 place-items-center rounded-2xl text-on-accent"><Building2 className="size-5" /></span>
+          <span className="bg-text grid size-12 place-items-center rounded-2xl text-surface"><Building2 className="size-5" /></span>
           <div>
             <h2 className="text-lg font-semibold">For verified companies and schools</h2>
             <p className="mt-1 max-w-xl text-sm text-muted">Register your organization with a work email on its domain. Then search members by verified projects, the clubs that vouched for them and what they&apos;re open to. Messages you send land in their Requests, so they choose whether to reply.</p>
@@ -57,6 +63,8 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   const year = f.gradYear && typeof sp.year === "string" && /^\d{4}$/.test(sp.year) ? Number(sp.year) : 0;
   // "Signed or backed" (FIX-121): also logged work GitHub backs, labelled as such. Signed only by default.
   const backedOn = f.backed && sp.level === "backed";
+  // approved-by.sql: who approved a backed pull request on GitHub.
+  const approvedOn = f.approvedBy;
 
   // Only verified work the member made public (the database enforces this for everyone).
   let mq = supabase.from("milestones")
@@ -68,7 +76,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   if (backedOn) {
     // Readable only while the member shows it and the project can be seen (supabase/backed.sql).
     const { data: backedData } = await supabase.from("milestones")
-      .select("id, owner_id, community_id, community_name, title, reviewer_name, reviewed_at, projects(title, tags, tools), milestone_backings!inner(kind, repo_full_name, ref)")
+      .select(`id, owner_id, community_id, community_name, title, reviewer_name, reviewed_at, projects(title, tags, tools), milestone_backings!inner(kind, repo_full_name, ref${approvedOn ? ", approvals, approvers" : ""})`)
       .eq("status", "logged").eq("private", false).limit(1000);
     const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] ?? null : v ?? null);
     rows = [...rows, ...((backedData ?? []) as unknown as (VerifiedRow & { milestone_backings: VerifiedRow["backing"] | VerifiedRow["backing"][] })[]).map((r) => ({ ...r, backed: true, backing: one(r.milestone_backings) }))];
@@ -108,6 +116,14 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   const hit = (r: VerifiedRow) => words.length > 0 && words.some((w) => `${r.title} ${r.projects?.title ?? ""}`.toLowerCase().includes(w));
   const cardWork = (b: (typeof list)[number]) => [...b.latest.filter((r) => backedOn || !r.backed)].sort((x, y) => Number(hit(y)) - Number(hit(x)));
   const chip = (on: boolean) => `shrink-0 rounded-full border px-3 py-1 text-xs whitespace-nowrap transition ${on ? "border-text text-text" : "border-line text-muted hover:text-text"}`;
+  // Saved searches (talent-alerts.sql): what's on screen can be saved, and each saved search shows who
+  // matches it now and who had work signed in the last 7 days, as Friday's email will.
+  const current = f.talentAlerts ? savedFrom(sp) : null;
+  const clubName = current?.club ? clubs.find((c) => c.id === current.club)?.name : undefined;
+  const { data: savedData } = f.talentAlerts ? await supabase.from("talent_searches").select("id, name, filters, alert").eq("uid", user.id).order("created_at") : { data: [] };
+  const saved = (savedData ?? []) as SavedSearch[];
+  const weekAgo = requestTime() - 7 * 86_400_000;
+  const isSaved = !!current && saved.some((s) => searchHref(s.filters) === searchHref(current));
 
   return (
     <>
@@ -125,41 +141,64 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
         {backedOn && <input type="hidden" name="level" value="backed" />}
         <button className="h-8 rounded-lg bg-accent px-3 text-xs font-medium text-on-accent">Search</button>
       </form>
+      {f.money && <SeatsLine paid={sp.seats === "1"} />}
+      {/* Filter rows: on a phone each scrolls sideways and fades at the edge (it clipped mid-word with no cue);
+          wider screens wrap. */}
       {f.backed && (
-        <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto" aria-label="Proof">
+        <div className="mt-3 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Proof">
           <Link href={href({ level: "" })} className={chip(!backedOn)}>Signed only</Link>
           <Link href={href({ level: "backed" })} className={chip(backedOn)}>Signed or backed by GitHub</Link>
         </div>
       )}
-      <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto" aria-label="Open to">
+      <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Open to">
         <Link href={href({ open: "" })} className={chip(!openTo)}>Anyone</Link>
         {OPEN_TO.map((o) => <Link key={o.id} href={href({ open: o.id })} className={chip(openTo === o.id)}>Open to {o.label.toLowerCase()}</Link>)}
       </div>
       {f.goals && (
-        <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto" aria-label="Working toward">
+        <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Working toward">
           <Link href={href({ goal: "" })} className={chip(!goalKind)}>Any goal</Link>
           {(Object.keys(GOAL_KINDS) as GoalKind[]).map((k) => <Link key={k} href={href({ goal: k })} className={chip(goalKind === k)}>Working toward {GOAL_KINDS[k].label.toLowerCase()}</Link>)}
         </div>
       )}
-      <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto" aria-label="Clubs and verified count">
+      <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Clubs and verified count">
         {MINS.map((m) => <Link key={m} href={href({ min: m > 1 ? String(m) : "" })} className={chip(min === m)}>{m}+ verified</Link>)}
         {clubs.length > 1 && <span className="mx-1 w-px shrink-0 bg-line" />}
         {clubs.length > 1 && clubs.map((c) => <Link key={c.id} href={href({ club: club === c.id ? "" : c.id })} className={chip(club === c.id)}>{c.name}</Link>)}
       </div>
 
       {(years.length > 0 || !!year) && (
-        <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto" aria-label="Class year">
+        <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Class year">
           <Link href={href({ year: "" })} className={chip(!year)}>Any year</Link>
           {years.map((y) => <Link key={y} href={href({ year: year === y ? "" : String(y) })} className={chip(year === y)}>{classOf(y)}</Link>)}
         </div>
       )}
 
-      <p className="mt-6 text-xs text-faint">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "verified or backed" : "verified"} work{q ? ` matching "${q}"` : ""}</p>
+      {saved.length > 0 && (
+        <section className="mt-6" aria-labelledby="saved">
+          <SectionHead id="saved" title="Saved searches" count={saved.length} note="New signed work for each comes by email on Fridays" />
+          <Rows label="Saved searches">
+            {saved.map((s) => {
+              const now = rankBuilders(all, toTalentFilters(s.filters)).length;
+              const fresh = freshMatches(all, s.filters, weekAgo).length;
+              return (
+                <Row key={s.id} href={searchHref(s.filters)} title={s.name}
+                  meta={<>{now} {now === 1 ? "person matches" : "people match"}{fresh ? <span className="text-ok"> · {fresh} with work signed this week</span> : " · no new signed work this week"}{s.alert ? "" : " · Friday email off"}</>}
+                  trailing={<SavedControls id={s.id} name={s.name} alert={s.alert} />} />
+              );
+            })}
+          </Rows>
+        </section>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-faint">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "verified or backed" : "verified"} work{q ? ` matching "${q}"` : ""}</p>
+        {current && <SaveSearch key={searchHref(current)} saved={isSaved} params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"))} name={searchName(current, clubName)} />}
+      </div>
       <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
         {list.slice(0, 60).map((b) => {
           const name = `${b.person.first_name} ${b.person.last_name}`.trim() || "Brazework member";
           return (
-            <article key={b.person.id} className="glass-card flex min-w-0 flex-col gap-3 rounded-3xl p-4 sm:p-5">
+            <article key={b.person.id} className="border border-line bg-surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:p-5">
               <div className="flex items-start gap-3">
                 <Avatar first={b.person.first_name} last={b.person.last_name} size={44} />
                 <div className="min-w-0 flex-1">
@@ -178,7 +217,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
                   <li key={r.id} className="rounded-2xl border border-line bg-surface px-3 py-2 text-sm">
                     <span className="block truncate font-medium">{r.title}</span>
                     {r.backed
-                      ? <span className="block truncate text-xs text-info">Backed by GitHub{r.backing ? ` · ${r.backing.kind === "commit" ? `commit ${r.backing.ref.slice(0, 7)}` : r.backing.kind === "pull_request" ? `PR #${r.backing.ref}` : `release ${r.backing.ref}`} in ${r.backing.repo_full_name}` : ""} · not signed</span>
+                      ? <span className="block truncate text-xs text-info">Backed by GitHub{r.backing ? ` · ${r.backing.kind === "commit" ? `commit ${r.backing.ref.slice(0, 7)}` : r.backing.kind === "pull_request" ? `PR #${r.backing.ref}` : `release ${r.backing.ref}`} in ${r.backing.repo_full_name}` : ""}{approvedLine(r.backing) ? ` · ${approvedLine(r.backing)}` : ""} · not signed</span>
                       : <span className="block truncate text-xs text-faint">Verified by {r.reviewer_name || "an officer"}{r.reviewer_role ? ` (${r.reviewer_role})` : ""}, {r.community_name}{r.reviewed_at ? ` · ${new Date(r.reviewed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}</span>}
                   </li>
                 ))}

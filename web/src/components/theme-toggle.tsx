@@ -5,7 +5,8 @@ import { cn } from "@/lib/forge";
 
 type Theme = "light" | "dark";
 
-// The theme in effect: the saved choice (html[data-theme]) or else the system setting.
+// The theme in effect: html[data-theme] (light until a member picks; app/layout.tsx), or the device's
+// setting when they chose System in Settings (no data-theme then).
 function current(): Theme {
   const set = document.documentElement.dataset.theme;
   if (set === "light" || set === "dark") return set;
@@ -24,7 +25,7 @@ function subscribe(cb: () => void) {
 }
 
 export function useTheme() {
-  return useSyncExternalStore(subscribe, current, () => "dark" as Theme);
+  return useSyncExternalStore(subscribe, current, () => "light" as Theme);
 }
 
 export function ThemeToggle({ className }: { className?: string }) {

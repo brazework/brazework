@@ -44,9 +44,12 @@ e2e/.anon-key
 e2e/.service-key
 e2e/.results/
 e2e/.media/
-e2e/.project-files/
+e2e/.project-files*/
 # Lighthouse and security-scan reports (CI keeps them as artifacts)
 .lighthouse/
 .zap/
 .lighthouseci/
 .load/
+
+# Named local stacks run their own gateway copy (e2e/local-supabase.sh).
+e2e/.gateway-*.cjs

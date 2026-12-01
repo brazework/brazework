@@ -1,13 +1,17 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { friendlyError } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
+import { verifyTag } from "@/lib/verify-load";
+import { LINKEDIN_ADD_HERE } from "@/lib/linkedin";
+import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
 import { requestVouch } from "@/lib/vouches";
 import { backingMessage } from "@/lib/backing";
 import { checkBacking, recordBacking } from "@/lib/backing-check";
 import { mailer } from "@/lib/email";
 import { env } from "@/lib/env";
+import { evidenceItem, evidenceLinks } from "@/lib/proof-tools";
 import { proofUrl } from "@/lib/proof-card";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildProofSharedEmail } from "@/lib/witness-invite";
@@ -17,11 +21,12 @@ import { buildProofSharedEmail } from "@/lib/witness-invite";
 // (supabase/backed.sql, lib/backing-check.ts). The database enforces who can ask and who can verify; these actions
 // validate input and turn database errors into plain sentences.
 
-export type MilestoneState = { ok: boolean; message: string };
+// linkedin: the ask needs the member's LinkedIn link first; the form shows the field (Linear FIX-214).
+export type MilestoneState = { ok: boolean; message: string; linkedin?: boolean; id?: string };
 
 const add = z.object({
   projectId: z.string().min(1).max(64),
-  // Either the club that saw it, or someone (at a university or company address) who'll vouch.
+  // Either the club that saw it, or someone who saw it (any real address; throwaway inboxes are refused).
   verifyBy: z.enum(["club", "vouch", "data"]),
   communityId: z.string().max(64),
   vouchEmail: z.string().trim().max(254),
@@ -38,10 +43,12 @@ const add = z.object({
 const reason = (e: { message?: string; code?: string }) => (e.code === "P0001" || e.code === "23514" ? e.message ?? friendlyError(e) : friendlyError(e));
 
 export async function addMilestone(_: MilestoneState, form: FormData): Promise<MilestoneState> {
+  // Every link from the proof picker (components/projects/proof-picker.tsx): the cards, then the box.
+  const links = evidenceLinks(String(form.get("evidence") ?? ""), form.get("evidenceMore"));
   const v = add.safeParse({
     projectId: form.get("projectId"), verifyBy: form.get("verifyBy") === "vouch" ? "vouch" : form.get("verifyBy") === "data" ? "data" : "club",
     communityId: form.get("communityId") ?? "", vouchEmail: form.get("vouchEmail") ?? "", vouchRelationship: form.get("vouchRelationship") ?? "", title: form.get("title"),
-    detail: form.get("detail") ?? "", evidence: form.get("evidence") ?? "", achievedOn: form.get("achievedOn"),
+    detail: form.get("detail") ?? "", evidence: links[0] ?? String(form.get("evidence") ?? ""), achievedOn: form.get("achievedOn"),
     showOnProfile: form.get("showOnProfile") === "on",
   });
   if (!v.success) return { ok: false, message: v.error.issues[0]?.message ?? "Check the form." };
@@ -50,10 +57,19 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
   const d = v.data;
   if (d.verifyBy === "club" && !d.communityId) return { ok: false, message: "Pick the club that saw it happen." };
   if (d.verifyBy === "vouch" && !d.vouchEmail) return { ok: false, message: "Enter the email of the person who saw it." };
+  // Asking a person to sign: a working account adds its LinkedIn link first. The form can carry it;
+  // checked before anything is saved (the database holds the rule where the ask is saved).
+  if (d.verifyBy === "vouch") {
+    const bad = await saveLinkedinFrom(supabase, form.get("linkedin"));
+    if (bad) return { ok: false, message: bad, linkedin: true };
+    if (await needsLinkedin(supabase)) return { ok: false, message: LINKEDIN_ADD_HERE, linkedin: true };
+  }
   // Nobody asked: check GitHub first, so nothing is saved unless it's the member's own work.
   const backing = d.verifyBy === "data" ? await checkBacking(d.evidence, d.projectId, user.id) : null;
   if (backing && !backing.ok) return { ok: false, message: backingMessage(backing.reason) };
   const row: Record<string, unknown> = { project_id: d.projectId, community_id: d.verifyBy === "club" ? d.communityId : null, title: d.title, detail: d.detail, evidence: d.evidence, achieved_on: d.achievedOn };
+  // More than one link: the rest go with it, as evidence the signer sees (supabase/verification.sql).
+  if (links.length > 1) row.evidence_items = links.slice(1).map(evidenceItem);
   if (d.verifyBy === "data") row.status = "logged";
   // Private by default once verification.sql has run; showing it is the member's choice.
   if (d.showOnProfile) row.private = false;
@@ -79,10 +95,24 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
     // No ask went out: don't leave a milestone waiting on nobody.
     if (!asked.ok) { await supabase.from("milestones").delete().eq("id", made.id).eq("owner_id", user.id); return asked; }
     revalidatePath(`/u/${user.id}`);
-    return asked;
+    return { ...asked, id: made.id };
   }
   revalidatePath(`/u/${user.id}`);
-  return { ok: true, message: "Sent to the club for verification." };
+  return { ok: true, message: "Sent to the club for verification.", id: made.id };
+}
+
+// More evidence after it's logged (FIX-238, supabase/milestone-late-evidence.sql): a link added to a
+// milestone that's already signed keeps the signature and says it came after signing.
+export type EvidenceItem = { type: string; url?: string; added_at?: string; after_signing?: boolean };
+export async function addMilestoneEvidence(id: string, url: string): Promise<MilestoneState & { item?: EvidenceItem }> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const clean = url.trim().replace(/^(?!https?:\/\/)/i, "https://").replace(/^http:\/\//i, "https://");
+  const { data, error } = await supabase.rpc("add_milestone_evidence", { p_id: id, p_url: clean });
+  if (error) return { ok: false, message: error.code === "PGRST202" ? "Adding evidence later isn't switched on yet." : error.code === "42501" ? error.message ?? "Only the owner can add evidence." : reason(error) };
+  revalidatePath(`/u/${user.id}`);
+  const item = data as EvidenceItem;
+  return { ok: true, message: item.after_signing ? "Added. It shows as added after signing." : "Added.", item };
 }
 
 export async function removeMilestone(id: string): Promise<MilestoneState> {
@@ -102,6 +132,7 @@ export async function reviewMilestone(id: string, verify: boolean, note = ""): P
   const { data, error } = await supabase.rpc("review_milestone", { p_id: id, p_verify: verify, p_note: n.data });
   if (error) return { ok: false, message: reason(error) };
   revalidatePath("/c/[id]/manage", "page");
+  updateTag(verifyTag(id));
   return { ok: true, message: data === "verified" ? "Verified. They've been notified." : data === "pending" ? "Approved. It needs one more officer." : "Refused. They've been told why." };
 }
 
@@ -112,6 +143,7 @@ export async function revokeMilestone(id: string, why: string): Promise<Mileston
   const { error } = await supabase.rpc("revoke_milestone", { p_id: id, p_reason: why.trim().slice(0, 300) });
   if (error) return { ok: false, message: reason(error) };
   revalidatePath("/c/[id]/manage", "page");
+  updateTag(verifyTag(id)); // its verify page says revoked at once
   return { ok: true, message: "Revoked. They've been told why." };
 }
 
@@ -122,6 +154,7 @@ export async function disputeMilestone(id: string, note: string): Promise<Milest
   const { error } = await supabase.rpc("dispute_milestone", { p_id: id, p_note: note.trim().slice(0, 500) });
   if (error) return { ok: false, message: reason(error) };
   revalidatePath(`/u/${user.id}`);
+  updateTag(verifyTag(id));
   return { ok: true, message: "Sent to the club's owner." };
 }
 
@@ -168,5 +201,17 @@ export async function setMilestoneVisible(id: string, visible: boolean): Promise
   const { error } = await supabase.from("milestones").update({ private: !visible }).eq("id", id).eq("owner_id", user.id);
   if (error) return { ok: false, message: friendlyError(error) };
   revalidatePath(`/u/${user.id}`);
+  updateTag(verifyTag(id)); // hiding it takes its verify page down at once
   return { ok: true, message: visible ? "Shown on your profile." : "Hidden from your profile." };
+}
+
+// Proof without revealing confidential work (supabase/redacted-proof.sql): the one public line a private
+// milestone shows other members. Only the owner writes it; the database checks it.
+export async function setPublicLine(id: string, line: string): Promise<MilestoneState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const { data, error } = await supabase.rpc("set_public_line", { p_id: id, p_line: line.slice(0, 200) });
+  if (error) return { ok: false, message: error.code === "P0001" ? error.message : error.code === "42501" ? "Only the owner writes this line." : friendlyError(error) };
+  revalidatePath(`/u/${user.id}`);
+  return { ok: true, message: data ? "Saved. Other members see this line, not the milestone." : "Cleared." };
 }

@@ -11,7 +11,7 @@ import { ProofCard, type Proof } from "./proof-card";
 
 // One post card as supabase/feed-pages.sql's feed_page() returns it: the post plus everything the
 // card shows, so a page is one request.
-export type Card = Post & { liked: boolean; saved: boolean; replies: ReplyPreview[]; reason: string; project: PostProject | null };
+export type Card = Post & { liked: boolean; replies: ReplyPreview[]; reason: string; project: PostProject | null };
 export type FeedPage = { items: Card[]; next: unknown; as_of: string };
 export type FeedParams = { tab: string; sort: string; kind: string; tag: string; community: string | null };
 export type ProofItem = { proof: Proof; reason: string; at: number };
@@ -57,7 +57,7 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     const out: { key: string; node: ReactNode }[] = [];
     const card = (c: Card, i: number) => ({
       key: `post:${c.id}`,
-      node: <PostCard post={c} liked={c.liked} saved={c.saved} own={c.author_id === me} index={i} project={c.project} reason={c.author_id === me ? "" : c.reason} replies={c.replies} viewer={viewer} />,
+      node: <PostCard post={c} liked={c.liked} own={c.author_id === me} index={i} project={c.project} reason={c.author_id === me ? "" : c.reason} replies={c.replies} viewer={viewer} sheet />,
     });
     const proof = (p: ProofItem) => ({ key: `proof:${p.proof.id}`, node: <ProofCard p={p.proof} reason={p.reason} /> });
     const done = !q.hasNextPage;
@@ -126,7 +126,7 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     <>
       <div ref={listRef} data-feed-list style={{ height: v.getTotalSize(), position: "relative" }}>
         {items.map((it) => (
-          <div key={it.key} data-index={it.index} ref={v.measureElement} className="absolute top-0 left-0 w-full pb-4" style={{ transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
+          <div key={it.key} data-index={it.index} ref={v.measureElement} className="absolute top-0 left-0 w-full pb-2 sm:pb-4" style={{ transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
             {rows[it.index]?.node}
           </div>
         ))}

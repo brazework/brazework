@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { BadgeCheck, FolderGit2, Search, Wrench } from "lucide-react";
+import { BadgeCheck, FolderGit2, GitBranch, Lock, Search, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Skeleton } from "@/components/app/page-ui";
+import { EmptyState, Skeleton } from "@/components/app/page-ui";
+import { PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
+import { ProjectEditor } from "../u/[id]/profile-client";
 import { dbFeatures } from "@/lib/db-features";
 import { cn } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
-import { ExploreCard, type ExploreProject } from "./project-card";
+import { ExploreRow, type ExploreProject } from "./project-card";
 import { Workbench, type BenchProject } from "./workbench";
 import { copilotEnabled } from "@/lib/copilot";
 import { weeklyActivity } from "@/lib/build-step";
@@ -16,12 +18,12 @@ import { signedUrls } from "@/lib/signed-urls";
 import { SpotlightStrip } from "../feed/discover";
 import { StripSkeleton } from "@/components/app/discover-cards";
 
-export const metadata: Metadata = { title: "Build" };
+export const metadata: Metadata = { title: "Projects" };
 
 export default function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   return (
     <div className="mx-auto max-w-3xl xl:max-w-6xl">
-      <Suspense fallback={<><PageHeader title="Projects" /><Skeleton className="mt-6 h-96" /></>}>
+      <Suspense fallback={<><PlaceBar heading place="projects" label="Projects" /><Skeleton className="h-96" /></>}>
         <Explore searchParams={searchParams} />
       </Suspense>
     </div>
@@ -118,42 +120,58 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
     const s = p.toString();
     return `/projects${s ? `?${s}` : ""}`;
   };
-  const chip = (on: boolean) => cn("shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition", on ? "border-transparent bg-accent-grad text-on-accent" : "border-line bg-surface/70 text-muted hover:text-text");
+  const chip = (on: boolean) => cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[12.5px] whitespace-nowrap transition", on ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text");
+  const filtered = !!(q || topic || tool || status || verifiedOnly || mine);
 
   return (
     <>
-      <PageHeader title="Build" subtitle="Log what you did today, get it signed, and see what people across Brazework are building." />
-      {!q && !topic && !tool && !status && !verifiedOnly && !mine && <Workbench projects={bench} interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} filesOn={filesOn} />}
-      {!q && !topic && !tool && !status && !verifiedOnly && !mine && shared.length > 0 && <SharedWithYou rows={shared} />}
+      {/* Projects redesign (2026-11-30): the same slim bar as Record, Torch and Chats, with the search
+          and the one primary action in it. */}
+      <PlaceBar heading place="projects" label="Projects" crumbs={filtered ? [{ label: "Explore", href: "/projects" }, { label: q ? `“${q}”` : topic ? `#${topic}` : tool || (mine ? "Yours" : verifiedOnly ? "Club-verified" : status === "completed" ? "Completed" : "In progress") }] : []}
+        actions={
+          <>
+            <form action="/projects" role="search" data-tour="projects" className="relative w-full sm:w-64">
+              {topic && <input type="hidden" name="topic" value={topic} />}
+              {tool && <input type="hidden" name="tool" value={tool} />}
+              {status && <input type="hidden" name="status" value={status} />}
+              {verifiedOnly && <input type="hidden" name="verified" value="1" />}
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" />
+              <label htmlFor="pq" className="sr-only">Search projects</label>
+              <input id="pq" name="q" defaultValue={q} placeholder="Search projects" className="h-8 w-full rounded-md border border-line bg-surface pr-3 pl-8 text-[13px] outline-none transition placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:ring-[3px] focus:ring-text/8" />
+            </form>
+            {copilot && bench.length > 0 && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className={cn(btnCls, "hidden sm:inline-flex")}><GitBranch /> Import</Link>}
+            {bench.length > 0 && <span className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} /></span>}
+          </>
+        } />
+
+      {!filtered && <Workbench projects={bench} interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} filesOn={filesOn} />}
+      {!filtered && shared.length > 0 && <SharedWithYou rows={shared} />}
       {/* Spotlight moved here from Today (redesign stage 1): standout builds sit with the rest of Explore. */}
-      {!q && !topic && !tool && !status && !verifiedOnly && !mine && <div className="mt-6 empty:hidden"><Suspense fallback={<StripSkeleton w={280} h={250} />}><SpotlightStrip /></Suspense></div>}
-      <form action="/projects" className="relative mt-6">
-        {topic && <input type="hidden" name="topic" value={topic} />}
-        {tool && <input type="hidden" name="tool" value={tool} />}
-        {status && <input type="hidden" name="status" value={status} />}
-        {verifiedOnly && <input type="hidden" name="verified" value="1" />}
-        <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-faint" />
-        <label htmlFor="pq" className="sr-only">Search projects</label>
-        <input id="pq" name="q" defaultValue={q} placeholder="Search projects: rover, PCB, CRISPR, flight computer…" className="glass-card h-12 w-full rounded-lg pr-4 pl-11 text-[15px] outline-none placeholder:text-faint" />
-      </form>
-      <div className="no-scrollbar -mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        <Link href={href({ verified: verifiedOnly ? "" : "1" })} className={chip(verifiedOnly)}><span className="inline-flex items-center gap-1"><BadgeCheck className="size-3.5" /> Club-verified</span></Link>
-        <Link href={href({ status: status === "in_progress" ? "" : "in_progress" })} className={chip(status === "in_progress")}>In progress</Link>
-        <Link href={href({ status: status === "completed" ? "" : "completed" })} className={chip(status === "completed")}>Completed</Link>
-        <Link href={href({ mine: mine ? "" : "1" })} className={chip(mine)}>Yours</Link>
-        <span className="mx-1 w-px shrink-0 bg-line" aria-hidden="true" />
-        {topics.map((t) => <Link key={t} href={href({ topic: topic === t ? "" : t })} className={chip(topic === t)}>#{t}</Link>)}
-      </div>
-      {topTools.length > 0 && (
-        <div className="no-scrollbar -mx-1 mt-2 flex items-center gap-1.5 overflow-x-auto px-1 pb-1">
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-faint"><Wrench className="size-3.5" /> Built with</span>
-          {topTools.map((t) => <Link key={t} href={href({ tool: tool === t ? "" : t })} className={chip(tool === t)}>{t}</Link>)}
+      {!filtered && <div className="mt-10 empty:hidden"><Suspense fallback={<StripSkeleton w={280} h={250} />}><SpotlightStrip /></Suspense></div>}
+
+      <section aria-labelledby="explore-h" className={filtered ? "" : "mt-10"}>
+        <SectionHead id="explore-h" title="Explore" count={list.length} note="What people across Brazework are building" />
+        <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+          <Link href={href({ verified: verifiedOnly ? "" : "1" })} className={chip(verifiedOnly)}><BadgeCheck className="size-3.5" /> Club-verified</Link>
+          <Link href={href({ status: status === "in_progress" ? "" : "in_progress" })} className={chip(status === "in_progress")}>In progress</Link>
+          <Link href={href({ status: status === "completed" ? "" : "completed" })} className={chip(status === "completed")}>Completed</Link>
+          <Link href={href({ mine: mine ? "" : "1" })} className={chip(mine)}>Yours</Link>
+          <span className="mx-1 w-px shrink-0 bg-line" aria-hidden="true" />
+          {topics.map((t) => <Link key={t} href={href({ topic: topic === t ? "" : t })} className={chip(topic === t)}>#{t}</Link>)}
         </div>
-      )}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {list.map((p) => <ExploreCard key={p.id} p={p} />)}
-      </div>
-      {!list.length && <EmptyState icon={<FolderGit2 className="size-5" />} title={q || topic || tool || status || verifiedOnly || mine ? "No projects match" : "No projects yet"} body={q || topic || tool || status || verifiedOnly || mine ? <Link href="/projects" className="underline">Clear filters</Link> : "Add yours from your profile, or import one from GitHub."} />}
+        {topTools.length > 0 && (
+          <div className="no-scrollbar -mx-1 mt-1 flex items-center gap-1 overflow-x-auto px-1 pb-1">
+            <span className="mr-1 inline-flex shrink-0 items-center gap-1 text-[12px] text-faint"><Wrench className="size-3.5" /> Built with</span>
+            {topTools.map((t) => <Link key={t} href={href({ tool: tool === t ? "" : t })} className={cn(chip(tool === t), "font-mono text-[11.5px]")}>{t}</Link>)}
+          </div>
+        )}
+        {list.length > 0 && (
+          <Rows label="Projects across Brazework" className="mt-3">
+            {list.map((p) => <ExploreRow key={p.id} p={p} />)}
+          </Rows>
+        )}
+        {!list.length && <div className="mt-3"><EmptyState icon={<FolderGit2 className="size-5" />} title={filtered ? "No projects match" : "No projects yet"} body={filtered ? <Link href="/projects" className="underline">Clear filters</Link> : "Add yours from your profile, or import one from GitHub."} /></div>}
+      </section>
     </>
   );
 }
@@ -163,24 +181,16 @@ const SHARED_ROLE = { admin: "Admin", member: "Teammate", viewer: "Viewer" } as 
 function SharedWithYou({ rows }: { rows: { role: "admin" | "member" | "viewer"; projects: { id: string; title: string; summary: string; private: boolean; owner_first: { first_name: string; last_name: string } | null } | null }[] }) {
   return (
     <section aria-labelledby="shared-title" className="mt-8">
-      <h2 id="shared-title" className="text-sm font-semibold">Shared with you</h2>
-      <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <SectionHead id="shared-title" title="Shared with you" count={rows.length} />
+      <Rows label="Projects shared with you">
         {rows.map(({ role, projects: p }) => p && (
-          <li key={p.id}>
-            <Link href={`/projects/${p.id}`} className="glass-card flex items-start gap-3 rounded-2xl p-4 transition hover:border-line-strong">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{p.title}</span>
-                <span className="mt-0.5 line-clamp-2 block text-xs text-muted">{p.summary}</span>
-                <span className="mt-2 block text-[11px] text-faint">{`${p.owner_first?.first_name ?? ""} ${p.owner_first?.last_name ?? ""}`.trim() || "A member"}&apos;s project</span>
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-muted">{SHARED_ROLE[role]}</span>
-                {p.private && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] text-faint">Private</span>}
-              </span>
-            </Link>
-          </li>
+          <Row key={p.id} href={`/projects/${p.id}`}
+            leading={<span className="grid size-7 place-items-center rounded-md border border-line text-text-2"><FolderGit2 className="size-3.5" /></span>}
+            title={p.title}
+            meta={`${`${p.owner_first?.first_name ?? ""} ${p.owner_first?.last_name ?? ""}`.trim() || "A member"}’s project${p.summary ? ` · ${p.summary}` : ""}`}
+            columns={<>{p.private && <span className="inline-flex items-center gap-1"><Lock className="size-3" /> Private</span>}<span className="rounded-md border border-line px-1.5 leading-5">{SHARED_ROLE[role]}</span></>} />
         ))}
-      </ul>
+      </Rows>
     </section>
   );
 }

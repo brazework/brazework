@@ -1,12 +1,16 @@
+import { goalTitle, isGoalKind } from "@/lib/goals";
 import type Anthropic from "@anthropic-ai/sdk";
 import { can, rank } from "@/lib/communities";
 import { EVENT_FORMATS, EVENT_TYPES } from "@/lib/events";
-import type { Proposal } from "@/lib/copilot-agent";
+import type { Choice, Proposal } from "@/lib/copilot-agent";
+import { MAX_OPTION, MAX_OPTIONS, MIN_OPTIONS, cleanOptions, cleanThen } from "@/lib/ember-thread";
 import { dbFeatures } from "@/lib/db-features";
+import { newestFirst } from "@/lib/ember-record";
 import { ALL_TOPICS, requestTime } from "@/lib/forge";
 import { loadClubReport } from "@/lib/club-report";
 import { GitHubError, fetchRepo, fetchUser, matchTopics, parseRepo, parseUser } from "@/lib/connectors/github";
 import { loadGuide } from "@/lib/guide";
+import { cleanClubDraft } from "@/lib/torch-club";
 import { buildBuilders, rankBuilders, type Person, type VerifiedRow } from "@/lib/talent";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -16,6 +20,17 @@ import type { createClient } from "@/lib/supabase/server";
 // and the app's normal server action (with its own checks) does the saving.
 
 type DB = Awaited<ReturnType<typeof createClient>>;
+type MsRow = { id: string; project_id: string; title: string; status: string; community_id: string | null; achieved_on?: string | null };
+
+/**
+ * my_profile's open_milestones: what is still waiting for proof, newest first by the day each
+ * happened, with that date, so "my latest milestone" is the first one. Pure (tests/ember-record-tools.test.ts).
+ */
+export function openMilestones(rows: MsRow[]) {
+  return newestFirst(rows.filter((m) => m.status === "draft" || m.status === "pending").map((m) => ({ ...m, on: m.achieved_on ?? "" })))
+    .slice(0, 10)
+    .map((m) => ({ id: m.id, title: snip(m.title, 120), date: m.on || undefined, project_id: m.project_id, waiting_on: m.community_id ? "a club" : "a person who saw it" }));
+}
 
 export const TOOLS: Anthropic.Tool[] = [
   {
@@ -45,7 +60,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "my_profile",
-    description: "The member's own profile: headline, field, interests, clubs and roles, projects with milestone counts, and the guide steps they haven't done yet.",
+    description: "The member's own profile: headline, field, interests, clubs and roles, projects with milestone counts, the milestones still waiting for proof (newest first, each with the date it happened) and the guide steps they haven't done yet.",
     input_schema: { type: "object", properties: {} },
   },
   {
@@ -59,9 +74,39 @@ export const TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: { body: { type: "string", description: "The post, at most 3000 characters" }, kind: { type: "string", enum: ["update", "question", "result", "project"] }, tags: { type: "array", items: { type: "string" }, maxItems: 3, description: "Up to 3 of the member's interests" } }, required: ["body", "kind"] },
   },
   {
+    name: "my_record",
+    description: "The member's proven work: every milestone that was signed by a person, verified by a club or backed by GitHub, newest first, each with its date, project, who stood behind it and its proof link; plus how many are still waiting and a count per year. Use it to write a self-review, résumé bullets, a summary for a coworker, or the story of their record year by year. Write only from what it returns, and name who signed each result.",
+    input_schema: { type: "object", properties: { since: { type: "string", description: "Optional YYYY-MM-DD: only work on or after this day (for example six months ago for a review)" } } },
+  },
+  {
+    name: "whats_new",
+    description: "What happened for the member since they last looked: unread notifications (a signature that came in, a milestone verified or declined, replies, club news), newest first. Use it when they ask what they missed or what changed.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "propose_project_edit",
+    description: "Prepare a change to one of the member's own projects: its summary, its write-up or its link. Pass only the fields that change; the card shows what is there now beside the new text. Write from what the member told you or what github_repo returned, never invented results. It is NOT saved until they confirm.",
+    input_schema: { type: "object", properties: { project_id: { type: "string" }, summary: { type: "string", description: "The one-paragraph summary, at most 600 characters" }, details: { type: "string", description: "The write-up, at most 5,000 characters" }, link: { type: "string", description: "An https link to the repo, doc or demo" } }, required: ["project_id"] },
+  },
+  {
+    name: "propose_goal",
+    description: "Prepare what the member is working toward, as a card they confirm: one of internship, job (their next full-time role, for students and working people), grad, research, competition, funding, with an optional field or area (target, like 'power electronics' or 'product design'). Ask what they want first if it isn't clear; never pick for them. The card also asks whether companies searching Brazework may see it. Setting a new goal replaces the active one. It is NOT set until they confirm.",
+    input_schema: { type: "object", properties: { kind: { type: "string", enum: ["internship", "job", "grad", "research", "competition", "funding"] }, target: { type: "string", description: "The field or area, at most 80 characters; may be empty" }, why: { type: "string", description: "One sentence, in plain words, on why this fits what they said" } }, required: ["kind"] },
+  },
+  {
+    name: "propose_memory",
+    description: "Offer to remember something lasting the member told you, so it carries over to the next chat: where they're headed, who signs their work, how they like answers. One short sentence in their words, at most 200 characters. Never anything sensitive (health, money, family, passwords). It is NOT saved until they confirm, and they can forget it in Settings.",
+    input_schema: { type: "object", properties: { fact: { type: "string", description: "What to remember, in their words, at most 200 characters" } }, required: ["fact"] },
+  },
+  {
     name: "propose_milestone",
     description: "Prepare a milestone on one of the member's projects for one of their clubs to verify. Get project and club ids from my_profile. It is NOT sent until they confirm.",
     input_schema: { type: "object", properties: { project_id: { type: "string" }, club_id: { type: "string" }, title: { type: "string", description: "What happened, at most 120 characters" }, evidence: { type: "string", description: "Required: an https link to a photo, video, file, commit or the club event where it happened. Ask the member for it; never invent one." }, detail: { type: "string", description: "Numbers and conditions, at most 600 characters" }, achieved_on: { type: "string", description: "YYYY-MM-DD" } }, required: ["project_id", "club_id", "title", "evidence"] },
+  },
+  {
+    name: "propose_signature",
+    description: "Prepare an ask for a person who saw the member's work to sign a milestone, by email: a coworker, tech lead, professor, TA, lab PI, mentor or client who isn't on the project. Two uses. A new milestone: pass project_id (from my_profile), title and evidence. A milestone already waiting: pass milestone_id from my_profile's open_milestones and nothing else about the milestone. Pass the person's email only if the member gave it; never guess one. Without it the card still shows, and the member types the address there. It is NOT sent until they confirm the card.",
+    input_schema: { type: "object", properties: { milestone_id: { type: "string", description: "Only for a milestone already waiting: its id from open_milestones" }, project_id: { type: "string" }, title: { type: "string", description: "What happened, at most 120 characters, with the number if the member gave one" }, evidence: { type: "string", description: "For a new milestone, required: an https link to a pull request, commit, doc, photo, video or file. Ask the member for it; never invent one." }, detail: { type: "string", description: "Numbers, method, what it was measured against (optional)" }, achieved_on: { type: "string", description: "YYYY-MM-DD, the day it happened (default today)" }, email: { type: "string", description: "The signer's email, exactly as the member gave it" }, relationship: { type: "string", enum: ["professor", "ta", "pi", "manager", "mentor", "other"], description: "How the signer knows the work. Use the API value 'manager' for a coworker, including a tech lead. Use 'other' for a client." } } },
   },
   {
     name: "propose_join_club",
@@ -95,7 +140,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "verify_queue",
-    description: "Milestones members asked the club to verify, oldest first, with their details and evidence links (for the club's moderators and up). Read-only: Ember never verifies; officers review each one themselves in the club's Verify tab.",
+    description: "Milestones members asked the club to verify, oldest first, with their details and evidence links (for the club's moderators and up). Read-only: Torch never verifies; officers review each one themselves in the club's Verify tab.",
     input_schema: { type: "object", properties: { club_id: { type: "string" } }, required: ["club_id"] },
   },
   {
@@ -114,28 +159,51 @@ export const TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: { username: { type: "string" } }, required: ["username"] },
   },
   {
+    name: "propose_club",
+    description: "Prepare starting a new club, project team or study group with the member as its owner, when they ask to start or create one. name 3-60 chars; about (what it's for) <= 500; type: field (a community around a field), project (a team building something) or study (a study group for one course: course like CHEM 201 is required, term defaults to this one, meets is when and where); field from the member's field or \"Any field\"; up to 3 topics; privacy public (anyone joins) or approval (they approve who joins). Ask for the course if a study group has none. It is NOT created until they confirm.",
+    input_schema: { type: "object", properties: { name: { type: "string" }, about: { type: "string" }, type: { type: "string", enum: ["field", "project", "study"] }, field: { type: "string" }, topics: { type: "array", items: { type: "string" } }, privacy: { type: "string", enum: ["public", "approval"] }, course: { type: "string" }, term: { type: "string" }, meets: { type: "string" } }, required: ["name", "about", "type"] },
+  },
+  {
     name: "propose_project",
     description: "Prepare a new project on the member's Brazework profile, usually from github_repo. title <= 120 chars, summary <= 600, details (the write-up) <= 5000, link to the repo or demo, up to 3 tags. It is NOT added until they confirm.",
     input_schema: { type: "object", properties: { title: { type: "string" }, summary: { type: "string" }, details: { type: "string" }, link: { type: "string" }, tags: { type: "array", items: { type: "string" } }, status: { type: "string", enum: ["in_progress", "completed"] }, year: { type: "string" } }, required: ["title", "summary"] },
   },
 ];
 
+// Every card can say what Torch does next once it's confirmed (the spec's part 3). makeExec keeps it only
+// where the page can carry on; elsewhere it's dropped and the card is as before.
+const THEN_PROP = { then: { type: "string", description: "Only when your instructions say you can carry a job through: the next step, in a few of the member's words, for after they confirm this card (\"log the milestone on it\"). Leave it out on the last step." } };
+for (const t of TOOLS) if (t.name.startsWith("propose_")) Object.assign((t.input_schema.properties ??= {}) as Record<string, unknown>, THEN_PROP);
+
+// Offered only where the page can show buttons (the Ask Torch bar and Torch's page send `choices`;
+// app/api/copilot/route.ts). Elsewhere, and in group chats, Torch asks in words.
+export const OFFER_CHOICES: Anthropic.Tool = {
+  name: "offer_choices",
+  description: `Show the member ${MIN_OPTIONS} to ${MAX_OPTIONS} short answers to the question you just asked, as buttons they tap. Use it only when you need one answer to go on and the answers are things you already have: their clubs, projects or waiting milestones, people a lookup returned, or yes and no. Each answer at most ${MAX_OPTION} characters, in the member's words. It ends your message, so write the question before calling it and nothing after. Nothing is saved.`,
+  input_schema: { type: "object", properties: { options: { type: "array", items: { type: "string" }, minItems: MIN_OPTIONS, maxItems: MAX_OPTIONS } }, required: ["options"] },
+};
+
 // What Copilot hears back after a proposal: it's on screen, and the member decides.
 const SHOWN = { shown_to_member: true, note: "The member sees this as a card and will confirm, edit or dismiss it. Don't say it's done; tell them to check the card." };
 const pid = () => Math.random().toString(36).slice(2, 10);
 const ID_RE = /^[A-Za-z0-9-]{1,64}$/;
+// How a signer knows the work (lib/vouch-email.ts RELATIONSHIPS; the database checks the same list).
+const SIGNERS = ["professor", "ta", "pi", "manager", "mentor", "other"];
 
 // Keywords go into PostgREST filters, so keep only characters that can't change the filter's meaning.
 const clean = (v: unknown, max = 60) => (typeof v === "string" ? v.replace(/[^\p{L}\p{N} '&.+#-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 const snip = (s: string | null | undefined, n = 140) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
-export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => void = () => {}) {
+// `carryOn`: the page can carry on after a yes, so a card keeps the next step Torch gave it.
+export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => void = () => {}, onChoice: (c: Choice) => void = () => {}, { carryOn = false }: { carryOn?: boolean } = {}) {
   return async (name: string, input: unknown): Promise<unknown> => {
     const a = (input ?? {}) as Record<string, unknown>;
+    const then = carryOn ? cleanThen(a.then) : "";
+    const propose = (p: Proposal) => onProposal(then ? { ...p, then } : p);
     switch (name) {
       case "search_clubs": {
         const q = clean(a.query), field = clean(a.field);
-        let req = db.from("communities").select("id, name, field, type, privacy, member_count, about, topics").order("member_count", { ascending: false }).limit(8);
+        let req = db.from("communities").select("id, name, field, type, privacy, member_count, about, topics").neq("type", "class").order("member_count", { ascending: false }).limit(8);
         if (q) req = req.or(`name.ilike.*${q}*,about.ilike.*${q}*`);
         if (field) req = req.ilike("field", `%${field}%`);
         const { data, error } = await req;
@@ -194,20 +262,25 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
       }
       case "my_profile": {
         const f = await dbFeatures();
-        const [me, clubs, projects, ms, guide] = await Promise.all([
+        const [me, clubs, projects, ms, guide, fromTools] = await Promise.all([
           db.from("profiles").select("first_name, last_name, headline, field, interests, bio").eq("id", userId).maybeSingle(),
           db.from("community_members").select("role, communities(id, name)").eq("uid", userId).limit(30),
           db.from("projects").select("id, title, status").eq("owner_id", userId).limit(20),
-          f.milestones ? db.from("milestones").select("project_id, status").eq("owner_id", userId).limit(300) : Promise.resolve({ data: [] as { project_id: string; status: string }[] }),
+          f.milestones ? db.from("milestones").select("id, project_id, title, status, community_id, achieved_on").eq("owner_id", userId).order("created_at", { ascending: false }).limit(300) : Promise.resolve({ data: [] as MsRow[] }),
           loadGuide(),
+          // Cards the member's AI tools left over MCP (supabase/tool-actions.sql), waiting for them.
+          f.toolActions ? db.from("tool_drafts").select("id", { count: "exact", head: true }).eq("status", "waiting") : Promise.resolve({ count: 0 }),
         ]);
         type C = { id: string; name: string };
-        const msRows = (ms.data ?? []) as { project_id: string; status: string }[];
+        const msRows = (ms.data ?? []) as MsRow[];
         return {
           name: `${me.data?.first_name ?? ""} ${me.data?.last_name ?? ""}`.trim(), headline: me.data?.headline, field: me.data?.field, interests: me.data?.interests, bio: snip(me.data?.bio, 300),
           clubs: ((clubs.data ?? []) as unknown as { role: string; communities: C | C[] | null }[]).flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []).map((c) => ({ id: c.id, name: c.name, role: r.role, link: `/c/${c.id}` }))),
           projects: (projects.data ?? []).map((p) => ({ id: p.id, title: p.title, status: p.status, verified_milestones: msRows.filter((m) => m.project_id === p.id && m.status === "verified").length, pending_milestones: msRows.filter((m) => m.project_id === p.id && m.status === "pending").length })),
+          // Still waiting for proof: propose_signature takes one of these ids to ask a person about it.
+          open_milestones: openMilestones(msRows),
           steps_left: (guide?.member ?? []).filter((s) => !s.done).map((s) => ({ step: s.label, where: s.href })),
+          waiting_from_your_tools: { count: fromTools.count ?? 0, where: "/copilot#drafts" },
         };
       }
       case "club_overview": {
@@ -242,7 +315,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if (!body) return { error: "The post is empty." };
         const kind = (["update", "question", "result", "project"] as const).find((k) => k === a.kind) ?? "update";
         const tags = (Array.isArray(a.tags) ? a.tags : []).filter((t): t is string => typeof t === "string" && ALL_TOPICS.includes(t)).slice(0, 3);
-        onProposal({ id: pid(), kind: "post", body, postKind: kind, tags });
+        propose({ id: pid(), kind: "post", body, postKind: kind, tags });
         return SHOWN;
       }
       case "propose_milestone": {
@@ -260,7 +333,107 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         const evidence = typeof a.evidence === "string" ? a.evidence.trim() : "";
         if (!/^https:\/\/\S{4,290}$/i.test(evidence)) return { error: "A milestone needs evidence: ask the member for an https link to a photo, video, file, commit or the club event. Don't make one up." };
         const day = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on) ? a.achieved_on : new Date(requestTime()).toISOString().slice(0, 10);
-        onProposal({ id: pid(), kind: "milestone", project_id: projectId, project_title: proj.data.title, club_id: clubId, club_name: club.name, title, evidence, detail: typeof a.detail === "string" ? a.detail.trim().slice(0, 600) : "", achieved_on: day });
+        propose({ id: pid(), kind: "milestone", project_id: projectId, project_title: proj.data.title, club_id: clubId, club_name: club.name, title, evidence, detail: typeof a.detail === "string" ? a.detail.trim().slice(0, 600) : "", achieved_on: day });
+        return SHOWN;
+      }
+      case "my_record": {
+        const since = typeof a.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.since) ? a.since : "";
+        // The columns every proof is told from (signatures: vouches.sql; privacy: verification.sql; GitHub: backed.sql).
+        let q = db.from("milestones").select("project_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, vouched_by, private, milestone_backings(repo_full_name, ref)").eq("owner_id", userId).order("achieved_on", { ascending: false }).limit(200);
+        if (since) q = q.gte("achieved_on", since);
+        const [ms, projects] = await Promise.all([q, db.from("projects").select("id, title").eq("owner_id", userId).limit(50)]);
+        if (ms.error) return { error: "Reading the record failed. Say so, and don't guess what's on it." };
+        type Backing = { repo_full_name?: string; ref?: string };
+        type Row = { project_id: string; community_name?: string | null; title: string; detail?: string | null; evidence?: string | null; achieved_on?: string | null; status: string; reviewer_name?: string | null; vouched_by?: string | null; private?: boolean | null; milestone_backings?: Backing | Backing[] | null };
+        const rows = (ms.data ?? []) as unknown as Row[];
+        const titles = new Map(((projects.data ?? []) as { id: string; title: string }[]).map((p) => [p.id, p.title]));
+        const backing = (m: Row) => (Array.isArray(m.milestone_backings) ? m.milestone_backings[0] : m.milestone_backings) ?? null;
+        // Who stood behind it, in the words the record itself uses.
+        const proof = (m: Row) => {
+          const b = backing(m);
+          const by = m.vouched_by ? `signed by ${m.vouched_by}` : m.status === "verified" ? `verified by ${m.reviewer_name || "an officer"}${m.community_name ? ` of ${m.community_name}` : ""}` : "";
+          const git = b?.repo_full_name ? `backed by GitHub (${b.repo_full_name}${b.ref ? `#${b.ref}` : ""})` : "";
+          return [by, git].filter(Boolean).join("; ");
+        };
+        const proven = rows.filter((m) => m.status === "verified" || m.status === "logged");
+        const byYear: Record<string, number> = {};
+        for (const m of proven) { const y = (m.achieved_on ?? "").slice(0, 4); if (y) byYear[y] = (byYear[y] ?? 0) + 1; }
+        return {
+          proven: proven.slice(0, 40).map((m) => ({ title: m.title, detail: snip(m.detail, 220), date: m.achieved_on, project: titles.get(m.project_id) ?? "", proof: proof(m), evidence: m.evidence || undefined, shown_on_profile: m.private === false })),
+          proven_total: proven.length, by_year: byYear,
+          still_waiting: rows.filter((m) => m.status === "draft" || m.status === "pending").length,
+          link: `/u/${userId}`,
+          note: "Write only from these results. Name who signed or verified each one. shown_on_profile false means the member keeps that one private: fine to use for their own review, and say so if they plan to share it.",
+        };
+      }
+      case "whats_new": {
+        const { data, error } = await db.from("notifications").select("kind, actor_first, actor_last, community_name, snippet, created_at, read").eq("user_id", userId).order("created_at", { ascending: false }).limit(30);
+        if (error) return { error: "Reading notifications failed." };
+        const rows = (data ?? []) as { kind: string; actor_first: string | null; actor_last: string | null; community_name: string | null; snippet: string | null; created_at: string; read: boolean | null }[];
+        const unread = rows.filter((n) => !n.read);
+        return {
+          unread: unread.length,
+          items: (unread.length ? unread : rows).slice(0, 12).map((n) => ({ what: n.kind.replace(/_/g, " "), from: `${n.actor_first ?? ""} ${n.actor_last ?? ""}`.trim() || undefined, about: snip(n.snippet, 140) || undefined, club: n.community_name || undefined, when: n.created_at, unread: !n.read })),
+          link: "/notifications",
+        };
+      }
+      case "propose_memory": {
+        const fact = typeof a.fact === "string" ? a.fact.trim().replace(/\s+/g, " ").slice(0, 200) : "";
+        if (!fact) return { error: "Say what to remember, in one short sentence." };
+        propose({ id: pid(), kind: "memory", body: fact });
+        return SHOWN;
+      }
+      case "propose_goal": {
+        const kind = String(a.kind ?? "");
+        if (!isGoalKind(kind)) return { error: "Pick one of: internship, job, grad, research, competition, funding." };
+        const target = typeof a.target === "string" ? a.target.trim().replace(/[<>]/g, "").slice(0, 80) : "";
+        const why = typeof a.why === "string" ? a.why.trim().slice(0, 240) : "";
+        propose({ id: pid(), kind: "goal", goal_kind: kind, target, title: goalTitle({ kind, target }), why });
+        return SHOWN;
+      }
+      case "propose_project_edit": {
+        const projectId = String(a.project_id ?? "");
+        if (!ID_RE.test(projectId)) return { error: "Use a project id from the member details or my_profile." };
+        const [{ data: p }, { data: d }] = await Promise.all([
+          db.from("projects").select("title, summary").eq("id", projectId).eq("owner_id", userId).maybeSingle(),
+          db.from("project_details").select("details, link").eq("project_id", projectId).maybeSingle(),
+        ]);
+        const proj = p as { title: string; summary: string | null } | null;
+        if (!proj) return { error: "That isn't one of the member's projects, and only the owner can change one." };
+        const now = d as { details?: string | null; link?: string | null } | null;
+        const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+        const summary = text(a.summary, 600), details = text(a.details, 5000), link = text(a.link, 300);
+        if (link !== undefined && !/^https:\/\/\S{4,290}$/i.test(link)) return { error: "The link has to be an https address." };
+        if (summary === undefined && details === undefined && link === undefined) return { error: "Say what should change: the summary, the write-up or the link." };
+        propose({ id: pid(), kind: "project_edit", project_id: projectId, project_title: proj.title, ...(summary !== undefined && { summary }), ...(details !== undefined && { details }), ...(link !== undefined && { link }), before: { summary: proj.summary ?? "", details: now?.details ?? "", link: now?.link ?? "", specs: [] } });
+        return SHOWN;
+      }
+      case "propose_signature": {
+        const relationship = SIGNERS.includes(String(a.relationship)) ? String(a.relationship) : "other";
+        const given = typeof a.email === "string" ? a.email.trim().toLowerCase() : "";
+        // An address that doesn't look like one is dropped, not guessed at: the member types it on the card.
+        const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(given) && given.length <= 254 ? given : "";
+        const milestoneId = String(a.milestone_id ?? "");
+        if (milestoneId) {
+          if (!ID_RE.test(milestoneId)) return { error: "Use a milestone id from my_profile's open_milestones." };
+          const { data: m } = await db.from("milestones").select("id, project_id, title, detail, evidence, achieved_on, status").eq("id", milestoneId).eq("owner_id", userId).maybeSingle();
+          const row = m as { id: string; project_id: string; title: string; detail: string | null; evidence: string | null; achieved_on: string | null; status: string } | null;
+          if (!row?.id) return { error: "That isn't one of the member's milestones." };
+          if (row.status !== "draft" && row.status !== "pending") return { error: "That milestone isn't waiting for proof, so nobody needs to be asked." };
+          const { data: proj } = await db.from("projects").select("title").eq("id", row.project_id).maybeSingle();
+          propose({ id: pid(), kind: "signature", milestone_id: row.id, project_id: row.project_id, project_title: (proj as { title?: string } | null)?.title ?? "your project", title: row.title, evidence: row.evidence ?? "", detail: row.detail ?? "", achieved_on: row.achieved_on ?? "", email, relationship });
+          return SHOWN;
+        }
+        const projectId = String(a.project_id ?? "");
+        if (!ID_RE.test(projectId)) return { error: "Use a project id from my_profile. If the member has no project yet, prepare one with propose_project first." };
+        const { data: proj } = await db.from("projects").select("title").eq("id", projectId).eq("owner_id", userId).maybeSingle();
+        if (!proj) return { error: "That isn't one of the member's projects." };
+        const title = typeof a.title === "string" ? a.title.trim().slice(0, 120) : "";
+        if (!title) return { error: "Say what happened." };
+        const evidence = typeof a.evidence === "string" ? a.evidence.trim() : "";
+        if (!/^https:\/\/\S{4,290}$/i.test(evidence)) return { error: "A milestone needs evidence: ask the member for an https link to a pull request, commit, doc, photo, video or file. Don't make one up." };
+        const day = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on) ? a.achieved_on : new Date(requestTime()).toISOString().slice(0, 10);
+        propose({ id: pid(), kind: "signature", milestone_id: "", project_id: projectId, project_title: (proj as { title: string }).title, title, evidence, detail: typeof a.detail === "string" ? a.detail.trim().slice(0, 600) : "", achieved_on: day, email, relationship });
         return SHOWN;
       }
       case "propose_join_club": {
@@ -272,7 +445,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         ]);
         if (!c.data) return { error: "No club with that id." };
         if (mem.data) return { error: "The member is already in this club." };
-        onProposal({ id: pid(), kind: "join", club_id: clubId, club_name: c.data.name, privacy: c.data.privacy === "approval" ? "approval" : "public" });
+        propose({ id: pid(), kind: "join", club_id: clubId, club_name: c.data.name, privacy: c.data.privacy === "approval" ? "approval" : "public" });
         return SHOWN;
       }
       case "propose_rsvp": {
@@ -285,7 +458,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if (!ev.data || ev.data.status !== "published") return { error: "No upcoming event with that id." };
         if (Date.parse(ev.data.starts_at) < requestTime()) return { error: "That event has already started." };
         if (mine.data) return { error: "The member is already going." };
-        onProposal({ id: pid(), kind: "rsvp", event_id: eventId, title: ev.data.title, starts_at: ev.data.starts_at, where: ev.data.format === "Online" ? "Online" : ev.data.location ?? "", going: ev.data.rsvp_count ?? 0 });
+        propose({ id: pid(), kind: "rsvp", event_id: eventId, title: ev.data.title, starts_at: ev.data.starts_at, where: ev.data.format === "Online" ? "Online" : ev.data.location ?? "", going: ev.data.rsvp_count ?? 0 });
         return SHOWN;
       }
       case "propose_message": {
@@ -295,7 +468,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if (!body) return { error: "Write the message to propose." };
         const person = await db.from("profiles").select("first_name, last_name, headline").eq("id", personId).maybeSingle();
         if (!person.data) return { error: "No member with that id." };
-        onProposal({ id: pid(), kind: "message", person_id: personId, name: `${person.data.first_name} ${person.data.last_name}`.trim(), headline: person.data.headline ?? "", body });
+        propose({ id: pid(), kind: "message", person_id: personId, name: `${person.data.first_name} ${person.data.last_name}`.trim(), headline: person.data.headline ?? "", body });
         return SHOWN;
       }
       case "propose_follow": {
@@ -307,7 +480,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         ]);
         if (!person.data) return { error: "No member with that id." };
         if (already.data) return { error: "The member already follows them." };
-        onProposal({ id: pid(), kind: "follow", person_id: personId, name: `${person.data.first_name} ${person.data.last_name}`.trim(), headline: person.data.headline ?? "" });
+        propose({ id: pid(), kind: "follow", person_id: personId, name: `${person.data.first_name} ${person.data.last_name}`.trim(), headline: person.data.headline ?? "" });
         return SHOWN;
       }
       case "propose_event": {
@@ -325,7 +498,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         const end = Number.isNaN(endRaw.getTime()) || endRaw <= start ? new Date(start.getTime() + 2 * 3600e3) : endRaw;
         const topics = ((c.data?.topics ?? []) as string[]).filter((t) => ALL_TOPICS.includes(t));
         const topic = typeof a.topic === "string" && ALL_TOPICS.includes(a.topic) ? a.topic : topics[0] ?? "";
-        onProposal({
+        propose({
           id: pid(), kind: "event", club_id: clubId, club_name: c.data?.name ?? "your club",
           title: typeof a.title === "string" ? a.title.trim().slice(0, 120) : "", description: typeof a.description === "string" ? a.description.trim().slice(0, 2000) : "",
           type: (EVENT_TYPES as readonly string[]).includes(String(a.type)) ? String(a.type) : "Workshop",
@@ -359,12 +532,12 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         const club = (m as unknown as { communities: { name: string } | null } | null)?.communities;
         if (!club) return { error: "The member isn't in that club, so they can't post there." };
         const kind = (["update", "question", "result", "project"] as const).find((k) => k === a.kind) ?? "update";
-        onProposal({ id: pid(), kind: "club_post", club_id: clubId, club_name: club.name, body, postKind: kind });
+        propose({ id: pid(), kind: "club_post", club_id: clubId, club_name: club.name, body, postKind: kind });
         return SHOWN;
       }
       case "propose_review": {
-        // Verification is a person checking evidence; Ember never prepares or makes that decision.
-        if (true as boolean) return { error: "Ember doesn't verify milestones. Officers review each one in the club's Verify tab." };
+        // Verification is a person checking evidence; Torch never prepares or makes that decision.
+        if (true as boolean) return { error: "Torch doesn't verify milestones. Officers review each one in the club's Verify tab." };
         const id = String(a.milestone_id ?? "");
         if (!ID_RE.test(id)) return { error: "Use a milestone_id from verify_queue." };
         if (!(await dbFeatures()).milestones) return { error: "Milestones aren't switched on yet." };
@@ -377,7 +550,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if (!m || rank(m.role) < 3) return { error: "Only the club's moderators, admins and owner can review milestones." };
         const verify = a.verify === true;
         const note = typeof a.note === "string" ? a.note.trim().slice(0, 300) : "";
-        onProposal({ id: pid(), kind: "review", milestone_id: id, club_name: q.community_name, member: q.owner ? `${q.owner.first_name} ${q.owner.last_name}`.trim() : "A member", title: q.title, detail: q.detail, evidence: q.evidence, verify, note });
+        propose({ id: pid(), kind: "review", milestone_id: id, club_name: q.community_name, member: q.owner ? `${q.owner.first_name} ${q.owner.last_name}`.trim() : "A member", title: q.title, detail: q.detail, evidence: q.evidence, verify, note });
         return SHOWN;
       }
       case "github_repo": {
@@ -393,6 +566,12 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if (!u) return { error: "Give a GitHub username." };
         try { return await fetchUser(u); } catch (e) { return { error: e instanceof GitHubError ? e.message : "GitHub lookup failed." }; }
       }
+      case "propose_club": {
+        const d = cleanClubDraft(a, Date.now());
+        if ("error" in d) return d;
+        propose({ id: pid(), kind: "club", ...d });
+        return SHOWN;
+      }
       case "propose_project": {
         const title = typeof a.title === "string" ? a.title.trim().slice(0, 120) : "";
         const summary = typeof a.summary === "string" ? a.summary.trim().slice(0, 600) : "";
@@ -401,8 +580,14 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         const status = a.status === "completed" ? "completed" : "in_progress";
         const year = status === "completed" && typeof a.year === "string" && /^\d{4}$/.test(a.year) ? a.year : "";
         const tags = (Array.isArray(a.tags) ? a.tags : []).filter((t): t is string => typeof t === "string" && ALL_TOPICS.includes(t)).slice(0, 3);
-        onProposal({ id: pid(), kind: "project", title, summary, details: typeof a.details === "string" ? a.details.trim().slice(0, 5000) : "", link, tags, status, year, source: link.includes("github.com") ? "GitHub" : "" });
+        propose({ id: pid(), kind: "project", title, summary, details: typeof a.details === "string" ? a.details.trim().slice(0, 5000) : "", link, tags, status, year, source: /^https?:\/\/(www\.)?github\.com\//i.test(link) ? "GitHub" : "" });
         return SHOWN;
+      }
+      case "offer_choices": {
+        const c = cleanOptions(a.options);
+        if ("error" in c) return c;
+        onChoice({ id: pid(), options: c.options });
+        return { shown_to_member: true, note: "The member sees these as buttons and may tap one or type an answer. Your message ends here." };
       }
       default:
         return { error: `Unknown tool ${name}.` };

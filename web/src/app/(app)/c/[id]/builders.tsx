@@ -2,6 +2,7 @@ import { BadgeCheck, Flame, Trophy } from "lucide-react";
 import Link from "next/link";
 import { Seal } from "@/components/app/verified-seal";
 import { Avatar } from "@/components/ui";
+import { List, ListRow } from "@/components/app/list";
 import { buildStreak } from "@/lib/streak";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime, timeAgo } from "@/lib/forge";
@@ -58,67 +59,61 @@ export async function BuildersThisTerm({ cid }: { cid: string }) {
   const total = [...counts.values()].reduce((s, x) => s + x.n, 0);
   return (
     <>
+      {/* The club's latest signed-off work: what a visitor should see first, so it comes first. */}
+      {recent.length > 0 && (
+        <section aria-label="Signed in this club" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] p-0">
+          <h2 className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-[13px] font-semibold"><Seal size={16} /> Signed in this club</h2>
+          <List label="Signed work" className="rounded-none border-0 border-t shadow-none">
+            {recent.map((m) => (
+              <ListRow key={m.id} href={`/u/${m.owner_id}#proof`} leading={<Avatar first={m.owner?.first_name ?? ""} last={m.owner?.last_name ?? ""} size={32} />}
+                title={m.title}
+                meta={<>{`${m.owner?.first_name ?? ""} ${m.owner?.last_name ?? ""}`.trim() || "A member"}, signed by {m.reviewer_name || "an officer"} <span suppressHydrationWarning>{timeAgo(m.reviewed_at)}</span></>}
+                trailing={<Seal size={18} />} />
+            ))}
+          </List>
+        </section>
+      )}
       {/* Friendly momentum, not points: who's posted here this week, with their weekly streak. */}
       {byAuthor.size > 0 && (
-        <section aria-label="Who's building this week" className="glass-card mt-4 rounded-3xl p-4 sm:p-5">
-          <h2 className="inline-flex items-center gap-2 text-sm font-semibold"><Flame className="size-4 text-orange-500" /> Who&apos;s building this week</h2>
+        <section aria-label="Who's building this week" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
+          <h2 className="inline-flex items-center gap-2 text-[13px] font-semibold"><Flame className="size-4 text-muted" /> Who&apos;s building this week</h2>
           {building.length ? (
             <ul className="mt-3 flex flex-wrap gap-2">
               {building.slice(0, 12).map((b) => (
                 <li key={b.uid}>
-                  <Link href={`/u/${b.uid}`} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pr-3 pl-1 text-sm transition hover:border-line-strong">
-                    <Avatar first={b.first} last={b.last} size={24} />
+                  <Link href={`/u/${b.uid}`} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface py-0.5 pr-2 pl-0.5 text-[13px] transition hover:border-line-strong">
+                    <Avatar first={b.first} last={b.last} size={20} />
                     <span className="font-medium">{b.first || "A member"}</span>
-                    {b.streak.weeks >= 2 && <span className="inline-flex items-center gap-0.5 text-xs text-orange-600 tabular-nums"><Flame className="size-3" />{b.streak.weeks}</span>}
+                    {b.streak.weeks >= 2 && <span className="inline-flex items-center gap-0.5 text-xs text-muted tabular-nums"><Flame className="size-3" />{b.streak.weeks}</span>}
                   </Link>
                 </li>
               ))}
               {building.length > 12 && <li className="self-center text-xs text-faint">and {building.length - 12} more</li>}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-muted">Nobody has posted here this week yet. Share what you&apos;re building and you&apos;re first.</p>
+            <p className="mt-2 text-[13px] text-muted">Nobody has posted here this week yet. Share what you&apos;re building and you&apos;re first.</p>
           )}
         </section>
       )}
       {top.length > 0 && (
-        <section aria-label="Builders this term" className="glass-card mt-4 rounded-3xl p-4 sm:p-5">
+        <section aria-label="Builders this term" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="inline-flex items-center gap-2 text-sm font-semibold whitespace-nowrap"><Trophy className="size-4 text-amber-500" /> Builders this term</h2>
+          <h2 className="inline-flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap"><Trophy className="size-4 text-muted" /> Builders this term</h2>
           <span className="inline-flex items-center gap-1 text-xs text-faint"><BadgeCheck className="size-3.5 text-ok" /> {total} verified since {since.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}</span>
         </div>
         <ol className="mt-3 flex flex-col gap-2">
           {top.map(([uid, p], i) => (
             <li key={uid}>
-              <Link href={`/u/${uid}`} className="group flex items-center gap-3 rounded-xl p-1 transition hover:bg-hover">
+              <Link href={`/u/${uid}`} className="group flex items-center gap-2.5 rounded-md p-1 transition hover:bg-hover">
                 <span className="w-4 text-center font-mono text-xs text-faint tabular-nums">{i + 1}</span>
-                <Avatar first={p.first} last={p.last} size={28} />
-                <span className="w-28 min-w-0 shrink-0 truncate text-sm font-medium group-hover:underline sm:w-36">{`${p.first} ${p.last}`.trim() || "A member"}</span>
-                <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="bg-accent-grad block h-full rounded-full" style={{ width: `${Math.max(8, (p.n / max) * 100)}%` }} /></span>
+                <Avatar first={p.first} last={p.last} size={22} />
+                <span className="w-24 min-w-0 shrink-0 truncate text-[13px] font-medium group-hover:underline">{`${p.first} ${p.last}`.trim() || "A member"}</span>
+                <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-faint" style={{ width: `${Math.max(8, (p.n / max) * 100)}%` }} /></span>
                 <span className="w-6 text-right font-mono text-xs tabular-nums">{p.n}</span>
               </Link>
             </li>
           ))}
         </ol>
-        </section>
-      )}
-      {/* The club's latest signed-off work: what a visitor should see first. */}
-      {recent.length > 0 && (
-        <section aria-label="Recently verified" className="mt-4">
-          <h2 className="mb-2.5 inline-flex items-center gap-2 text-sm font-semibold"><Seal size={18} /> Recently verified</h2>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {recent.map((m) => (
-              <li key={m.id}>
-                <Link href={`/u/${m.owner_id}#proof`} className="group flex h-full gap-3 rounded-2xl border border-line bg-surface/70 p-3.5 transition hover:border-line-strong">
-                  <Seal size={30} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium group-hover:underline">{m.title}</span>
-                    <span className="block truncate text-xs text-muted">{`${m.owner?.first_name ?? ""} ${m.owner?.last_name ?? ""}`.trim() || "A member"} · signed by {m.reviewer_name || "an officer"}</span>
-                    <span className="block text-[11px] text-faint">{timeAgo(m.reviewed_at)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
     </>

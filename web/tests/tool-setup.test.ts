@@ -32,6 +32,15 @@ test("VS Code: vscode:mcp/install with a URL-encoded http server (type is requir
   assert.ok(file.kind === "file" && JSON.parse(file.text).servers.brazework.type === "http", "workspace file uses \"servers\", not \"mcpServers\"");
 });
 
+test("Without a token (one-click sign-in): the links and the command carry only the address, so the assistant signs in", async () => {
+  const { claudeCodeSignIn } = await import("@/lib/tool-setup");
+  const cursor = JSON.parse(Buffer.from(decodeURIComponent(new URL(cursorLink(URL_)).searchParams.get("config")!), "base64").toString("utf8"));
+  assert.deepEqual(cursor, { url: URL_ });
+  assert.deepEqual(JSON.parse(decodeURIComponent(vscodeLink(URL_).slice("vscode:mcp/install?".length))), { name: "brazework", type: "http", url: URL_ });
+  assert.equal(claudeCodeSignIn(URL_), `claude mcp add --transport http brazework ${URL_} --scope user`);
+  for (const s of [cursorLink(URL_), vscodeLink(URL_), claudeCodeSignIn(URL_)]) assert.ok(!/Bearer|forge_/.test(s), "no token anywhere");
+});
+
 test("Codex: the token goes in an environment variable (Codex reads bearer tokens only from one)", () => {
   const [s] = setupSteps("codex", URL_, TOKEN);
   assert.ok(s.kind === "command");
@@ -75,7 +84,8 @@ test("log_milestone writes (never destroys), needs evidence, and passes it throu
   const log = MCP_TOOLS.find((t) => t.name === "log_milestone");
   assert.ok(log?.writes);
   assert.equal(annotationsFor(log!).destructiveHint, false);
-  assert.deepEqual(log!.inputSchema.required, ["project_id", "club_id", "title", "evidence"]);
+  // The club is optional since supabase/mcp-workflows.sql: with none, it waits for a signature.
+  assert.deepEqual(log!.inputSchema.required, ["project_id", "title", "evidence"]);
   const many = Array.from({ length: 10 }, (_, i) => `https://example.com/${i}`);
   const a = log!.args({ project_id: "p1", club_id: "rkt", title: "Static fire", evidence: [...many, 3], achieved_on: "2026-11-01" }) as { p_evidence: string[]; p_achieved_on: string | null };
   assert.equal(a.p_evidence.length, 8, "at most 8 links");
@@ -83,4 +93,61 @@ test("log_milestone writes (never destroys), needs evidence, and passes it throu
   assert.equal((log!.args({ project_id: "p1", club_id: "rkt", title: "x", evidence: [], achieved_on: "soon" }) as { p_achieved_on: string | null }).p_achieved_on, null, "a bad date means today");
   const review = MCP_TOOLS.find((t) => t.name === "my_review_requests");
   assert.equal(annotationsFor(review!).readOnlyHint, true);
+});
+
+// GitHub Actions (docs/mcp-workflows.md): an automation that only leaves drafts.
+test("GitHub Actions: the token goes in a repo secret; the workflow drafts a milestone on a merged PR, safely", async () => {
+  const { actionsWorkflow, draftsOnly } = await import("@/lib/tool-setup");
+  assert.ok(draftsOnly("github-actions") && !draftsOnly("claude-code"));
+  assert.equal(toolFor("GitHub Actions")?.id, "github-actions");
+  const [secret, file] = setupSteps("github-actions", URL_, TOKEN, { project: "p1" });
+  assert.equal(secret.kind === "command" && secret.text, `gh secret set BRAZEWORK_TOKEN --body "${TOKEN}"`);
+  assert.equal(file.kind === "file" && file.path, ".github/workflows/brazework.yml");
+  const yml = file.kind === "file" ? file.text : "";
+  assert.ok(!yml.includes(TOKEN), "the workflow never contains the token, only the secret's name");
+  assert.match(yml, /if: github\.event\.pull_request\.merged == true/);
+  assert.match(yml, /BRAZEWORK_TOKEN: \$\{\{ secrets\.BRAZEWORK_TOKEN \}\}/);
+  assert.match(yml, /"draft_milestone"/);
+  assert.match(yml, /--arg project "p1"/);
+  assert.match(yml, /source_key: \$key/);
+  assert.match(yml, new RegExp(`curl -sSf ${URL_.replace(/\./g, "\\.")} `));
+  // The PR's title only ever reaches the script through env: never as ${{ … }} inside run.
+  const run = yml.slice(yml.indexOf("run: |"));
+  assert.doesNotMatch(run, /\$\{\{/, "no expressions inside the script");
+  assert.match(actionsWorkflow(URL_, `p1"; rm -rf ~ #`), /--arg project "p1rm-rf"/, "a project id can't break out of its quotes");
+  assert.match(actionsWorkflow(URL_, ""), /YOUR-PROJECT-ID/);
+  assert.match(yml, /--arg club ""/, "no club: the approved milestone waits for a vouch");
+  assert.match(actionsWorkflow(URL_, "p1", "rkt"), /--arg club "rkt"/);
+  assert.match(actionsWorkflow(URL_, "p1", "rkt"), /club_id: \$club/);
+});
+
+test("the setup prompt carries only the public address, and reads as steps any assistant can follow", async () => {
+  const { ASSISTANTS, setupPrompt } = await import("@/lib/tool-setup");
+  const p = setupPrompt("https://brazework.com/api/mcp");
+  assert.match(p, /^Help me set up Brazework \(https:\/\/brazework\.com\)/);
+  assert.match(p, /The address is https:\/\/brazework\.com\/api\/mcp\./);
+  assert.match(p, /add it only after I say yes/, "nothing goes on the record without a yes");
+  assert.match(p, /show me what is on my record/);
+  assert.doesNotMatch(p, /forge_|Bearer|token/i, "no key in a prompt that goes into an address");
+  assert.equal(p.split("\n").filter((l) => /^\d\. /.test(l)).length, 5);
+  assert.ok(p.length < 1400, "short enough to ride in an address");
+  for (const a of ASSISTANTS) {
+    const u = new URL(a.open(p));
+    assert.equal(u.protocol, "https:");
+    assert.equal(u.searchParams.get("q"), p, `${a.name} gets the whole prompt, encoded`);
+  }
+  assert.deepEqual(ASSISTANTS.map((a) => new URL(a.open("x")).host), ["claude.ai", "chatgpt.com"]);
+});
+
+
+test("public AI explanation never requests account access and contains only fixed public URLs", async () => {
+  const { PUBLIC_EXPLAIN_PROMPT, ASSISTANTS } = await import("@/lib/tool-setup");
+  assert.match(PUBLIC_EXPLAIN_PROMPT, /https:\/\/brazework\.com/);
+  assert.match(PUBLIC_EXPLAIN_PROMPT, /public pages only/i);
+  assert.doesNotMatch(PUBLIC_EXPLAIN_PROMPT, /api\/mcp|read my|my profile|my projects|other connected tools|Bearer|forge_/i);
+  for (const a of ASSISTANTS) {
+    const link = new URL(a.open(PUBLIC_EXPLAIN_PROMPT));
+    assert.equal(link.searchParams.get("q"), PUBLIC_EXPLAIN_PROMPT);
+    assert.equal([...link.searchParams.keys()].join(), "q");
+  }
 });

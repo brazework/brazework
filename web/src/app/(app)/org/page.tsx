@@ -11,6 +11,8 @@ import { requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { EventEditor, EventRow, RegisterOrg } from "./org-client";
 import { SchoolLinkDecision } from "@/components/clubs/school-link-decision";
+import { dbFeatures } from "@/lib/db-features";
+import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
 
 export const metadata: Metadata = { title: "Your organization" };
 
@@ -46,6 +48,8 @@ async function Org() {
   const log = events.filter((e) => inLog(e, now));
   // An official school account (set up by Brazework, step 56) reviews the clubs that say they operate
   // under it, and sees the ones it has verified. That's the start of the school's view.
+  // Which officers' confirmed school addresses back each request (step 89, FIX-237).
+  const backersOn = (await dbFeatures()).schoolLinkEmail;
   const officialSchool = org.type === "school" && (org as Organization & { official?: boolean }).official === true && !!org.domain;
   type ClubLink = { community_id: string; school_name: string; evidence_url: string; status: string; requester_at_school: boolean; requested_at: string; communities: { name: string; member_count: number } | null };
   const clubLinks = officialSchool
@@ -60,7 +64,7 @@ async function Org() {
       {officialSchool && (
         <section className="mt-8" aria-label="Your school's clubs">
           <Kicker>Clubs asking to be verified · {asking.length}</Kicker>
-          <p className="mt-1 text-xs text-faint">Verify the clubs that really operate under {org.name}. They get a &ldquo;Verified club of {org.name}&rdquo; badge and are listed with your school&apos;s clubs.</p>
+          <p className="mt-1 text-xs text-faint">Verify the clubs that really operate under {org.name}. They get a &ldquo;{org.name} club&rdquo; badge and are listed with your school&apos;s clubs.</p>
           <div className="mt-3 flex flex-col gap-2">
             {asking.map((a) => (
               <Panel key={a.community_id} className="flex flex-wrap items-start gap-3 p-4 text-sm">
@@ -68,6 +72,7 @@ async function Org() {
                   <p className="font-medium"><Link href={`/c/${a.community_id}`} className="hover:underline">{a.communities?.name ?? "A club"}</Link></p>
                   <p className="mt-0.5 text-xs text-faint">{a.communities?.member_count ?? 0} members · {a.requester_at_school ? "asked from a school email" : "not asked from a school email"}</p>
                   <a href={a.evidence_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1.5 block text-sm break-all text-text-2 underline underline-offset-2">{a.evidence_url}</a>
+                  {backersOn && <SchoolLinkBackers cid={a.community_id} domain={org.domain!} />}
                 </div>
                 <SchoolLinkDecision cid={a.community_id} />
               </Panel>
@@ -77,7 +82,7 @@ async function Org() {
           <div className="mt-8"><Kicker>Your school&apos;s clubs · {ourClubs.length}</Kicker></div>
           <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {ourClubs.map((c) => (
-              <li key={c.community_id}><Link href={`/c/${c.community_id}`} className="glass-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm transition hover:border-line-strong"><span className="truncate font-medium">{c.communities?.name ?? "A club"}</span><span className="shrink-0 text-xs text-muted">{c.communities?.member_count ?? 0} members</span></Link></li>
+              <li key={c.community_id}><Link href={`/c/${c.community_id}`} className="border border-line bg-surface flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm transition hover:border-line-strong"><span className="truncate font-medium">{c.communities?.name ?? "A club"}</span><span className="shrink-0 text-xs text-muted">{c.communities?.member_count ?? 0} members</span></Link></li>
             ))}
             {!ourClubs.length && <li className="text-sm text-muted">No verified clubs yet.</li>}
           </ul>

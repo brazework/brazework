@@ -1,10 +1,13 @@
 "use client";
-import { ArrowUp, Loader2 } from "lucide-react";
+import { ArrowUp, Loader2, Trash2 } from "lucide-react";
+import { bubbleCls, dayPillCls } from "@/components/chat/bubble";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/forge";
+import { useTimeZone } from "../../events/local-time";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { MessageBody } from "@/components/share/message-body";
-import { acceptConversation, blockAndReport, declineConversation, markConversationRead, sendMessage } from "@/lib/messages";
+import { acceptConversation, blockAndReport, declineConversation, deleteConversation, markConversationRead, sendMessage } from "@/lib/messages";
+import { useRouter } from "next/navigation";
 import { MessageTools, REPLY, ReactionChips, ReplyBar, ReplyQuote, UNSEND_MS, startReply, useReactions, type Reaction, type ReplyTarget } from "@/components/chat/message-tools";
 
 export type Msg = { id: string; sender_id: string; body: string; created_at: string; reply_to?: string | null };
@@ -14,8 +17,10 @@ export function MarkRead({ cid }: { cid: string }) {
   return null;
 }
 
-const day = (ts: string) => new Date(ts).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-const time = (ts: string) => new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+// In the viewer's time zone, which the server doesn't know: the server and the hydration render both
+// use UTC (useTimeZone), so their HTML matches, then React re-renders in local time.
+const day = (ts: string, tz?: string) => new Date(ts).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: tz });
+const time = (ts: string, tz?: string) => new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
 
 // Messages you just sent show at once (pending) until the real row arrives; the composer and the
 // thread talk through window events so the thread owns the one realtime channel per conversation.
@@ -25,6 +30,7 @@ const FAILED = "forge-msg-failed";
 const GROUP_MS = 5 * 60_000;
 
 export function ThreadScroll({ msgs, me, cid, otherName = "", reactions = [], extras = false, myName = "You" }: { msgs: Msg[]; me: string; cid: string; otherName?: string; reactions?: Reaction[]; extras?: boolean; myName?: string }) {
+  const tz = useTimeZone();
   const end = useRef<HTMLDivElement>(null);
   const rx = useReactions("dm", me, reactions);
   const [active, setActive] = useState<string | null>(null);
@@ -84,18 +90,19 @@ export function ThreadScroll({ msgs, me, cid, otherName = "", reactions = [], ex
           const mine = m.sender_id === me;
           const prev = all[i - 1];
           const next = all[i + 1];
-          const d = day(m.created_at);
-          const showDay = !prev || d !== day(prev.created_at);
+          const d = day(m.created_at, tz);
+          const showDay = !prev || d !== day(prev.created_at, tz);
           // Consecutive messages from the same person within a few minutes hug together.
           const joinsPrev = !showDay && prev && prev.sender_id === m.sender_id && Date.parse(m.created_at) - Date.parse(prev.created_at) < GROUP_MS;
-          const joinsNext = next && next.sender_id === m.sender_id && day(next.created_at) === d && Date.parse(next.created_at) - Date.parse(m.created_at) < GROUP_MS;
+          const joinsNext = next && next.sender_id === m.sender_id && day(next.created_at, tz) === d && Date.parse(next.created_at) - Date.parse(m.created_at) < GROUP_MS;
           const isPending = m.id.startsWith("pending-");
           const mineRx = rx.reactions.filter((x) => x.message_id === m.id);
           const quoted = m.reply_to ? byId.get(m.reply_to) : undefined;
           return (
             <li key={m.id} className={cn("flex flex-col", joinsPrev ? "mt-0.5" : "mt-3", mineRx.length && "mb-1")}>
-              {showDay && <span className="glass-card mb-3 self-center rounded-full px-3 py-0.5 text-[11px] text-faint">{d}</span>}
-              <div className={cn("group/msg relative max-w-[78%]", mine ? "self-end" : "self-start")}>
+              {showDay && <span className={cn("mb-3 self-center", dayPillCls)}>{d}</span>}
+              {/* Room beside the bubble for its toolbar on a laptop (message-tools.tsx). */}
+              <div className={cn("group/msg relative max-w-[78%] sm:max-w-[min(78%,calc(100%-15rem))]", mine ? "self-end" : "self-start")}>
               {extras && !isPending && (
                 <MessageTools
                   mine={mine}
@@ -106,18 +113,13 @@ export function ThreadScroll({ msgs, me, cid, otherName = "", reactions = [], ex
                   onUnsend={() => { setActive(null); void rx.unsend(m.id); }}
                 />
               )}
-              <div onClick={(e) => { if (extras && !(e.target as Element).closest("a,button")) setActive((a) => (a === m.id ? null : m.id)); }} className={cn(
-                "px-3.5 py-2 text-[15px] leading-relaxed whitespace-pre-wrap transition-opacity",
-                mine ? "bg-accent-grad text-on-accent" : "glass-card text-text",
-                mine ? cn("rounded-3xl", joinsPrev && "rounded-tr-md", joinsNext && "rounded-br-md") : cn("rounded-3xl", joinsPrev && "rounded-tl-md", joinsNext && "rounded-bl-md"),
-                isPending && "opacity-60",
-              )}>
+              <div onClick={(e) => { if (extras && !(e.target as Element).closest("a,button")) setActive((a) => (a === m.id ? null : m.id)); }} className={bubbleCls({ mine, joinsPrev: !!joinsPrev, joinsNext: !!joinsNext, pending: isPending })}>
                 {m.reply_to && <ReplyQuote target={quoted ? { id: quoted.id, name: nameOf(quoted), body: quoted.body } : null} mine={mine} />}
                 <MessageBody body={m.body} mine={mine} />
               </div>
               <ReactionChips list={mineRx} me={me} mine={mine} onToggle={(e) => void rx.toggle(m.id, e)} />
               </div>
-              {!joinsNext && <span className={cn("mt-1 px-2 text-[10px] text-faint", mine ? "self-end" : "self-start")}>{isPending ? "Sending…" : time(m.created_at)}</span>}
+              {!joinsNext && <span className={cn("mt-1 px-2 text-[10px] text-faint", mine ? "self-end" : "self-start")}>{isPending ? "Sending…" : time(m.created_at, tz)}</span>}
             </li>
           );
         })}
@@ -125,7 +127,7 @@ export function ThreadScroll({ msgs, me, cid, otherName = "", reactions = [], ex
       {rx.error && <p role="alert" className="mt-2 text-center text-xs text-danger" onClick={rx.clearError}>{rx.error}</p>}
       {typing && (
         <div className="mt-3 flex items-center gap-2 text-xs text-muted">
-          <span className="glass-card inline-flex gap-1 rounded-lg px-3 py-2.5" aria-hidden="true">{[0, 1, 2].map((k) => <span key={k} className="size-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${k * 120}ms` }} />)}</span>
+          <span className="inline-flex gap-1 rounded-lg border border-line bg-surface px-3 py-2.5" aria-hidden="true">{[0, 1, 2].map((k) => <span key={k} className="size-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${k * 120}ms` }} />)}</span>
           {otherName || "They"} is typing…
         </div>
       )}
@@ -168,7 +170,7 @@ export function Composer({ cid, placeholder }: { cid: string; placeholder: strin
     <form onSubmit={(e) => { e.preventDefault(); send(); }} className="border-t border-line p-3">
       {error && <p role="alert" className="mb-2 px-1 text-xs text-danger">{error}</p>}
       {reply && <ReplyBar target={reply} onCancel={() => setReply(null)} />}
-      <div className="glass-card flex items-end gap-2 rounded-3xl p-1.5">
+      <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-1.5 focus-within:border-line-strong">
         <label htmlFor="msg" className="sr-only">Message</label>
         <textarea
           ref={input}
@@ -182,7 +184,7 @@ export function Composer({ cid, placeholder }: { cid: string; placeholder: strin
           style={{ outline: "none" }}
           className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[15px] text-text placeholder:text-faint"
         />
-        <button type="submit" disabled={!body.trim()} aria-label="Send" className="bg-accent-grad grid size-10 shrink-0 place-items-center rounded-full text-on-accent transition active:scale-90 disabled:opacity-40">
+        <button type="submit" disabled={!body.trim()} aria-label="Send" className="bg-accent-grad text-on-accent grid size-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-40">
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
         </button>
       </div>
@@ -202,5 +204,18 @@ export function RequestBar({ cid, firstName }: { cid: string; firstName: string 
       <button className={cn(btn, "text-danger hover:bg-hover")} disabled={pending} onClick={() => confirm("Block and report? They won't be able to message you, and we get a copy of these messages.") && start(async () => { const r = await blockAndReport(cid); if (r && !r.ok) setError(r.message); })}>Block &amp; report</button>
       {error && <p role="alert" className="w-full text-xs text-danger">{error}</p>}
     </div>
+  );
+}
+
+// Delete this chat for yourself (supabase/chat-delete.sql). The other person keeps their copy.
+export function DeleteChat({ cid, name }: { cid: string; name: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} aria-label="Delete chat" title="Delete chat"
+      onClick={() => { if (!confirm(`Delete your chat with ${name}? It's removed from your Chats. ${name} keeps their copy.`)) return; start(async () => { const r = await deleteConversation(cid); if (r.ok) router.push("/messages"); else alert(r.message); }); }}
+      className="ml-auto grid size-8 shrink-0 place-items-center rounded-md text-faint transition hover:bg-hover hover:text-danger disabled:opacity-50 sm:ml-0">
+      {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+    </button>
   );
 }

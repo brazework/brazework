@@ -14,6 +14,8 @@ const SECTIONS: { h: string; items: string[] }[] = [
     h: "What Brazework keeps",
     items: [
       "What you give it: your profile, posts, replies, projects, milestones and their evidence links, messages, clubs and the events you RSVP to.",
+      "Your LinkedIn profile link, if you add it (it's optional). It is private: no other member can read it, and it isn't shown on your profile or your record. Brazework stores the link only; it doesn't read or copy anything from LinkedIn.",
+      "When you add a proof link from Google Docs or Drive, GitHub, YouTube, Vimeo, Loom or arXiv, Brazework asks that site, as a stranger would, for the page's title and whether it opens without signing in, so it can warn you before a signer hits a locked page. Only the link is sent; nothing of yours is read from your account there.",
       "Brazework never pulls records from your school. Nothing about you comes from a registrar, a transcript or a student system.",
       "Brazework counts views of your profile so you can see your own analytics.",
     ],
@@ -22,16 +24,16 @@ const SECTIONS: { h: string; items: string[] }[] = [
     h: "Who sees your work",
     items: [
       "New milestones are private by default. They show on your profile only if you choose to show them.",
-      "A milestone is verified only by an officer of the club you sent it to, never by you, a teammate on the project or Ember. Each badge records who verified it, their role, the club and when.",
+      "A milestone is verified only by an officer of the club you sent it to, never by you, a teammate on the project or Torch. Each badge records who verified it, their role, the club and when.",
       "Verified companies and schools can search public verified work only. Messages they send land in your Requests, and you choose whether to reply.",
       "Challenge entries are seen by the sponsor. Winners are shown publicly once the sponsor announces them.",
     ],
   },
   {
-    h: "Ember, the AI agent",
+    h: "Torch, the AI agent",
     items: [
-      "Ember drafts; you approve. It never posts, sends, verifies or saves anything without your tap.",
-      "When you ask Ember something, your request and the Brazework data it needs to answer are sent to Anthropic's API to generate the reply.",
+      "Torch drafts; you approve. It never posts, sends, verifies or saves anything without your tap.",
+      "When you ask Torch something, your request and the Brazework data it needs to answer are sent to Anthropic's API to generate the reply.",
       "If you connect an AI tool to your Brazework (Settings → Your tools), it can read but not change anything, unless you turn on \"Can post\" for it. Then it can post build updates and send milestones to your club to verify, and each one shows which tool sent it. It never edits or deletes anything, and you can revoke it at any time.",
     ],
   },
@@ -65,7 +67,7 @@ export default function PrivacyPage() {
       <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
         <Link href="/" aria-label="Brazework home"><Logo /></Link>
         <h1 className="text-grad mt-10 text-3xl font-semibold tracking-tight sm:text-4xl">How Brazework handles your data</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-muted">The short version, in plain language. It describes what Brazework does today; full terms will be published before Brazework opens publicly.</p>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">The short version, in plain language. It describes what Brazework does today. The rules for using Brazework are in the <Link href="/terms" className="underline hover:text-text">Terms of Service</Link>.</p>
         {SECTIONS.map((s) => (
           <section key={s.h} className="mt-10">
             <h2 className="text-lg font-semibold tracking-tight">{s.h}</h2>
@@ -79,7 +81,9 @@ export default function PrivacyPage() {
             </ul>
           </section>
         ))}
-        <p className="mt-12 border-t border-line pt-6 text-sm text-faint"><Link href="/" className="hover:text-text">Back to Brazework</Link></p>
+        <p className="mt-12 border-t border-line pt-6 text-sm text-faint">
+          Questions: <a href="mailto:hello@brazework.com" className="hover:text-text">hello@brazework.com</a> · <Link href="/terms" className="hover:text-text">Terms</Link> · <Link href="/" className="hover:text-text">Back to Brazework</Link>
+        </p>
       </div>
     </main>
   );

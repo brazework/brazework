@@ -10,11 +10,13 @@ export type VerifiedRow = {
   community_name: string;
   title: string;
   reviewer_name: string;
+  // Who vouched, when a person signed rather than a club (vouches.sql): "Dr. Elena Ruiz, Assistant Professor · stateu.edu".
+  vouched_by?: string;
   reviewer_role?: string | null;
   reviewed_at: string | null;
   // Backed by GitHub, not signed (FIX-121).
   backed?: boolean;
-  backing?: { kind: "commit" | "pull_request" | "release"; repo_full_name: string; ref: string } | null;
+  backing?: { kind: "commit" | "pull_request" | "release"; repo_full_name: string; ref: string; approvals?: number | null; approvers?: string[] | null } | null;
   projects: { title: string; tags: string[] | null; tools: string[] | null } | null;
 };
 

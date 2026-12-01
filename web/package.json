@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "e2e": "bash e2e/run.sh",
+    "e2e:fast": "E2E_SHARD=fast bash e2e/run.sh",
     "quality": "bash e2e/quality.sh",
     "load": "bash e2e/load.sh",
     "test": "tsx --test tests/*.test.ts"
@@ -20,15 +21,18 @@
     "@supabase/supabase-js": "^2.119.0",
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-virtual": "3.14.26",
+    "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.70.0",
     "motion": "^14.10.1",
     "next": "16.4.5",
+    "pdfjs-dist": "4.10.38",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.7.0",
     "three": "0.186.1",
     "tus-js-client": "4.3.1",
+    "uqr": "0.1.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

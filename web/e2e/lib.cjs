@@ -42,12 +42,28 @@ async function as(b, email, viewport = { width: 1440, height: 950 }, opts = {}) 
     }
   }
 }
-async function closeTour(page) { await page.waitForTimeout(900); const t = page.getByRole("button", { name: "Close tour" }); if (await t.isVisible().catch(() => false)) await t.click(); }
+// The tour locks the page while it runs (FIX-236), so close it before doing anything else. The tour
+// says on <html> when it has decided (data-tour-state: "pending" or "none"); wait for that rather than
+// a fixed delay, then close the card if one is coming (it starts on the feed).
+async function closeTour(page) {
+  const state = await page.waitForFunction(() => document.documentElement.dataset.tourState, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => "none");
+  const t = page.getByRole("button", { name: "Close tour" });
+  if (state === "pending") await t.waitFor({ timeout: 5000 }).catch(() => {});
+  if (await t.isVisible().catch(() => false)) {
+    await t.click();
+    await page.locator("[data-tour-lock]").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  }
+}
 // Navigate, then wait until React has hydrated the page (its root element carries React props),
 // so typing behaves like a person who waits a beat.
 async function go(page, path) {
   await page.goto(BASE + path, { waitUntil: "networkidle" });
   await page.waitForFunction(() => { const el = document.querySelector("main input, main textarea, main button"); return !el || Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 15000 }).catch(() => {});
+}
+// Open every folded milestone log on a profile (FIX-240), for steps that check what's inside one.
+async function openLogs(page) {
+  const shut = page.locator("[data-milestone-log] > button[aria-expanded='false']");
+  for (let n = await shut.count(); n > 0; n--) { await shut.first().click(); }
 }
 // Wait until React is attached to this element (streamed parts of a page hydrate after the rest).
 async function hydrated(locator) {
@@ -61,4 +77,4 @@ function summary() {
     console.log(`FAIL no Content-Security-Policy violations → ${seen.length} blocked:\n  ${seen.slice(0, 8).join("\n  ")}`);
   }
   const f = results.filter((r) => r[0] === "FAIL"); console.log(`\n${results.length - f.length}/${results.length} passed`); for (const r of f) console.log("  FAIL", r[1], "→", (r[3] || "").slice(0, 200)); }
-module.exports = { BASE, step, browser, as, go, closeTour, hydrated, summary, results };
+module.exports = { BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };

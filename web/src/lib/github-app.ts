@@ -108,11 +108,24 @@ export async function recentHistory(c: GitHubConfig, installationId: number, rep
   ];
 }
 
+// A GitHub account's login, by its id (ids don't change; logins can, so it's looked up, not stored).
+// Kept for an hour: the project page asks for it to tell which merged pull requests are the member's own.
+const logins = new Map<number, { login: string; until: number }>();
+export async function githubLogin(c: GitHubConfig, installationId: number, userId: number): Promise<string> {
+  const hit = logins.get(userId);
+  if (hit && hit.until > Date.now()) return hit.login;
+  const t = await installationToken(c, installationId);
+  const u = await gh<{ login: string }>(c, `/user/${encodeURIComponent(String(userId))}`, t);
+  const login = typeof u.login === "string" ? u.login : "";
+  if (login) logins.set(userId, { login, until: Date.now() + 3600e3 });
+  return login;
+}
+
 /** What GitHub says about one piece of evidence (lib/backing.ts judges it): who made it, and for a
  *  pull request or release whether it's final. A commit counts only once it has landed on the
  *  repo's default branch, so a throwaway branch or a fork doesn't back anything. A release published
  *  by a bot (CI release tools) counts for whoever made the commit it tags. */
-export async function githubFacts(c: GitHubConfig, installationId: number, ev: { fullName: string; kind: "commit" | "pull_request" | "release"; ref: string }, defaultBranch: string): Promise<{ authorId: number | null; merged?: boolean; draft?: boolean; landed?: boolean }> {
+export async function githubFacts(c: GitHubConfig, installationId: number, ev: { fullName: string; kind: "commit" | "pull_request" | "release"; ref: string }, defaultBranch: string): Promise<{ authorId: number | null; merged?: boolean; draft?: boolean; landed?: boolean; reviews?: { user: { id: number; login: string; type?: string } | null; state: string; submitted_at?: string | null }[]; repoPrivate?: boolean }> {
   const t = await installationToken(c, installationId);
   const repo = `/repos/${ev.fullName}`;
   if (ev.kind === "commit") {
@@ -121,8 +134,14 @@ export async function githubFacts(c: GitHubConfig, installationId: number, ev: {
     return { authorId: commit.author?.id ?? null, landed: ["identical", "behind"].includes(cmp.status) };
   }
   if (ev.kind === "pull_request") {
-    const pr = await gh<{ user: { id: number } | null; merged: boolean }>(c, `${repo}/pulls/${encodeURIComponent(ev.ref)}`, t);
-    return { authorId: pr.user?.id ?? null, merged: pr.merged };
+    const pr = await gh<{ user: { id: number } | null; merged: boolean; base?: { repo?: { private?: boolean } } }>(c, `${repo}/pulls/${encodeURIComponent(ev.ref)}`, t);
+    // Who approved it (lib/backing.ts approversOf). The backing never depends on this: if GitHub
+    // won't say, the pull request is still backed, with no approvals. A repo counts as private
+    // unless GitHub says it's public, so a reviewer's name is never shown by mistake.
+    const reviews = pr.merged
+      ? await gh<{ user: { id: number; login: string; type?: string } | null; state: string; submitted_at?: string | null }[]>(c, `${repo}/pulls/${encodeURIComponent(ev.ref)}/reviews?per_page=100`, t).catch(() => [])
+      : [];
+    return { authorId: pr.user?.id ?? null, merged: pr.merged, reviews: Array.isArray(reviews) ? reviews : [], repoPrivate: pr.base?.repo?.private !== false };
   }
   const rel = await gh<{ author: { id: number; type?: string } | null; draft: boolean }>(c, `${repo}/releases/tags/${encodeURIComponent(ev.ref)}`, t);
   if (rel.author?.type === "Bot") {

@@ -1,24 +1,44 @@
 "use client";
+import { emberCreditCost } from "@/lib/ember-credits";
 import { AnimatePresence, motion } from "motion/react";
 import type { Preset } from "@/lib/copilot-presets";
-import { ArrowRight, ArrowUp, BadgeCheck, CalendarCheck, CalendarDays, Check, Compass, Copy, CornerDownRight, FileText, GitBranch, History, Loader2, Megaphone, MessageSquare, Plus, Search, ShieldCheck, Square, ThumbsDown, ThumbsUp, Trash2, Users, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck, Check, Compass, Copy, CornerDownRight, FileText, GitBranch, History, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, Users, Waypoints, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCopilot } from "@/components/copilot/use-copilot";
 import { cn } from "@/lib/forge";
-import { TOOL_LABEL, type Proposal } from "@/lib/copilot-agent";
+import { TOOL_LABEL, type Proposal, type Segment } from "@/lib/copilot-agent";
+import { EmberReply, Thinking } from "@/components/copilot/reply";
+import { useStickToBottom } from "@/components/copilot/stick-to-bottom";
 import { Ember } from "@/components/ember/ember";
-import { ProposalCard } from "@/components/copilot/proposal-card";
+import { EmberComposer, type ComposerAction } from "@/components/copilot/composer";
 import { LinkCards } from "@/components/copilot/link-cards";
 import { forgeLinks, splitNext } from "@/lib/copilot-text";
+import { emberActions, emberGreeting, type EmberAction } from "@/lib/ember-actions";
+import type { NextStep } from "@/lib/ember-record";
+import { CARD_LABEL, MAX_TURN, cardsOf, savedCards, type CardOutcome, type OfferedChoice, type ThreadTurn } from "@/lib/ember-thread";
+import { carryOnSteps, followsAfter, pickedFrom } from "@/lib/ember-bar";
+import { ChoiceButtons } from "@/components/copilot/choices";
+import { PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
 import { deleteAllChats, deleteChat, loadChat, rateAnswer, saveChat, type ChatSummary, type SavedMsg } from "@/lib/copilot-chats";
 
-type Msg = { role: "user" | "assistant"; content: string; tools?: string[]; proposals?: Proposal[]; cards?: string[]; next?: string[] };
+// `outcomes`: a saved chat's cards and what happened to them (a live answer has `proposals` instead).
+type Msg = { role: "user" | "assistant"; content: string; tools?: string[]; proposals?: Proposal[]; segments?: Segment[]; cards?: string[]; next?: string[]; outcomes?: CardOutcome[]; choice?: OfferedChoice; follow?: boolean };
+// What happened to each card on screen, by the card's id (lib/ember-thread.ts).
+type Done = Record<string, CardOutcome>;
+const cardsFor = (m: Msg, done: Done): CardOutcome[] => (m.proposals?.length ? cardsOf(m.proposals, done) : m.outcomes ?? []);
+// The chat so far as Torch gets it: the words of each turn, and what became of each answer's cards.
+const toHistory = (msgs: Msg[], done: Done): ThreadTurn[] => msgs.slice(-10).map((m) => {
+  const cards = m.role === "assistant" ? cardsFor(m, done) : [];
+  return { role: m.role, content: m.content.slice(0, MAX_TURN), ...(cards.length ? { cards } : {}), ...(m.choice ? { choice: m.choice } : {}), ...(m.follow ? { follow: true } : {}) };
+});
+// Answers Torch offered that are still waiting: on the newest message, and none tapped yet.
+const openChoice = (m: Msg | undefined) => (m?.role === "assistant" && m.choice && !m.choice.picked ? m.choice : null);
 
-// What a card Ember prepared is called once the chat is saved (saved chats keep a label, never a
+// What a card Torch prepared is called once the chat is saved (saved chats keep a label, never a
 // live card that could be confirmed twice).
-const CARD_LABEL: Record<Proposal["kind"], string> = { post: "a post", milestone: "a milestone to verify", join: "joining a club", follow: "a follow", event: "a club event", club_post: "a club post", project: "a project", review: "a milestone review", rsvp: "an RSVP", message: "a message" };
-const toSaved = (m: Msg): SavedMsg => ({ role: m.role, content: m.content, tools: m.tools, cards: [...(m.cards ?? []), ...(m.proposals ?? []).map((p) => CARD_LABEL[p.kind])] });
+// (CARD_LABEL lives in lib/ember-thread.ts, shared with the note Torch reads.)
+const toSaved = (done: Done) => (m: Msg): SavedMsg => ({ role: m.role, content: m.content, tools: m.tools, cards: [...(m.cards ?? []), ...(m.proposals ?? []).map((p) => CARD_LABEL[p.kind])], outcomes: cardsFor(m, done), ...(m.choice ? { choice: m.choice } : {}), ...(m.follow ? { follow: true } : {}) });
 const ago = (iso: string) => {
   const d = (Date.now() - new Date(iso).getTime()) / 86400000;
   return d < 1 ? "Today" : d < 2 ? "Yesterday" : d < 7 ? `${Math.floor(d)} days ago` : new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -27,12 +47,12 @@ const ago = (iso: string) => {
 // The orb, front and centre, with a greeting: the empty state of the chat and the waiting state.
 function Hero({ title, sub, mood = "idle" }: { title: string; sub: string; mood?: "idle" | "thinking" | "happy" | "sleepy" }) {
   return (
-    <header className="flex flex-col items-center pt-6 text-center sm:pt-10">
+    <header className="flex flex-col items-center text-center">
       <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
-        <Ember size={112} mood={mood} label="Ember, your Brazework Copilot" />
+        <Ember size={52} mood={mood} label="Torch, your Brazework assistant" />
       </motion.div>
-      <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-      <p className="mt-2 max-w-md text-[15px] text-muted">{sub}</p>
+      <h1 className="mt-3 text-[1.6rem] leading-tight font-semibold tracking-[-0.025em] text-balance">{title}</h1>
+      <p className="mt-1.5 max-w-md text-[14px] text-muted">{sub}</p>
     </header>
   );
 }
@@ -44,38 +64,63 @@ const CAPS = [
 ];
 
 // Shown until Copilot is switched on (an API key plus supabase/copilot.sql). Shortcuts still work.
-export function CopilotSoon() {
+// `drafts`: what your AI tools drafted, waiting for your OK (BRA-22), under the shortcuts.
+export function CopilotSoon({ drafts = null }: { drafts?: React.ReactNode }) {
   return (
-    <>
-      <Hero title="Ember is almost here" sub="Your AI teammate on Brazework. It looks things up, then gets things done with your OK:" mood="sleepy" />
-      <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {CAPS.map((c, i) => (
-          <motion.div key={c.title} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.08 }} className="glass-card rounded-3xl p-5">
-            <span className="nav-tile grid size-10 place-items-center rounded-xl text-text-2"><c.icon className="size-5" /></span>
-            <h2 className="mt-4 font-semibold">{c.title}</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">{c.body}</p>
-          </motion.div>
-        ))}
-      </div>
-      <section className="mt-8">
-        <h2 className="text-center text-xs font-medium tracking-wide text-faint uppercase">Meanwhile</h2>
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {[[Search, "Search Brazework", "/search"], [Users, "Find clubs", "/communities?tab=discover"], [CalendarDays, "Events this week", "/events"], [FileText, "Add a project", "/profile#projects"]].map(([Icon, label, href]) => {
+    <div className="mx-auto max-w-5xl">
+      <PlaceBar place="torch" label="Torch" crumbs={[{ label: "Coming soon" }]} />
+      <div className="mx-auto max-w-2xl">
+        <Hero title="Torch is almost here" sub="Your AI teammate on Brazework. It looks things up, then gets things done with your OK." mood="sleepy" />
+        <Rows label="What Torch will do" className="mt-8">
+          {CAPS.map((c) => (
+            <li key={c.title} className="flex gap-3 px-4 py-3.5">
+              <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-text-2"><c.icon className="size-3.5" /></span>
+              <span className="min-w-0"><span className="block text-[14px] font-medium">{c.title}</span><span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{c.body}</span></span>
+            </li>
+          ))}
+        </Rows>
+        <div className="mt-8"><SectionHead title="Meanwhile" /></div>
+        <Rows label="Meanwhile">
+          {[[BadgeCheck, "Your record", "What you've done, and who signed it", "/profile"], [FileText, "Log work on a project", "Then ask someone who saw it to sign it", "/projects"], [Users, "Find clubs", "Clubs at your school and in your field", "/communities?tab=discover"], [Search, "Search Brazework", "People, projects, clubs and events", "/search"]].map(([Icon, label, hint, href]) => {
             const I = Icon as typeof Search;
-            return <Link key={label as string} href={href as string} className="glass-card inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm text-text-2 transition hover:text-text"><I className="size-4" /> {label as string} <ArrowRight className="size-3.5 text-faint" /></Link>;
+            return <Row key={label as string} href={href as string} leading={<span className="grid size-7 place-items-center rounded-md border border-line text-text-2"><I className="size-3.5" /></span>} title={label as string} meta={hint as string} trailing={<ArrowRight className="size-3.5 text-faint" />} />;
           })}
-        </div>
-      </section>
-    </>
+        </Rows>
+        {drafts}
+      </div>
+    </div>
   );
 }
 
-// Links Copilot gives (/c/…, /events/…, /u/…) become real links; everything else stays text.
-export function Rich({ text: raw }: { text: string }) {
-  const text = splitNext(raw).text;
-  const parts = text.split(/(\/(?:c|events|u)\/[A-Za-z0-9-]+)/g);
-  return <>{parts.map((p, i) => (/^\/(c|events|u)\//.test(p) ? <Link key={i} href={p} className="font-medium text-accent underline underline-offset-4">{p.startsWith("/c/") ? "Open club" : p.startsWith("/events/") ? "Open event" : "Open profile"} →</Link> : <span key={i}>{p}</span>))}</>;
+// Your workspace, beside the chat: the record, your projects and your chats, each a link (wide screens).
+export type Workspace = { projects: { id: string; title: string; status: string }[]; signed: number; waiting: number; unread: number };
+
+function WorkspacePanel({ w }: { w: Workspace }) {
+  const link = "-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-[13px] text-text-2 transition hover:bg-hover hover:text-text";
+  return (
+    <Properties label="Your workspace">
+      <PropertyGroup title="Record" action={<Link href="/profile" className="text-[12px] text-muted hover:text-text">Open</Link>}>
+        <dl className="grid grid-cols-2 gap-2">
+          <Link href="/profile#proof" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><span className="size-1.5 rounded-full bg-ok" />Signed</dt><dd className="mt-0.5 text-[18px] leading-none font-semibold text-ok tabular-nums">{w.signed}</dd></Link>
+          <Link href="/projects" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><span className="size-2 rounded-full border-[1.5px] border-dashed border-wait" />Waiting</dt><dd className={cn("mt-0.5 text-[18px] leading-none font-semibold tabular-nums", w.waiting ? "text-wait" : "text-text")}>{w.waiting}</dd></Link>
+        </dl>
+      </PropertyGroup>
+      <PropertyGroup title="Projects" action={<Link href="/projects" className="text-[12px] text-muted hover:text-text">All</Link>}>
+        {w.projects.length ? (
+          <ul className="space-y-0.5">
+            {w.projects.map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} className={link}><span className={cn("size-1.5 shrink-0 rounded-full", p.status === "completed" ? "bg-ok" : "bg-text")} aria-hidden="true" /><span className="truncate">{p.title}</span></Link></li>)}
+          </ul>
+        ) : <Link href="/projects" className={link}><Plus className="size-3.5" /> Add your first project</Link>}
+      </PropertyGroup>
+      <PropertyGroup title="Chats">
+        <Link href="/messages" className={link}><MessageCircle className="size-3.5 text-muted" /><span className="flex-1">{w.unread ? `${w.unread} unread` : "No unread messages"}</span>{w.unread > 0 && <span className="size-1.5 rounded-full bg-text" aria-hidden="true" />}</Link>
+      </PropertyGroup>
+    </Properties>
+  );
 }
+
+// Rich moved next to EmberReply (components/copilot/reply.tsx); kept here for its importers.
+export { Rich } from "@/components/copilot/reply";
 
 // Which lookups Copilot ran for an answer: a live chip while it works, then "Checked: …".
 export function Lookups({ tools, live }: { tools?: string[]; live: boolean }) {
@@ -98,62 +143,137 @@ export function Lookups({ tools, live }: { tools?: string[]; live: boolean }) {
 }
 
 
+// What a new chat opens with: up to three steps from the member's own record (lib/ember-record.ts).
+// They come from the database, not the model. One tap asks Torch, or opens the page that does it.
+function NextSteps({ steps, busy, onAsk }: { steps: NextStep[]; busy: boolean; onAsk: (s: Extract<NextStep, { text: string }>) => void }) {
+  const row = "flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-hover disabled:opacity-50";
+  return (
+    <section aria-labelledby="ember-next" className="mt-7">
+      <h2 id="ember-next" className="px-1 text-[12px] font-medium text-muted">Next on your record</h2>
+      <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        {steps.map((s) => {
+          const body = (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-pretty text-text">{s.label}{"text" in s && !s.finish && <span className="text-xs font-normal text-muted"> · {emberCreditCost("ask")}</span>}</span>
+                <span className="mt-0.5 block text-xs text-pretty text-muted">{s.hint}</span>
+              </span>
+              <ArrowRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+            </>
+          );
+          return <li key={s.id}>{"href" in s ? <Link href={s.href} className={row}>{body}</Link> : <button type="button" disabled={busy} onClick={() => onAsk(s)} className={row}>{body}</button>}</li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
 // The chat: a rail of your saved chats (when supabase/copilot-chats.sql has run), the conversation
 // with real Brazework cards under each answer, tap-to-ask follow-ups, and the confirm cards.
-export function CopilotChat({ first, field, initial = "", initialPreset = null, chats = [], chat = null, saving = false }: { first: string; field: string; initial?: string; initialPreset?: Preset | null; chats?: ChatSummary[]; chat?: { id: string; title: string; messages: SavedMsg[] } | null; saving?: boolean }) {
+const ACTION_ICON: Record<EmberAction["id"], ComposerAction["icon"]> = { log: BadgeCheck, post: FileText, github: GitBranch, sign: ShieldCheck, review: ScrollText, story: Waypoints, event: CalendarCheck, people: Users };
+
+export function CopilotChat({ first, field, student = true, initial = "", initialPreset = null, chats = [], chat = null, saving = false, drafts = null, steps = [], workspace = null }: { workspace?: Workspace | null; steps?: NextStep[]; first: string; field: string; student?: boolean; initial?: string; initialPreset?: Preset | null; chats?: ChatSummary[]; chat?: { id: string; title: string; messages: SavedMsg[] } | null; saving?: boolean; drafts?: React.ReactNode }) {
   const { run, stop, busy, error, remaining } = useCopilot();
   const [msgs, setMsgs] = useState<Msg[]>(chat?.messages ?? []);
   const [chatId, setChatId] = useState<string | null>(chat?.id ?? null);
   const [list, setList] = useState<ChatSummary[]>(chats);
   const [opening, setOpening] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [historyCollapsed, setHistoryCollapsed] = useState(false);
   const [input, setInput] = useState("");
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs]);
+  // What happened to each card (confirmed, dismissed, refused), so Torch knows on its next turn and a
+  // saved chat remembers. Kept apart from `msgs`: a card can be confirmed while a new answer streams.
+  const [done, setDone] = useState<Done>({});
+  const doneNow = useRef(done);
+  useEffect(() => { doneNow.current = done; }, [done]);
+  // Torch carries on after a yes (the spec's part 3): a card confirmed with a next step sets a follow turn
+  // going, which an effect below sends with this render's state. Free, up to 3 after each ask.
+  // Each confirmed card with a next step, numbered so the effect carries on once per card.
+  const [pendingFollow, setPendingFollow] = useState<{ id: string; n: number } | null>(null);
+  const followed = useRef(0);
+  // Free follow-ups left, as this page guesses it for its labels (the database decides).
+  const [follows, setFollows] = useState(0);
+  // No free follow-up was left: the card's next step, offered for a credit instead.
+  const [carryPaid, setCarryPaid] = useState<string[]>([]);
+  const [notice, setNotice] = useState("");
+  const onOutcome = (id: string, o: CardOutcome, settled: boolean) => {
+    doneNow.current = { ...doneNow.current, [id]: o };
+    setDone((d) => ({ ...d, [id]: o }));
+    if (settled && o.state === "confirmed" && o.then) setPendingFollow((p) => ({ id, n: (p?.n ?? 0) + 1 }));
+  };
+  // Follows the answer down as it grows, only while you're at the bottom: scroll up to read and it
+  // stays put (redesign 2026-11; it used to start a smooth scroll on every streamed chunk).
+  const thread = useRef<HTMLDivElement>(null);
+  const follow = useStickToBottom(thread, msgs.length > 0);
 
-  const GROUPS = [
-    { label: "Get it done", ideas: [
-      { icon: GitBranch, text: "Add my GitHub repo to my profile: github.com/" },
-      { icon: CalendarCheck, text: "Find an event this week that fits me and RSVP me." },
-    ] },
-    { label: "Meet people", ideas: [
-      { icon: Users, text: "Which clubs on Brazework fit me best? Help me join one." },
-      { icon: MessageSquare, text: `Find someone in ${field || "my field"} worth meeting and draft an intro message.` },
-    ] },
-    { label: "Build your record", ideas: [
-      { icon: BadgeCheck, text: "Help me get my latest milestone verified by my club." },
-      { icon: FileText, text: "Turn these notes into a project post: " },
-    ] },
-  ];
+  const actions: ComposerAction[] = emberActions({ field, student }).map((a) => ({ ...a, icon: ACTION_ICON[a.id] }));
 
-  const send = async (text: string, preset?: Preset) => {
+  // `tapped`: one of the answers Torch offered, so the message that offered them records which.
+  // `carry`: a free follow turn: after a confirmed card (no words) or a tapped answer.
+  const send = async (text: string, preset?: Preset, tapped?: string, carry = false) => {
     const q = text.trim();
-    if (!q || busy || opening) return;
-    const before = msgs;
-    const asked: Msg = { role: "user", content: q };
+    if ((!q && !carry) || busy || opening) return;
+    const was = msgs;
+    const before = msgs.map((m, i) => (i === msgs.length - 1 && m.choice ? { ...m, choice: pickedFrom(m.choice, tapped) } : m));
+    const asked: Msg = { role: "user", content: q, ...(carry ? { follow: true } : {}) };
     let last: Msg = { role: "assistant", content: "" };
     setMsgs([...before, asked, last]);
     setInput("");
-    const out = await run({ task: "ask", input: q, preset, history: before.slice(-10).map(({ role, content }) => ({ role, content })) }, (full, tools, proposals) => {
+    setCarryPaid([]);
+    setNotice("");
+    follow();
+    let refused = false;
+    const out = await run({ task: "ask", input: q, preset, history: toHistory(before, doneNow.current), choices: true, ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice) => {
       const { text: body, next } = splitNext(full);
-      last = { role: "assistant", content: body, tools, proposals, next };
+      last = { role: "assistant", content: body, tools, proposals, segments, next, ...(choice ? { choice: { options: choice.options } } : {}) };
       setMsgs([...before, asked, last]);
-    });
+    }, { onRefused: () => { refused = true; } });
+    if (refused) {
+      // No free follow-up left: back as it was, and the next step is offered for a credit.
+      setMsgs(was);
+      setFollows(0);
+      const lastAnswer = was.at(-1);
+      if (!q && lastAnswer) setCarryPaid(carryOnSteps(cardsFor(lastAnswer, doneNow.current)));
+      else setNotice("Torch's free follow-ups for that question are used up, so answering now takes a credit.");
+      return;
+    }
     if (out === null && !last.content) { setMsgs(before); return; }
+    setFollows((f) => followsAfter(f, carry, false));
     if (!saving || !last.content) return;
     // Keep the chat (only you can see it). The URL follows, so a refresh brings it back.
-    const r = await saveChat(chatId, [...before, asked, last].map(toSaved)).catch(() => null);
+    const r = await saveChat(chatId, [...before, asked, last].map(toSaved(doneNow.current))).catch(() => null);
     if (!r?.id) return;
     const id = r.id;
     if (id !== chatId) { setChatId(id); window.history.replaceState(null, "", `/copilot?chat=${id}`); }
     setList((l) => [{ id, title: r.title, updated_at: new Date().toISOString() }, ...l.filter((c) => c.id !== id)]);
   };
+  // A card was confirmed with a next step: carry on, if it's in the newest answer and nothing is running.
+  // Otherwise its outcome simply rides along with the member's next question.
+  useEffect(() => {
+    if (!pendingFollow || pendingFollow.n === followed.current) return;
+    const { id, n } = pendingFollow;
+    const last = msgs.at(-1);
+    if (busy || opening || last?.role !== "assistant" || !last.proposals?.some((p) => p.id === id)) return;
+    // Marked when it's sent, not when it's scheduled (as with ?q= below): in development React runs an
+    // effect, cleans it up and runs it again.
+    const t = setTimeout(() => { followed.current = n; void send("", undefined, undefined, true); }, 0);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingFollow]);
+  // A card answered after the chat was saved: save again, so opening the chat later still knows.
+  // (While an answer is streaming, the save at its end carries it.)
+  useEffect(() => {
+    if (!saving || !chatId || busy || !Object.keys(done).length) return;
+    void saveChat(chatId, msgs.map(toSaved(done))).catch(() => null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
   // Arrived from search with a question (/copilot?q=…): ask it once.
   const askedInitial = useRef(false);
   useEffect(() => {
     if (!initial || askedInitial.current) return;
-    askedInitial.current = true;
-    const t = setTimeout(() => void send(initial, initialPreset ?? undefined), 0);
+    // Marked as asked when it is sent, not when it's scheduled: in development React runs an effect,
+    // cleans it up and runs it again, and marking it early left the second run with nothing to send.
+    const t = setTimeout(() => { askedInitial.current = true; void send(initial, initialPreset ?? undefined); }, 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
@@ -177,7 +297,7 @@ export function CopilotChat({ first, field, initial = "", initialPreset = null, 
     await deleteChat(id);
   };
   const removeAll = async () => {
-    if (!confirm("Delete all your Ember chats? This can't be undone.")) return;
+    if (!confirm("Delete all your Torch chats? This can't be undone.")) return;
     const r = await deleteAllChats();
     if (r.ok) { setList([]); newChat(); }
   };
@@ -185,32 +305,8 @@ export function CopilotChat({ first, field, initial = "", initialPreset = null, 
   const lastAnswer = msgs.at(-1);
 
   const composer = (
-    <div className={cn(empty ? "mt-8" : "sticky bottom-[var(--m-bottom)] mt-4 md:bottom-4")}>
-      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className={cn("flex items-end gap-2 rounded-3xl p-2", empty ? "glass-card" : "glass")}>
-        <label htmlFor="copilot-input" className="sr-only">Ask Ember</label>
-        <textarea
-          id="copilot-input"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
-          rows={1}
-          maxLength={4000}
-          autoFocus={empty}
-          placeholder={empty ? "Ask Ember anything about your work or field" : "Reply to Ember"}
-          style={{ outline: "none" }}
-          className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] placeholder:text-faint"
-        />
-        {busy ? (
-          <button type="button" onClick={stop} aria-label="Stop" className="grid size-11 place-items-center rounded-full border border-line text-text transition hover:bg-hover"><Square className="size-4 fill-current" /></button>
-        ) : (
-          <button type="submit" disabled={!input.trim()} aria-label="Send" className="bg-accent-grad grid size-11 place-items-center rounded-full text-on-accent transition active:scale-90 disabled:opacity-40"><ArrowUp className="size-5" /></button>
-        )}
-      </form>
-      {/* Plain disclosure, every time: what Ember is and what it can do on its own (nothing). */}
-      <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11px] text-faint">
-        <ShieldCheck className="size-3.5 shrink-0" />
-        <span>Ember is AI and can be wrong. It only acts when you confirm a card.{saving ? " Chats are private to you and kept 180 days." : ""} <Link href="/settings#ember" className="underline underline-offset-2 hover:text-text">Privacy</Link></span>
-      </p>
+    <div className={cn(empty ? "mt-7" : "sticky bottom-[var(--m-bottom)] mt-4 md:bottom-4")}>
+      <EmberComposer value={input} onChange={setInput} onSend={(t) => void send(t)} onStop={stop} busy={busy} hero={empty} actions={empty ? actions : []} saving={saving} remaining={remaining} />
     </div>
   );
 
@@ -218,70 +314,62 @@ export function CopilotChat({ first, field, initial = "", initialPreset = null, 
     <ChatRail list={list} current={chatId} opening={opening} onOpen={(id) => void open(id)} onNew={newChat} onDelete={(id) => void remove(id)} onDeleteAll={() => void removeAll()} />
   );
 
+  const title = list.find((c) => c.id === chatId)?.title;
   return (
-    <div className={cn(saving && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8")}>
-      {rail && <aside aria-label="Your Ember chats" className="sticky top-6 hidden h-[calc(100dvh-8rem)] lg:block">{rail}</aside>}
-      <div className="mx-auto flex min-h-[calc(100dvh-10rem)] w-full max-w-3xl flex-col">
-        {saving && (
-          <div className="relative mb-2 flex justify-end lg:hidden">
-            <button type="button" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted transition hover:bg-hover hover:text-text"><History className="size-3.5" /> Your chats</button>
-            {showHistory && <div className="absolute top-full right-0 z-30 mt-1 h-96 w-72 rounded-3xl border border-line bg-surface p-3 shadow-[var(--shadow)]">{rail}</div>}
-          </div>
-        )}
+    <div className="mx-auto max-w-[92rem]">
+      {/* Torch redesign (2026-11-30): the same slim bar as Record, Projects and Chats, naming the chat. */}
+      <PlaceBar place="torch" label="Torch" crumbs={[{ label: empty ? "New chat" : title ?? "Chat" }]}
+        actions={<>
+          {saving && <button type="button" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} aria-controls={showHistory ? "ember-mobile-history" : undefined} className={cn(btnCls, "xl:hidden")}><History /> Your chats</button>}
+          {saving && <button type="button" aria-expanded={!historyCollapsed} aria-controls="ember-desktop-history" onClick={() => setHistoryCollapsed((c) => !c)} className={cn(btnCls, "hidden xl:inline-flex")}>{historyCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />} {historyCollapsed ? "Show chats" : "Hide chats"}</button>}
+          {!empty && <button type="button" onClick={newChat} className={btnPrimaryCls}><Plus /> New chat</button>}
+        </>} />
+    <div className={cn(
+      "relative",
+      saving ? (historyCollapsed ? "xl:grid xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-8" : "xl:grid xl:grid-cols-[15rem_minmax(0,1fr)_16rem] xl:gap-8") : "xl:grid xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-8",
+    )}>
+      {rail && !historyCollapsed && (
+        <aside id="ember-desktop-history" aria-label="Torch chat history" className="sticky top-6 hidden h-[calc(100dvh-8rem)] min-w-0 self-start xl:block">{rail}</aside>
+      )}
+      {saving && showHistory && <div id="ember-mobile-history" className="absolute top-0 right-0 z-30 h-[min(70dvh,38rem)] w-[min(22rem,85vw)] rounded-xl border border-line bg-surface p-3 shadow-[var(--shadow-float)] xl:hidden">{rail}</div>}
+      <div className="mx-auto flex min-h-[calc(100dvh-12rem)] w-full min-w-0 max-w-3xl flex-col">
         {empty ? (
           <>
-            <Hero title={`Hi ${first}, what are we building?`} sub="Ask for anything on Brazework. Ember looks it up, shows you the real clubs, events and people, then prepares the next step as a card you approve." mood={busy ? "thinking" : "idle"} />
-            {composer}
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {GROUPS.map((g, gi) => (
-                <div key={g.label}>
-                  <h2 className="mb-2 px-1 text-xs font-medium tracking-wide text-faint uppercase">{g.label}</h2>
-                  <div className="flex flex-col gap-2">
-                    {g.ideas.map((idea, i) => (
-                      <motion.button
-                        key={idea.text}
-                        type="button"
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.1 + (gi * 2 + i) * 0.04 }}
-                        onClick={() => (idea.text.endsWith(": ") || idea.text.endsWith("/") ? (setInput(idea.text), document.getElementById("copilot-input")?.focus()) : void send(idea.text))}
-                        className="glass-card group flex items-start gap-3 rounded-2xl p-3 text-left text-sm transition duration-300 active:scale-[0.98]"
-                      >
-                        <span className="nav-tile grid size-8 shrink-0 place-items-center rounded-[10px] text-text-2 transition group-hover:text-text"><idea.icon className="size-4" /></span>
-                        <span className="pt-1 leading-snug text-text-2">{idea.text}</span>
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+            {/* A new chat: the greeting and the box, a little above the middle of the page. */}
+            <div className="flex flex-1 flex-col justify-center pb-[8vh]">
+              <Hero title={emberGreeting(first)} sub="Say what you did or what you need. Torch looks it up on Brazework and prepares each step as a card you approve." mood={busy ? "thinking" : "idle"} />
+              {composer}
+              {steps.length > 0 && <NextSteps steps={steps} busy={busy} onAsk={(s) => {
+                // A step that starts a sentence waits in the box for the member to finish it.
+                if (s.finish) { setInput(s.text); document.getElementById("copilot-input")?.focus(); } else void send(s.text);
+              }} />}
+              {drafts}
             </div>
           </>
-        ) : (
-          <div className="glass sticky top-[var(--m-top)] z-20 flex items-center gap-3 rounded-2xl px-3 py-2 md:top-3">
-            <Ember size={30} mood={busy ? "thinking" : "happy"} />
-            <span className="min-w-0 truncate text-sm font-medium">{list.find((c) => c.id === chatId)?.title ?? "Ember"}</span>
-            <button type="button" onClick={newChat} className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted transition hover:bg-hover hover:text-text"><Plus className="size-3.5" /> New chat</button>
-          </div>
-        )}
-        <div className={cn("flex flex-1 flex-col gap-5", !empty && "mt-6")}>
+        ) : null}
+        <div ref={thread} className={cn("flex flex-col gap-5", !empty && "mt-6 flex-1")}>
           <AnimatePresence initial={false}>
             {msgs.map((m, i) => {
               const live = busy && i === msgs.length - 1;
               const question = msgs[i - 1]?.role === "user" ? msgs[i - 1].content : "";
               return (
                 <motion.div key={`${chatId ?? "new"}-${i}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-                  {m.role === "user" ? (
-                    <p className="bg-accent-grad max-w-[85%] rounded-3xl rounded-br-md px-4 py-2.5 text-[15px] whitespace-pre-wrap text-on-accent">{m.content}</p>
+                  {m.role === "user" && m.follow && !m.content ? (
+                    <p className="w-full pl-11 text-xs text-muted">Confirmed. Carrying on…</p>
+                  ) : m.role === "user" ? (
+                    <p className="max-w-[85%] rounded-xl rounded-br-sm bg-text px-3.5 py-2 text-[14.5px] whitespace-pre-wrap text-surface">{m.content}</p>
                   ) : (
-                    <div className="flex max-w-[94%] min-w-0 gap-3">
+                    <div className="flex w-full min-w-0 gap-3">
                       <Ember size={32} mood={live ? "thinking" : "idle"} className="mt-0.5" />
-                      <div className="min-w-0">
-                        <div className="glass-card rounded-3xl rounded-tl-md px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">
+                      <div className="min-w-0 flex-1">
+                        {/* Full width from the first word, so the reply never reflows sideways as it grows. */}
+                        <div className="rounded-xl rounded-tl-sm border border-line bg-surface px-4 py-3 text-[14.5px] leading-relaxed whitespace-pre-wrap text-text-2 shadow-[var(--shadow)]">
                           <Lookups tools={m.tools} live={live} />
-                          {m.content ? <Rich text={m.content} /> : m.tools?.length ? null : <span className="inline-flex gap-1" aria-label="Thinking">{[0, 1, 2].map((d) => <motion.span key={d} className="size-2 rounded-full bg-accent" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity, delay: d * 0.15 }} />)}</span>}
+                          {m.content || m.proposals?.length
+                            ? <EmberReply text={m.content} proposals={m.proposals} segments={m.segments} live={live} cardProps={{ onOutcome }} />
+                            : live && !m.tools?.length ? <Thinking /> : null}
                           {!live && m.content && <LinkCards paths={forgeLinks(m.content)} />}
-                          {m.proposals?.map((p) => <ProposalCard key={p.id} p={p} />)}
-                          {!m.proposals?.length && m.cards?.length ? <p className="mt-3 text-xs text-faint">Drafted for you: {m.cards.join(", ")}</p> : null}
+                          {!m.proposals?.length && m.cards?.length ? <p className="mt-3 text-xs text-faint">Drafted for you: {m.outcomes?.length ? savedCards(m.outcomes) : m.cards.join(", ")}</p> : null}
                         </div>
                         {m.content && !live && (
                           <div className="relative mt-1.5 ml-2 flex items-center gap-0.5">
@@ -296,22 +384,35 @@ export function CopilotChat({ first, field, initial = "", initialPreset = null, 
               );
             })}
           </AnimatePresence>
-          {/* Next steps Ember suggests, one tap to ask. */}
-          {!busy && lastAnswer?.role === "assistant" && lastAnswer.next?.length ? (
+          {/* Torch is waiting on an answer: the ones it offered, as buttons. */}
+          {!busy && openChoice(lastAnswer) ? (
+            <div className="pl-11"><ChoiceButtons options={openChoice(lastAnswer)!.options} onPick={(o) => void send(o, undefined, o, follows > 0)} typeHint="type your own answer below" cost={follows > 0 ? emberCreditCost("follow") : emberCreditCost("ask")} /></div>
+          ) : null}
+          {/* No free follow-up was left after a confirmed card: carry on for a credit. */}
+          {!busy && carryPaid.length > 0 ? (
+            <div className="pl-11">
+              <button type="button" onClick={() => void send(`Carry on: ${carryPaid.join("; then ")}`)} className="min-h-10 rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-left text-sm font-medium text-text transition hover:bg-hover active:scale-[0.98]">
+                Carry on: {carryPaid.join("; then ")} <span className="text-xs font-normal text-muted">· {emberCreditCost("ask")}</span>
+              </button>
+            </div>
+          ) : null}
+          {notice && <p className="pl-11 text-xs text-muted">{notice}</p>}
+          {/* Next steps Torch suggests, one tap to ask; not while it's waiting on an answer. */}
+          {!busy && !openChoice(lastAnswer) && lastAnswer?.role === "assistant" && lastAnswer.next?.length ? (
             <div className="flex flex-wrap gap-2 pl-11">
               {lastAnswer.next.map((n) => (
                 <button key={n} type="button" onClick={() => void send(n)} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-left text-xs font-medium text-text-2 transition hover:border-line-strong hover:text-text active:scale-95">
-                  <CornerDownRight className="size-3.5 shrink-0 text-accent" /> {n}
+                  <CornerDownRight className="size-3.5 shrink-0 text-accent" /> {n} <span className="text-xs text-muted">· {emberCreditCost("ask")}</span>
                 </button>
               ))}
             </div>
           ) : null}
-          <div ref={end} />
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
         {!empty && composer}
-        {remaining !== null && <p className="mt-1 text-center text-xs text-faint">{remaining} Copilot {remaining === 1 ? "request" : "requests"} left today</p>}
       </div>
+      {workspace && <div className="sticky top-6 hidden self-start xl:block"><WorkspacePanel w={workspace} /></div>}
+    </div>
     </div>
   );
 }
@@ -319,19 +420,19 @@ export function CopilotChat({ first, field, initial = "", initialPreset = null, 
 function ChatRail({ list, current, opening, onOpen, onNew, onDelete, onDeleteAll }: { list: ChatSummary[]; current: string | null; opening: string | null; onOpen: (id: string) => void; onNew: () => void; onDelete: (id: string) => void; onDeleteAll: () => void }) {
   return (
     <div className="flex h-full flex-col">
-      <button type="button" onClick={onNew} className="glass-card inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-sm font-medium transition"><Plus className="size-4" /> New chat</button>
-      <h2 className="mt-5 mb-2 px-2 text-xs font-medium tracking-wide text-faint uppercase">Your chats</h2>
-      <ul className="-mx-1 flex-1 space-y-0.5 overflow-y-auto px-1">
+      <button type="button" onClick={onNew} className={cn(btnCls, "w-full justify-center")}><Plus /> New chat</button>
+      <h2 className="mt-4 mb-1.5 px-2 text-[12px] font-medium text-muted">Your chats</h2>
+      <ul className="-mx-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1">
         {list.map((c) => (
           <li key={c.id} className="group relative">
-            <button type="button" onClick={() => onOpen(c.id)} aria-current={c.id === current ? "true" : undefined} className={cn("block w-full rounded-xl py-2 pr-8 pl-3 text-left transition", c.id === current ? "bg-hover text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
-              <span className="flex items-center gap-1.5 truncate text-sm">{opening === c.id && <Loader2 className="size-3.5 shrink-0 animate-spin" />}<span className="truncate">{c.title || "New chat"}</span></span>
+            <button type="button" onClick={() => onOpen(c.id)} aria-current={c.id === current ? "true" : undefined} className={cn("block w-full rounded-md py-1.5 pr-8 pl-2 text-left transition", c.id === current ? "bg-raised text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
+              <span className="flex items-center gap-1.5 truncate text-[13px]">{opening === c.id && <Loader2 className="size-3.5 shrink-0 animate-spin" />}<span className="truncate">{c.title || "New chat"}</span></span>
               <span className="block text-[11px] text-faint">{ago(c.updated_at)}</span>
             </button>
             <button type="button" onClick={() => onDelete(c.id)} aria-label={`Delete chat: ${c.title}`} className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-text focus-visible:opacity-100"><Trash2 className="size-3.5" /></button>
           </li>
         ))}
-        {!list.length && <li className="px-3 py-2 text-xs leading-relaxed text-muted">Your chats with Ember show up here. Only you can see them.</li>}
+        {!list.length && <li className="px-3 py-2 text-xs leading-relaxed text-muted">Your chats with Torch show up here. Only you can see them.</li>}
       </ul>
       <div className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-faint">
         Private to you. Kept 180 days after you last use them.
@@ -355,7 +456,7 @@ function Rate({ question, answer, tools }: { question: string; answer: string; t
     setPending(false);
     if (r.ok) setState("sent");
   };
-  if (state === "sent") return <span className="inline-flex items-center gap-1 px-2 py-1 text-xs text-faint"><Check className="size-3.5" /> Thanks, that helps Ember improve</span>;
+  if (state === "sent") return <span className="inline-flex items-center gap-1 px-2 py-1 text-xs text-faint"><Check className="size-3.5" /> Thanks, that helps Torch improve</span>;
   return (
     <>
       <button type="button" disabled={pending} onClick={() => void send("up")} aria-label="Good answer" className="grid size-7 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-text"><ThumbsUp className="size-3.5" /></button>
@@ -383,3 +484,4 @@ function CopyButton({ text }: { text: string }) {
     </button>
   );
 }
+

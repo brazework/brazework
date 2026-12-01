@@ -27,7 +27,7 @@ export const dbFeatures = cache(async (): Promise<Features> => {
 
 async function probe() {
   const supabase = await createClient();
-  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, skl, stg, bkd, pcd] = await Promise.all([
+  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, skl, stg, bkd, pcd, mwf, wtc, mny, moa, tac, dtr, rdp, mop, act, apb, lkr, emm, sle, fdm, psf, gcc, clp, spt, pgr, cam, cmb, tal] = await Promise.all([
     supabase.from("events").select("community_id").limit(1),
     supabase.from("posts").select("media").limit(1),
     supabase.from("community_invites").select("code").limit(1),
@@ -67,8 +67,30 @@ async function probe() {
     supabase.rpc("study_groups_ready"),
     supabase.rpc("backed_ready"),
     supabase.rpc("proof_cards_ready"),
+    supabase.rpc("mcp_workflows_ready"),
+    supabase.rpc("waiting_cards_ready"),
+    supabase.rpc("money_ready"),
+    supabase.rpc("mcp_oauth_ready"),
+    supabase.rpc("tool_actions_ready"),
+    supabase.rpc("daily_triage_ready"),
+    supabase.rpc("redacted_proof_ready"),
+    supabase.rpc("mcp_oauth_post_ready"),
+    supabase.rpc("account_type_ready"),
+    supabase.rpc("approved_by_ready"),
+    supabase.rpc("linkedin_required_ready"),
+    supabase.rpc("ember_memory_ready"),
+    supabase.rpc("school_link_email_ready"),
+    supabase.rpc("founding_members_ready"),
+    supabase.rpc("post_files_ready"),
+    supabase.rpc("group_chat_controls_ready"),
+    supabase.rpc("club_projects_ready"),
+    supabase.rpc("school_portal_ready"),
+    supabase.rpc("proof_graph_ready"),
+    supabase.rpc("campus_admins_ready"),
+    supabase.rpc("campus_admins_b_ready"),
+    supabase.rpc("talent_alerts_ready"),
   ]);
-  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), schoolLinks: !missing(skl.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error) };
+  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), schoolLinks: !missing(skl.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error), mcpWorkflows: !missing(mwf.error), waitingCards: !missing(wtc.error), money: !missing(mny.error), mcpOauth: !missing(moa.error), toolActions: !missing(tac.error), dailyTriage: !missing(dtr.error), redactedProof: !missing(rdp.error), mcpOauthPost: !missing(mop.error), accountType: !missing(act.error), approvedBy: !missing(apb.error), linkedinRequired: !missing(lkr.error), emberMemory: !missing(emm.error), schoolLinkEmail: !missing(sle.error), foundingMembers: !missing(fdm.error), postFiles: !missing(psf.error), groupChatControls: gcc.data === true, clubProjects: !missing(clp.error), schoolPortal: !missing(spt.error), proofGraph: !missing(pgr.error), campusAdmins: !missing(cam.error), campusAdminsB: !missing(cmb.error), talentAlerts: !missing(tal.error) };
 }
 
 export async function eventCols(): Promise<string> {
@@ -81,17 +103,27 @@ export async function eventWithHost(): Promise<string> {
 
 // Posts: every column ("*" includes media once media.sql has run), plus the author's photo then.
 export async function postSelect(): Promise<string> {
-  return (await dbFeatures()).media ? "*, author:profiles!posts_author_id_fkey(avatar_path)" : "*";
+  const f = await dbFeatures();
+  const base = f.media ? "*, author:profiles!posts_author_id_fkey(avatar_path)" : "*";
+  // What's attached, so every card can show it (FIX-259): a project update's files (project_files, tied
+  // by post_id once project-update-files.sql has run) and any other post's (post-files.sql).
+  const cols = "id, kind, name, size, url, added_by, created_at, post_id";
+  const withUpdate = f.updateFiles ? `${base}, project_files(${cols})` : base;
+  return f.postFiles ? `${withUpdate}, post_files(${cols})` : withUpdate;
 }
 
 // Milestone columns for timelines: with the verification badge details once verification.sql has run.
 export async function milestoneCols(): Promise<string> {
   const base = "id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, review_note";
   const f = await dbFeatures();
-  const cols = f.verification ? `${base}, private, revoked_reason, reviewer_role, reviewed_at, escalated` : base;
+  // evidence_items: links added beyond the first, some after it was signed (milestone-late-evidence.sql).
+  const cols = f.verification ? `${base}, private, revoked_reason, reviewer_role, reviewed_at, escalated, evidence_items` : base;
   const withVouch = f.vouches ? `${cols}, vouched_by` : cols;
   // backed.sql: what GitHub backs (lib/backing.ts).
-  const withBacking = f.backed ? `${withVouch}, milestone_backings(kind, repo_full_name, ref, url, checked_at)` : withVouch;
+  // approved-by.sql: who approved the pull request on GitHub.
+  const withBacking = f.backed ? `${withVouch}, milestone_backings(kind, repo_full_name, ref, url, checked_at${f.approvedBy ? ", approvals, approvers" : ""})` : withVouch;
   // proof-cards.sql: whether the member shares it as a public link (/p/<id>).
-  return f.proofCards ? `${withBacking}, shared_at` : withBacking;
+  const withShare = f.proofCards ? `${withBacking}, shared_at` : withBacking;
+  // redacted-proof.sql: the line a private milestone shows other members (only the owner reads it here).
+  return f.redactedProof ? `${withShare}, public_line` : withShare;
 }

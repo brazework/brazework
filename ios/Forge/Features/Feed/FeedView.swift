@@ -12,9 +12,13 @@ struct FeedView: View {
   @State private var going: Set<String> = []
   @State private var people: [Profile] = []
   @State private var clubs: [Club] = []
+  @State private var showAlerts = false
+  @State private var goal: WeekGoal?
+  @State private var ember: EmberStart?
 
   struct SearchRoute: Hashable {}
   struct ComposeStart: Identifiable { let id = UUID(); let kind: String; let photo: Bool }
+  struct EmberStart: Identifiable { let id = UUID(); var question = "" }
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -22,11 +26,15 @@ struct FeedView: View {
         ScrollView {
           LazyVStack(spacing: 12) {
             Color.clear.frame(height: 0).id("top")
+            // Ember first, as at the top of Home on the web.
+            AskEmberBar { ember = EmberStart() }
+            // What needs you first: this week's goal, the same next step as Home on the web.
+            NextStepView(goal: goal) { compose = ComposeStart(kind: "update", photo: false) }
             ComposerPrompt { kind, photo in compose = ComposeStart(kind: kind, photo: photo) }
             MessagesCard(entries: inbox)
             FeedFilterBar(store: store).padding(.top, 4)
             if let error = store.error {
-              Label(error, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(p.danger).frame(maxWidth: .infinity, alignment: .leading)
+              Label(error, icon: "exclamationmark.triangle").font(.footnote).foregroundStyle(p.danger).frame(maxWidth: .infinity, alignment: .leading)
             }
             if !store.loaded && store.items.isEmpty {
               ForEach(0..<3, id: \.self) { _ in SkeletonCard() }
@@ -69,15 +77,22 @@ struct FeedView: View {
         #endif
       }
       .background(p.bg)
-      .navigationTitle("Forge")
+      .navigationTitle("Home")
       .toolbarTitleDisplayMode(.inlineLarge)
       .toolbar {
+        // Alerts live here now (they were a tab): the bell, with a dot when something's new.
         ToolbarItem(placement: .primaryAction) {
-          NavigationLink { SearchView() } label: { Image(systemName: "magnifyingglass") }
+          Button { showAlerts = true } label: {
+            Icon(session.unreadAlerts > 0 ? "bell.badge" : "bell")
+          }
+          .accessibilityLabel(session.unreadAlerts > 0 ? "Alerts, \(session.unreadAlerts) new" : "Alerts")
+        }
+        ToolbarItem(placement: .primaryAction) {
+          NavigationLink { SearchView() } label: { Icon("magnifyingglass") }
             .accessibilityLabel("Search")
         }
         ToolbarItem(placement: .primaryAction) {
-          Button { compose = ComposeStart(kind: "update", photo: false) } label: { Image(systemName: "square.and.pencil") }
+          Button { compose = ComposeStart(kind: "update", photo: false) } label: { Icon("square.and.pencil") }
             .accessibilityLabel("New post")
         }
       }
@@ -88,6 +103,7 @@ struct FeedView: View {
       .navigationDestination(for: ForgeEvent.self) { EventDetailView(event: $0) }
       .navigationDestination(for: Club.self) { ClubView(club: $0) }
       .navigationDestination(for: SearchRoute.self) { _ in SearchView() }
+      .sheet(isPresented: $showAlerts, onDismiss: { Task { await session.refreshBadges() } }) { AlertsView() }
       .refreshable { await reload(); await loadModules() }
       .task(id: store.tab) { await reload() }
       .task { await loadModules() }
@@ -106,11 +122,14 @@ struct FeedView: View {
         if env["FORGE_TEST_COMPOSE"] != nil { compose = ComposeStart(kind: "update", photo: false) }
         if env["FORGE_TEST_SEARCH"] != nil, path.isEmpty { path.append(SearchRoute()) }
         if let id = env["FORGE_TEST_PROFILE"].flatMap(UUID.init(uuidString:)), path.isEmpty { path.append(PersonRoute(id: id)) }
+        // Opens Ember; a value other than "1" is asked at once.
+        if let q = env["FORGE_TEST_EMBER"] { ember = EmberStart(question: q == "1" ? "" : q) }
       }
       #endif
       .onChange(of: compose == nil) { VideoCoordinator.shared.suspended = compose != nil }
+      .fullScreenCover(item: $ember, onDismiss: { Task { await reload(); await loadGoal() } }) { start in EmberView(initial: start.question) }
       .sheet(item: $compose) { start in
-        ComposerView(initialKind: start.kind, openPicker: start.photo) { Task { store.tab = .forYou; await reload() } }
+        ComposerView(initialKind: start.kind, openPicker: start.photo) { Task { store.tab = .forYou; await reload(); await loadGoal() } }
           .presentationDetents([.medium, .large])
       }
     }
@@ -147,7 +166,7 @@ struct FeedView: View {
 
   private var caughtUp: some View {
     VStack(spacing: 8) {
-      Image(systemName: "checkmark.circle").font(.title2).foregroundStyle(p.faint)
+      Icon("checkmark.circle").font(.title2).foregroundStyle(p.faint)
       Text("You're all caught up").font(.subheadline.weight(.semibold)).foregroundStyle(p.text2)
       Text(clubs.isEmpty ? "Post something, or check back later." : "Find more in Clubs and Events.").font(.footnote).foregroundStyle(p.muted)
     }
@@ -168,10 +187,18 @@ struct FeedView: View {
     async let pp = API.suggestedPeople(me: me, interests: session.profile?.interests ?? [], field: session.profile?.field ?? "")
     async let mine = (try? await API.myClubs(me: me)) ?? []
     async let all = (try? await API.discoverClubs()) ?? []
+    async let next: Void = loadGoal()
     let (inboxNow, eventsNow, goingNow, peopleNow) = await (i, e, g, pp)
     let mineIds = Set(await mine.map(\.id))
     let clubsNow = await all.filter { !mineIds.contains($0.id) }
     withAnimation(.snappy) { inbox = inboxNow; events = eventsNow; going = goingNow; people = peopleNow; clubs = clubsNow }
+    await next
+  }
+
+  // Keeps the last goal if a read fails, rather than suggesting something wrong.
+  private func loadGoal() async {
+    guard let me = session.userId, let g = try? await API.weekGoal(me: me) else { return }
+    withAnimation(.snappy) { goal = g }
   }
 }
 

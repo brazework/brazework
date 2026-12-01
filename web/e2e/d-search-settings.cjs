@@ -87,7 +87,7 @@ const pw = require("playwright-core");
     await go(josh, "/profile");
     await josh.getByText("Class of 2027").first().waitFor({ timeout: 10000 });
   }, josh);
-  await step("Ember & your data section is there", async () => {
+  await step("Torch & your data section is there", async () => {
     await go(josh, "/settings#ember");
     await josh.getByText("What it never reads:").waitFor();
   }, josh);
@@ -121,6 +121,37 @@ const pw = require("playwright-core");
     await go(j, "/talent");
     await j.getByRole("link", { name: "Register your organization" }).waitFor();
   }, cara);
+  await step("a saved search: Cara saves it, turns its Friday email off and on, the cron does a dry run, she removes it", async () => {
+    await go(cara, "/talent?q=labview");
+    // Each button waits for the page to hydrate first: a click before that does nothing.
+    await hydrated(cara.getByRole("button", { name: "Save search" }));
+    await cara.getByRole("button", { name: "Save search" }).click();
+    // Saving refreshes the page and the saved list appears. The confirmation has to outlive that refresh:
+    // it used to unmount with the Save button, so this step failed whenever the refresh won (CI, Dec 1).
+    await cara.getByRole("list", { name: "Saved searches" }).getByText('"labview"').waitFor({ timeout: 10000 });
+    await cara.getByText("Saved. You'll get new signed work for it on Fridays.").waitFor({ timeout: 5000 });
+    await go(cara, "/talent?q=labview");
+    const saved = cara.getByRole("list", { name: "Saved searches" });
+    await saved.getByText('"labview"').waitFor({ timeout: 10000 });
+    await saved.getByText(/1 person matches/).waitFor();
+    if (await cara.getByRole("button", { name: "Save search" }).count()) throw new Error("the search on screen is already saved; Save search should be gone");
+    await hydrated(saved.getByRole("button", { name: /Turn off the Friday email/ }));
+    await saved.getByRole("button", { name: /Turn off the Friday email/ }).click();
+    await saved.getByText(/Friday email off/).waitFor({ timeout: 15000 });
+    await hydrated(saved.getByRole("button", { name: /Turn on the Friday email/ }));
+    await saved.getByRole("button", { name: /Turn on the Friday email/ }).click();
+    await saved.getByRole("button", { name: /Turn off the Friday email/ }).waitFor({ timeout: 10000 });
+    const url = BASE + "/api/cron/talent-alerts";
+    const secret = process.env.CRON_SECRET || "cron_forge_e2e";
+    if ((await fetch(url)).status !== 401) throw new Error("no secret should be refused");
+    const r = await fetch(url, { headers: { authorization: `Bearer ${secret}` } });
+    if (r.status !== 200) throw new Error("talent alerts " + r.status + " " + (await r.text()));
+    const out = await r.json();
+    if (out.dry !== true || out.sent !== 0 || out.wouldSend + out.quiet < 1) throw new Error("a dry run should look at Cara's search: " + JSON.stringify(out));
+    await hydrated(saved.getByRole("button", { name: /Remove/ }));
+    await saved.getByRole("button", { name: /Remove/ }).click();
+    await cara.getByRole("list", { name: "Saved searches" }).waitFor({ state: "detached", timeout: 10000 });
+  }, cara);
   await step("signed-out visitors can't open app pages", async () => {
     const ctx = await b.newContext(); const p = await ctx.newPage();
     for (const path of ["/feed", "/messages", "/settings", "/talent", "/u/00000000-0000-0000-0000-000000000000", "/copilot"]) {
@@ -134,7 +165,9 @@ const pw = require("playwright-core");
     // exact: getByText otherwise matches substrings, case-insensitively, and the preview's own
     // banner says "private milestones".
     await ben.getByText("Private milestone", { exact: true }).first().waitFor({ timeout: 15000 }); // his own view shows it
-    await ben.getByRole("link", { name: "Preview" }).click();
+    // Preview, Dashboard and the review packet sit in the header's More menu (profile redesign, Nov 19).
+    await ben.getByRole("button", { name: "More profile actions" }).click();
+    await ben.getByRole("menuitem", { name: "Preview as a visitor" }).click();
     await ben.waitForURL(/view=visitor/);
     await ben.getByText("This is how other members see your profile").waitFor({ timeout: 15000 });
     // Only what's on screen, once the page has settled: Next keeps the page you came from in the DOM
@@ -143,10 +176,10 @@ const pw = require("playwright-core");
     let seen = await onScreen();
     for (let i = 0; i < 20 && seen; i++) { await ben.waitForTimeout(500); seen = await onScreen(); }
     if (seen) throw new Error("the preview shows a private milestone");
-    if (await ben.getByRole("link", { name: "Dashboard" }).count()) throw new Error("the preview shows owner tools");
+    if (await ben.getByRole("button", { name: "More profile actions" }).count()) throw new Error("the preview shows owner tools");
     await ben.getByRole("link", { name: "Done previewing" }).click();
     await ben.waitForURL((u) => !/view=visitor/.test(u.toString()));
-    await ben.getByRole("link", { name: "Dashboard" }).waitFor({ timeout: 15000 });
+    await ben.getByRole("button", { name: "More profile actions" }).waitFor({ timeout: 15000 });
   }, ben);
   await step("the weekly loop: a company looks at Ben; once he hides the checklist, Home shows his streak card (who looked) and his builds", async () => {
     await go(cara, `/u/${process.env.BEN_ID}`); // Cara is an admin of Acme Aerospace, a verified company
@@ -158,12 +191,12 @@ const pw = require("playwright-core");
     await week.waitFor({ timeout: 15000 });
     await week.getByText(/-week streak|No streak yet/).waitFor();
     await week.getByText(/Acme Aerospace viewed your profile/).waitFor({ timeout: 10000 });
-    // His builds are on the Build page now, not on Today: each card shows where it stands (built,
+    // His projects are on the Projects page, not on Home: each card shows where it stands (built,
     // signed) and one next step.
-    if (await ben.getByRole("region", { name: "Your builds" }).count()) throw new Error("Your builds is still on Today");
+    if (await ben.getByRole("region", { name: "Your projects" }).count()) throw new Error("Your projects is still on Home");
     await go(ben, "/projects");
-    const builds = ben.getByRole("region", { name: "Your builds" });
-    await builds.getByText(/signed result/).first().waitFor({ timeout: 15000 });
+    const builds = ben.getByRole("region", { name: "Your projects" });
+    await builds.getByText(/signed results?/i).first().waitFor({ timeout: 15000 });
     await builds.getByRole("list", { name: "Where this build stands" }).first().waitFor();
     if (!(await builds.getByText(/^Next: /).count())) throw new Error("no next step on the build cards");
     await go(ben, "/feed");

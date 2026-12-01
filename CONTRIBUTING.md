@@ -32,7 +32,9 @@ Two guards keep untested code off production's database, whatever anyone's setti
 
 ## Today: a pull request for every change, merged by CI
 
-`main` is protected: every change goes in through a pull request, and it merges itself once the required checks pass. Nobody waits on anyone (two people; CI is the gate). Josh and Ian work the same way, and so does Claude Code.
+`main` is protected: every change goes in through a pull request, and it merges itself once the required checks pass. Nobody waits on anyone (two people; CI is the gate). Josh and Ian work the same way.
+
+Agent-authored pull requests (Forge, Rivet, and other cloud agents) follow [docs/team-playbook.md](docs/team-playbook.md). The steps below are how Josh and Ian ship.
 
 1. Start from the latest main on a branch: `git switch main && git pull --rebase origin main && git switch -c fix-30-short-topic` (the Linear issue's ID and a few words).
 2. Make the change. Run the checks locally before you push:
@@ -41,25 +43,26 @@ Two guards keep untested code off production's database, whatever anyone's setti
    npx tsc --noEmit && npm run lint && npm test   # types, lint, unit tests (~30 s)
    npm run e2e                                    # the full suite: database rules + browser journeys (~8 min, needs Docker and Chrome)
    ```
-3. Push the branch and open the pull request with auto-merge on:
+3. Push the branch. **Ship Bot** opens the pull request with auto-merge on ([docs/ship-bot.md](docs/ship-bot.md)); name it `wip/…` to push without shipping, or add the `hold` label to stop one. Until the bot is set up, open it yourself:
    ```sh
    git push -u origin HEAD
-   gh pr create --fill && gh pr merge --auto --squash --delete-branch
+   gh pr create --fill && gh pr merge --auto --squash
    ```
    GitHub Actions then runs, and `main` requires these to pass before it merges:
    - **checks**: typecheck, lint, unit tests, production build, smoke test
-   - **e2e**: the same `npm run e2e` (a throwaway Supabase with every migration, then every journey)
+   - **Fast gate**: every SQL rule test plus the must-not-break journeys (sign up and post, clubs and events, messages and projects, verifying a milestone) on a throwaway Supabase, ~4 min. Locally: `npm run e2e:fast`
+   - **e2e**: the full suite (`npm run e2e`), split across parallel jobs. On a pull request it runs only when the change touches `web/e2e/`, `package.json` or `.github/`, or has the `full-e2e` label; otherwise it skips (which counts as passing). It always runs after the merge on `main`, and if it fails there production is rolled back by itself ([docs/verify-after-deploy.md](docs/verify-after-deploy.md))
    - **security**: production dependency audit and a secret scan of the history
 
-   A pull request that touches no app or database file (docs, other workflows) skips checks and e2e, which counts as passing. Also on pull requests, every Monday, and on demand (Actions → Run workflow), but not on every push to `main`, so CI fits a free plan's 2,000 Actions minutes a month:
+   A pull request that touches no app or database file (docs, other workflows) skips checks and e2e, which counts as passing. Also on pull requests, every Monday, and on demand (Actions → Run workflow), not required (the whole picture is in [docs/ci.md](docs/ci.md)):
    - **quality**: Lighthouse budgets on public and logged-in pages (accessibility ≥ 90, best practices ≥ 90, no layout shift; speed is reported) and an OWASP ZAP scan of the running app that fails on any High-risk finding. Run it locally with `npm run quality` before a change to layout, scripts or headers.
-   - **CodeQL**: code security analysis
+   - **CodeQL**: code security analysis, results in the Security tab; it fails on a new high or critical alert. Swift (`ios/`) is analyzed only when it changes, and weekly.
 4. Green: it squash-merges into `main`, Vercel deploys production, and any new database step is applied to production (below). Red: fixing it comes before anything else; push the fix to the same branch and it merges once green. Failure screenshots are attached to the run.
 5. Want the other person's eyes on something risky? Request their review on the pull request. It isn't required.
 
 Also on hand:
 - `npm run load`: a k6 load test (200 members browsing at once, plus a sign-up burst) against the local stack. On GitHub: Actions → **Load test** → Run workflow.
-- **Working with Claude Code:** `/next` works the next Linear issue end to end, `/ship` runs this path (branch, checks, pull request with auto-merge, CI, report), and `/standup` reports where things are (see `CLAUDE.md`). The Linear connection is in `.mcp.json`.
+- **Working with Claude Code:** `/next` works the next Linear issue end to end, `/ship` runs the checks and opens a pull request (an agent leaves auto-merge off until Temper approves; see `.claude/skills/ship/SKILL.md` and [docs/team-playbook.md](docs/team-playbook.md)), and `/standup` reports where things are (see `CLAUDE.md`). The Linear connection is in `.mcp.json`. The numbered steps above stay how Josh and Ian ship.
 
 Small, focused commits with plain messages ("Events: week strip and host menu"), one feature each.
 

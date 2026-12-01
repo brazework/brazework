@@ -19,6 +19,71 @@ final class JourneyTests: XCTestCase {
     return try await supabase.auth.session.user.id
   }
 
+  // Projects and Record (ForgeKit/Builds.swift): Ben's seeded projects come back as builds with their
+  // counts, and his signed results as proof with who signed them.
+  func testBuildsAndProofForAMemberWithProjects() async throws {
+    let ben = try await signIn("ben")
+    let builds = try await API.myBuilds(me: ben)
+    XCTAssertGreaterThanOrEqual(builds.count, 3)
+    let stand = try XCTUnwrap(builds.first { $0.title == "Liquid engine test stand" })
+    XCTAssertGreaterThanOrEqual(stand.counts.verified, 1)
+    XCTAssertEqual(BuildLogic.stage(stand.counts), 2)
+    XCTAssertTrue(builds.contains { $0.isPrivate }, "your private builds are yours to see")
+    let proof = await API.proof(of: ben)
+    XCTAssertFalse(proof.isEmpty)
+    XCTAssertTrue(proof.allSatisfy { $0.signedBy.hasPrefix("Verified") })
+  }
+
+  // Home's next step (API.weekGoal, WeekGoal.swift): the seeded members each get the web's answer.
+  // Cara is in no club; Josh and Maya are in clubs with no project of their own; Ben has projects,
+  // signed results and posts this week (an update on his active project once the week turns).
+  func testHomeNextStepForEachSeededMember() async throws {
+    let cara = try await API.weekGoal(me: try await signIn("cara"))
+    XCTAssertEqual(cara.id, "join")
+    XCTAssertEqual(cara.text, "Join your club, so its officers can verify your work")
+    let josh = try await API.weekGoal(me: try await signIn("josh"))
+    XCTAssertEqual(josh.id, "project")
+    let maya = try await API.weekGoal(me: try await signIn("maya"))
+    XCTAssertEqual(maya.id, "project", "an officer with nothing waiting gets her own next step")
+    let ben = try await API.weekGoal(me: try await signIn("ben"))
+    XCTAssertTrue(["done", "update"].contains(ben.id), "Ben: \(ben.id)")
+    if ben.id == "update" { XCTAssertEqual(ben.text, "Post an update on Liquid engine test stand") }
+  }
+
+  // The record on iPhone (Record.swift): Ben adds a project, asks Rocketry Club to verify a result
+  // with evidence (never without, and never verifying his own), Maya (an admin there) sees it in the
+  // club's queue and verifies it, and it's on Ben's record as signed by her.
+  func testAddAProjectAskTheClubAndAnOfficerVerifies() async throws {
+    let ben = try await signIn("ben")
+    let project = try await API.createProject(ProjectDraft(title: "Thrust stand v2 \(Self.stamp)", summary: "A second stand for 5 kN static fires.", link: "https://github.com/bencho/stand"))
+    var ask = MilestoneDraft(projectId: project, clubId: "rkt", title: "Load cell calibrated to 0.5% \(Self.stamp)", detail: "Five-point calibration.", evidence: "", achievedOn: .now)
+    do { try await API.askClub(ask); XCTFail("no evidence, no request") } catch {}
+    ask.evidence = "https://github.com/bencho/stand/commit/abc123"
+    XCTAssertNil(RecordLogic.problem(ask))
+    try await API.askClub(ask)
+    let before = try await API.record(of: ben)
+    let waiting = try XCTUnwrap(before.first { $0.title == ask.title })
+    XCTAssertEqual(waiting.kind, .waiting)
+    XCTAssertEqual(waiting.by, "Waiting for Rocketry Club")
+    let onProject = try await API.milestones(project: project)
+    XCTAssertEqual(onProject.map(\.id), [waiting.id])
+    do { _ = try await API.review(waiting.id, verify: true); XCTFail("never your own work") } catch {}
+
+    _ = try await signIn("maya")
+    let queue = try await API.verifyQueue(club: "rkt")
+    let item = try XCTUnwrap(queue.first { $0.id == waiting.id })
+    XCTAssertEqual(item.ownerName, "Ben Cho")
+    XCTAssertEqual(item.project?.title, "Thrust stand v2 \(Self.stamp)")
+    let result = try await API.review(waiting.id, verify: true, note: "Saw the calibration run.")
+    XCTAssertEqual(result, "verified")
+
+    _ = try await signIn("ben")
+    let after = try await API.record(of: ben)
+    let signed = try XCTUnwrap(after.first { $0.id == waiting.id })
+    XCTAssertEqual(signed.kind, .signed)
+    XCTAssertEqual(signed.by, "Verified by Maya P. (admin), Rocketry Club", "as the web shows it: first name, initial and club role")
+  }
+
   func testPostShowsFirstThenLikeSaveAndReply() async throws {
     let me = try await signIn("maya")
     let body = "Telemetry board talks to the ground station \(Self.stamp)"
@@ -440,7 +505,7 @@ final class JourneyTests: XCTestCase {
     var f = SignUpForm()
     f.firstName = "Riya"; f.lastName = "Shah"; f.password = "forge-test-pass-1"
     f.email = "riya\(Self.stamp)@gmail.com"
-    XCTAssertEqual(f.problem, "Use your university email (for example, ending in .edu or .ac.uk).")
+    XCTAssertNil(f.problem, "students can use a personal email")
     f.accountType = "professional"
     XCTAssertNil(f.problem, "professionals can use any email")
     f.accountType = "student"; f.email = "riya\(Self.stamp)@mit.edu"

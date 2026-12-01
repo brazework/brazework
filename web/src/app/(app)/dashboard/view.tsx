@@ -1,3 +1,4 @@
+import { emberCreditCost } from "@/lib/ember-credits";
 import { ArrowRight, BarChart3, Lock, Users } from "lucide-react";
 import Link from "next/link";
 import { clubUpdateHref } from "@/lib/copilot-presets";
@@ -6,6 +7,7 @@ import { Kicker } from "@/components/ui";
 import { Ember } from "@/components/ember/ember";
 import type { ClubReport } from "@/lib/club-report";
 import { cn, timeAgo } from "@/lib/forge";
+import { pluralize } from "@/lib/events";
 import { Bars, Sparkline, type Point, type Unit } from "./charts";
 
 export const RANGES = [["7d", "7 days"], ["30d", "30 days"], ["90d", "90 days"], ["1y", "12 months"]] as const;
@@ -23,7 +25,8 @@ export type Result = {
 };
 
 // The dashboard itself, from loaded data (also renders sample data in previews).
-export function DashboardView({ r, range, likes, comments, follows, views, reports, userId }: { r: Result; range: Range; likes: Point[]; comments: Point[]; follows: Point[]; views: Point[]; reports: { id: string; report: ClubReport }[]; userId: string }) {
+// `bare`: inside the dashboard's Reach view, under the page's own header and tabs (page.tsx).
+export function DashboardView({ r, range, likes, comments, follows, views, reports, userId, bare = false }: { r: Result; range: Range; likes: Point[]; comments: Point[]; follows: Point[]; views: Point[]; reports: { id: string; report: ClubReport }[]; userId: string; bare?: boolean }) {
   const tabs = <Tabs active={range} tabs={RANGES.map(([id, label]) => ({ id, label, href: `/dashboard?range=${id}` }))} />;
   const label = RANGES.find(([k]) => k === range)?.[1] ?? "";
   const delta = (k: keyof Figures) => {
@@ -42,12 +45,16 @@ export function DashboardView({ r, range, likes, comments, follows, views, repor
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        subtitle={<span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Only you can see this. How your work is landing on Brazework.</span>}
-        actions={<Link href={`/u/${userId}`} className="text-sm text-muted hover:text-text">Your profile</Link>}
-      />
-      <div className="mt-6">{tabs}</div>
+      {!bare && (
+        <>
+          <PageHeader
+            title="Analytics"
+            subtitle={<span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Only you can see this. How your work is landing on Brazework.</span>}
+            actions={<Link href={`/u/${userId}`} className="text-sm text-muted hover:text-text">Your profile</Link>}
+          />
+          <div className="mt-6">{tabs}</div>
+        </>
+      )}
 
       <ul className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {tiles.map((t) => {
@@ -67,16 +74,16 @@ export function DashboardView({ r, range, likes, comments, follows, views, repor
           );
         })}
       </ul>
-      <p className="mt-2 text-xs text-faint">Also: {(r.current?.viewers ?? 0).toLocaleString("en-US")} unique viewers and {(r.current?.connections ?? 0).toLocaleString("en-US")} new connections in the last {label}.</p>
+      <p className="mt-2 text-xs text-faint">Also: {pluralize(r.current?.viewers ?? 0, "unique viewer")} and {pluralize(r.current?.connections ?? 0, "new connection")} in the last {label}.</p>
 
       {quiet && (
         <Panel className="mt-4 flex flex-wrap items-center gap-4 p-5">
           <Ember size={52} mood="idle" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(100%,16rem)] flex-1">
             <div className="font-semibold">Quiet {label}. Let&apos;s change that.</div>
-            <p className="mt-0.5 text-sm text-muted">Posts with a result or a photo get the most replies. Ember can find a club to join or turn your notes into a post.</p>
+            <p className="mt-0.5 text-sm text-muted">Posts with a result or a photo get the most replies. Torch can find a club to join or turn your notes into a post.</p>
           </div>
-          <Link href={`/copilot?q=${encodeURIComponent("How can I get more people to see my work on Brazework? Look at my profile and suggest three concrete next steps.")}`} className="bg-accent-grad inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-medium text-on-accent">Ask Ember <ArrowRight className="size-4" /></Link>
+          <Link href={`/copilot?q=${encodeURIComponent("How can I get more people to see my work on Brazework? Look at my profile and suggest three concrete next steps.")}`} className="bg-text inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-medium text-surface sm:w-auto">Ask Torch · {emberCreditCost("ask")} <ArrowRight className="size-4" /></Link>
         </Panel>
       )}
 
@@ -99,7 +106,7 @@ export function DashboardView({ r, range, likes, comments, follows, views, repor
                       <span className="line-clamp-2 text-sm text-text-2 group-hover:text-text">{p.body}</span>
                       <span className="mt-1.5 flex items-center gap-2">
                         <span className="h-1.5 rounded-full bg-text/80" style={{ width: `${Math.max(4, ((p.likes + p.comments) / best) * 60)}%` }} aria-hidden="true" />
-                        <span className="font-mono text-[11px] whitespace-nowrap text-faint">{p.likes} likes · {p.comments} comments · {timeAgo(p.created_at)}</span>
+                        <span className="font-mono text-[11px] whitespace-nowrap text-faint">{pluralize(p.likes, "like")} · {pluralize(p.comments, "comment")} · {timeAgo(p.created_at)}</span>
                       </span>
                     </Link>
                   </li>
@@ -159,7 +166,7 @@ export function DashboardView({ r, range, likes, comments, follows, views, repor
                   {c.upcoming[0] && <p className="mt-3 truncate text-xs text-muted">Next: <span className="text-text-2">{c.upcoming[0].title}</span> · {c.upcoming[0].going} going</p>}
                   <div className="mt-auto flex gap-3 pt-4 text-sm">
                     <Link href={`/c/${id}/manage?tab=report`} className="font-medium hover:underline">Full report</Link>
-                    <Link href={clubUpdateHref(id, c.name)} className="inline-flex items-center gap-1 text-muted hover:text-text">Draft the update with Ember <ArrowRight className="size-3.5" /></Link>
+                    <Link href={clubUpdateHref(id, c.name)} className="inline-flex items-center gap-1 text-muted hover:text-text">Draft with Torch · {emberCreditCost("ask")} <ArrowRight className="size-3.5" /></Link>
                   </div>
                 </Panel>
               );
