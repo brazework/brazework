@@ -146,6 +146,19 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
     await phone.close();
     if (!firstPhone.includes("Hello Brazework! Thanks")) throw new Error("phone first post is: " + firstPhone.slice(0, 80));
   }, page);
+  await step("the feed's Signed work filter shows only signed work, never plain posts", async () => {
+    await go(page, "/feed");
+    await page.locator("summary[title=\"Filter the feed\"]").first().click();
+    await page.getByRole("link", { name: "Signed work", exact: true }).click();
+    await page.waitForURL(/[?&]kind=signed/, { timeout: 15000 });
+    await page.getByText("Showing", { exact: false }).filter({ hasText: "signed work" }).first().waitFor();
+    const cards = await page.locator("main article").allInnerTexts();
+    const plain = cards.filter((t) => !t.includes("Signed work"));
+    if (plain.length) throw new Error(`a plain post shows under Signed work: ${plain[0].slice(0, 80)}`);
+    if (cards.some((t) => t.includes("Hello Brazework! Thanks"))) throw new Error("the new post shows under Signed work");
+    if (!cards.length) await page.getByText("No signed work here yet").waitFor();
+    await go(page, "/feed"); // back to the whole feed for the steps that follow
+  }, page);
   await step("mention renders as a profile link", async () => {
     const href = await page.locator("article a", { hasText: "@Ben Cho" }).first().getAttribute("href");
     if (!/^\/u\/[0-9a-f-]{36}$/.test(href)) throw new Error(href);
