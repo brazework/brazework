@@ -21,7 +21,6 @@ const ON_MAIN: [string, string][] = [
   ["e2e/c-messages-projects.cjs", "b6"],
   ["e2e/d-search-settings.cjs", "b4"],
   ["e2e/e-chat.cjs", "b4"],
-  ["e2e/f-dock.cjs", "b6"],
   ["e2e/h-challenges.cjs", "b7"],
   ["e2e/i-chapters.cjs", "b2"],
   ["e2e/j-pro.cjs", "b7"],
@@ -71,7 +70,7 @@ const ON_MAIN: [string, string][] = [
 test("browser journeys match main, each in exactly one shard", () => {
   check();
   assert.equal(browser.length, ON_MAIN.length);
-  assert.equal(ON_MAIN.length, 52);
+  assert.equal(ON_MAIN.length, 51); // 52 until f-dock went (BRA-14); k-feed-budget is back with the feed
   assert.deepEqual(
     browser.map((row) => [row.file, row.shard]),
     ON_MAIN,
@@ -85,11 +84,11 @@ test("browser journeys match main, each in exactly one shard", () => {
     assert.deepEqual(specsFor(shard), files);
     covered += files.length;
   }
-  assert.equal(covered, 52);
+  assert.equal(covered, 51);
   assert.deepEqual(shardIds(), ["sql", "b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
   assert.deepEqual(
     ["b1", "b2", "b3", "b4", "b5", "b6", "b7"].map((id) => specsFor(id).length),
-    [2, 8, 8, 8, 8, 9, 9],
+    [2, 8, 8, 8, 8, 8, 9], // b6 had 9 before f-dock went (BRA-14)
   );
 });
 
@@ -162,7 +161,7 @@ test("the sql shard is every database rule test on disk", () => {
     .sort();
   const listed = sqlTests().map((path) => path.split("/").pop());
   assert.deepEqual(listed, onDisk);
-  assert.equal(onDisk.length, 86);
+  assert.equal(onDisk.length, 87);
   assert.equal(specsFor("sql").length, onDisk.length);
 });
 

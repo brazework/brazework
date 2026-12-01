@@ -1,4 +1,4 @@
--- Tests for supabase/campus-admins.sql (step 111, Linear BRA-7 part 1), acting as real members. Runs in
+-- Tests for supabase/campus-admins.sql (step 112, Linear BRA-7 part 1), acting as real members. Runs in
 -- one transaction and rolls back. Needs the e2e seed: Maya is a Brazework admin, Ben owns Rocketry Club (rkt).
 -- At ucampus.edu: Josh is the campus admin, Ben the dean of Engineering, Cara the dean of Business,
 -- Dana chairs Mechanical Engineering, Vic is view-only for Engineering, and Olga works elsewhere.

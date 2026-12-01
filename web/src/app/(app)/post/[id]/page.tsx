@@ -42,9 +42,8 @@ async function PostView({ params }: { params: PageProps<"/post/[id]">["params"] 
   const post = data as unknown as Post & { community_name: string | null };
 
   const threads = (await dbFeatures()).commentThreads;
-  const [likes, saves, comments] = await Promise.all([
+  const [likes, comments] = await Promise.all([
     supabase.from("likes").select("post_id").eq("post_id", id).eq("user_id", user.id),
-    supabase.from("saved").select("post_id").eq("post_id", id).eq("user_id", user.id),
     supabase.from("comments").select(threads ? "id, author_id, author_first, author_last, body, created_at, parent_id, edited_at, like_count" : "id, author_id, author_first, author_last, body, created_at").eq("post_id", id).order("created_at", { ascending: true }).limit(200),
   ]);
   const list = (comments.data ?? []) as unknown as ThreadComment[];
@@ -54,7 +53,7 @@ async function PostView({ params }: { params: PageProps<"/post/[id]">["params"] 
 
   return (
     <>
-      <PostCard post={post} liked={!!likes.data?.length} saved={!!saves.data?.length} own={post.author_id === user.id} index={0} project={post.project_id ? projects[post.project_id] ?? null : null} />
+      <PostCard post={post} liked={!!likes.data?.length} own={post.author_id === user.id} index={0} project={post.project_id ? projects[post.project_id] ?? null : null} />
       <section aria-label="Comments" className="mt-4 rounded-3xl border border-line bg-surface/70 p-5">
         <h2 className="text-sm font-medium">{list.length ? `${list.length} comment${list.length === 1 ? "" : "s"}` : "Comments"}</h2>
         <CommentThread postId={id} comments={list} me={user.id} postAuthor={post.author_id} liked={((myLikes ?? []) as { comment_id: string }[]).map((l) => l.comment_id)} threads={threads} />

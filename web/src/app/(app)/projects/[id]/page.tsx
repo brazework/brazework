@@ -140,15 +140,14 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
     : null;
   const posts = (ups.data ?? []) as unknown as Post[];
   const ids = posts.map((x) => x.id);
-  const [[likes, saves], replies] = await Promise.all([
+  const [[likes], replies] = await Promise.all([
     ids.length
-      ? Promise.all([supabase.from("likes").select("post_id").eq("user_id", user.id).in("post_id", ids), supabase.from("saved").select("post_id").eq("user_id", user.id).in("post_id", ids)])
-      : Promise.resolve([{ data: [] }, { data: [] }] as const),
+      ? Promise.all([supabase.from("likes").select("post_id").eq("user_id", user.id).in("post_id", ids)])
+      : Promise.resolve([{ data: [] }] as const),
     // The latest comments under each post, so they can be liked, replied to, edited and deleted here too.
     cardReplies(supabase, user.id, ids),
   ]);
   const liked = new Set((likes.data ?? []).map((l: { post_id: string }) => l.post_id));
-  const saved = new Set((saves.data ?? []).map((l: { post_id: string }) => l.post_id));
   // How many public projects use each tool (for "N other projects use it").
   const tools = p.tools ?? [];
   const useCounts = stackOn && tools.length ? await Promise.all(tools.map((t) => supabase.from("projects").select("id", { count: "exact", head: true }).eq("private", false).contains("tools", [t]))) : [];
@@ -248,7 +247,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
             )}
           </div>
           {builder && <PostUpdate projectId={p.id} title={p.title} attach={filesOn} />}
-          {log.length > 0 && <BuildLogTimeline entries={log} liked={liked} saved={saved} me={user.id} projectId={p.id} ownerId={p.owner_id} filesByPost={filesByPost} replies={replies} viewer={{ id: user.id, first: viewerProfile?.first_name ?? "", last: viewerProfile?.last_name ?? "" }} />}
+          {log.length > 0 && <BuildLogTimeline entries={log} liked={liked} me={user.id} projectId={p.id} ownerId={p.owner_id} filesByPost={filesByPost} replies={replies} viewer={{ id: user.id, first: viewerProfile?.first_name ?? "", last: viewerProfile?.last_name ?? "" }} />}
           {!log.length && (own ? (
             <p className="glass-card rounded-xl px-4 py-3 text-sm text-muted">
               Log what you did, what broke and what you learned: a few lines a week adds up to proof. Or let your AI tool do it as you work: <Link href="/settings/tools" className="font-medium text-text underline underline-offset-4">connect Claude Code, Cursor or Codex</Link>.

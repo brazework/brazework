@@ -36,7 +36,7 @@ export function WeekStrip({ events, now }: { events: Item[]; now: number }) {
             aria-label={label}
             title={label}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-2xl border py-2.5 transition",
+              "flex flex-col items-center gap-1 rounded-lg border py-2 transition",
               i === 0 ? "border-line-strong bg-raised" : "border-line",
               first ? "hover:border-line-strong hover:bg-hover" : "opacity-60",
             )}

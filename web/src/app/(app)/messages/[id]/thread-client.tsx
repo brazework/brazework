@@ -214,7 +214,7 @@ export function DeleteChat({ cid, name }: { cid: string; name: string }) {
   return (
     <button type="button" disabled={pending} aria-label="Delete chat" title="Delete chat"
       onClick={() => { if (!confirm(`Delete your chat with ${name}? It's removed from your Chats. ${name} keeps their copy.`)) return; start(async () => { const r = await deleteConversation(cid); if (r.ok) router.push("/messages"); else alert(r.message); }); }}
-      className="ml-auto grid size-9 shrink-0 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-danger disabled:opacity-50">
+      className="ml-auto grid size-8 shrink-0 place-items-center rounded-md text-faint transition hover:bg-hover hover:text-danger disabled:opacity-50 sm:ml-0">
       {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
     </button>
   );

@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Bell, CalendarDays, Compass, FolderGit2, GraduationCap, House, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Settings, Sparkles, Sun, UserRound, Users, X } from "lucide-react";
+import { BadgeCheck, Bell, CalendarDays, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Settings, Sparkles, Sun, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -9,8 +9,9 @@ import { UpdatesButton, UpdatesDialog, startTour } from "@/components/tour/tour-
 import { Avatar, Logo, menuCls, menuItemCls } from "@/components/ui";
 import { MyStatus, WithPresence } from "@/components/presence/presence";
 import { cn } from "@/lib/forge";
-import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placesFor, type BadgeKey, type PlaceId } from "@/lib/places";
+import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placesFor, type BadgeKey } from "@/lib/places";
 import { NavTile, TILE } from "@/components/app/nav-tile";
+import { PLACE_ICON } from "@/components/app/workspace";
 
 export type Badges = Record<BadgeKey, number>;
 
@@ -19,7 +20,7 @@ export type Badges = Record<BadgeKey, number>;
 // Chats (who's reaching out?). The list itself, and which place a page belongs to, live in
 // lib/places.ts; here they only get their icons. There is no More drawer: every other page sits inside
 // one of the five, a tab away (components/app/place-tabs.tsx), and settings are on your avatar.
-const PLACE_ICON: Record<PlaceId, typeof Sun> = { home: House, school: GraduationCap, projects: FolderGit2, clubs: Users, record: BadgeCheck, inbox: MessageCircle };
+// The icons live with the place bars (components/app/workspace.tsx), so the sidebar and each page agree.
 const NAV = PLACES.map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
 // At a school, School is a place after Home (lib/places.ts placesFor).
 const navFor = (atSchool: boolean) => placesFor(atSchool).map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
@@ -45,8 +46,8 @@ function Count({ n, className }: { n: number; className?: string }) {
 
 export function SidebarSkeleton() {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[260px] shrink-0 p-2 md:block" aria-busy="true">
-      <div className="glass-panel flex h-full flex-col rounded-2xl p-3">
+    <aside className="sticky top-0 hidden h-dvh w-[260px] shrink-0 md:block" aria-busy="true">
+      <div className="flex h-full flex-col border-r border-line p-3">
       <div className="px-2 pt-2"><Logo /></div>
       <div className="mt-10 flex flex-col gap-2">
         {NAV.map((n) => <div key={n.label} className="h-10 animate-pulse rounded-xl bg-surface/60" />)}
@@ -73,7 +74,8 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
   return (
     <motion.aside layoutRoot aria-label="Sidebar" className={cn("sticky top-0 isolate z-30 hidden h-dvh shrink-0 transition-[width] duration-300 ease-out motion-reduce:transition-none md:block", collapsed ? "w-[76px]" : "w-[260px]")}>
       {/* A floating glass panel (2026-11-26) over the app's soft lights (globals.css glass-panel). */}
-      <div className="glass-panel m-2 flex h-[calc(100dvh-1rem)] flex-col rounded-2xl px-2 py-3">
+      {/* Sleek pass (2026-11-30, Linear/Mercury-like): flush with the window edge, one 1px line, no floating glass. */}
+      <div className="flex h-dvh flex-col border-r border-line px-2 py-3">
       <div className={cn("flex items-center gap-1", collapsed ? "flex-col" : "justify-between pr-1 pl-2")}>
         <Link href="/feed" aria-label="Brazework feed" className={cn(collapsed && "mb-2")}><Logo withWord={!collapsed} /></Link>
         <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>

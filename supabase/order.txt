@@ -119,4 +119,5 @@ ember-follow
 courses-b
 ember-card-counts
 function-access
+proof-graph
 campus-admins

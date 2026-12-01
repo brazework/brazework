@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { reportThis } from "@/components/report/report-dialog";
-import { ArrowRight, ArrowUp, BadgeCheck, Bookmark, Check, FolderGit2, Heart, Link2, Loader2, Lock, MessageSquare, Pencil, Sparkles, Trash2, Flag } from "lucide-react";
+import { ArrowRight, ArrowUp, BadgeCheck, Check, FolderGit2, Heart, Link2, Loader2, Lock, MessageSquare, Pencil, Sparkles, Trash2, Flag } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { cardMark, markCard } from "@/lib/card-marks";
@@ -10,7 +10,7 @@ import { POST_KINDS, cn, timeAgo, type Post, type PostProject } from "@/lib/forg
 import { MediaGrid } from "@/components/media/media-grid";
 import { ProjectFiles, type ProjectFileItem } from "@/components/projects/project-files";
 import { avatarSrc } from "@/lib/media";
-import { addComment, deletePost, toggleSave } from "@/lib/posts";
+import { addComment, deletePost } from "@/lib/posts";
 import { EditPost } from "./edit-post";
 import { SendPost } from "@/components/share/send-post";
 import { MentionText } from "@/components/mentions/mention-text";
@@ -18,7 +18,7 @@ import { hashtagParts } from "@/lib/hashtags";
 import { toggleLike } from "./actions";
 import { FeedComment } from "./feed-comment";
 
-type Opt = { liked: boolean; saved: boolean };
+type Opt = { liked: boolean };
 
 // The thread fields arrive once step 53/54 have run (supabase/comment-threads.sql, feed-comment-threads.sql).
 export type ReplyPreview = { id: string; author_id: string; author_first: string; author_last: string; body: string; created_at: string; parent_id?: string | null; edited_at?: string | null; like_count?: number; liked?: boolean };
@@ -27,7 +27,7 @@ export type ReplyPreview = { id: string; author_id: string; author_first: string
 const KIND_DOT: Record<string, string> = { result: "bg-ok", question: "bg-amber-500", project: "bg-sky-500" };
 
 // showFiles: the card draws what's attached (FIX-259); the project page draws an update's files itself.
-export function PostCard({ post, liked, saved = false, own = false, index, project = null, reason = "", replies = [], viewer, showFiles = true }: { post: Post & { community_name?: string | null }; liked: boolean; saved?: boolean; own?: boolean; index: number; project?: PostProject | null; reason?: string; replies?: ReplyPreview[]; viewer?: { id: string; first: string; last: string }; showFiles?: boolean }) {
+export function PostCard({ post, liked, own = false, index, project = null, reason = "", replies = [], viewer, showFiles = true }: { post: Post & { community_name?: string | null }; liked: boolean; own?: boolean; index: number; project?: PostProject | null; reason?: string; replies?: ReplyPreview[]; viewer?: { id: string; first: string; last: string }; showFiles?: boolean }) {
   const [, start] = useTransition();
   const [error, setError] = useState("");
   // What you did here this session survives the card scrolling out of the (virtualized) feed and back.
@@ -48,8 +48,8 @@ export function PostCard({ post, liked, saved = false, own = false, index, proje
   const tags = edited?.tags ?? post.tags;
   const inline = new Set(hashtagParts(body).flatMap((p) => (typeof p === "string" ? [] : [p.tag])));
   const extraTags = tags.filter((t) => !inline.has(t));
-  // Your like and save, held here (not re-fetched): the count is the server's, moved by your own change.
-  const [opt, setOptState] = useState<Opt>({ liked: mark.liked ?? liked, saved: mark.saved ?? saved });
+  // Your like, held here (not re-fetched): the count is the server's, moved by your own change.
+  const [opt, setOptState] = useState<Opt>({ liked: mark.liked ?? liked });
   const setOpt = (next: Partial<Opt>) => { setOptState((cur) => ({ ...cur, ...next })); markCard(post.id, next); };
   const likeCount = Math.max(0, post.like_count + Number(opt.liked) - Number(liked));
   const kind = POST_KINDS.find((k) => k.id === post.kind)?.label ?? "Update";
@@ -83,7 +83,7 @@ export function PostCard({ post, liked, saved = false, own = false, index, proje
   const act = (next: Partial<Opt>, fn: () => Promise<{ ok: boolean; message: string }>) =>
     start(async () => {
       setError("");
-      const before = { liked: opt.liked, saved: opt.saved };
+      const before = { liked: opt.liked };
       setOpt(next);
       const res = await fn().catch(() => ({ ok: false, message: "Couldn't save that. Check your connection." }));
       if (!res.ok) { setError(res.message); setOpt(before); }
@@ -116,7 +116,7 @@ export function PostCard({ post, liked, saved = false, own = false, index, proje
       onAnimationComplete={() => markCard(post.id, { seen: true })}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index, 8) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-      className="group/post glass-card relative rounded-2xl p-5 transition-colors duration-200 hover:border-line-strong max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-5 max-sm:shadow-none sm:p-6"
+      className="group/post glass-card relative rounded-2xl p-4 transition-colors duration-200 hover:border-line-strong max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none sm:p-5"
       onDoubleClick={(e) => {
         if ((e.target as Element).closest("a,button,video,input,textarea")) return;
         window.getSelection()?.removeAllRanges();
@@ -142,7 +142,7 @@ export function PostCard({ post, liked, saved = false, own = false, index, proje
       <header className="flex items-center gap-3">
         <Link prefetch={false} href={`/u/${post.author_id}`} aria-hidden="true" tabIndex={-1} className="shrink-0 rounded-full"><Avatar first={post.author_first} last={post.author_last} size={40} src={avatarSrc(post.author)} /></Link>
         <div className="min-w-0">
-          <Link prefetch={false} href={`/u/${post.author_id}`} className="-my-[3px] inline-block py-[3px] text-[15px] font-medium hover:underline">{post.author_first} {post.author_last}</Link>
+          <Link prefetch={false} href={`/u/${post.author_id}`} className="-my-[3px] inline-block py-[3px] text-sm font-medium hover:underline">{post.author_first} {post.author_last}</Link>
           <div className="truncate text-xs text-faint">
             {post.author_headline}{post.author_headline && " · "}
             <Link prefetch={false} suppressHydrationWarning href={`/post/${post.id}`} className="-my-1 inline-block min-w-6 py-1 text-center hover:underline">{timeAgo(post.created_at)}</Link>
@@ -185,7 +185,7 @@ export function PostCard({ post, liked, saved = false, own = false, index, proje
           onSaved={(next) => { setEdited(next); setEditing(false); }}
         />
       ) : body.trim() ? (
-        <p className={cn("mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2", long && !expanded && "line-clamp-6")}><MentionText body={body} mentions={post.mentions} tags={tags} project={project} /></p>
+        <p className={cn("mt-2.5 text-sm leading-relaxed whitespace-pre-wrap text-text-2", long && !expanded && "line-clamp-6")}><MentionText body={body} mentions={post.mentions} tags={tags} project={project} /></p>
       ) : null}
       {!editing && long && <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-sm font-medium text-text hover:underline">{expanded ? "Show less" : "Show more"}</button>}
       {/* Tags written inline are already coloured in the text; only the rest get a line of their own. */}
@@ -215,9 +215,6 @@ export function PostCard({ post, liked, saved = false, own = false, index, proje
             <MessageSquare className="size-[18px]" /> <span className="tabular-nums">{replyCount}</span>
           </Link>
         )}
-        <button onClick={() => act({ saved: !opt.saved }, () => toggleSave(post.id, !opt.saved))} aria-pressed={opt.saved} aria-label={opt.saved ? "Unsave" : "Save"} className="tap inline-flex h-9 items-center gap-1.5 rounded-lg px-3 transition hover:bg-hover hover:text-text">
-          <Bookmark className={cn("size-[18px]", opt.saved && "fill-[var(--accent)] text-accent")} />
-        </button>
         <SendPost postId={post.id} />
         <button type="button" onClick={share} aria-label={copied ? "Link copied" : "Copy link"} className="tap inline-flex h-9 items-center gap-1.5 rounded-lg px-3 transition hover:bg-hover hover:text-text">
           {copied ? <Check className="size-[18px] text-ok" /> : <Link2 className="size-[18px]" />}

@@ -165,7 +165,7 @@ const pw = require("playwright-core");
     if (await ben.getByRole("region", { name: "Your projects" }).count()) throw new Error("Your projects is still on Home");
     await go(ben, "/projects");
     const builds = ben.getByRole("region", { name: "Your projects" });
-    await builds.getByText(/signed result/).first().waitFor({ timeout: 15000 });
+    await builds.getByText(/signed results?/i).first().waitFor({ timeout: 15000 });
     await builds.getByRole("list", { name: "Where this build stands" }).first().waitFor();
     if (!(await builds.getByText(/^Next: /).count())) throw new Error("no next step on the build cards");
     await go(ben, "/feed");

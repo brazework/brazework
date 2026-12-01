@@ -36,7 +36,7 @@ const BODY = `Delete-chat e2e ${Date.now() % 100000}`;
       page.once("dialog", (d) => d.accept());
       await page.getByRole("button", { name: "Delete chat" }).click();
       await page.waitForURL(/\/messages$/, { timeout: 15000 });
-      await page.getByRole("heading", { name: "Messages" }).waitFor();
+      await page.getByRole("heading", { name: "Chats" }).waitFor();
       if (await page.locator(`a[href="/messages/${conv}"]`).count()) throw new Error("the deleted chat is still listed");
       await go(page, `/messages/${conv}`);
       await page.getByPlaceholder("Write a message").waitFor({ timeout: 15000 });

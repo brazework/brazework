@@ -1,4 +1,4 @@
--- Step 111: campus admins (Linear BRA-7, part 1 of 2: structure, roles and scope).
+-- Step 112: campus admins (Linear BRA-7, part 1 of 2: structure, roles and scope).
 -- A school is organized as campus → colleges → departments, and each level has its own admins:
 --   - campus admin       everything at the school (today's official school admins become these)
 --   - college admin      their college and its departments (the dean's office)

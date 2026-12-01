@@ -49,7 +49,7 @@ export function askShortcut(e: KeyLike): boolean {
 
 /**
  * What a card's buttons say. In the page under the bar a card is short (Edit opens its fields) and its
- * buttons say what happens; on Torch's page and /drafts it stays as it was.
+ * buttons say what happens; on Torch's page it stays as it was.
  */
 export function cardLabels(kind: string, inline: boolean): { confirm: string; edit: string | null; dismiss: string } {
   // Asking a person to sign sends an email, so its button says so everywhere.
