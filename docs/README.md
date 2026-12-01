@@ -13,6 +13,7 @@
 - [strategy.md](strategy.md): who pays, go-to-market (starting with NSBE at UHart), what YC wants to see, and (30 Nov) how the record fills itself from the tools where work happens.
 - [product-audit-2026-12.md](product-audit-2026-12.md): every member-facing area held to one test (does it get work verified, shown or seen?), with keep, merge or cut, and the Linear issue for each change (BRA-12 to BRA-25).
 - [verified-work-data.md](verified-work-data.md): Brazework as the verification layer for work in the AI era: whether the product holds up the positioning for each buyer, and the fix list to a first sale, then growth on the school, company and individual sides.
+- [procurement/](procurement/README.md): **the procurement pack** (BRA-30) for a school's IT, privacy and purchasing offices: a FERPA data agreement template, a one-page security summary, HECVAT Lite answers, an accessibility statement, the subprocessor list, and the W-9 and invoice checklist. Founders clear its [Founders: confirm] items before sending.
 - [pilot-adopt-a-project.md](pilot-adopt-a-project.md): the four-week, no-code pilot that decides whether "adopt a project" gets built.
 - [positioning.md](positioning.md): market research, with sources.
 - [naming.md](naming.md): the new name, Brazework (pending a trademark check), with what was checked and the fallbacks.
