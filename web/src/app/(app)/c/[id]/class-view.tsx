@@ -115,7 +115,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
         // The school's admins (and anyone else who can open it): totals only.
         <div className="mt-6 flex flex-col gap-4">
           <Ledger label="This class" cells={[
-            { label: "Students", value: Math.max(0, (totals?.members ?? c.member_count) - 1) },
+            { label: "Members", value: totals?.members ?? c.member_count, hint: "Students and class staff" },
             ...(totals ? [
               { label: "Projects", value: totals.projects },
               { label: "Signed", value: totals.verified, tone: totals.verified ? ("ok" as const) : undefined, hint: "By its faculty" },
@@ -136,7 +136,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
           ] : [
             { label: "Your signed work", value: mySigned, tone: mySigned ? "ok" : undefined, href: "/profile#proof", hint: "On your record" },
             { label: `Waiting for ${professor?.first || "your professor"}`, value: myWaiting, tone: myWaiting ? "wait" : undefined, hint: myWaiting ? "They're notified" : "Nothing waiting" },
-            { label: "Class projects", value: board.rows.length, href: "#projects" },
+            { label: "Class projects", value: board.rows.length, href: myRows.length ? "#mine" : "#projects" },
             { label: "Classmates", value: Math.max(0, students.length - 1) },
           ]} />
 
@@ -179,7 +179,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
 
               {/* A student's own project in this class, with its milestones. */}
               {!faculty && myRows.length > 0 && (
-                <section aria-labelledby="mine-h">
+                <section id="mine" aria-labelledby="mine-h" className="scroll-mt-24">
                   <SectionHead id="mine-h" title="Your project" />
                   <Rows label="Your projects in this class">
                     {myRows.map((r) => (
@@ -206,7 +206,8 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
               {/* Every project group, for faculty. */}
               {faculty && (
                 <section id="groups" aria-labelledby="groups-h" className="scroll-mt-24">
-                  <SectionHead id="groups-h" title="Project groups" count={board.rows.length} note={board.rows.length ? `${board.verified} signed · ${board.waiting} waiting` : undefined} />
+                  <SectionHead id="groups-h" title="Project groups" count={board.rows.length} note={board.rows.length ? `${board.verified} signed · ${board.waiting} waiting` : undefined}
+                    action={<Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} isClass member startOnly /></Suspense>} />
                   {board.rows.length ? (
                     <Rows label="Project groups">
                       {board.rows.map((r) => (
@@ -216,7 +217,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                       ))}
                     </Rows>
                   ) : (
-                    <p className="rounded-xl border border-dashed border-line-strong px-4 py-4 text-[13px] text-muted">No projects yet. Students start their group&apos;s project from this page; you can start one for a group below.</p>
+                    <p className="rounded-xl border border-dashed border-line-strong px-4 py-4 text-[13px] text-muted">No projects yet. Students start their group&apos;s project from this page; you can start one for a group with New project.</p>
                   )}
                   {board.unassigned.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted">
@@ -248,8 +249,9 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                 </section>
               )}
 
-              {/* Start or open a class project (any student; faculty for a group). */}
-              <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} isClass member /></Suspense>
+              {/* A student not on a project yet: start one, or see the class's projects to ask to join one.
+                  Everyone else sees the projects above (Your project, Project groups), so not twice. */}
+              {!faculty && !myRows.length && <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} isClass member /></Suspense>}
             </div>
 
             <Properties label="Class details" className="lg:sticky lg:top-6 lg:self-start">

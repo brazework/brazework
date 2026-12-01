@@ -186,7 +186,8 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
             <section aria-labelledby="school-numbers">
               <SectionHead id="school-numbers" title="Your school on Brazework" note="Export evidence lists every signed milestone, who signed it and the proof" />
               <Ledger label="Your school on Brazework" cells={[
-                { label: "Students", value: overview.students.toLocaleString("en-US"), hint: `${overview.faculty} faculty` },
+                // school_overview counts everyone at the school with a confirmed email, faculty and admins too.
+                { label: "On Brazework", value: overview.students.toLocaleString("en-US"), hint: `People at your school · ${overview.faculty} faculty` },
                 { label: "Class projects", value: overview.class_projects, href: "/school?tab=classes", hint: plural(overview.classes, "class", "classes") },
                 { label: "Signed in classes", value: overview.verified_in_classes, tone: overview.verified_in_classes ? "ok" : undefined, hint: "By faculty" },
                 { label: "Signed in clubs", value: overview.verified_in_clubs, tone: overview.verified_in_clubs ? "ok" : undefined, hint: "By club officers" },
