@@ -9,6 +9,7 @@
 #   npm run dev               reuse the local database if it's running (keeps what you made)
 #   npm run dev -- --fresh    start it over: every step again, only the test members
 #   npm run dev -- --demo     also load the demo members for the launch video (e2e/demo.sh)
+#   npm run dev -- --school   also build Brazework Demo University, for showing schools (e2e/demo-university.sh)
 #   PORT=3100 npm run dev     another port
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +22,7 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 key() { cat "e2e/.$1-key" 2>/dev/null || true; }
-if [ "${1:-}" = "--fresh" ] || [ "${1:-}" = "--demo" ] || ! curl -sf -o /dev/null "$LOCAL/rest/v1/" -H "apikey: $(key anon)"; then
+if [ "${1:-}" = "--fresh" ] || [ "${1:-}" = "--demo" ] || [ "${1:-}" = "--school" ] || ! curl -sf -o /dev/null "$LOCAL/rest/v1/" -H "apikey: $(key anon)"; then
   echo "Starting the local database (about a minute the first time)…"
   e2e/local-supabase.sh up
 else
@@ -32,6 +33,19 @@ if [ "${1:-}" = "--demo" ]; then
   # Emails (signature links, invites) go to a local outbox you can open on camera: /dev/outbox.
   export BRAZEWORK_LOCAL_OUTBOX=1
   echo "  Emails:     http://localhost:$PORT/dev/outbox   (the demo's local outbox; nothing is really sent)"
+fi
+if [ "${1:-}" = "--school" ]; then
+  e2e/demo-university.sh
+  export BRAZEWORK_LOCAL_OUTBOX=1
+  cat <<SCHOOL
+
+  Brazework Demo University (docs/demo-university.md): sign in as
+    campus@demo.example.edu   the provost's office: every college, and clubs waiting to be placed
+    dean@demo.example.edu     the College of Engineering's dean: only Engineering, and Formula SAE to verify
+    prof@demo.example.edu     the professor: ME 410, with a result waiting for her signature
+    ava@demo.example.edu      a student: verified class and club work on her record
+  Emails:     http://localhost:$PORT/dev/outbox   (nothing is really sent)
+SCHOOL
 fi
 
 cat <<EOF

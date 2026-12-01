@@ -6,25 +6,33 @@ Made-up people and work, built by `web/e2e/demo-university.sh` (people) and `web
 
 ## What's in it
 
+A school set up the way Brazework works today: it keeps the verified record of student work, alongside the
+school's own learning system. No courses, grades, quizzes or attendance (decided 2026-11-29).
+
 | Who | Email | What to show |
 | --- | --- | --- |
-| Dean (the school's admin) | `dean@<domain>` | School: students, classes, verified work, courses run on Brazework, **evidence by ABET outcome** and both CSV exports |
-| Professor | `prof@<domain>` | ME 410 · Capstone Design: modules, the gradebook (released grades, a late hand-in, an accommodation), ABET attainment, the design review with peer ratings, a quiz with its answer key, attendance across four lectures, the class board with a milestone waiting to verify |
-| Teaching assistant | `ta@<domain>` | The same course as staff: grading and attendance |
-| Students | `ava`, `ben`, `cleo`, `dev`, `eli`, `fay` `@<domain>` | Due next, the quiz to take, released grades and feedback, rating teammates, check-in, verified milestones on their record, the robotics club |
+| Campus admin (provost's office) | `campus@<domain>` | Your school: every college and department (**Admins and structure**), who runs each, and adding a dean. **Clubs asking to be verified**: the Entrepreneurship Society, waiting to be placed in a college. The department-chair setting. |
+| Dean, College of Engineering | `dean@<domain>` | The same page, scoped: only Engineering and its departments, never the School of Business. Formula SAE waiting for the dean to verify (a week old, so its reminder is due). Engineering's numbers: the capstone class, the verified Robotics club, students and verified work. |
+| Professor | `prof@<domain>` | ME 410 · Capstone Design: two sponsored projects, results she and the TA signed, and one result waiting for her signature. |
+| Teaching assistant | `ta@<domain>` | The same class as staff; a result he signed. |
+| Students | `ava`, `ben`, `cleo`, `dev`, `eli`, `fay` `@<domain>` | Verified class and club work on their record. Fay runs Robotics (a verified "Brazework Demo University club"), Ben runs Formula SAE and Cleo the Entrepreneurship Society (both waiting). |
 
-The course is mid-semester: the requirements memo is graded and released (rubric rows tagged with ABET
-outcomes 1, 2 and 3), the greenhouse team's design review is graded with peer ratings in, the
-stair-climber team's waits, a gear-trains quiz is open, and the build-and-test module is still a draft.
+**A good order for a call:** sign in as the dean first (what a college sees, and verifying Formula SAE),
+then the campus admin (the whole school, placing the Entrepreneurship Society in the School of Business),
+then a student's record (what employers and admissions see).
 
-## Run it locally (today)
+## Run it locally
+
+Needs Docker (Docker Desktop or OrbStack). From `web/`:
 
 ```bash
-cd web && e2e/local-supabase.sh up && e2e/demo-university.sh
+npm run dev -- --school
 ```
 
-The domain is `demo.brazework.test` and the password is the local test one. Point `npm run dev` at the
-local stack to click through it. Running it again rebuilds the class and club.
+That starts the private local database, builds Demo University and opens Brazework at
+http://localhost:3000. The domain is `demo.example.edu` (`example.edu` is reserved, so no real school or
+inbox is ever on it) and the password is the local test one. Emails go to the local outbox at
+http://localhost:3000/dev/outbox. Running it again rebuilds the colleges, class, clubs and requests.
 
 ## Host it for sales calls (when we have the domain)
 
@@ -39,12 +47,12 @@ students or real grades.
 
    ```bash
    DEMO_URL=https://<demo-ref>.supabase.co DEMO_ANON=<demo anon key> \
-   DEMO_DB_URL=<demo database connection string> DEMO_DOMAIN=demo.brazework.com \
+   DEMO_DB_URL=<demo database connection string> DEMO_DOMAIN=demo.example.edu \
    DEMO_PASSWORD=<a new password> e2e/demo-university.sh
    ```
 
 4. **The demo site.** Set the Vercel project's Supabase variables to the demo project's, deploy main.
-5. **Before each call**, run step 3 again: it rebuilds the course, so every demo starts from the same
-   mid-semester state.
+5. **Before each call**, run step 3 again: it rebuilds the colleges, class, clubs and requests, so every
+   demo starts from the same state.
 
 Keep the demo password in the founders' password manager, never in the repo or a doc.

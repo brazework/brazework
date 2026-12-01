@@ -30,11 +30,11 @@ email). There are three ways to see them:
 1. **Locally, with Demo University (best for testing everything):** needs Docker (OrbStack or Docker
    Desktop). From `web/`:
    ```sh
-   e2e/local-supabase.sh up && e2e/demo-university.sh
-   npm run dev
+   npm run dev -- --school
    ```
-   Log in as `dean@demo.brazework.test` (the school's admin), `prof@…` (a professor), `ta@…` or a student
-   (`ava`, `ben`, `cleo`, `dev`, `eli`, `fay`), all with the local test password. See
+   Log in as `campus@demo.example.edu` (the campus admin), `dean@…` (the College of Engineering's dean),
+   `prof@…` (a professor), `ta@…` or a student (`ava`, `ben`, `cleo`, `dev`, `eli`, `fay`), all with the
+   local test password. See
    [demo-university.md](demo-university.md).
 2. **A hosted demo school (for sales calls):** a separate Supabase project and Vercel project on a demo
    domain, seeded with the same script. Never production. Steps in [demo-university.md](demo-university.md).
