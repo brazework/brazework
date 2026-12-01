@@ -1,4 +1,63 @@
-# Brazework: strategy to YC and to revenue (updated 2026-11-29: not a learning platform)
+# Brazework: strategy to YC and to revenue (updated 2026-11-30: a record that fills itself)
+
+## 2026-11-30: A record that fills itself (verified work as a layer, not only a place)
+
+We looked at the "Stripe for verified work" pitch: don't build a website people have to visit; be the
+layer underneath that captures proof where the work already happens (GitHub, Figma, Jira, Canvas),
+treats an approval people already give as the sign-off, gives the worker a credential they can take
+anywhere, and sells skill checks to employers' hiring systems.
+
+**What we take from it.** Most of it is already built, and the rest is where we put more weight:
+
+| The pitch | What Brazework already has |
+|---|---|
+| Capture from where work lives | Backed by GitHub (`supabase/backed.sql`): Brazework's read-only GitHub App checks a commit, merged pull request or release against the GitHub account the member proved. A GitHub Action leaves a draft milestone when a pull request merges, and the MCP connector drafts milestones from an assistant ([mcp-workflows.md](mcp-workflows.md)). |
+| An approval people already give counts | Approved by (`supabase/approved-by.sql`): who approved the pull request on GitHub, shown next to it, with no email or form. |
+| No account to sign | A one-time email link (`web/src/lib/vouch-email.ts`). |
+| A credential the worker owns | LinkedIn's Licenses & certifications in one click, linking to `/v/<id>` (BRA-10), plus the résumé view and share cards. |
+| Employers search by proof | `/talent` and the MCP `find_builders`; the Verified Work API below. |
+
+**What we don't take.**
+
+1. **No destination at all.** Schools pay for a showcase, recruiting and capstone sponsors, and each of
+   those needs a place to look. Stripe still has a dashboard. Ours is the verify page (`/v/<id>`), the
+   record and the school portal. Everything new feeds them.
+2. **Employers as the main buyer.** Companies pay once there's enough verified work to search, which
+   needs scale we don't have yet (the realignment below). Schools stay the customer; employers stay
+   the second line; students and clubs never pay.
+3. **"Replace background checks."** Selling reports about a person to an employer for a hiring
+   decision can make a company a consumer reporting agency under the US Fair Credit Reporting Act
+   (consent, disputes, accuracy duties). We say "proof the candidate chose to share," never
+   "screening" or "background check," and get legal advice before any HR or applicant-tracking deal.
+4. **Proof from inside a job.** Private repositories, Jira and Figma at an employer are usually under
+   NDA (`approved-by.sql` already hides reviewers on private repos). The work that can be shown is
+   students', capstones, clubs, open source and independent builders, which is our market anyway.
+5. **Cryptography as the selling point.** Signing a receipt is cheap. The value is who stood behind the
+   work (the proof graph, BRA-11). We use an open format so a record travels; we don't sell it as
+   blockchain-style proof.
+
+**The plan: four layers over the one record.** The record stays the source of truth and keeps its
+three levels: **signed** by a person, **verified** by a club or class, **backed** by a tool. Something
+approved in another tool never shows as Verified or Signed.
+
+1. **Capture: more sources (BRA-40).** Each connector drafts or backs a milestone, the way GitHub does; none
+   signs. In order of where our members' work lives: Figma, then Onshape and other CAD (design and
+   engineering clubs), then the school's LMS through LTI (BRA-6), then Linear and Jira where a team
+   allows it.
+2. **Attest: approvals people already give (BRA-39).** Extend "approved by" past GitHub: a capstone sponsor
+   accepting a deliverable (BRA-32), a client approving a design in Figma, staff marking work done in
+   the school's LMS. Each one is labelled as an approval in that tool, never as a signature.
+3. **Carry: the proof goes where people look (BRA-38).** Each signed or verified milestone is also issued as an
+   Open Badges 3.0 credential (the W3C Verifiable Credentials format LinkedIn and learning platforms
+   read), with an embeddable live badge for personal sites and a PDF résumé with a QR code to
+   `/v/<id>`. Small, and it's what makes us "the standard for verified work" without a new destination.
+4. **Read: the Verified Work API (BRA-41).** Read-only, per student consent, for Handshake, LinkedIn and
+   applicant-tracking systems (Greenhouse, Lever), priced as partner access once a few campuses are
+   live. Legal review first (point 3 above).
+
+Members who come to Brazework get the whole record and Torch; everyone else's work flows in without
+them having to come. Order: Carry first (small, helps every pilot), Attest with BRA-32, Capture as
+pilot schools ask, Read last.
 
 ## 2026-11-29: Brazework is not a learning platform
 
