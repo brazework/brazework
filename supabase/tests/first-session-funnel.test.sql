@@ -1,4 +1,4 @@
--- Tests for supabase/first-session-funnel.sql (step 116): how far new members get, on the admin page.
+-- Tests for supabase/first-session-funnel.sql (step 118): how far new members get, on the admin page.
 -- Runs in one transaction and rolls back. Needs the e2e seed (Maya is a Brazework admin; Ben is a
 -- member). Four new members, each stopping at a different step, and each count is checked by what
 -- they add to it.

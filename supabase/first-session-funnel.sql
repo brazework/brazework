@@ -1,4 +1,4 @@
--- Step 116: how far new members get in their first session (Linear BRA-34). On 29 Nov production had 6
+-- Step 118: how far new members get in their first session (Linear BRA-34). On 29 Nov production had 6
 -- members: 5 in a club, 1 with a project, none with signed work (docs/verified-work-data.md, item 0.9).
 -- Home now walks a new member from one sentence to a project, its first milestone and an ask to sign
 -- (web/src/app/(app)/feed/first-session.tsx); this counts whether it works. Aggregates only, Brazework

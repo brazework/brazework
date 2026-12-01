@@ -62,7 +62,7 @@ async function Admin() {
     supabase.rpc("admin_launch_metrics"),
     // Torch's numbers (step 109). Until it runs, this errors and the panel stays hidden.
     supabase.rpc("admin_torch_metrics"),
-    // How far new members get (step 116, Linear BRA-34). Hidden until it runs.
+    // How far new members get (step 118, Linear BRA-34). Hidden until it runs.
     features.firstSessionFunnel ? supabase.rpc("admin_first_session") : Promise.resolve({ data: null }),
   ]);
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
