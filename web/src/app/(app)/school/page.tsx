@@ -10,6 +10,8 @@ import { Ledger, PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/a
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
 import { termsAround } from "@/lib/school-roster";
+import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type BarRow } from "@/components/app/charts";
+import { fmtHours, medianHoursToSign, signedStreak, weekHint, weekly, weeklySigned, type Mark } from "@/lib/school-analytics";
 import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty } from "./portal-forms";
 import { CampusAdmins, type Placeable } from "./campus-admins";
@@ -91,10 +93,17 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const teaching = classes.filter((c) => TEACHES.includes(c.role));
   const studying = classes.filter((c) => !TEACHES.includes(c.role));
 
-  // A student's own standing in each class: what's signed, and what waits on the professor.
-  const { data: myMs } = studying.length ? await supabase.from("milestones").select("community_id, status").eq("owner_id", user.id).in("community_id", studying.map((c) => c.id)).limit(500) : { data: [] };
+  // A student's own record: every milestone they've asked to be signed, in classes, clubs or on their
+  // own. Their standing in each class comes from the same rows.
+  type MyMs = Mark & { community_id: string | null; community_name: string | null };
+  const { data: myMsData } = await supabase.from("milestones").select("community_id, community_name, status, created_at, reviewed_at").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).limit(1000);
+  const myMs = (myMsData ?? []) as MyMs[];
+  // Faculty: every milestone asked in the classes they teach (row-level security lets faculty read them).
+  const teachIds = classes.filter((c) => TEACHES.includes(c.role)).map((c) => c.id);
+  const { data: teachMsData } = teachIds.length ? await supabase.from("milestones").select("community_id, status, created_at, reviewed_at").in("community_id", teachIds).neq("status", "draft").limit(3000) : { data: [] };
+  const teachMs = (teachMsData ?? []) as (Mark & { community_id: string })[];
   const standing = new Map<string, { signed: number; waiting: number }>();
-  for (const m of (myMs ?? []) as { community_id: string; status: string }[]) {
+  for (const m of myMs.filter((x) => x.community_id && studying.some((c) => c.id === x.community_id)) as { community_id: string; status: string }[]) {
     const s = standing.get(m.community_id) ?? { signed: 0, waiting: 0 };
     if (m.status === "verified") s.signed++; else if (m.status === "pending" || m.status === "disputed") s.waiting++;
     standing.set(m.community_id, s);
@@ -104,6 +113,10 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
     ? await Promise.all([supabase.rpc("school_overview", { p_domain: domain }), supabase.from("school_faculty").select("email, name, title").eq("domain", domain).order("name").limit(500)])
     : [{ data: null }, { data: [] }];
   const overview = overviewRes.data as Overview | null;
+  // The dean's analytics come from the evidence export (who, where, who signed, when), never from the
+  // work itself: class work stays with its students and faculty.
+  type Evidence = { student: string; setting: string; verified_by: string | null; verifier_role: string | null; verified_on: string | null };
+  const evidence = runs ? (((await supabase.rpc("school_evidence", { p_domain: domain })).data ?? []) as Evidence[]) : [];
   const faculty = (facultyList.data ?? []) as Faculty[];
 
   // Campus admins (campus-admins.sql, BRA-7): everyone with a role at the school sees their own part of it.
@@ -134,6 +147,38 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const firstToSign = teaching.find((c) => c.waiting > 0);
   const notStarted = studying.find((c) => !standing.get(c.id) && c.term === terms[0]);
   const myWaiting = studying.reduce((n, c) => n + (standing.get(c.id)?.waiting ?? 0), 0);
+
+  // Analytics (lib/school-analytics.ts, components/app/charts.tsx), by role.
+  const now = requestTime();
+  // The dean: signed work week by week, where it's signed, who signs, how many students have some.
+  const schoolWeeks = weeklySigned(evidence.map((e) => e.verified_on), now, 12);
+  const bySetting = [...evidence.reduce((m, e) => m.set(e.setting, (m.get(e.setting) ?? 0) + 1), new Map<string, number>())]
+    .sort((a, b) => b[1] - a[1]);
+  const classIdByName = new Map((overview?.by_class ?? []).map((c) => [c.name, c.id]));
+  const settingRows: BarRow[] = bySetting.slice(0, 8).map(([setting, n]) => ({ key: setting, label: setting, signed: n, href: classIdByName.has(setting) ? `/c/${classIdByName.get(setting)}` : undefined, meta: classIdByName.has(setting) ? "Class" : "Club" }));
+  const signerRows: BarRow[] = [...evidence.reduce((m, e) => { const k = e.verified_by || "A club officer"; const r = m.get(k) ?? { n: 0, role: e.verifier_role }; r.n++; return m.set(k, r); }, new Map<string, { n: number; role: string | null }>())]
+    .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: r.role === "faculty" ? "Faculty" : r.role === "officer" ? "Club officer" : r.role ?? undefined }));
+  const studentsWithSigned = new Set(evidence.map((e) => e.student)).size;
+  const classesWithSigned = (overview?.by_class ?? []).filter((c) => c.verified > 0).length;
+  // Faculty: their classes week by week, each class's signed and waiting, how fast they sign.
+  const teachWeeks = weekly(teachMs, now, 12);
+  const teachRows: BarRow[] = teaching.map((c) => {
+    const ms = teachMs.filter((m) => m.community_id === c.id);
+    return { key: c.id, label: courseOf(c), href: `/c/${c.id}`, signed: ms.filter((m) => m.status === "verified").length, waiting: ms.filter((m) => m.status === "pending" || m.status === "disputed").length, meta: c.term ?? undefined };
+  });
+  // A student: their whole record week by week, where it was signed, their streak and pace.
+  const myWeeks = weekly(myMs, now, 12);
+  const mySignedAll = myMs.filter((m) => m.status === "verified").length;
+  const myWaitingAll = myMs.filter((m) => m.status === "pending" || m.status === "disputed").length;
+  const myStreak = signedStreak(myWeeks);
+  const myWhere: BarRow[] = [...myMs.reduce((m, x) => {
+    const k = x.community_name || "On your own";
+    const r = m.get(k) ?? { signed: 0, waiting: 0, id: x.community_id };
+    if (x.status === "verified") r.signed++; else if (x.status === "pending" || x.status === "disputed") r.waiting++;
+    return m.set(k, r);
+  }, new Map<string, { signed: number; waiting: number; id: string | null }>())]
+    .sort((a, b) => b[1].signed - a[1].signed || b[1].waiting - a[1].waiting).slice(0, 6)
+    .map(([k, r]) => ({ key: k, label: k, signed: r.signed, waiting: r.waiting, href: r.id ? `/c/${r.id}` : undefined }));
 
   return (
     <>
@@ -187,12 +232,90 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
               <SectionHead id="school-numbers" title="Your school on Brazework" note="Export evidence lists every signed milestone, who signed it and the proof" />
               <Ledger label="Your school on Brazework" cells={[
                 // school_overview counts everyone at the school with a confirmed email, faculty and admins too.
-                { label: "On Brazework", value: overview.students.toLocaleString("en-US"), hint: `People at your school · ${overview.faculty} faculty` },
+                { label: "On Brazework", value: overview.students.toLocaleString("en-US"), hint: `Including ${overview.faculty} faculty` },
                 { label: "Class projects", value: overview.class_projects, href: "/school?tab=classes", hint: plural(overview.classes, "class", "classes") },
                 { label: "Signed in classes", value: overview.verified_in_classes, tone: overview.verified_in_classes ? "ok" : undefined, hint: "By faculty" },
                 { label: "Signed in clubs", value: overview.verified_in_clubs, tone: overview.verified_in_clubs ? "ok" : undefined, hint: "By club officers" },
                 { label: "Verified clubs", value: overview.clubs, href: "/school?tab=clubs", hint: `${overview.active_clubs} active` },
               ]} />
+            </section>
+          )}
+
+          {/* Analytics for the school's admins: from the evidence export, never the work itself. */}
+          {runs && overview && (
+            <section id="analytics" aria-labelledby="analytics-h" className="scroll-mt-24">
+              <SectionHead id="analytics-h" title="Signed work at your school" note="The last 12 weeks, classes and verified clubs" action={<Legend waiting={false} />} />
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+                <ChartCard title="Signed each week" aside={weekHint(schoolWeeks)}>
+                  <WeekChart weeks={schoolWeeks} label="Signed milestones per week" waiting={false} height={148} />
+                </ChartCard>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                  <ChartCard title="Classes with signed work">
+                    <Ring part={classesWithSigned} whole={overview.by_class.length} label={classesWithSigned === overview.by_class.length && classesWithSigned ? "Every class" : "Have signed work"} size={72} />
+                  </ChartCard>
+                  <ChartCard title="Students with signed work">
+                    <Figure value={studentsWithSigned} label="Have signed work on their record" hint="Across classes and verified clubs" tone={studentsWithSigned ? "ok" : undefined} />
+                  </ChartCard>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <ChartCard title="Where work gets signed" aside={`${bySetting.length} ${bySetting.length === 1 ? "place" : "places"}`}>
+                  <BarList rows={settingRows} label="Signed milestones by class and club" empty="Nothing signed yet. Classes and verified clubs show here as their work is signed." />
+                </ChartCard>
+                <ChartCard title="Who signs" aside="Faculty and club officers">
+                  <BarList rows={signerRows} label="Signatures by signer" empty="No one has signed yet." />
+                </ChartCard>
+              </div>
+            </section>
+          )}
+
+          {/* Analytics for faculty: their classes. */}
+          {teaching.length > 0 && (
+            <section id="teaching-analytics" aria-labelledby="teaching-analytics-h" className="scroll-mt-24">
+              <SectionHead id="teaching-analytics-h" title="Your classes at a glance" note="The last 12 weeks" action={<Legend />} />
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+                <ChartCard title="Signed and waiting, week by week" aside={weekHint(teachWeeks)}>
+                  <WeekChart weeks={teachWeeks} label="Milestones in your classes per week" />
+                </ChartCard>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                  <ChartCard title="Waiting for you">
+                    <Figure value={toSign} label={toSign ? "Sign or decline them" : "All caught up"} tone={toSign ? "wait" : undefined} />
+                  </ChartCard>
+                  <ChartCard title="Time to sign">
+                    <Figure value={fmtHours(medianHoursToSign(teachMs))} label="Median, asked to signed" />
+                  </ChartCard>
+                </div>
+              </div>
+              {teachRows.length > 1 && (
+                <ChartCard title="By class" className="mt-3">
+                  <BarList rows={teachRows} label="Signed and waiting by class" />
+                </ChartCard>
+              )}
+            </section>
+          )}
+
+          {/* A student's own analytics: their record, wherever it was signed. */}
+          {!runs && !isFaculty && myMs.length > 0 && (
+            <section id="your-record" aria-labelledby="your-record-h" className="scroll-mt-24">
+              <SectionHead id="your-record-h" title="Your record" note="Your own numbers, across classes and clubs" action={<Legend />} />
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+                <ChartCard title="Your milestones, week by week" aside={myStreak > 1 ? `${myStreak}-week streak` : weekHint(myWeeks)}>
+                  <WeekChart weeks={myWeeks} label="Your milestones per week" />
+                </ChartCard>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                  <ChartCard title="Signed work">
+                    <Figure value={mySignedAll} label="On your record" tone={mySignedAll ? "ok" : undefined} hint={<Link href="/profile#proof" className="underline-offset-4 hover:underline">See your record</Link>} />
+                  </ChartCard>
+                  <ChartCard title="Waiting">
+                    <Figure value={myWaitingAll} label={myWaitingAll ? "Asked, not signed yet" : "Nothing waiting"} tone={myWaitingAll ? "wait" : undefined} hint={`Median to sign: ${fmtHours(medianHoursToSign(myMs))}`} />
+                  </ChartCard>
+                </div>
+              </div>
+              {myWhere.length > 0 && (
+                <ChartCard title="Where your work was signed" className="mt-3">
+                  <BarList rows={myWhere} label="Your milestones by class and club" />
+                </ChartCard>
+              )}
             </section>
           )}
 
