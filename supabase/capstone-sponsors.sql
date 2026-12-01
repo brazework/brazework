@@ -31,6 +31,13 @@
 --    private (milestones.private) is never in a sponsor's email, never on the follow page, and never
 --    gets a sponsor's sign link; marking one private closes any open sponsor ask on it, and a sponsor's
 --    link to it shows nothing of it (vouch_preview). Being named a sponsor doesn't override that choice.
+-- 7. Talk to this team: from the follow page the sponsor writes the team a short message, with no
+--    account (sponsor_write). It lands on the project's page for the team and the class's faculty
+--    (sponsor_thread), as a notification for each of them, and (sent by the server) as an email to each
+--    student on the team. The team replies in Brazework (reply_to_sponsor) and Brazework emails the
+--    sponsor, so no student's address ever reaches the sponsor; a student who wants to share theirs
+--    writes it in a reply. A stopped or expired link can't write; 3 messages a day per link and 8 a
+--    month per sponsor address, as a sponsor's signatures are limited.
 
 -- ---------- 1. 'sponsor' is a way to know someone's work ----------
 alter table public.milestone_vouches drop constraint if exists milestone_vouches_relationship_check;
@@ -286,13 +293,153 @@ begin
   return found;
 end $$;
 
+-- ---------- 4b. Talk to this team ----------
+-- What the sponsor and the team wrote each other about one project. Never an email address: a sponsor
+-- is named by the name they gave and the company, a member by their name.
+create table if not exists public.sponsor_messages (
+  id bigint generated always as identity primary key,
+  project_id text not null references public.projects (id) on delete cascade,
+  from_sponsor boolean not null,
+  contact_id bigint references public.project_sponsor_contacts (id) on delete set null,
+  link_hash text check (link_hash is null or link_hash ~ '^[0-9a-f]{64}$'),
+  sponsor_email text check (sponsor_email is null or sponsor_email = lower(sponsor_email)),
+  author_id uuid references public.profiles (id) on delete set null,
+  author_name text not null check (char_length(author_name) between 1 and 80 and author_name !~ '[<>\r\n]'),
+  body text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists sponsor_messages_project_idx on public.sponsor_messages (project_id, created_at);
+create index if not exists sponsor_messages_contact_idx on public.sponsor_messages (contact_id);
+create index if not exists sponsor_messages_link_idx on public.sponsor_messages (link_hash, created_at) where link_hash is not null;
+create index if not exists sponsor_messages_email_idx on public.sponsor_messages (sponsor_email, created_at) where sponsor_email is not null;
+create index if not exists sponsor_messages_author_idx on public.sponsor_messages (author_id, created_at);
+alter table public.sponsor_messages enable row level security;
+revoke all on public.sponsor_messages from anon, authenticated;
+
+-- A sponsor's message is a notification for the team and the faculty, opening the project.
+alter table public.notifications add column if not exists project_id text references public.projects (id) on delete cascade;
+create index if not exists notifications_project_idx on public.notifications (project_id) where project_id is not null;
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check check (kind in (
+  'like', 'comment', 'follow', 'connect_request', 'connect_accepted', 'community_request', 'community_approved',
+  'milestone_request', 'milestone_verified', 'milestone_declined', 'mention', 'company_view', 'proof_shared',
+  'school_club_waiting', 'school_club_decided', 'sponsor_message'));
+
+-- The thread, oldest first (internal: the follow page and sponsor_thread() call it).
+create or replace function public.sponsor_thread_rows(p_project text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'from_sponsor', m.from_sponsor, 'name', m.author_name,
+           'company', case when m.from_sponsor then s.company end, 'body', m.body, 'at', m.created_at) order by m.created_at, m.id), '[]')
+  from public.sponsor_messages m left join public.project_sponsors s on s.project_id = m.project_id
+  where m.project_id = p_project
+$$;
+
+-- Who reads the thread in Brazework: the project's team (owner, admins, teammates) and the class's
+-- faculty and TAs.
+create or replace function public.can_read_sponsor_thread(p_project text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (
+    select 1 from public.projects p join public.communities c on c.id = p.community_id
+     where p.id = p_project and c.type = 'class'
+       and (public.project_role(p.id, auth.uid()) in ('owner', 'admin', 'member') or public.my_rank(c.id) >= 3))
+$$;
+
+create or replace function public.sponsor_thread(p_project text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when public.is_member() and public.can_read_sponsor_thread(p_project) then public.sponsor_thread_rows(p_project) end
+$$;
+
+-- The sponsor writes, from a live follow link. Returns the message's id.
+create or replace function public.sponsor_write(p_hash text, p_name text, p_body text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  l public.sponsor_links; c public.project_sponsor_contacts; s public.project_sponsors; p public.projects; cm public.communities;
+  nm text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
+  bd text := btrim(coalesce(p_body, ''));
+  mid bigint;
+begin
+  select * into l from public.sponsor_links where coalesce(p_hash, '') ~ '^[0-9a-f]{64}$' and hash = p_hash and expires_at > now();
+  if l.hash is null then raise exception 'This link can''t send messages any more. The newest email from the team has a fresh one.' using errcode = 'P0001'; end if;
+  select * into c from public.project_sponsor_contacts where id = l.contact_id;
+  if c.id is null or c.stopped_at is not null then
+    raise exception 'You stopped this team''s emails. Start them again to write to the team.' using errcode = 'P0001';
+  end if;
+  select * into s from public.project_sponsors where project_id = c.project_id;
+  select * into p from public.projects where id = c.project_id;
+  select * into cm from public.communities where id = p.community_id;
+  if char_length(nm) not between 2 and 80 or nm ~ '[<>]' then raise exception 'Add your name, so the team knows who wrote.' using errcode = 'P0001'; end if;
+  if char_length(bd) not between 10 and 1000 then raise exception 'Write a short message: between 10 and 1,000 characters.' using errcode = 'P0001'; end if;
+  if (select count(*) from public.sponsor_messages where link_hash = l.hash and created_at > now() - interval '1 day') >= 3 then
+    raise exception 'You''ve sent 3 messages from this link today. Try again tomorrow.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.sponsor_messages where sponsor_email = c.email and created_at > now() - interval '30 days') >= 8 then
+    raise exception 'This address has sent 8 messages to teams this month, which is the limit.' using errcode = 'P0001';
+  end if;
+  insert into public.sponsor_messages (project_id, from_sponsor, contact_id, link_hash, sponsor_email, author_name, body)
+  values (p.id, true, c.id, l.hash, c.email, nm, bd) returning id into mid;
+  -- The team and the class's faculty hear about it in Brazework.
+  insert into public.notifications (user_id, actor_id, actor_first, actor_last, kind, community_id, community_name, snippet, project_id)
+  select distinct w.uid, null::uuid, nm, '', 'sponsor_message', cm.id, s.company, left(bd, 140), p.id
+    from (select p.owner_id as uid
+          union select pm.uid from public.project_members pm where pm.project_id = p.id and pm.role <> 'viewer'
+          union select f.uid from public.community_members f where f.community_id = cm.id and f.role in ('owner', 'admin', 'moderator')) w
+    where exists (select 1 from public.profiles pr where pr.id = w.uid);
+  return mid;
+end $$;
+
+-- A member of the team (or the class's faculty) replies; Brazework emails the sponsor.
+create or replace function public.reply_to_sponsor(p_project text, p_body text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; bd text := btrim(coalesce(p_body, '')); mid bigint;
+begin
+  select * into me from public.profiles where id = auth.uid();
+  if me.id is null or not public.can_read_sponsor_thread(p_project) then
+    raise exception 'Only the project''s team and the class''s faculty write to its sponsor.' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.project_sponsor_contacts c where c.project_id = p_project and c.stopped_at is null) then
+    raise exception 'Nobody at the sponsor gets this team''s emails right now.' using errcode = 'P0001';
+  end if;
+  if char_length(bd) not between 2 and 1000 then raise exception 'Write a reply of up to 1,000 characters.' using errcode = 'P0001'; end if;
+  if (select count(*) from public.sponsor_messages where author_id = me.id and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'You''ve sent 20 replies today. Try again tomorrow.' using errcode = 'P0001';
+  end if;
+  insert into public.sponsor_messages (project_id, from_sponsor, author_id, author_name, body)
+  values (p_project, false, me.id, left(btrim(coalesce(me.first_name, '') || ' ' || coalesce(me.last_name, '')), 80), bd)
+  returning id into mid;
+  return mid;
+end $$;
+
+-- Who the server emails about one message (service role only). A sponsor's message: each student on
+-- the team with a confirmed address who hasn't turned message alerts off. A reply: each sponsor address
+-- that still gets the emails (with its id, for a fresh follow link).
+create or replace function public.sponsor_message_recipients(p_message bigint)
+returns table (contact_id bigint, email text, first_name text, from_sponsor boolean, author text, company text, project_id text, project text, body text)
+language sql stable security definer set search_path = public as $$
+  with m as (select * from public.sponsor_messages where id = p_message),
+       ctx as (select m.*, s.company, p.title, p.owner_id, p.community_id from m join public.projects p on p.id = m.project_id
+               left join public.project_sponsors s on s.project_id = m.project_id)
+  select null::bigint, u.email::text, pr.first_name, true, x.author_name, x.company, x.project_id, x.title, x.body
+    from ctx x
+    join lateral (select x.owner_id as uid union select pm.uid from public.project_members pm where pm.project_id = x.project_id and pm.role <> 'viewer') t on true
+    join public.profiles pr on pr.id = t.uid
+    join auth.users u on u.id = t.uid and u.email_confirmed_at is not null
+   where x.from_sponsor
+     and not exists (select 1 from public.community_members f where f.community_id = x.community_id and f.uid = t.uid and f.role in ('owner', 'admin', 'moderator'))
+     and coalesce((select e.alert_messages from public.email_prefs e where e.user_id = t.uid), true)
+  union all
+  select c.id, c.email, '', false, x.author_name, x.company, x.project_id, x.title, x.body
+    from ctx x join public.project_sponsor_contacts c on c.project_id = x.project_id and c.stopped_at is null
+   where not x.from_sponsor
+$$;
+
 -- ---------- 5. Following the team, signed out ----------
 -- What a follow link shows: the project, its class, the team's names, and its milestones as they stand
 -- (asked or signed; never drafts, details or evidence). Null for an unknown or expired link.
 create or replace function public.sponsor_follow(p_hash text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
-    'company', s.company, 'email', c.email, 'following', c.stopped_at is null, 'expires_at', l.expires_at,
+    'company', s.company, 'email', c.email, 'following', c.stopped_at is null, 'can_write', c.stopped_at is null, 'expires_at', l.expires_at,
+    'messages', public.sponsor_thread_rows(p.id),
     'project', p.title, 'summary', p.summary, 'class', cm.name, 'term', cm.term,
     'school', coalesce((select o.name from public.organizations o where o.type = 'school' and lower(o.domain) = lower(cm.school_domain) limit 1), cm.school_domain),
     'team', coalesce((select jsonb_agg(jsonb_build_object('name', btrim(tp.first_name || ' ' || tp.last_name), 'headline', tp.headline) order by t.ord, tp.first_name)
@@ -473,5 +620,10 @@ revoke execute on function public.sponsor_sends_due(integer), public.claim_spons
 grant execute on function public.sponsor_sends_due(integer), public.claim_sponsor_send(bigint, bigint, text, text),
   public.release_sponsor_send(bigint, bigint, text), public.add_sponsor_link(bigint, text) to service_role;
 -- The follow page is opened signed out: the link (its hash) is the only way in, as for a vouch link.
-revoke execute on function public.sponsor_follow(text), public.set_sponsor_emails(text, boolean) from public;
-grant execute on function public.sponsor_follow(text), public.set_sponsor_emails(text, boolean) to anon, authenticated;
+revoke execute on function public.sponsor_follow(text), public.set_sponsor_emails(text, boolean), public.sponsor_write(text, text, text) from public;
+grant execute on function public.sponsor_follow(text), public.set_sponsor_emails(text, boolean), public.sponsor_write(text, text, text) to anon, authenticated;
+-- Talk to this team: the thread and replies for the team and faculty; addresses only for the server.
+revoke execute on function public.sponsor_thread_rows(text), public.sponsor_message_recipients(bigint) from public, anon, authenticated;
+grant execute on function public.sponsor_message_recipients(bigint) to service_role;
+revoke execute on function public.can_read_sponsor_thread(text), public.sponsor_thread(text), public.reply_to_sponsor(text, text) from public, anon;
+grant execute on function public.can_read_sponsor_thread(text), public.sponsor_thread(text), public.reply_to_sponsor(text, text) to authenticated;

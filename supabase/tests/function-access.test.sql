@@ -35,7 +35,7 @@ insert into allowed values
   ('answer_vouches'), ('vouch_inbox'), ('public_verify'), ('founding_places_left'), ('public_proof_graph'),
   ('mcp_act'), ('mcp_club_brief'), ('mcp_draft_milestone'), ('mcp_draft_post'), ('mcp_drop_goal'), ('mcp_goal'),
   ('mcp_inbox'), ('mcp_reach_goal'), ('mcp_request_vouch'), ('mcp_resume'), ('mcp_set_goal'), ('mcp_talent_rows'),
-  ('sponsor_follow'), ('set_sponsor_emails');
+  ('sponsor_follow'), ('set_sponsor_emails'), ('sponsor_write');
 
 select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as extra from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype

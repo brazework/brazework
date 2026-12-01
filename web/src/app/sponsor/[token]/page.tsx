@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Building2, GraduationCap, Users } from "lucide-react";
+import { BadgeCheck, Building2, GraduationCap, MessageSquare, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -7,6 +7,7 @@ import { Logo } from "@/components/ui";
 import { classLine } from "@/lib/sponsor-email";
 import { sponsorFollow } from "@/lib/sponsors";
 import { EmailSwitch } from "./email-switch";
+import { TalkForm } from "./talk-form";
 
 // /sponsor/<token>: a capstone sponsor follows the team they sponsor, with no account
 // (supabase/capstone-sponsors.sql, Linear BRA-32). The link, emailed to the sponsor's address, is the
@@ -91,6 +92,24 @@ async function Follow({ params }: { params: PageProps<"/sponsor/[token]">["param
           </ul>
         ) : <p className="mt-2 text-sm text-muted">Nothing logged yet. You&apos;ll get an email when the team logs its first milestone.</p>}
         <p className="mt-3 text-xs text-faint">To sign one off, use the link in the email about it: each link signs just that milestone, once.</p>
+      </section>
+
+      <section id="talk" aria-labelledby="talk-h" className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
+        <h2 id="talk-h" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight"><MessageSquare className="size-4 text-muted" aria-hidden="true" /> Talk to this team</h2>
+        <p className="mt-1 text-sm text-muted">Your message reaches the team and their professor in Brazework. Their replies come to {f.email}; their own addresses stay private unless they share them.</p>
+        {f.messages.length > 0 && (
+          <ol aria-label="Messages with the team" className="mt-4 space-y-3">
+            {f.messages.map((m) => (
+              <li key={m.id} className={m.from_sponsor ? "rounded-xl border border-line bg-surface-2/60 p-3" : "rounded-xl border border-line p-3"}>
+                <p className="text-xs text-muted"><span className="font-medium text-text-2">{m.name}</span>{m.from_sponsor ? ` · ${m.company ?? f.company}` : " · the team"} · <time dateTime={m.at}>{day(m.at)}</time></p>
+                <p className="mt-1 text-sm whitespace-pre-wrap text-text">{m.body}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+        {f.can_write
+          ? <TalkForm token={token} team={f.team.length ? f.team.map((t) => t.name.split(" ")[0]).join(", ") : "the team"} />
+          : <p className="mt-3 text-sm text-muted">You stopped this team&apos;s emails. Start them again below to write to the team.</p>}
       </section>
 
       <section className="rounded-2xl border border-line bg-surface p-5 text-sm shadow-[var(--shadow)]">

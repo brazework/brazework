@@ -192,6 +192,73 @@ select public.request_vouch(:'m2', 'kai@lab.example', 'manager', repeat('7', 64)
 select t.refused($$select public.request_vouch(current_setting('t.m2'), 'one.more@lab.example', 'manager', repeat('8', 64))$$, 'P0001', 'members still have 3 open asks, and sponsor asks don''t count toward them');
 reset role;
 
+-- ---------- Talk to this team ----------
+-- The sponsor writes from their follow link, with no account.
+set local role anon;
+select public.sponsor_write(repeat('1', 64), 'Sam Rivera', 'We would love to see the balance in our lab next week.') as msg1 \gset
+select t.ok(:msg1 > 0, 'the sponsor writes to the team from their follow link');
+select t.refused($$select public.sponsor_write(repeat('0', 64), 'Sam Rivera', 'A message from a link that was never sent.')$$, 'P0001', 'an unknown link can''t write');
+select t.refused($$select public.sponsor_write(repeat('1', 64), 'S', 'Too short a name to say who wrote.')$$, 'P0001', 'the sponsor says who they are');
+select t.ok(not has_function_privilege('anon', 'public.sponsor_message_recipients(bigint)', 'execute')
+  and not has_function_privilege('authenticated', 'public.sponsor_message_recipients(bigint)', 'execute')
+  and not has_function_privilege('anon', 'public.sponsor_thread(text)', 'execute')
+  and not has_function_privilege('anon', 'public.reply_to_sponsor(text, text)', 'execute'), 'only the server reads who to email; signed out, only writing');
+reset role;
+
+-- The team and the class's faculty hear about it; a classmate and an outsider don't.
+select t.ok((select count(*) from public.notifications where kind = 'sponsor_message' and project_id = 'pj-sponsor-t' and user_id = :'ben') = 1
+  and (select count(*) from public.notifications where kind = 'sponsor_message' and project_id = 'pj-sponsor-t' and user_id = :'maya') = 1,
+  'the student on the team and the professor are notified');
+select t.ok(not exists (select 1 from public.notifications where kind = 'sponsor_message' and user_id in (:'josh', :'cara')), 'a classmate off the team and an outsider aren''t');
+select t.ok((select actor_first || '|' || community_name || '|' || snippet from public.notifications where kind = 'sponsor_message' and user_id = :'ben')
+  = 'Sam Rivera|Acme Robotics|We would love to see the balance in our lab next week.', 'the notification says who wrote, from which company, and what');
+
+select t.as_('ben'); set local role authenticated;
+select t.ok((public.sponsor_thread('pj-sponsor-t')->0->>'body') = 'We would love to see the balance in our lab next week.'
+  and (public.sponsor_thread('pj-sponsor-t')->0->>'company') = 'Acme Robotics', 'the team reads the message on the project');
+select t.ok(position('@' in public.sponsor_thread('pj-sponsor-t')::text) = 0, 'and never the sponsor''s address');
+select public.reply_to_sponsor('pj-sponsor-t', 'Tuesday at 3 works. My email is ben.cho@example.org if that''s easier.') as reply1 \gset
+select t.ok(:reply1 > 0, 'a student replies in Brazework, choosing to share their own address');
+select t.as_('maya');
+select t.ok(jsonb_array_length(public.sponsor_thread('pj-sponsor-t')) = 2, 'the class''s professor sees the sponsor wrote, and the reply');
+select t.as_('josh');
+select t.ok(public.sponsor_thread('pj-sponsor-t') is null, 'a classmate off the team doesn''t');
+select t.refused($$select public.reply_to_sponsor('pj-sponsor-t', 'Not my project but hi.')$$, '42501', 'and can''t reply');
+select t.as_('cara');
+select t.ok(public.sponsor_thread('pj-sponsor-t') is null, 'nor can an outsider read it');
+reset role;
+
+-- Who the server emails: the sponsor's message goes to the students on the team (never the faculty);
+-- the reply goes to each sponsor address that still gets the emails.
+set local role service_role;
+select t.ok((select string_agg(email, ',' order by email) from public.sponsor_message_recipients(:msg1)) = 'ben@forge.test', 'the sponsor''s message is emailed to the students on the team');
+select t.ok((select string_agg(email, ',' order by email) from public.sponsor_message_recipients(:reply1)) = 'lee.chen@gmail.com,sam@acme-robotics.com', 'a reply is emailed to the sponsor''s people');
+reset role;
+
+-- What the sponsor can read never carries a student's address: not the team, not a reply's author.
+select first_name || ' ' || last_name as ben_name from public.profiles where id = :'ben' \gset
+set local role anon;
+select t.ok(position('@forge.test' in public.sponsor_follow(repeat('1', 64))::text) = 0
+  and jsonb_array_length(public.sponsor_follow(repeat('1', 64))->'messages') = 2
+  and (public.sponsor_follow(repeat('1', 64))->'messages'->1->>'name') = :'ben_name',
+  'the follow page shows the thread, the reply by the student''s name, and no student''s address');
+select t.ok(public.sponsor_write(repeat('1', 64), 'Sam Rivera', 'Great, see you Tuesday at 3 in building 4.') > 0, 'the sponsor writes back');
+-- A stopped link can't write until the emails are on again.
+select public.set_sponsor_emails(repeat('1', 64), false);
+select t.refused($$select public.sponsor_write(repeat('1', 64), 'Sam Rivera', 'Writing after I stopped the emails.')$$, 'P0001', 'a sponsor who stopped the emails can''t write');
+select public.set_sponsor_emails(repeat('1', 64), true);
+-- 3 a day per link.
+select t.ok(public.sponsor_write(repeat('1', 64), 'Sam Rivera', 'One more thing: bring the calibration weights.') > 0, 'a third message from the link today');
+select t.refused($$select public.sponsor_write(repeat('1', 64), 'Sam Rivera', 'And a fourth message from the same link.')$$, 'P0001', 'a link sends at most 3 messages a day');
+reset role;
+-- 8 a month per sponsor address, whichever link they use.
+insert into public.sponsor_messages (project_id, from_sponsor, sponsor_email, author_name, body)
+select 'pj-sponsor-t', true, 'lee.chen@gmail.com', 'Lee Chen', 'An earlier message this month, number ' || g from generate_series(1, 7) g;
+set local role anon;
+select t.ok(public.sponsor_write(repeat('5', 64), 'Lee Chen', 'My eighth message to teams this month.') > 0, 'the eighth message this month goes');
+select t.refused($$select public.sponsor_write(repeat('3', 64), 'Lee Chen', 'A ninth, from a different link.')$$, 'P0001', 'an address sends at most 8 a month, from any link');
+reset role;
+
 -- ---------- Following the team, signed out ----------
 set local role anon;
 select t.ok((public.sponsor_follow(repeat('1', 64))->>'company') = 'Acme Robotics'
@@ -210,6 +277,7 @@ update public.sponsor_links set expires_at = now() - interval '1 second' where h
 set local role anon;
 select t.ok(public.sponsor_follow(repeat('1', 64)) is null, 'an expired follow link shows nothing');
 select t.refused($$select public.set_sponsor_emails(repeat('1', 64), true)$$, 'P0001', 'nor changes anything');
+select t.refused($$select public.sponsor_write(repeat('1', 64), 'Sam Rivera', 'Writing from a link that has expired.')$$, 'P0001', 'nor writes to the team');
 reset role;
 
 -- Someone no longer named can't sign by an old link.

@@ -54,3 +54,29 @@ test("classLine keeps what there is", () => {
   assert.equal(classLine("ME 410", ""), "ME 410");
   assert.equal(classLine(" ", "Fall 2026"), "Fall 2026");
 });
+
+test("the sponsor's note reaches the team with a link to reply, and promises nothing is shared", async () => {
+  const { buildSponsorNoteToTeam } = await import("../src/lib/sponsor-email");
+  const e = buildSponsorNoteToTeam({ sponsor: "Sam Rivera", company: "Acme Robotics", project: "Wind tunnel balance", body: "Can you demo it Tuesday?\nBring the weights.", first: "Ben", link: "https://brazework.com/projects/p1#sponsor" });
+  assert.equal(e.subject, "Sam Rivera from Acme Robotics wrote to your team");
+  assert.match(e.text, /^Hi Ben,/);
+  assert.match(e.text, /  Can you demo it Tuesday\?\n  Bring the weights\./);
+  assert.match(e.text, /Read it and reply: https:\/\/brazework\.com\/projects\/p1#sponsor/);
+  assert.match(e.text, /isn't shared with the sponsor/);
+  assert.match(e.html, /href="https:\/\/brazework\.com\/projects\/p1#sponsor"/);
+});
+
+test("a team reply reaches the sponsor with a link to write back, and carries no address", async () => {
+  const { buildTeamReplyToSponsor } = await import("../src/lib/sponsor-email");
+  const e = buildTeamReplyToSponsor({ author: "Ben Cho", company: "Acme Robotics", project: "Wind tunnel balance", body: "Tuesday at 3 works.", follow: "https://brazework.com/sponsor/abc" });
+  assert.equal(e.subject, `Ben Cho replied about "Wind tunnel balance"`);
+  assert.match(e.text, /Write back to the team: https:\/\/brazework\.com\/sponsor\/abc/);
+  assert.ok(!/@/.test(e.text.replace("https://brazework.com/sponsor/abc", "")), "no email address in it");
+});
+
+test("messages are escaped in the HTML", async () => {
+  const { buildSponsorNoteToTeam, buildTeamReplyToSponsor } = await import("../src/lib/sponsor-email");
+  const a = buildSponsorNoteToTeam({ sponsor: "<b>Eve</b>", company: "X", project: "P", body: "<script>alert(1)</script>", link: "https://brazework.com/x" });
+  const b = buildTeamReplyToSponsor({ author: "Ben", company: "X", project: "P", body: "<img src=x onerror=1>", follow: "https://brazework.com/y" });
+  assert.ok(!a.html.includes("<script>") && !a.html.includes("<b>Eve") && !b.html.includes("<img"));
+});

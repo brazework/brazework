@@ -69,3 +69,50 @@ ${p.sign ? `<p>${esc(ask)}</p>${button(p.sign, "Sign it off or decline")}` : ""}
 ${small("You get these because you're named as the project's sponsor. To stop them, open that page.")}`);
   return { subject, text, html };
 }
+
+// ---------- Talk to this team ----------
+// The sponsor's message reaches each student on the team; their reply goes back through Brazework.
+// Neither email carries anyone's address: the team replies on the project's page, and the sponsor
+// writes back from the follow link.
+
+export type SponsorNote = { sponsor: string; company: string; project: string; body: string; first?: string; link: string };
+
+/** To a student on the team: the sponsor wrote. */
+export function buildSponsorNoteToTeam(p: SponsorNote) {
+  const who = `${p.sponsor} (${p.company})`;
+  const subject = `${p.sponsor} from ${p.company} wrote to your team`;
+  const text = [
+    `Hi${p.first ? ` ${p.first}` : ""},`, "",
+    `${who}, the sponsor of "${p.project}", wrote to your team on Brazework:`, "",
+    ...p.body.split("\n").map((l) => `  ${l}`), "",
+    `Read it and reply: ${p.link}`, "",
+    "Your reply goes through Brazework, and your professor sees the thread too. Your email address isn't shared with the sponsor unless you write it in a reply.",
+  ].join("\n");
+  const html = wrap(`<p>Hi${p.first ? ` ${esc(p.first)}` : ""},</p>
+<p><b>${esc(who)}</b>, the sponsor of <b>${esc(p.project)}</b>, wrote to your team on Brazework:</p>
+<blockquote style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #111;background:#f6f6f6;white-space:pre-wrap">${esc(p.body)}</blockquote>
+${button(p.link, "Read it and reply")}
+${small("Your reply goes through Brazework, and your professor sees the thread too. Your email address isn't shared with the sponsor unless you write it in a reply.")}`);
+  return { subject, text, html };
+}
+
+export type TeamReply = { author: string; company: string; project: string; body: string; follow: string };
+
+/** To each sponsor address: someone on the team (or their professor) replied. */
+export function buildTeamReplyToSponsor(p: TeamReply) {
+  const who = p.author || "The team";
+  const subject = `${who} replied about "${p.project}"`;
+  const text = [
+    "Hi,", "",
+    `${who} replied on "${p.project}", the capstone project ${p.company} sponsors:`, "",
+    ...p.body.split("\n").map((l) => `  ${l}`), "",
+    `Write back to the team: ${p.follow}`, "",
+    "You get these because you're named as the project's sponsor. To stop them, open that page.",
+  ].join("\n");
+  const html = wrap(`<p>Hi,</p>
+<p><b>${esc(who)}</b> replied on <b>${esc(p.project)}</b>, the capstone project ${esc(p.company)} sponsors:</p>
+<blockquote style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #111;background:#f6f6f6;white-space:pre-wrap">${esc(p.body)}</blockquote>
+${button(p.follow, "Write back to the team")}
+${small("You get these because you're named as the project's sponsor. To stop them, open that page.")}`);
+  return { subject, text, html };
+}

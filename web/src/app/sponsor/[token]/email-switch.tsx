@@ -1,17 +1,19 @@
 "use client";
 import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setSponsorEmails } from "@/lib/sponsors";
 
 // Stop (or restart) a sponsor's emails about this project, from their follow link.
 export function EmailSwitch({ token, email, following }: { token: string; email: string; following: boolean }) {
+  const router = useRouter();
   const [on, setOn] = useState(following);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const flip = () => start(async () => {
     const r = await setSponsorEmails(token, !on);
     setMsg({ ok: r.ok, text: r.message });
-    if (r.ok) setOn(!on);
+    if (r.ok) { setOn(!on); router.refresh(); }
   });
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">

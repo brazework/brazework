@@ -5,7 +5,7 @@ import { z } from "zod";
 import { mailer } from "@/lib/email";
 import { env } from "@/lib/env";
 import { friendlyError } from "@/lib/forge";
-import { buildSponsorWelcome } from "@/lib/sponsor-email";
+import { buildSponsorNoteToTeam, buildSponsorWelcome, buildTeamReplyToSponsor } from "@/lib/sponsor-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getViewer } from "@/lib/supabase/server";
 
@@ -80,7 +80,10 @@ export type SponsorFollow = {
   company: string; email: string; following: boolean; expires_at: string; project: string; summary: string; class: string; term: string; school: string;
   team: { name: string; headline: string }[];
   milestones: { title: string; on: string | null; state: "signed" | "waiting"; by: string; signed_by: string | null; you_signed: boolean }[];
+  can_write: boolean; messages: SponsorMessage[];
 };
+/** One message between the sponsor and the team (never an email address). */
+export type SponsorMessage = { id: number; from_sponsor: boolean; name: string; company: string | null; body: string; at: string };
 
 /** What a follow link shows (null when it isn't a live link). */
 export async function sponsorFollow(token: string): Promise<SponsorFollow | null> {
@@ -97,4 +100,57 @@ export async function setSponsorEmails(token: string, on: boolean): Promise<Spon
   const { error } = await supabase.rpc("set_sponsor_emails", { p_hash: hash(token), p_on: on });
   if (error) return { ok: false, message: reason(error) };
   return { ok: true, message: on ? "You'll get the team's emails again." : "Done. You won't get any more emails about this project." };
+}
+
+// ---------- Talk to this team (capstone-sponsors.sql, section 4b) ----------
+type Recipient = { contact_id: number | null; email: string; first_name: string; from_sponsor: boolean; author: string; company: string | null; project_id: string; project: string; body: string };
+const note = z.object({ name: z.string().trim().min(2, "Add your name, so the team knows who wrote.").max(80), body: z.string().trim().min(10, "Write a short message: at least a sentence.").max(1000, "Keep it under 1,000 characters.") });
+
+/** The sponsor writes to the team from their follow link. Each student on the team gets an email; the
+ * team and the class's faculty are notified in Brazework (the database does that part). */
+export async function writeToTeam(token: string, name: string, body: string): Promise<SponsorState> {
+  if (!TOKEN.test(token)) return { ok: false, message: "That link isn't valid any more." };
+  const v = note.safeParse({ name, body });
+  if (!v.success) return { ok: false, message: v.error.issues[0]?.message ?? "Check the form." };
+  const supabase = await createClient();
+  const { data: id, error } = await supabase.rpc("sponsor_write", { p_hash: hash(token), p_name: v.data.name, p_body: v.data.body });
+  if (error) return { ok: false, message: reason(error) };
+  const mail = mailer();
+  const admin = createAdminClient();
+  if (mail.enabled && admin) {
+    const { data } = await admin.rpc("sponsor_message_recipients", { p_message: id });
+    for (const r of (data ?? []) as Recipient[]) {
+      await mail.send({ to: r.email, ...buildSponsorNoteToTeam({ sponsor: r.author, company: r.company ?? "Your sponsor", project: r.project, body: r.body, first: r.first_name, link: `${env.siteUrl}/projects/${r.project_id}#sponsor` }) });
+    }
+  }
+  revalidatePath(`/sponsor/${token}`);
+  return { ok: true, message: "Sent. The team and their professor see it in Brazework, and the students get an email. Their replies come to this address." };
+}
+
+/** Someone on the team (or the class's faculty) replies; Brazework emails each sponsor address, with a
+ * fresh follow link to write back. Nobody's address goes to the sponsor. */
+export async function replyToSponsor(projectId: string, body: string): Promise<SponsorState> {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(projectId)) return { ok: false, message: "Check the project." };
+  const text = body.trim();
+  if (text.length < 2 || text.length > 1000) return { ok: false, message: "Write a reply of up to 1,000 characters." };
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const { data: id, error } = await supabase.rpc("reply_to_sponsor", { p_project: projectId, p_body: text });
+  if (error) return { ok: false, message: reason(error) };
+  const mail = mailer();
+  const admin = createAdminClient();
+  let sent = 0;
+  if (mail.enabled && admin) {
+    const { data } = await admin.rpc("sponsor_message_recipients", { p_message: id });
+    for (const r of (data ?? []) as Recipient[]) {
+      if (!r.contact_id) continue;
+      const token = randomBytes(32).toString("base64url");
+      const { data: made } = await admin.rpc("add_sponsor_link", { p_contact: r.contact_id, p_link_hash: hash(token) });
+      if (made !== true) continue;
+      const res = await mail.send({ to: r.email, ...buildTeamReplyToSponsor({ author: r.author, company: r.company ?? "your company", project: r.project, body: r.body, follow: `${env.siteUrl}/sponsor/${token}` }) });
+      if (res.ok) sent++;
+    }
+  }
+  revalidatePath(`/projects/${projectId}`);
+  return { ok: true, message: sent ? "Sent. Brazework emailed it to the sponsor; your address isn't shared." : "Saved. The sponsor sees it on their page for this team." };
 }

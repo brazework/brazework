@@ -5,7 +5,9 @@
 //    label; the link signed only its own milestone.
 // 4. The sponsor follows the team signed out (/sponsor/<token>), never sees a milestone the student
 //    keeps private, and stops the emails.
-// 5. The class shows "Sponsors engaged"; the school's admin sees the company and counts only.
+// 5. Talk to this team: the sponsor writes from the follow page; a student reads it and replies in
+//    Brazework; the professor sees both; the sponsor's page never shows a student's address.
+// 6. The class shows "Sponsors engaged"; the school's admin sees the company and counts only.
 // The sends are claimed straight in the database with known links (as the cron does), because the
 // real links only ever exist in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
@@ -49,7 +51,7 @@ const [signTok, signHash] = tok(), [followTok, followHash] = tok();
     const n = psql(`select string_agg(email, ',' order by email) from public.project_sponsor_contacts where project_id = '${project}'`);
     if (n !== "lee.chen@gmail.com,sam@acme-robotics.com") throw new Error("contacts: " + n);
     await go(page, `/projects/${project}`);
-    await page.getByText("Acme Robotics", { exact: true }).waitFor({ timeout: 15000 });
+    await page.getByText("Acme Robotics", { exact: true }).first().waitFor({ timeout: 15000 });
   }, page);
 
   let update = "", sam = "";
@@ -87,6 +89,58 @@ const [signTok, signHash] = tok(), [followTok, followHash] = tok();
     if (row !== "verified|sponsor|Sam Rivera, Engineering Manager · acme-robotics.com (company not verified)") throw new Error("after signing: " + row);
     const other = psql(`select status from public.milestones where title = '${title2}'`);
     if (other !== "pending") throw new Error("the link signed another milestone: " + other);
+    await ctx.close();
+  });
+
+  // Talk to this team: the sponsor writes from the follow page (no account); a student on the team reads
+  // it on the project and replies; the professor sees it too. Never a student's address on the sponsor's page.
+  const note = `Could the team demo the balance in our lab on Tuesday? (${run})`;
+  await step("the sponsor writes to the team from the follow page, with no account", async () => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/sponsor/${followTok}#talk`, { waitUntil: "networkidle" });
+    const form = p.getByRole("form", { name: "Write to the team" });
+    await form.getByLabel("Your name").fill("Sam Rivera");
+    await form.getByLabel(/Message to/).fill(note);
+    await form.getByRole("button", { name: "Send to the team" }).click();
+    await form.getByRole("status").getByText(/^Sent\./).waitFor({ timeout: 15000 });
+    await p.getByRole("list", { name: "Messages with the team" }).getByText(note).waitFor({ timeout: 15000 });
+    const width = await p.evaluate(() => document.documentElement.scrollWidth);
+    if (width > 390) throw new Error(`the follow page scrolls sideways on a phone (${width}px)`);
+    await ctx.close();
+  });
+
+  await step("a student on the team reads it on the project, is notified, and replies through Brazework", async () => {
+    await go(page, "/notifications");
+    await page.getByText("Sam Rivera from Acme Robotics wrote to the team").first().waitFor({ timeout: 15000 });
+    await go(page, `/projects/${project}#sponsor`);
+    const t = page.locator("#sponsor");
+    await t.getByText(note).waitFor({ timeout: 15000 });
+    await t.getByLabel("Reply to Acme Robotics").fill(`Tuesday at 3 works for us. (${run})`);
+    await t.getByRole("button", { name: "Send reply" }).click();
+    await t.getByRole("status").waitFor({ timeout: 15000 });
+    await t.getByText(`Tuesday at 3 works for us. (${run})`).waitFor({ timeout: 15000 });
+  }, page);
+
+  await step("the professor sees the sponsor wrote, and the reply", async () => {
+    const prof = await as(b, "maya@forge.test");
+    try {
+      await go(prof, "/notifications");
+      await prof.getByText("Sam Rivera from Acme Robotics wrote to the team").first().waitFor({ timeout: 15000 });
+      await go(prof, `/projects/${project}#sponsor`);
+      const t = prof.locator("#sponsor");
+      await t.getByText(note).waitFor({ timeout: 15000 });
+      await t.getByText(`Tuesday at 3 works for us. (${run})`).waitFor();
+    } finally { await prof.context().close(); }
+  });
+
+  await step("the sponsor sees the reply by the student's name, never their address", async () => {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/sponsor/${followTok}`, { waitUntil: "networkidle" });
+    await p.getByText(`Tuesday at 3 works for us. (${run})`).waitFor({ timeout: 15000 });
+    const text = await p.locator("main").innerText();
+    if (/@forge\.test/.test(text)) throw new Error("a student's address is on the sponsor's page");
     await ctx.close();
   });
 
