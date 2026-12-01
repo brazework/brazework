@@ -201,7 +201,8 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
         { label: "Posts this week", value: thisWeek, href: `/c/${c.id}#club-feed`, hint: thisWeek ? undefined : "Quiet so far" },
         ...(msOn ? [{ label: "Signed this term", value: verifiedTerm ?? 0, tone: (verifiedTerm ?? 0) > 0 ? ("ok" as const) : undefined, hint: "Work its officers signed" }] : []),
         ...(officer && msOn ? [{ label: "To verify", value: toVerify.count ?? 0, href: `/c/${c.id}/manage?tab=verify`, tone: (toVerify.count ?? 0) > 0 ? ("wait" as const) : undefined, hint: (toVerify.count ?? 0) > 0 ? "Waiting on officers" : "All caught up" }] : []),
-        { label: "Coming up", value: upcomingEvents.length, href: `/c/${c.id}?tab=events`, hint: nextEvent ? nextEvent.title : "No events planned" },
+        // When, not what: the next event's title stays its own link (To do, the Events tab), so this cell is never mistaken for it.
+        { label: "Coming up", value: upcomingEvents.length, href: `/c/${c.id}?tab=events`, hint: nextEvent ? nextIn(nextEvent.starts_at, now) : "No events planned" },
       ]} />
       {typeof sp.chat_error === "string" && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-[13px] text-danger">{sp.chat_error}</p>}
       {sp.joined === "1" && (
@@ -356,4 +357,10 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
 function rulesOf(text: string) {
   const lines = (text || "").split(/\n+/).map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean);
   return lines.length ? lines : ["Be kind and stay on topic."];
+}
+
+// "Next one in 3 days": when the club's next event starts, for the ledger.
+function nextIn(starts: string, now: number) {
+  const days = Math.round((Date.parse(starts) - now) / 864e5);
+  return days <= 0 ? "Next one today" : days === 1 ? "Next one tomorrow" : `Next one in ${days} days`;
 }
