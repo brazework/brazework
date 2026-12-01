@@ -48,7 +48,7 @@ export default function FeedPage({ searchParams }: PageProps<"/feed">) {
         </Suspense>
       </div>
       <aside aria-label="Your week and what's coming up" className="hidden xl:block">
-        <Suspense fallback={<div className="h-96 shimmer rounded-3xl" />}>
+        <Suspense fallback={<div className="h-96 shimmer rounded-[var(--card-radius)]" />}>
           <FeedRail />
         </Suspense>
       </aside>
@@ -92,7 +92,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   return (
     <div className="flex flex-col gap-6 sm:gap-7">
       {/* Where your record stands, in one sentence (the page's heading). */}
-      <Suspense fallback={<div className="h-20 shimmer rounded-2xl" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
+      <Suspense fallback={<div className="h-20 shimmer rounded-[var(--card-radius)]" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
       {/* When the checklist's next step is the project, the card above already asks it, so the checklist waits. */}
       {startOpen && !(noProjects && nextStep === "project") && <StartChecklist steps={guide?.loop ?? []} />}
       {/* The one place to log work. */}
@@ -112,7 +112,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
       <Suspense fallback={null}><RecordWeek /></Suspense>
       {/* Who else is building, so Home never feels empty (pulse.tsx). */}
       <Suspense fallback={null}><HomePulse /></Suspense>
-      <Suspense fallback={<div className="h-64 shimmer rounded-2xl" aria-hidden="true" />}><CommunityFeed sp={sp} /></Suspense>
+      <Suspense fallback={<div className="h-64 shimmer rounded-[var(--card-radius)]" aria-hidden="true" />}><CommunityFeed sp={sp} /></Suspense>
     </div>
   );
 }
@@ -120,8 +120,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
 function HomeSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-5">
-      <div className="h-64 shimmer rounded-2xl" />
-      {[0, 1].map((i) => <div key={i} className="h-40 shimmer rounded-3xl" />)}
+      <div className="h-64 shimmer rounded-[var(--card-radius)]" />
+      {[0, 1].map((i) => <div key={i} className="h-40 shimmer rounded-[var(--card-radius)]" />)}
     </div>
   );
 }

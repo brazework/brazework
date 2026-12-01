@@ -134,9 +134,9 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
       {/* Strips meant for later spots still show when the feed is short. */}
       {leftover.map(([i, node]) => <Fragment key={`slot-${i}`}>{node}</Fragment>)}
       <div ref={sentinel} aria-hidden className="h-px" />
-      {isFetchingNextPage && <div aria-hidden className="h-48 shimmer rounded-3xl" />}
+      {isFetchingNextPage && <div aria-hidden className="h-48 shimmer rounded-[var(--card-radius)]" />}
       {isFetchNextPageError && (
-        <div className="glass-card rounded-3xl p-5 text-center text-sm">
+        <div className="card p-5 text-center text-sm">
           <p className="text-muted">Couldn&apos;t load more posts.</p>
           <button type="button" onClick={() => void fetchNextPage()} className="mt-2 rounded-full border border-line px-3.5 py-1.5 transition hover:border-line-strong">Try again</button>
         </div>

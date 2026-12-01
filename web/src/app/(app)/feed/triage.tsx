@@ -53,7 +53,7 @@ export async function DraftTriage({ node }: { node?: React.ReactNode } = {}) {
         </ul>
       )}
       {restCount > 0 && (
-        <Link href="/copilot#drafts" className={`${list.length ? "mt-2 " : ""}flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:bg-hover`}>
+        <Link href="/copilot#drafts" className={`${list.length ? "mt-2 " : ""}card card-hover flex items-center gap-3 px-5 py-3.5`}>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-text">{waitingElsewhere(restCount, newest ? { kind: newest.kind, title: newestTitle } : null)}</span>
             <span className="block text-xs text-muted">{restCount === 1 ? `From ${newest?.via || "your tools"}, waiting for your OK` : "Waiting for your OK"}</span>

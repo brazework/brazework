@@ -65,9 +65,11 @@ export function PlaceBar({ place, label, crumbs = [], tabs, active, actions, cla
 // the place that explains it, so the strip is also how you move between Record, Projects and Chats.
 export type LedgerCell = { label: string; value: React.ReactNode; href?: string; tone?: "ok" | "info" | "wait"; hint?: React.ReactNode };
 
-export function Ledger({ label, cells, className }: { label: string; cells: LedgerCell[]; className?: string }) {
+// `flush`: the strip sits at the foot of a card (the profile's hero card), ruled off by one hairline
+// instead of drawing its own box.
+export function Ledger({ label, cells, className, flush = false }: { label: string; cells: LedgerCell[]; className?: string; flush?: boolean }) {
   return (
-    <dl aria-label={label} className={cn("grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] sm:flex [&>*:last-child:nth-child(odd)]:col-span-2", className)}>
+    <dl aria-label={label} className={cn("grid grid-cols-2 overflow-hidden sm:flex [&>*:last-child:nth-child(odd)]:col-span-2", flush ? "border-t border-line" : "card", className)}>
       {cells.map((c) => {
         const body = (
           <>
@@ -79,7 +81,7 @@ export function Ledger({ label, cells, className }: { label: string; cells: Ledg
             {c.hint && <dd className="mt-1.5 truncate text-[12px] text-faint">{c.hint}</dd>}
           </>
         );
-        const cell = "-mt-px -ml-px block min-w-0 border-t border-l border-line px-4 py-3.5 sm:flex-1";
+        const cell = cn("-mt-px -ml-px block min-w-0 border-t border-l border-line py-3.5 sm:flex-1", flush ? "px-5 sm:px-7 sm:py-4" : "px-4");
         return c.href
           ? <Link key={c.label} href={c.href} className={cn(cell, "group transition hover:bg-hover/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text")}>{body}</Link>
           : <div key={c.label} className={cell}>{body}</div>;
@@ -103,7 +105,7 @@ export function SectionHead({ id, title, count, note, action, icon }: { id?: str
 
 // A box of dense rows, separated by hairlines (Linear's issue list). Use with <Row>.
 export function Rows({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-  return <ul aria-label={label} className={cn("divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]", className)}>{children}</ul>;
+  return <ul aria-label={label} className={cn("divide-y divide-line overflow-hidden card", className)}>{children}</ul>;
 }
 
 // One row: leading mark, a title with a one-line meta under it, and right-hand columns. The whole
@@ -132,7 +134,7 @@ export function Row({ href, leading, title, meta, columns, trailing, className }
 // A quiet property list for a page's side column (Linear's issue properties): label on the left,
 // value on the right, hairlines between groups. Replaces the stack of side cards.
 export function Properties({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-  return <aside aria-label={label} className={cn("divide-y divide-line rounded-xl border border-line bg-surface shadow-[var(--shadow)]", className)}>{children}</aside>;
+  return <aside aria-label={label} className={cn("divide-y divide-line card", className)}>{children}</aside>;
 }
 
 export function PropertyGroup({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {

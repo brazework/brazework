@@ -241,7 +241,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   };
 
   return (
-    <section aria-labelledby="community" className="border-t border-line pt-6">
+    <section aria-labelledby="community" className="pt-2">
       <NewPosts me={user.id} />
       <SectionHead id="community" title="Community" note="What your clubs and the people you follow are building."
         action={<Link href="/communities" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>} />
@@ -287,12 +287,12 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
           </details>}
         />
       {(tag || kind) && (
-        <div className="mt-3 flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 py-2 text-[13px]">
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-[var(--card-edge)] bg-surface-2 px-4 py-2 text-[13px]">
           <span>Showing {kind ? <strong className="font-medium">{KINDS.find((k) => k.id === kind)?.label.toLowerCase()}</strong> : "posts"}{tag && <> tagged <strong className="font-medium">#{tag}</strong></>}{kind === "question" && " · unanswered first"}{sort === "old" && " · oldest first"}</span>
           <Link href={href({ kind: "", tag: "", sort: "" })} className="text-muted hover:text-text">Clear</Link>
         </div>
       )}
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-4 flex flex-col gap-4">
         {first.items.length === 0 && proofs.length === 0 && <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />}
         <FeedList first={first} params={params} proofs={proofs} ranked={tab === "for-you" && sort === "best"} me={user.id} viewer={viewer} slots={{}}
           end={first.items.length + proofs.length > 0 ? <FeedEnd tab={tab} /> : null} />

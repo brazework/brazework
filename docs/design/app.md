@@ -25,6 +25,15 @@ it, who signed it and what's still waiting.
   (`--brand`), belongs to Ember and the landing page only, never to a status.
 - **A record is never blank.** A profile with no cover photo shows the drawing for its field
   (`components/landing/schematics.tsx`), in ink on the sheet grid.
+- **One card.** Home and Record are built from one card (`.card` in `globals.css`, card pass
+  2026-12-01): a white or graphite sheet, a 20px corner, an edge you barely see and a soft, wide
+  shadow; `.card-hover` deepens the shadow on things you can open. The older `glass-card` and
+  `feed-card` share its edge and shadow, so every panel in the app matches. On a phone, Home's cards
+  become full-width sheets (`feed-sheet`). Home's feed tabs are a segmented control
+  (`<Tabs variant="segmented">`).
+- **The profile's hero card.** A profile opens on one card: a tall full-bleed cover (a photo, or a
+  soft light until there is one, `.cover-empty`), the photo resting on its edge, the name large, and
+  the record's numbers ruled off at the card's foot (`<Ledger flush>`).
 - **Motion only for state changes.** Something opens, is confirmed, moves. No entrance animations on
   page load, no hover bounces. Everything respects `prefers-reduced-motion`. The one flourish: the
   first time a browser shows a milestone signed in the last week, its seal comes down like a stamp
@@ -58,8 +67,8 @@ it, who signed it and what's still waiting.
 | `EmptyState` | `page-ui.tsx` | An empty list. Says what goes here and offers the first action; never just "Nothing here". |
 | `List`, `ListRow` | `list.tsx` | Dense lists (people, clubs, events, requests): one row each, leading picture, title, one meta line, one trailing action. |
 | `Panel`, `Tabs`, `Skeleton` | `page-ui.tsx` | A bordered section; link tabs that live in the URL; placeholders the same size as what they stand for. |
-| `PlaceBar` | `workspace.tsx` | The top of Record, Projects, Torch and Chats: the place's icon and name, a breadcrumb or tabs, actions on the right. One 48px line; no banners or tall headers above the work. |
-| `Ledger` | `workspace.tsx` | The numbers that matter, Mercury-style: label over figure in one ruled box. Proof cells take proof's colour; each cell links to the place that explains it. |
+| `PlaceBar` | `workspace.tsx` | The top of Record, Projects, Torch and Chats: the place's icon and name, a breadcrumb or tabs, actions on the right. One 48px line; the work (or Record's hero card) starts right under it. |
+| `Ledger` | `workspace.tsx` | The numbers that matter, Mercury-style: label over figure in one ruled box. Proof cells take proof's colour; each cell links to the place that explains it. `flush` sets it at the foot of a card instead of in its own box. |
 | `SectionHead`, `Rows`, `Row` | `workspace.tsx` | A section's 14px head with count and action; dense hairline rows (Linear's list) for projects, chats and people. |
 | `PageTitle` | `workspace.tsx` | A page's own small title under its place bar (Clubs, Events, Progress): 22px, one note line, actions on the right. |
 | `Properties`, `PropertyGroup` | `workspace.tsx` | A page's side column as one property panel, not a stack of cards. |

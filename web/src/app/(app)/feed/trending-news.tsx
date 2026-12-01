@@ -30,7 +30,7 @@ export function TrendingNews({ trending, news, hasInterests }: { trending: [stri
   };
 
   return (
-    <section data-tour="news" aria-label="Trending and news" className="glass-card rounded-3xl p-4">
+    <section data-tour="news" aria-label="Trending and news" className="card p-5">
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="rail-news-body" className="group -m-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left">
           <RailIcon>{tab === "trending" ? <Flame /> : <Newspaper />}</RailIcon>

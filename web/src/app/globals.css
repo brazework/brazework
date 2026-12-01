@@ -406,11 +406,12 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 @utility glass-card {
   /* Sleek pass (2026-11-30, Linear/Mercury-like): a flat panel, a 1px edge and the faintest lift.
      The name stays so markup needn't change. */
+  /* Card pass (2026-12-01): the same edge and soft lift as `card`, so every panel in the app matches. */
   background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
-  transition: border-color 0.15s ease, box-shadow 0.2s ease;
-  &:hover, &:focus-within { border-color: var(--border-strong); }
+  border: 1px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.25s var(--ease);
+  &:hover, &:focus-within { border-color: var(--card-edge-hover); }
 }
 /* Home's feed cards (depth pass 2026-11-30): the same flat panel, lifted off the page by a soft
    two-step shadow so posts read as objects on the sheet; a little more lift and a firmer edge on hover.
@@ -431,10 +432,55 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 @utility feed-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--feed-shadow);
-  transition: border-color 0.15s ease, box-shadow 0.2s ease;
-  &:hover, &:focus-within { border-color: var(--border-strong); box-shadow: var(--feed-shadow-hover); }
+  border: 1px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.25s var(--ease);
+  &:hover, &:focus-within { border-color: var(--card-edge-hover); box-shadow: var(--card-shadow-hover); }
+}
+/* The card (card pass 2026-12-01): Home and Record as one set of cards, Apple-like. A white (or
+   graphite) sheet with a generous 20px corner, an edge you barely see, and a soft, wide shadow that
+   lifts it off the paper; on hover the shadow deepens a little (no movement, docs/design/app.md).
+   Everything that sits on Home or a profile uses this one card, so the two pages read as one product.
+   Dark has nothing for a shadow to fall on, so a faint bright top edge does the lifting there. */
+:root {
+  --card-radius: 1.25rem;
+  --card-edge: rgb(15 16 18 / 0.06);
+  --card-edge-hover: rgb(15 16 18 / 0.1);
+  --card-shadow: 0 0 0 0.5px rgb(15 16 18 / 0.02), 0 1px 2px rgb(15 16 18 / 0.04), 0 6px 16px -6px rgb(15 16 18 / 0.06), 0 18px 40px -20px rgb(15 16 18 / 0.1);
+  --card-shadow-hover: 0 0 0 0.5px rgb(15 16 18 / 0.03), 0 1px 2px rgb(15 16 18 / 0.05), 0 10px 24px -8px rgb(15 16 18 / 0.09), 0 28px 56px -24px rgb(15 16 18 / 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --card-edge: rgb(255 255 255 / 0.07);
+    --card-edge-hover: rgb(255 255 255 / 0.12);
+    --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.8);
+    --card-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.45), 0 18px 40px -16px rgb(0 0 0 / 0.9);
+  }
+}
+:root[data-theme="dark"], .theme-dark {
+  --card-edge: rgb(255 255 255 / 0.07);
+  --card-edge-hover: rgb(255 255 255 / 0.12);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.8);
+  --card-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.45), 0 18px 40px -16px rgb(0 0 0 / 0.9);
+}
+@utility card {
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.25s var(--ease);
+}
+/* A card you can open (a post, a project): the shadow deepens under the pointer. */
+@utility card-hover {
+  &:hover, &:focus-within { border-color: var(--card-edge-hover); box-shadow: var(--card-shadow-hover); }
+}
+/* A card's head: a small title with an optional icon tile and action, the same on every card. */
+@utility card-title {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--text);
 }
 /* On a phone, a Home card is a full-width sheet: out past main's side padding (px-5), square, no side
    edges or shadow; sheets sit 8px apart on the page ground. !important so it wins over the card's own
@@ -479,12 +525,30 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
     linear-gradient(180deg, #1b1c20, #0d0e10);
 }
 .cover-blueprint[style*="--cover-tint"] { --cover-strength: 30%; }
-/* A profile with no cover yet: a soft light in the theme's own colours (no grid, no lines). */
+/* A profile with no cover yet (card pass 2026-12-01): a soft light in the theme's own colours, like
+   the brushed-aluminium wallpaper of a new Mac: pale silver in light, graphite in dark, with one warm
+   glint of brazed copper low on the right (the brand's mark). No grid and no lines on a banner (the
+   founders' call). */
 .cover-empty {
   background:
-    radial-gradient(520px 220px at 18% 0%, color-mix(in oklab, var(--text) 12%, transparent), transparent 70%),
-    radial-gradient(420px 200px at 95% 110%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
-    var(--surface-2);
+    radial-gradient(60% 140% at 12% -20%, rgb(255 255 255 / 0.95), transparent 60%),
+    radial-gradient(45% 120% at 92% 130%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 70%),
+    radial-gradient(50% 90% at 60% 40%, rgb(15 16 18 / 0.04), transparent 75%),
+    linear-gradient(135deg, #eeeeec 0%, #e3e3e0 55%, #ecebe8 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cover-empty {
+    background:
+      radial-gradient(60% 140% at 12% -20%, rgb(255 255 255 / 0.1), transparent 60%),
+      radial-gradient(45% 120% at 92% 130%, color-mix(in oklab, var(--brand) 22%, transparent), transparent 70%),
+      linear-gradient(135deg, #1b1c20 0%, #121316 60%, #17181b 100%);
+  }
+}
+:root[data-theme="dark"] .cover-empty {
+  background:
+    radial-gradient(60% 140% at 12% -20%, rgb(255 255 255 / 0.1), transparent 60%),
+    radial-gradient(45% 120% at 92% 130%, color-mix(in oklab, var(--brand) 22%, transparent), transparent 70%),
+    linear-gradient(135deg, #1b1c20 0%, #121316 60%, #17181b 100%);
 }
 /* How bright a glass edge catches the light: strong on light pages, a hint on dark ones. */
 :root { --glass-hi: rgba(255, 255, 255, 0.75); }

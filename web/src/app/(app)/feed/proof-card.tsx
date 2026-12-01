@@ -15,7 +15,7 @@ export type Proof = {
 
 export function ProofCard({ p, reason = "" }: { p: Proof; reason?: string }) {
   return (
-    <article className="feed-card overflow-hidden rounded-2xl border-[color-mix(in_oklab,var(--ok)_22%,var(--border))] feed-sheet">
+    <article className="card card-hover overflow-hidden border-[color-mix(in_oklab,var(--ok)_24%,var(--card-edge))] feed-sheet">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[color-mix(in_oklab,var(--ok)_16%,var(--border))] bg-[color-mix(in_oklab,var(--ok)_6%,var(--surface))] px-5 py-3 sm:px-6">
         {p.vouched_by ? <VouchStamp by={p.vouched_by} when={timeAgo(p.reviewed_at)} /> : <VerifiedStamp club={p.community_name} clubId={p.community_id ?? undefined} by={p.reviewer_name} when={timeAgo(p.reviewed_at)} />}
         {reason && <span className="text-xs text-faint">{reason}</span>}

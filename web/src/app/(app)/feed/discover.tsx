@@ -31,7 +31,7 @@ export async function NextUp() {
   const where = e.format === "Online" ? "Online" : e.location || e.format;
   const more = events.length - 1;
   return (
-    <div className="glass-card mb-3 flex items-center gap-3 rounded-2xl p-3.5">
+    <div className="card mb-3 flex items-center gap-3 p-4">
       <Link prefetch={false} href={`/events/${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
         <span className="flex size-8 shrink-0 flex-col items-center justify-center overflow-hidden rounded-lg border border-line bg-surface leading-none">
           <span className="text-[8px] font-bold text-accent uppercase">{d.mon}</span>
@@ -93,7 +93,7 @@ export async function PeopleStrip({ field, interests, exclude = [], title = "Bui
   // In the feed: one compact card of rows, so a single suggestion doesn't take a whole screen.
   if (rows)
     return (
-      <section className="glass-card rounded-3xl p-4">
+      <section className="card p-5">
         <div className="mb-1 flex items-center justify-between px-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold"><UserPlus className="size-4" /> {title}</h2>
           <Link prefetch={false} href="/network?tab=suggested" className="text-xs text-muted hover:text-text">See all</Link>

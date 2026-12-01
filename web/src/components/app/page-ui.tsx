@@ -54,7 +54,27 @@ export function EmptyState({ icon, title, body, action, mood = "idle" }: { icon?
 }
 
 // Link-based tabs: the active tab lives in the URL (?tab=), so it survives refresh and sharing.
-export function Tabs({ tabs, active }: { tabs: { id: string; label: string; href: string; count?: number }[]; active: string }) {
+export function Tabs({ tabs, active, variant = "underline" }: { tabs: { id: string; label: string; href: string; count?: number }[]; active: string; variant?: "underline" | "segmented" }) {
+  // Segmented (card pass 2026-12-01, Home's feed): Apple's segmented control. A soft track, the
+  // current tab a raised white segment. Same links and aria-current, so it reads the same to a screen reader.
+  if (variant === "segmented") return (
+    <TabRow active={active} className="no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto overflow-y-hidden rounded-xl bg-[color-mix(in_oklab,var(--text)_6%,transparent)] p-1">
+      {tabs.map((t) => (
+        <Link
+          key={t.id}
+          href={t.href}
+          aria-current={t.id === active ? "page" : undefined}
+          className={cn(
+            "inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-3.5 text-[13px] whitespace-nowrap transition",
+            t.id === active ? "bg-surface font-medium text-text shadow-[0_1px_2px_rgb(0_0_0/0.06),0_2px_8px_-2px_rgb(0_0_0/0.1)]" : "text-muted hover:text-text",
+          )}
+        >
+          {t.label}
+          {t.count ? <span className="rounded-full bg-raised px-1.5 text-[11px] text-text-2 tabular-nums">{t.count}</span> : null}
+        </Link>
+      ))}
+    </TabRow>
+  );
   return (
     // Redesign 2026-11: underline tabs (Linear/Vercel style): a hairline row, the current tab marked in ink.
     // overflow-y-hidden: the row scrolls sideways only. Left to "auto" it could scroll a pixel down, and a

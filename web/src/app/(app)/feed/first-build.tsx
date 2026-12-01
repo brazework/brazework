@@ -28,7 +28,7 @@ export function FirstBuild({ first, chapter, student = true }: { first: string; 
     // readers), the button beside it, and one quiet line under it. No icon or heading.
     // Desk redesign (2026-11-30): it is Home's log box until you have a project (FirstStep below), in
     // the same flat panel and sizes as the box it stands in for.
-    <section aria-label="Your first build" className="glass-card rounded-2xl p-3">
+    <section aria-label="Your first build" className="card p-3 sm:p-4">
       <form onSubmit={(e) => { e.preventDefault(); setError(""); start(async () => { const r = await startProject(text); if (r.ok) { forget(); router.refresh(); } else setError(r.message); }); }}>
         <label htmlFor="first-build" className="sr-only">{copy.ask}</label>
         <div className="flex flex-col gap-2 sm:flex-row">

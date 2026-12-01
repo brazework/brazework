@@ -48,7 +48,7 @@ export function RailCard({ id, title, icon, href, linkLabel = "See all", summary
   const [folded, setFolded] = useFold(id);
   const body = `rail-${id}-body`;
   return (
-    <section aria-labelledby={`rail-${id}-title`} className={cn("glass-card rounded-3xl p-4", className)}>
+    <section aria-labelledby={`rail-${id}-title`} className={cn("card p-5", className)}>
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls={body} className="group -m-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left">
           <RailIcon>{icon}</RailIcon>

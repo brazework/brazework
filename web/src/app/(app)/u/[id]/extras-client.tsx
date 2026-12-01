@@ -22,7 +22,7 @@ export function ExtrasCard({ openTo, location, links, own }: { openTo: string[];
 
   if (!editing)
     return (
-      <section className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
+      <section className="card p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-[12px] font-medium text-muted">Open to</h2>
           {own && <button type="button" onClick={() => setEditing(true)} aria-label="Edit open to, location and links" className="grid size-7 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-text"><Pencil className="size-3.5" /></button>}

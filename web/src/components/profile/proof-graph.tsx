@@ -15,7 +15,7 @@ export function ProofGraphCard({ member, milestones, own, action }: { member: { 
   const phone = buildProofGraph({ member, milestones, geometry: PHONE_GEOMETRY });
   const first = member.name.split(" ")[0] || "this member";
   return (
-    <section id="proof-graph" data-proof-graph aria-labelledby="proof-graph-title" className="scroll-mt-24 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+    <section id="proof-graph" data-proof-graph aria-labelledby="proof-graph-title" className="scroll-mt-24 card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="proof-graph-title" className="text-[14px] font-semibold tracking-[-0.01em]">Who stands behind {own ? "your" : `${first}'s`} work</h2>

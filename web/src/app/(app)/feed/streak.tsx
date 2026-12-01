@@ -15,7 +15,7 @@ export async function YourWeekCard() {
   if (!user) return null;
   const l = await loadLoop(supabase, user.id, requestTime(), profile?.account_type === "professional");
   return (
-    <section aria-label="Your week" className="glass-card rounded-2xl p-4">
+    <section aria-label="Your week" className="card p-5">
       <Header l={l} />
       <Body l={l} />
     </section>
@@ -91,7 +91,7 @@ export function ThisWeekView({ l }: { l: Pick<Loop, "streak" | "recent" | "week"
   const shown = l.recent.filter(Boolean).length;
   const icon = (tone: string) => tone === "todo" ? <CalendarClock className="size-3.5 text-[var(--brand)]" /> : tone === "nudge" ? <Sparkles className="size-3.5 text-ok" /> : <BadgeCheck className="size-3.5 text-text-2" />;
   return (
-    <section aria-label="Your week" className="glass-card rounded-3xl p-4">
+    <section aria-label="Your week" className="card p-5">
       <div className="flex items-center gap-3">
         <RailIcon tone="brand"><Flame /></RailIcon>
         <div className="min-w-0 flex-1">

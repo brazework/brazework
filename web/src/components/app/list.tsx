@@ -7,7 +7,7 @@ import { cn } from "@/lib/forge";
 // button there never triggers the link).
 
 export function List({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
-  return <ul aria-label={label} className={cn("divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow)]", className)}>{children}</ul>;
+  return <ul aria-label={label} className={cn("card divide-y divide-line overflow-hidden", className)}>{children}</ul>;
 }
 
 export function ListRow({ href, leading, title, meta, trailing }: { href?: string; leading?: React.ReactNode; title: React.ReactNode; meta?: React.ReactNode; trailing?: React.ReactNode }) {
@@ -21,7 +21,7 @@ export function ListRow({ href, leading, title, meta, trailing }: { href?: strin
     </>
   );
   return (
-    <li className="flex items-center gap-3 px-4 py-3 sm:py-2.5">
+    <li className="flex items-center gap-3 px-5 py-3.5 sm:py-3">
       {href
         ? <Link href={href} className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-md py-1 transition hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">{body}</Link>
         : <span className="flex min-w-0 flex-1 items-center gap-3">{body}</span>}

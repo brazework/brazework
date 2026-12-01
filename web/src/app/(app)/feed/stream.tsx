@@ -8,6 +8,7 @@ import { timeAgo } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import type { ToolDraft } from "@/lib/tool-drafts";
 import { DraftTriage } from "./triage";
+import { SectionHead } from "./section-head";
 import { loadVerifyInbox, VerifyInbox } from "./verify-inbox";
 
 // Home's stream (section redesign, Nov 2026): one column, in the order you'd act on it.
@@ -97,15 +98,13 @@ const draftTitle = (d: ToolDraft) => {
 
 // A group in Home's stream (redesign 2026-11): a small heading with its mark, then its rows. No
 // timeline spine: the order already says what comes first.
-function Group({ label, node, more, children }: { label: string; node: React.ReactNode; more?: React.ReactNode; children: React.ReactNode }) {
+function Group({ label, more, children }: { label: string; node: React.ReactNode; more?: React.ReactNode; children: React.ReactNode }) {
   const id = `home-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`;
   return (
     <section aria-labelledby={id}>
-      {/* A clear section title (2026-11-26, Home redesign): each group says what it's for. */}
-      <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h2 id={id} className="flex items-center gap-2 text-sm font-semibold text-text"><span aria-hidden="true" className="grid w-4 place-items-center text-muted [&_svg]:size-4">{node}</span>{label}</h2>
-        {more}
-      </div>
+      {/* Card pass (2026-12-01): the same head as every Home section (section-head.tsx). `node` stays
+          in the signature for callers; the copper bead stands in for it. */}
+      <SectionHead id={id} title={label} action={more} />
       {children}
     </section>
   );
@@ -121,7 +120,7 @@ function Tile({ children }: { children: React.ReactNode }) {
 function Invite({ cids, working = false }: { cids: number; working?: boolean }) {
   const solo = working && !cids;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 glass-card rounded-xl px-4 py-3.5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 card px-5 py-4">
       <p className="min-w-0 flex-1 basis-56 text-sm text-muted">
         {cids ? "Nothing signed in your clubs yet this week. Log a result and ask an officer who saw it." : solo ? "Work you get signed shows up here. Log a result and ask whoever saw it: a coworker outside the project, a client, a mentor." : "Join your club, and the work its officers sign shows up here, yours included."}
       </p>

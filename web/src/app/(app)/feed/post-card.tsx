@@ -117,7 +117,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       onAnimationComplete={() => markCard(post.id, { seen: true })}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index, 8) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-      className={cn("group/post feed-card post-indent relative rounded-2xl p-4 max-sm:rounded-none sm:px-6 sm:py-5", sheet ? "feed-sheet max-sm:px-5 max-sm:py-4" : "max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none")}
+      className={cn("group/post card card-hover post-indent relative p-4 max-sm:rounded-none sm:px-7 sm:py-6", sheet ? "feed-sheet max-sm:px-5 max-sm:py-4" : "max-sm:border-x-0 max-sm:border-t-0 max-sm:bg-transparent max-sm:px-0 max-sm:pt-1 max-sm:pb-4 max-sm:shadow-none")}
       onDoubleClick={(e) => {
         if ((e.target as Element).closest("a,button,video,input,textarea")) return;
         window.getSelection()?.removeAllRanges();
@@ -306,7 +306,7 @@ function BuildStrip({ project, own }: { project: PostProject; own: boolean }) {
   const tools = project.tools ?? [];
   const specs = project.specs ?? [];
   return (
-    <div className="mt-3 rounded-2xl border border-line bg-surface-2/50 p-3">
+    <div className="mt-3 rounded-2xl border border-[var(--card-edge)] bg-surface-2/60 p-3.5">
       {/* The verified badge sits beside the title when there's room, and drops under it on a phone. */}
       <Link prefetch={false} href={`/projects/${project.id}`} className="group/proj flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-raised text-muted transition group-hover/proj:text-text"><FolderGit2 className="size-[18px]" /></span>

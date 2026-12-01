@@ -218,8 +218,8 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
 
   return (
     <div id="top" className="scroll-mt-24">
-      {/* Record redesign (2026-11-30, Linear and Mercury in spirit): no banner. One slim bar says where
-          you are, the person sits in one compact row, and their proof reads as a ledger. */}
+      {/* One slim bar says where you are; the person sits in the hero card below it, and their proof
+          reads as a ledger at its foot. */}
       <PlaceBar
         place="record" label="Record"
         crumbs={mine ? [] : [{ label: preview ? "Preview as a visitor" : name || "Member" }]}
@@ -252,73 +252,75 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
         </p>
       )}
 
-      {/* The banner (sleek pass, 2026-11-30): a slim cover photo, or a soft surface until there is one,
-          with the person's photo on its edge. Yours has Add a cover / Change cover. */}
-      <div>
-        <CoverBanner path={p.cover_path} editable={mine && mediaOn} userId={user.id} className="h-20 sm:h-28" />
-        <div className="relative z-10 -mt-9 px-4 sm:px-5">
-          <span className="inline-flex rounded-full ring-4 ring-bg">
-            <WithPresence id={p.id} dot="size-3.5 ring-2"><ProfilePhoto path={p.avatar_path} first={p.first_name} last={p.last_name} editable={mine && mediaOn} userId={user.id} size={68} /></WithPresence>
-          </span>
-        </div>
-      </div>
-
-      {/* Who: name, headline, one line of facts. Connect or message on the right. */}
-      <header className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.025em]">{name || "Brazework member"}</h1>
-            <OnlineLabel id={p.id} />
-            {openTo.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[12px] leading-6 font-medium text-ok">
-                <span className="size-1.5 rounded-full bg-ok" /> Open to {openTo.map(openToLabel).join(", ").toLowerCase()}
-              </span>
-            )}
+      {/* The hero card (card pass, 2026-12-01): one Apple-like card holds the whole person. A tall
+          full-bleed cover (a photo, or a soft light until there is one), the photo resting on its
+          edge, the name large, and the record's numbers ruled off at the card's foot. Yours has Add a
+          cover / Change cover. Home's cards and this one are the same card (globals.css .card). */}
+      <section aria-label={name || "Brazework member"} className="card overflow-hidden">
+        <CoverBanner path={p.cover_path} editable={mine && mediaOn} userId={user.id} className="h-36 rounded-none border-0 sm:h-52" />
+        <div className="relative px-5 pb-5 sm:px-7 sm:pb-6">
+          <div className="flex items-end justify-between gap-4">
+            <span className="relative z-10 -mt-12 inline-flex rounded-full sm:-mt-16">
+              <WithPresence id={p.id} dot="size-4 ring-[3px]"><ProfilePhoto path={p.avatar_path} first={p.first_name} last={p.last_name} editable={mine && mediaOn} userId={user.id} size={104} /></WithPresence>
+            </span>
+            {!own && !preview && rel && <div className="shrink-0 pt-3"><ConnectButtons personId={p.id} firstName={p.first_name} relationship={rel} /></div>}
           </div>
-          {p.headline && <p className="mt-0.5 text-[15px] text-text-2">{p.headline}</p>}
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted">
-            {p.account_type === "student" ? "Student" : "Professional"}
-            {p.grad_year && <> · {classOf(p.grad_year)}</>}
-            {p.field && <> · {p.field}</>}
-            {p.location && <> · <MapPin className="size-3.5" /> {p.location}</>}
-            <> · Joined {joined}</>
-            {linkedinUrl ? (
-              <> · <a href={linkedinUrl} target="_blank" rel="noopener noreferrer me" data-linkedin className="inline-flex items-center gap-1 font-medium text-text-2 transition hover:text-text hover:underline"><LinkedinMark /> LinkedIn</a></>
-            ) : mine && !liRes.error ? (
-              <> · <Link href="/settings#profile" className="inline-flex items-center gap-1 transition hover:text-text"><LinkedinMark /> Show your LinkedIn</Link></>
-            ) : null}
-            {!own && <ReportLink kind="person" id={p.id} label={name || "this member"} className="ml-2" />}
-          </p>
-          {goal && !mine && <div className="mt-2"><GoalLine goal={goal} /></div>}
-          <div id="about" className="scroll-mt-24">
-            {p.bio ? <p className="mt-3 max-w-2xl text-[14px] leading-relaxed whitespace-pre-wrap text-text-2">{p.bio}</p> : mine && <p className="mt-3 text-[13px] text-muted">Add a short bio so people know what you work on.</p>}
-          </div>
-        </div>
-        {!own && !preview && rel && <div className="shrink-0"><ConnectButtons personId={p.id} firstName={p.first_name} relationship={rel} /></div>}
-      </header>
 
-      {/* The record as a ledger: what's signed leads, in the seal's green. Each figure opens the
-          place that explains it (the proof below, your projects, Progress). */}
-      <Ledger label="Record" className="mt-6" cells={[
-        ...(msOn ? [{ label: "Signed results", value: proof.length + led.length, href: "#proof", tone: (proof.length + led.length ? "ok" : undefined) as "ok" | undefined, hint: signerNames.length ? `by ${signerNames.join(", ")}` : mine ? "Ask someone who saw it" : undefined }] : []),
-        ...(mine && msOn ? [{ label: "Waiting to be signed", value: waiting, href: "/projects", tone: (waiting ? "wait" : undefined) as "wait" | undefined, hint: waiting ? "On your projects" : "Nothing waiting" }] : []),
-        ...(backedCount > 0 ? [{ label: "Backed by GitHub", value: backedCount, href: "#projects", tone: "info" as const }] : []),
-        { label: projects.length === 1 ? "Project" : "Projects", value: projects.length, href: mine ? "/projects" : "#projects", hint: projects.filter((x) => x.status !== "completed").length ? `${projects.filter((x) => x.status !== "completed").length} in progress` : undefined },
-        { label: posts.length === 1 ? "Post" : "Posts", value: posts.length, href: "#posts" },
-        ...(mine && record ? [{ label: "Looked this month", value: record.looked ?? 0, href: "/dashboard", hint: "Progress" }] : []),
-      ]} />
+          {/* Who: name, headline, one line of facts, the bio. */}
+          <header className="mt-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h1 className="text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[2rem]">{name || "Brazework member"}</h1>
+              <OnlineLabel id={p.id} />
+              {openTo.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2.5 text-[12px] leading-6 font-medium text-ok">
+                  <span className="size-1.5 rounded-full bg-ok" /> Open to {openTo.map(openToLabel).join(", ").toLowerCase()}
+                </span>
+              )}
+            </div>
+            {p.headline && <p className="mt-1.5 text-[16px] leading-snug text-text-2">{p.headline}</p>}
+            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted">
+              {p.account_type === "student" ? "Student" : "Professional"}
+              {p.grad_year && <> · {classOf(p.grad_year)}</>}
+              {p.field && <> · {p.field}</>}
+              {p.location && <> · <MapPin className="size-3.5" /> {p.location}</>}
+              <> · Joined {joined}</>
+              {linkedinUrl ? (
+                <> · <a href={linkedinUrl} target="_blank" rel="noopener noreferrer me" data-linkedin className="inline-flex items-center gap-1 font-medium text-text-2 transition hover:text-text hover:underline"><LinkedinMark /> LinkedIn</a></>
+              ) : mine && !liRes.error ? (
+                <> · <Link href="/settings#profile" className="inline-flex items-center gap-1 transition hover:text-text"><LinkedinMark /> Show your LinkedIn</Link></>
+              ) : null}
+              {!own && <ReportLink kind="person" id={p.id} label={name || "this member"} className="ml-2" />}
+            </p>
+            {goal && !mine && <div className="mt-2.5"><GoalLine goal={goal} /></div>}
+            <div id="about" className="scroll-mt-24">
+              {p.bio ? <p className="mt-4 max-w-2xl text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">{p.bio}</p> : mine && <p className="mt-4 text-[13px] text-muted">Add a short bio so people know what you work on.</p>}
+            </div>
+          </header>
+        </div>
+
+        {/* The record as a ledger at the card's foot: what's signed leads, in the seal's green. Each
+            figure opens the place that explains it (the proof below, your projects, Progress). */}
+        <Ledger label="Record" flush cells={[
+          ...(msOn ? [{ label: "Signed results", value: proof.length + led.length, href: "#proof", tone: (proof.length + led.length ? "ok" : undefined) as "ok" | undefined, hint: signerNames.length ? `by ${signerNames.join(", ")}` : mine ? "Ask someone who saw it" : undefined }] : []),
+          ...(mine && msOn ? [{ label: "Waiting to be signed", value: waiting, href: "/projects", tone: (waiting ? "wait" : undefined) as "wait" | undefined, hint: waiting ? "On your projects" : "Nothing waiting" }] : []),
+          ...(backedCount > 0 ? [{ label: "Backed by GitHub", value: backedCount, href: "#projects", tone: "info" as const }] : []),
+          { label: projects.length === 1 ? "Project" : "Projects", value: projects.length, href: mine ? "/projects" : "#projects", hint: projects.filter((x) => x.status !== "completed").length ? `${projects.filter((x) => x.status !== "completed").length} in progress` : undefined },
+          { label: posts.length === 1 ? "Post" : "Posts", value: posts.length, href: "#posts" },
+          ...(mine && record ? [{ label: "Looked this month", value: record.looked ?? 0, href: "/dashboard", hint: "Progress" }] : []),
+        ]} />
+      </section>
       {wins.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Challenge wins">
+        <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Challenge wins">
           {wins.slice(0, 3).map((w) => (
-            <Link key={w.challenge_id} href={`/challenges/${w.challenge_id}`} title={w.challenges?.title} className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-[12px] leading-6 font-medium transition hover:bg-hover">
+            <Link key={w.challenge_id} href={`/challenges/${w.challenge_id}`} title={w.challenges?.title} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--card-edge)] bg-surface px-3 text-[12px] leading-7 font-medium shadow-[var(--shadow)] transition hover:bg-hover">
               <Trophy className="size-3.5 shrink-0" /> <span className="truncate">{["1st", "2nd", "3rd"][w.placement - 1]} · {w.challenges?.organizations?.name ?? "Sponsor"} challenge</span>
             </Link>
           ))}
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-5">
           {/* Proof leads: the work someone signed comes before everything else on the page. */}
           {/* The record as one card: the last twelve months, or by year (components/profile/record-card.tsx). */}
           {(timeline || recordYears) && <RecordCard timeline={timeline} years={recordYears} own={mine} goal={mine ? goalText : null} ember={!!copilotOn} />}
@@ -363,7 +365,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
 
         {/* The sidebar: who they are at a glance. Sticky on wide screens, after the work on phones. */}
         {/* The side column as one property panel (Linear's issue properties), not a stack of cards. */}
-        <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+        <div className="flex flex-col gap-5 lg:sticky lg:top-6 lg:self-start">
           {extrasOn && <div id="open-to" className="scroll-mt-24"><ExtrasCard openTo={openTo} location={p.location ?? ""} links={links} own={mine} /></div>}
           {(skills.length > 0 || clubs.length > 0 || followers.length > 0 || (counts.followers ?? 0) + (counts.following ?? 0) + (counts.connections ?? 0) > 0 || p.interests?.length > 0) && (
           <Properties label={`About ${p.first_name || "this member"}`}>

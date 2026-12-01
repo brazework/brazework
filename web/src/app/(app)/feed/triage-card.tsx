@@ -48,7 +48,7 @@ export function TriageCard({ draft, project, clubs }: { draft: TriageDraft; proj
 
   if (done) {
     return (
-      <article aria-label={`Draft: ${title.slice(0, 40)}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+      <article aria-label={`Draft: ${title.slice(0, 40)}`} className="card flex items-center gap-3 px-5 py-3.5 text-sm">
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-full", done.dismissed ? "bg-surface-2 text-muted" : "bg-ok text-white")}>{done.dismissed ? <X className="size-3.5" /> : <Check className="size-3.5" />}</span>
         <span role="status" className="min-w-0 flex-1 text-text-2">{done.message}</span>
         {done.url && <Link href={done.url} className="shrink-0 font-medium underline-offset-4 hover:underline">Open</Link>}
@@ -57,7 +57,7 @@ export function TriageCard({ draft, project, clubs }: { draft: TriageDraft; proj
   }
 
   return (
-    <article aria-label={`Draft: ${title.slice(0, 40)}`} className="rounded-2xl border border-line bg-surface p-4">
+    <article aria-label={`Draft: ${title.slice(0, 40)}`} className="card p-5">
       <header className="flex min-w-0 items-center gap-2 text-xs text-muted">
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 font-medium text-text-2">
           {draft.via === "GitHub Actions" ? <GitMerge className="size-3" /> : <FileText className="size-3" />} {draft.via}

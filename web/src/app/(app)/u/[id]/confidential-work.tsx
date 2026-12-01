@@ -11,7 +11,7 @@ export async function ConfidentialWork({ member, mine }: { member: string; mine:
   const rows = (error ? [] : (data ?? [])) as Redacted[];
   if (!rows.length) return null;
   return (
-    <section aria-labelledby="conf-h" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
+    <section aria-labelledby="conf-h" className="card p-5 sm:p-6">
       <h2 id="conf-h" className="inline-flex items-center gap-1.5 text-sm font-semibold"><Lock className="size-4 text-muted" />Confidential work</h2>
       <p className="mt-1 text-xs text-muted">{mine ? "What other members see for your private signed work: your line, and who signed it in general terms." : "Signed work whose details are private. The signature is real; the specifics stay with the people involved."}</p>
       <ul className="mt-3 flex flex-col gap-2">

@@ -152,7 +152,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
       onDrop={(e) => { if (!mediaEnabled) return; e.preventDefault(); setDragging(false); pickFiles(e.dataTransfer.files); }}
       // While you type or a menu is open, the box sits above what's around it, so the @ list and the
       // tool menus are never drawn under them (its glass makes it a layer of its own).
-      className={cn("relative rounded-2xl p-4 transition focus-within:z-30 focus-within:border-line-strong has-[[aria-expanded=true]]:z-30 has-[[role=listbox]]:z-30", asking ? "ai-border shadow-[var(--shadow)]" : "feed-card", dragging && "scale-[1.01]")}
+      className={cn("relative p-4 transition focus-within:z-30 has-[[aria-expanded=true]]:z-30 has-[[role=listbox]]:z-30 sm:p-5", asking ? "ai-border rounded-[var(--card-radius)] shadow-[var(--shadow)]" : "card card-hover", dragging && "scale-[1.01]")}
     >
       {!asking && <input type="hidden" name="kind" value={kind} />}
       {!asking && projectId && <input type="hidden" name="project_id" value={projectId} />}
@@ -294,7 +294,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
 
       <AnimatePresence>
         {dragging && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-0 grid place-items-center rounded-3xl border-2 border-dashed border-accent bg-surface/90 backdrop-blur-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-0 grid place-items-center rounded-[var(--card-radius)] border-2 border-dashed border-accent bg-surface/90 backdrop-blur-sm">
             <div className="flex flex-col items-center gap-2 text-sm font-medium"><Upload className="size-6 text-accent" /> Drop photos or a video</div>
           </motion.div>
         )}

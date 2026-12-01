@@ -108,7 +108,7 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
   const act = (fn: () => Promise<ProjectState>) => start(async () => { const r = await fn(); setMsg(r.ok ? r.message : r.message); });
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] transition hover:border-line-strong">
+    <article className="group relative flex h-full flex-col overflow-hidden card card-hover">
       {/* No banner strip (Record redesign, 2026-11-30): what's signed sits beside the title, in the
           seal's green, so a recruiter scanning a record still sees each build's standing first. */}
       <div className="flex flex-1 flex-col p-4">

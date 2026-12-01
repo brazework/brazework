@@ -26,7 +26,7 @@ export async function RecordWeek() {
     <section aria-labelledby="record-week">
       <SectionHead id="record-week" title="Your record this week"
         action={<Link href="/profile" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your record</Link>} />
-      <ul className="feed-card divide-y divide-line overflow-hidden rounded-2xl feed-sheet">
+      <ul className="card divide-y divide-line overflow-hidden feed-sheet">
         {rows.map((m) => {
           const signed = m.status === "verified";
           const waiting = m.status === "pending";
@@ -34,7 +34,7 @@ export async function RecordWeek() {
           const state = signed ? (who ? `Signed by ${who}` : "Signed") : waiting ? (m.community_name ? `Waiting on ${m.community_name}` : "Waiting for a signature") : m.status === "declined" ? "Not signed" : "Disputed";
           return (
             <li key={m.id}>
-              <Link href={`/projects/${m.project_id}`} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-hover max-sm:px-5">
+              <Link href={`/projects/${m.project_id}`} className="flex items-center gap-3 px-5 py-3.5 text-sm transition hover:bg-hover">
                 <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", signed ? "bg-ok" : waiting ? "border-[1.5px] border-dashed border-wait" : "bg-line-strong")} />
                 <span className="min-w-0 flex-1 truncate">{m.title}</span>
                 <span className={cn("shrink-0 truncate text-xs", signed ? "text-ok" : waiting ? "text-text-2" : "text-muted")}>{state}</span>
