@@ -9,7 +9,11 @@ import { Avatar, Button } from "@/components/ui";
 import { approvedLine } from "@/lib/backing";
 import { dbFeatures } from "@/lib/db-features";
 import { OPEN_TO, classOf, openToLabel } from "@/lib/profile-meta";
+import { requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
+import { freshMatches, savedFrom, toTalentFilters, searchHref, searchName, type SavedSearch } from "@/lib/talent-alert";
+import { Rows, Row, SectionHead } from "@/components/app/workspace";
+import { SaveSearch, SavedControls } from "./saved-searches";
 import { buildBuilders, classYears, rankBuilders, type Person, type VerifiedRow } from "@/lib/talent";
 import { GOAL_KINDS, goalTitle, isGoalKind, type GoalKind } from "@/lib/goals";
 
@@ -112,6 +116,14 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   const hit = (r: VerifiedRow) => words.length > 0 && words.some((w) => `${r.title} ${r.projects?.title ?? ""}`.toLowerCase().includes(w));
   const cardWork = (b: (typeof list)[number]) => [...b.latest.filter((r) => backedOn || !r.backed)].sort((x, y) => Number(hit(y)) - Number(hit(x)));
   const chip = (on: boolean) => `shrink-0 rounded-full border px-3 py-1 text-xs whitespace-nowrap transition ${on ? "border-text text-text" : "border-line text-muted hover:text-text"}`;
+  // Saved searches (talent-alerts.sql): what's on screen can be saved, and each saved search shows who
+  // matches it now and who had work signed in the last 7 days, as Friday's email will.
+  const current = f.talentAlerts ? savedFrom(sp) : null;
+  const clubName = current?.club ? clubs.find((c) => c.id === current.club)?.name : undefined;
+  const { data: savedData } = f.talentAlerts ? await supabase.from("talent_searches").select("id, name, filters, alert").eq("uid", user.id).order("created_at") : { data: [] };
+  const saved = (savedData ?? []) as SavedSearch[];
+  const weekAgo = requestTime() - 7 * 86_400_000;
+  const isSaved = !!current && saved.some((s) => searchHref(s.filters) === searchHref(current));
 
   return (
     <>
@@ -161,7 +173,27 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
         </div>
       )}
 
-      <p className="mt-6 text-xs text-faint">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "verified or backed" : "verified"} work{q ? ` matching "${q}"` : ""}</p>
+      {saved.length > 0 && (
+        <section className="mt-6" aria-labelledby="saved">
+          <SectionHead id="saved" title="Saved searches" count={saved.length} note="New signed work for each comes by email on Fridays" />
+          <Rows label="Saved searches">
+            {saved.map((s) => {
+              const now = rankBuilders(all, toTalentFilters(s.filters)).length;
+              const fresh = freshMatches(all, s.filters, weekAgo).length;
+              return (
+                <Row key={s.id} href={searchHref(s.filters)} title={s.name}
+                  meta={<>{now} {now === 1 ? "person matches" : "people match"}{fresh ? <span className="text-ok"> · {fresh} with work signed this week</span> : " · no new signed work this week"}{s.alert ? "" : " · Friday email off"}</>}
+                  trailing={<SavedControls id={s.id} name={s.name} alert={s.alert} />} />
+              );
+            })}
+          </Rows>
+        </section>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-faint">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "verified or backed" : "verified"} work{q ? ` matching "${q}"` : ""}</p>
+        {current && !isSaved && <SaveSearch params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"))} name={searchName(current, clubName)} />}
+      </div>
       <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
         {list.slice(0, 60).map((b) => {
           const name = `${b.person.first_name} ${b.person.last_name}`.trim() || "Brazework member";
