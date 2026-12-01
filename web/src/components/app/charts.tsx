@@ -59,7 +59,8 @@ export function WeekChart({ weeks, label, waiting = true, height = 132 }: { week
               {w.signed > 0 && (
                 <div className={cn("w-full max-w-7 bg-ok transition group-hover:brightness-110", waiting && w.waiting > 0 ? "" : "rounded-t-[3px]", last ? "opacity-100" : "opacity-85")} style={{ height: `${(w.signed / top) * 100}%` }} />
               )}
-              <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] whitespace-nowrap opacity-0 shadow-[var(--shadow-float)] transition group-hover:opacity-100 group-focus-visible:opacity-100">
+              {/* Anchored to the near edge for the first and last bars, so it never runs off a phone's screen. */}
+              <div className={cn("pointer-events-none invisible absolute bottom-full z-10 mb-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11.5px] whitespace-nowrap opacity-0 shadow-[var(--shadow-float)] transition group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100", i < 2 ? "left-0" : i >= weeks.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2")}>
                 <span className="text-muted">Week of {fmtWeek(w.start)}</span>
                 <span className="ml-2 font-medium text-ok tabular-nums">{w.signed} signed</span>
                 {waiting && w.waiting > 0 && <span className="ml-2 font-medium text-wait tabular-nums">{w.waiting} waiting</span>}
