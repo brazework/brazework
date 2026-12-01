@@ -1,7 +1,7 @@
 import { BadgeCheck, ClipboardCheck, FolderGit2, Lock, MessagesSquare, PenLine, Settings, UserRoundX, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BarList, ChartCard, Figure, Legend, Ring, WeekChart } from "@/components/app/charts";
+import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type WeekEntry } from "@/components/app/charts";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { Timeline, TimelineRow } from "@/components/app/timeline";
@@ -93,11 +93,21 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
   const median = medianHoursToSign(milestones);
   const perStudent = students.map((s) => {
     const theirs = milestones.filter((m) => m.owner_id === s.uid);
-    return { key: s.uid, label: s.name, href: `/u/${s.uid}`, signed: theirs.filter((m) => m.status === "verified").length, waiting: theirs.filter((m) => m.status === "pending" || m.status === "disputed").length };
+    return { key: s.uid, label: s.name, href: `/u/${s.uid}#proof`, signed: theirs.filter((m) => m.status === "verified").length, waiting: theirs.filter((m) => m.status === "pending" || m.status === "disputed").length };
   }).sort((a, b) => b.signed - a.signed || b.waiting - a.waiting || String(a.label).localeCompare(String(b.label)));
   // A student's own: their weeks, their pace, their part of the group's signed work.
   const myWeeks = weekly(own, now, 12);
   const groupSigned = mine.filter((m) => m.status === "verified").length;
+  // What each week's column opens to (week-chart.tsx): signed work in the week it was signed, waiting
+  // work in the week it was asked, each to its project's log.
+  const toEntry = (m: Ms, who: boolean): WeekEntry | null => {
+    const waiting = m.status === "pending" || m.status === "disputed";
+    if (!waiting && !(m.status === "verified" && m.reviewed_at)) return null;
+    const project = titleOf.get(m.project_id) ?? "Class project";
+    return { key: m.id, at: waiting ? m.created_at : m.reviewed_at!, title: m.title, meta: who ? `${nameOf.get(m.owner_id) ?? "A student"} · ${project}` : project, href: `/projects/${m.project_id}#log`, waiting };
+  };
+  const classEntries = milestones.map((m) => toEntry(m, true)).filter((e): e is WeekEntry => !!e);
+  const myEntries = own.map((m) => toEntry(m, false)).filter((e): e is WeekEntry => !!e);
   const recentSigned = milestones.filter((m) => m.status === "verified").sort((a, b) => Date.parse(b.reviewed_at ?? b.created_at) - Date.parse(a.reviewed_at ?? a.created_at)).slice(0, 6);
 
   return (
@@ -219,17 +229,17 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
 
               {/* A student's own analytics: their weeks, their pace, their part of the group's signed work. */}
               {!faculty && myRows.length > 0 && (
-                <section id="progress" aria-labelledby="progress-h" className="scroll-mt-24">
+                <section id="progress" aria-labelledby="progress-h" className="@container scroll-mt-24">
                   <SectionHead id="progress-h" title="Your progress" note="Your own numbers in this class" action={<Legend />} />
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
+                  <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,1fr)_15rem]">
                     <ChartCard title="Your milestones, week by week" aside={signedStreak(myWeeks) > 1 ? `${signedStreak(myWeeks)}-week streak` : weekHint(myWeeks)}>
-                      <WeekChart weeks={myWeeks} label="Your milestones per week" />
+                      <WeekChart weeks={myWeeks} label="Your milestones per week" entries={myEntries} />
                     </ChartCard>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
-                      <ChartCard title="Your part of the group's work" className="col-span-2 md:col-span-1">
+                    <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @2xl:grid-cols-1">
+                      <ChartCard title="Your part of the group's work">
                         <Ring part={mySigned} whole={groupSigned} label={groupSigned ? "Of what's signed" : "Nothing signed yet"} sub={myRows[0]?.title} size={76} />
                       </ChartCard>
-                      <ChartCard title="Time to sign" className="col-span-2 md:col-span-1">
+                      <ChartCard title="Time to sign">
                         <Figure value={fmtHours(medianHoursToSign(own))} label={`Median for ${professor?.first || "your professor"} to sign yours`} hint={myWaiting ? `${myWaiting} waiting now` : "Nothing waiting"} />
                       </ChartCard>
                     </div>
@@ -239,17 +249,17 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
 
               {/* The class at a glance, for faculty: the term week by week, who has signed work, how fast. */}
               {faculty && (
-                <section id="pulse" aria-labelledby="pulse-h" className="scroll-mt-24">
+                <section id="pulse" aria-labelledby="pulse-h" className="@container scroll-mt-24">
                   <SectionHead id="pulse-h" title="Class pulse" note="The last 12 weeks" action={<Legend />} />
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
+                  <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,1fr)_15rem]">
                     <ChartCard title="Signed and waiting, week by week" aside={weekHint(weeks)}>
-                      <WeekChart weeks={weeks} label="Class milestones per week" />
+                      <WeekChart weeks={weeks} label="Class milestones per week" entries={classEntries} />
                     </ChartCard>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
-                      <ChartCard title="Students with signed work" className="col-span-2 md:col-span-1">
+                    <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @2xl:grid-cols-1">
+                      <ChartCard title="Students with signed work">
                         <Ring part={withSigned} whole={students.length} label={withSigned === students.length && students.length ? "Everyone has signed work" : "Have signed work"} sub={students.length - withSigned ? `${students.length - withSigned} still to go` : undefined} size={76} />
                       </ChartCard>
-                      <ChartCard title="Time to sign" className="col-span-2 md:col-span-1">
+                      <ChartCard title="Time to sign">
                         <Figure value={fmtHours(median)} label="Median, asked to signed" hint={median === null ? "Shows once you've signed something" : median <= 48 ? "Students hear back fast" : "Quicker signatures keep groups moving"} />
                       </ChartCard>
                     </div>

@@ -104,7 +104,7 @@ export function Portal() {
               <h3 className="mt-2 text-[16px] leading-snug font-semibold">{sub.title}</h3>
               <p className="mt-1 text-[12px] text-muted">{sub.team}: {sub.members}{sub.club ? `, with ${sub.club}` : ""}{sub.sponsor ? `, sponsored by ${sub.sponsor}` : ""}</p>
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2.5 py-1.5 text-[12px]"><FileText className="size-3.5" aria-hidden="true" />{sub.file}</p>
-              <p className="mt-4 text-[12px] text-faint">ABET outcomes this work shows</p>
+              <p className="mt-4 flex flex-wrap items-center gap-1.5 text-[12px] text-faint">ABET outcomes this work shows <span className="rounded-full border border-line px-1.5 py-px font-mono text-[10px] leading-4 font-normal whitespace-nowrap text-faint">With pilot schools</span></p>
               <ul aria-label="Outcomes" className="mt-2 flex flex-wrap gap-1.5">
                 {OUTCOMES.map((o, i) => {
                   const on = sub.outcomes.includes(i);
@@ -162,7 +162,7 @@ export function Portal() {
 
           {room === "evidence" && (
             <div key="ev" className="hero-rise">
-              <h3 className="text-lg font-semibold tracking-tight">Evidence by ABET outcome</h3>
+              <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">Evidence by ABET outcome <span className="rounded-full border border-line px-1.5 py-px font-mono text-[10px] leading-4 font-normal whitespace-nowrap text-faint">With pilot schools</span></h3>
               <p className="mt-1 text-[13px] text-muted">Verified work across the department, Fall 2026, counted by the outcomes faculty ticked. Being built with pilot schools.</p>
               <ul className="mt-4 flex flex-col gap-2">
                 {evidence.map((n, i) => (
