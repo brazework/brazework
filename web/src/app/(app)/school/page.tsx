@@ -174,7 +174,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const classIdByName = new Map((overview?.by_class ?? []).map((c) => [c.name, c.id]));
   const settingRows: BarRow[] = bySetting.slice(0, 8).map(([setting, n]) => ({ key: setting, label: setting, signed: n, href: classIdByName.has(setting) ? `/c/${classIdByName.get(setting)}` : undefined, meta: classIdByName.has(setting) ? "Class" : "Club" }));
   const signerRows: BarRow[] = [...evidence.reduce((m, e) => { const k = e.verified_by || "A club officer"; const r = m.get(k) ?? { n: 0, role: e.verifier_role }; r.n++; return m.set(k, r); }, new Map<string, { n: number; role: string | null }>())]
-    .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: r.role === "faculty" ? "Faculty" : r.role === "officer" ? "Club officer" : r.role ?? undefined }));
+    .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: r.role === "faculty" ? "Faculty" : r.role === "officer" ? "Club officer" : r.role === "sponsor" ? "Sponsor" : r.role ?? undefined }));
   const studentsWithSigned = new Set(evidence.map((e) => e.student)).size;
   const classesWithSigned = (overview?.by_class ?? []).filter((c) => c.verified > 0).length;
   // Faculty: their classes week by week, each class's signed and waiting, how fast they sign.

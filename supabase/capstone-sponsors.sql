@@ -27,6 +27,10 @@
 --    with how many classes and projects it sponsors and how many results it signed; class_sponsors()
 --    (the class's members and the school's admins) adds which project, only where the reader may
 --    already read that project. Never a sponsor's email, a milestone, or private work.
+-- 6. What a student keeps private stays private, from sponsors too. A milestone its student marked
+--    private (milestones.private) is never in a sponsor's email, never on the follow page, and never
+--    gets a sponsor's sign link; marking one private closes any open sponsor ask on it, and a sponsor's
+--    link to it shows nothing of it (vouch_preview). Being named a sponsor doesn't override that choice.
 
 -- ---------- 1. 'sponsor' is a way to know someone's work ----------
 alter table public.milestone_vouches drop constraint if exists milestone_vouches_relationship_check;
@@ -183,6 +187,7 @@ $$;
 create or replace function public.milestones_sponsor_update() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if new.private then return null; end if;  -- the student keeps it private: sponsors never hear of it
   if not exists (select 1 from public.project_sponsor_contacts c where c.project_id = new.project_id and c.stopped_at is null) then return null; end if;
   if new.status = 'pending' and (tg_op = 'INSERT' or old.status = 'draft') then
     insert into public.sponsor_updates (milestone_id, kind) values (new.id, 'logged') on conflict do nothing;
@@ -222,6 +227,7 @@ language sql stable security definer set search_path = public as $$
     join public.communities cm on cm.id = p.community_id and cm.type = 'class'
     join public.profiles pr on pr.id = m.owner_id
    where u.created_at > now() - interval '7 days'
+     and not m.private
      and not exists (select 1 from public.sponsor_sends x where x.update_id = u.id and x.contact_id = c.id)
      and ((u.kind = 'logged' and m.status = 'pending')
           or (u.kind = 'signed' and m.status = 'verified' and u.created_at >= c.added_at
@@ -244,7 +250,7 @@ begin
   select * into c from public.project_sponsor_contacts where id = p_contact and stopped_at is null;
   if u.id is null or c.id is null then return null; end if;
   select * into m from public.milestones where id = u.milestone_id for update;
-  if m.id is null or m.project_id <> c.project_id then return null; end if;
+  if m.id is null or m.project_id <> c.project_id or m.private then return null; end if;
   insert into public.sponsor_sends (update_id, contact_id) values (u.id, c.id) on conflict do nothing;
   if not found then return null; end if;
   insert into public.sponsor_links (hash, contact_id) values (p_link_hash, c.id);
@@ -300,7 +306,7 @@ language sql stable security definer set search_path = public as $$
           'you_signed', exists (select 1 from public.milestone_vouches v where v.milestone_id = m.id and v.state = 'vouched' and lower(v.email) = c.email))
         order by m.achieved_on desc, m.created_at desc)
         from public.milestones m join public.profiles mp on mp.id = m.owner_id
-       where m.project_id = p.id and m.status in ('pending', 'verified')), '[]'))
+       where m.project_id = p.id and m.status in ('pending', 'verified') and not m.private), '[]'))
   from public.sponsor_links l
   join public.project_sponsor_contacts c on c.id = l.contact_id
   join public.project_sponsors s on s.project_id = c.project_id
@@ -318,6 +324,44 @@ begin
   if cid is null then raise exception 'That link isn''t valid any more.' using errcode = 'P0001'; end if;
   update public.project_sponsor_contacts set stopped_at = case when coalesce(p_on, false) then null else coalesce(stopped_at, now()) end where id = cid;
   return coalesce(p_on, false);
+end $$;
+
+-- ---------- 5b. Private stays private ----------
+-- Marking a milestone private closes every open sponsor ask on it, so no sponsor link can sign it.
+create or replace function public.milestones_private_sponsor() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.private and not coalesce(old.private, false) then
+    update public.milestone_vouches set state = 'withdrawn'
+     where milestone_id = new.id and relationship = 'sponsor' and state = 'asked';
+  end if;
+  return null;
+end $$;
+drop trigger if exists milestones_private_sponsor on public.milestones;
+create trigger milestones_private_sponsor after update of private on public.milestones
+  for each row execute function public.milestones_private_sponsor();
+
+-- What a sign link shows (signer-tools.sql's, opened by either link), with one change: a sponsor's link
+-- to a milestone its student keeps private shows nothing of it, only that the ask is closed.
+create or replace function public.vouch_preview(p_token_hash text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v public.milestone_vouches := public.vouch_by_hash(p_token_hash); m public.milestones; p public.profiles; pr public.projects;
+begin
+  if v.id is null then return null; end if;
+  select * into m from public.milestones where id = v.milestone_id;
+  if v.relationship = 'sponsor' and m.private then
+    return jsonb_build_object('state', 'withdrawn', 'email', v.email, 'relationship', v.relationship, 'member', '', 'project', '',
+      'title', '', 'detail', '', 'evidence', '', 'evidence_items', '[]'::jsonb, 'achieved_on', null, 'expires_at', v.expires_at);
+  end if;
+  select * into p from public.profiles where id = v.requested_by;
+  select * into pr from public.projects where id = m.project_id;
+  return jsonb_build_object(
+    'state', case when v.state = 'asked' and v.expires_at <= now() then 'expired' else v.state end,
+    'email', v.email, 'relationship', v.relationship,
+    'member', btrim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')),
+    'project', coalesce(pr.title, ''),
+    'title', m.title, 'detail', m.detail, 'evidence', m.evidence, 'evidence_items', m.evidence_items,
+    'achieved_on', m.achieved_on, 'expires_at', v.expires_at);
 end $$;
 
 -- ---------- 6. What the school and the class see: names and counts ----------
@@ -421,7 +465,7 @@ revoke execute on function public.can_set_sponsor(text), public.set_project_spon
   public.school_sponsors(text), public.class_sponsors(text) from public, anon;
 grant execute on function public.can_set_sponsor(text), public.set_project_sponsor(text, text, text[]), public.project_sponsor(text),
   public.school_sponsors(text), public.class_sponsors(text), public.capstone_sponsors_ready() to authenticated;
-revoke execute on function public.milestones_sponsor_update(), public.withdraw_sponsor_asks(text, text[]) from public, anon, authenticated;
+revoke execute on function public.milestones_sponsor_update(), public.milestones_private_sponsor(), public.withdraw_sponsor_asks(text, text[]) from public, anon, authenticated;
 revoke execute on function public.request_vouch(text, text, text, text) from public, anon;
 grant execute on function public.request_vouch(text, text, text, text) to authenticated;
 revoke execute on function public.sponsor_sends_due(integer), public.claim_sponsor_send(bigint, bigint, text, text),

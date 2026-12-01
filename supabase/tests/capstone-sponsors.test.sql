@@ -84,9 +84,11 @@ delete from public.forge_admins where uid = :'cara';
 
 -- ---------- What sponsors hear about, and the sign link ----------
 select t.as_('ben'); set local role authenticated;
-insert into public.milestones (project_id, community_id, title, detail, evidence) values
-  ('pj-sponsor-t', 'cls-sponsor-t', 'Balance reads within 0.5% of the reference loads', 'Calibrated with dead weights', 'https://example.com/cal'),
-  ('pj-sponsor-t', 'cls-sponsor-t', 'Tunnel run at 30 m/s, drag matches the model', '', 'https://example.com/run');
+-- Shown on Ben's profile (private = false), as the app's "Show it on my profile" leaves them; a
+-- milestone the student keeps private never reaches a sponsor (tested below).
+insert into public.milestones (project_id, community_id, title, detail, evidence, private) values
+  ('pj-sponsor-t', 'cls-sponsor-t', 'Balance reads within 0.5% of the reference loads', 'Calibrated with dead weights', 'https://example.com/cal', false),
+  ('pj-sponsor-t', 'cls-sponsor-t', 'Tunnel run at 30 m/s, drag matches the model', '', 'https://example.com/run', false);
 insert into public.milestones (project_id, community_id, title, evidence, status) values ('pj-sponsor-t', 'cls-sponsor-t', 'A draft', 'https://example.com/d', 'draft');
 reset role;
 select id as m1 from public.milestones where title = 'Balance reads within 0.5% of the reference loads' \gset
@@ -142,6 +144,40 @@ select t.ok(exists (select 1 from public.sponsor_sends_due(100) d join public.sp
   and not exists (select 1 from public.sponsor_sends_due(100) d join public.sponsor_updates u on u.id = d.update_id where u.milestone_id = current_setting('t.m1') and d.kind = 'signed' and d.contact_id = :sam),
   'the signature goes to the other sponsor, not back to the one who gave it');
 reset role;
+
+-- ---------- Private stays private: a milestone the student keeps private never reaches a sponsor ----------
+select t.as_('ben'); set local role authenticated;
+insert into public.milestones (project_id, community_id, title, evidence, private)
+values ('pj-sponsor-t', 'cls-sponsor-t', 'Secret supplier test under NDA', 'https://example.com/nda', true);
+reset role;
+select id as m3 from public.milestones where title = 'Secret supplier test under NDA' \gset
+select t.ok(not exists (select 1 from public.sponsor_updates where milestone_id = :'m3'), 'logging a private milestone queues nothing for sponsors');
+-- Even if one was queued before the student made it private, it's never due and can't be claimed.
+insert into public.sponsor_updates (milestone_id, kind) values (:'m3', 'logged');
+select id as u3 from public.sponsor_updates where milestone_id = :'m3' \gset
+set local role service_role;
+select t.ok(not exists (select 1 from public.sponsor_sends_due(100) d where d.update_id = :u3), 'a private milestone is never in a sponsor''s email');
+select t.ok(public.claim_sponsor_send(:u3, :lee, repeat('7', 64), repeat('8', 64)) is null
+  , 'and can''t be claimed');
+reset role;
+select t.ok(not exists (select 1 from public.milestone_vouches where milestone_id = :'m3'), 'so it gets no sponsor sign link');
+set local role anon;
+select t.ok(position('Secret supplier' in public.sponsor_follow(repeat('1', 64))::text) = 0
+  and jsonb_array_length(public.sponsor_follow(repeat('1', 64))->'milestones') = 2, 'the follow page leaves it out, title and all');
+reset role;
+-- Marking a milestone private closes the sponsor's open ask: the link shows nothing and can't sign.
+select t.ok((select state from public.milestone_vouches where token_hash = repeat('b', 64)) = 'asked', 'Lee''s ask on the second milestone is open');
+update public.milestones set private = true where id = :'m2';
+select t.ok((select state from public.milestone_vouches where token_hash = repeat('b', 64)) = 'withdrawn', 'marking it private closes the sponsor''s ask');
+set local role anon;
+select t.ok(public.vouch_preview(repeat('b', 64))->>'state' = 'withdrawn' and public.vouch_preview(repeat('b', 64))->>'title' = ''
+  and position('Tunnel run' in public.vouch_preview(repeat('b', 64))::text) = 0, 'the sponsor''s link shows nothing of it');
+select t.refused($$select public.answer_vouch(repeat('b', 64), true, 'Lee Chen', '', 'I watched the tunnel run and the drag numbers myself.', 'sponsor')$$, 'P0001', 'and can''t sign it');
+select set_config('t.lee_ask2', :'lee_ask2', false);
+select t.refused($$select public.answer_vouches(repeat('b', 64), 'Lee Chen', '', jsonb_build_array(jsonb_build_object('id', current_setting('t.lee_ask2')::bigint, 'saw', 'I watched the tunnel run and the drag numbers myself.', 'knows_from', 'sponsor')))$$, 'P0001', 'nor sign it from the several-at-once page');
+reset role;
+select t.ok((select status from public.milestones where id = :'m2') = 'pending', 'the private milestone still waits for its class');
+update public.milestones set private = false where id = :'m2';
 
 -- Members can't ask as a sponsor, and the sponsor's asks don't use up their 3.
 select t.as_('ben'); set local role authenticated;

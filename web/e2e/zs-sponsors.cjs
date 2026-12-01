@@ -3,7 +3,8 @@
 // 2. Logging a milestone queues the sponsor's email; the cron route needs CRON_SECRET and counts it.
 // 3. The sponsor signs it off by link, signed out; the signature says sponsor and carries its trust
 //    label; the link signed only its own milestone.
-// 4. The sponsor follows the team signed out (/sponsor/<token>) and stops the emails.
+// 4. The sponsor follows the team signed out (/sponsor/<token>), never sees a milestone the student
+//    keeps private, and stops the emails.
 // 5. The class shows "Sponsors engaged"; the school's admin sees the company and counts only.
 // The sends are claimed straight in the database with known links (as the cron does), because the
 // real links only ever exist in the email.
@@ -19,7 +20,7 @@ const maya = psql("select id from auth.users where email = 'maya@forge.test'");
 const cara = psql("select id from auth.users where email = 'cara@forge.test'");
 const run = Date.now().toString(36);
 const cls = `cls-sponsor-${run}`, project = `pj-sponsor-${run}`, domain = `sponsor-${run}.edu`;
-const title = `Sponsor e2e: balance within 0.5% (${run})`, title2 = `Sponsor e2e: tunnel run at 30 m/s (${run})`;
+const title = `Sponsor e2e: balance within 0.5% (${run})`, title2 = `Sponsor e2e: tunnel run at 30 m/s (${run})`, title3 = `Sponsor e2e: supplier test under NDA (${run})`;
 const [signTok, signHash] = tok(), [followTok, followHash] = tok();
 
 (async () => {
@@ -54,9 +55,10 @@ const [signTok, signHash] = tok(), [followTok, followHash] = tok();
   let update = "", sam = "";
   await step("logging milestones queues the sponsor's email; the cron needs its secret", async () => {
     psql(`select set_config('request.jwt.claim.sub', '${ben}', false);
-      insert into public.milestones (project_id, community_id, title, detail, evidence) values
-        ('${project}', '${cls}', '${title}', 'Calibrated with dead weights', 'https://example.com/cal'),
-        ('${project}', '${cls}', '${title2}', '', 'https://example.com/run');`);
+      insert into public.milestones (project_id, community_id, title, detail, evidence, private) values
+        ('${project}', '${cls}', '${title}', 'Calibrated with dead weights', 'https://example.com/cal', false),
+        ('${project}', '${cls}', '${title2}', '', 'https://example.com/run', false),
+        ('${project}', '${cls}', '${title3}', '', 'https://example.com/nda', true);`);
     update = psql(`select u.id from public.sponsor_updates u join public.milestones m on m.id = u.milestone_id where m.title = '${title}' and u.kind = 'logged'`);
     if (!update) throw new Error("no update queued");
     const no = await fetch(`${BASE}/api/cron/sponsors`);
@@ -97,6 +99,7 @@ const [signTok, signHash] = tok(), [followTok, followHash] = tok();
     await p.getByText(title, { exact: true }).waitFor();
     await p.getByText(title2, { exact: true }).waitFor();
     await p.getByText("Signed by you").waitFor();
+    if (await p.getByText(title3).count()) throw new Error("the follow page shows a milestone the student keeps private");
     if (await p.getByText("example.com/cal").count()) throw new Error("the follow page shows evidence");
     const ref = await p.evaluate(() => document.querySelector('meta[name="referrer"]')?.getAttribute("content"));
     if (ref !== "no-referrer") throw new Error("referrer: " + ref);
