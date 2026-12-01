@@ -121,6 +121,29 @@ const pw = require("playwright-core");
     await go(j, "/talent");
     await j.getByRole("link", { name: "Register your organization" }).waitFor();
   }, cara);
+  await step("a saved search: Cara saves it, turns its Friday email off and on, the cron does a dry run, she removes it", async () => {
+    await go(cara, "/talent?q=labview");
+    await cara.getByRole("button", { name: "Save search" }).click();
+    await cara.getByText("Saved. You'll get new signed work for it on Fridays.").waitFor({ timeout: 10000 });
+    await go(cara, "/talent?q=labview");
+    const saved = cara.getByRole("list", { name: "Saved searches" });
+    await saved.getByText('"labview"').waitFor({ timeout: 10000 });
+    await saved.getByText(/1 person matches/).waitFor();
+    if (await cara.getByRole("button", { name: "Save search" }).count()) throw new Error("the search on screen is already saved; Save search should be gone");
+    await saved.getByRole("button", { name: /Turn off the Friday email/ }).click();
+    await saved.getByText(/Friday email off/).waitFor({ timeout: 10000 });
+    await saved.getByRole("button", { name: /Turn on the Friday email/ }).click();
+    await saved.getByRole("button", { name: /Turn off the Friday email/ }).waitFor({ timeout: 10000 });
+    const url = BASE + "/api/cron/talent-alerts";
+    const secret = process.env.CRON_SECRET || "cron_forge_e2e";
+    if ((await fetch(url)).status !== 401) throw new Error("no secret should be refused");
+    const r = await fetch(url, { headers: { authorization: `Bearer ${secret}` } });
+    if (r.status !== 200) throw new Error("talent alerts " + r.status + " " + (await r.text()));
+    const out = await r.json();
+    if (out.dry !== true || out.sent !== 0 || out.wouldSend + out.quiet < 1) throw new Error("a dry run should look at Cara's search: " + JSON.stringify(out));
+    await saved.getByRole("button", { name: /Remove/ }).click();
+    await cara.getByRole("list", { name: "Saved searches" }).waitFor({ state: "detached", timeout: 10000 });
+  }, cara);
   await step("signed-out visitors can't open app pages", async () => {
     const ctx = await b.newContext(); const p = await ctx.newPage();
     for (const path of ["/feed", "/messages", "/settings", "/talent", "/u/00000000-0000-0000-0000-000000000000", "/copilot"]) {

@@ -159,7 +159,7 @@ test("the sql shard is every database rule test on disk", () => {
     .sort();
   const listed = sqlTests().map((path) => path.split("/").pop());
   assert.deepEqual(listed, onDisk);
-  assert.equal(onDisk.length, 88);
+  assert.equal(onDisk.length, 89);
   assert.equal(specsFor("sql").length, onDisk.length);
 });
 
