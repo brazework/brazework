@@ -1,7 +1,8 @@
 // The landing page (schools first and the landing journey since 2026-11-26): short, with the product
 // window as the hero. Signed out, on a laptop and a phone: typing a build makes it the milestone and
-// carries it into sign-up; the five views follow it (the professor verifies, the school counts it and
-// exports the evidence, a recruiter finds it, it goes to LinkedIn); a club
+// carries it into sign-up; three acts follow it, one per line of the headline (Build it: the student
+// logs it; Prove it: the professor verifies it and the school counts it; Own it: it goes to LinkedIn and
+// a recruiter finds it); a club
 // build is verified by its officer; every build draws in 3D in Render, Section and Stress; on a laptop
 // the views play as you scroll; what the others can't show; the band for schools and /schools; who
 // it's for and where each starts; the pilot form; the page stays short; with reduced motion, nothing
@@ -22,7 +23,7 @@ async function go(page, path) {
   page.errs = []; page.on("pageerror", (e) => page.errs.push(e.message));
   const BUILD = "Thrust stand calibrated to 0.4 percent";
   const tabs = () => page.getByRole("tablist", { name: "Follow one project" });
-  const selected = async () => (await tabs().getByRole("tab", { selected: true }).innerText()).replace(/^\d\s*/, "").trim();
+  const selected = async () => (await tabs().getByRole("tab", { selected: true }).innerText()).split("\n")[0].trim();
   const view = (id) => page.locator(`#hero-view-${id}`);
 
   await step("hero: what you type is the milestone in the product window, and it goes with you to sign-up", async () => {
@@ -39,44 +40,31 @@ async function go(page, path) {
     if (await page.locator("main").getByText(/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i).count()) throw new Error("the landing page still sells a learning platform");
     const href = await page.locator("#top").getByRole("link", { name: /Get it verified/ }).getAttribute("href");
     if (new URL(href, BASE).searchParams.get("build") !== BUILD) throw new Error(`the button doesn't carry the build: ${href}`);
-    if ((await tabs().getByRole("tab").count()) !== 5) throw new Error("expected five views");
-    if ((await selected()) !== "Student") throw new Error(`the hero opens on ${await selected()}`);
+    if ((await tabs().getByRole("tab").count()) !== 3) throw new Error("expected three acts");
+    if ((await selected()) !== "Build it") throw new Error(`the hero opens on ${await selected()}`);
   }, page);
 
-  await step("hero: the professor verifies it, the school counts it and exports the evidence, a recruiter finds it, it goes everywhere", async () => {
+  await step("hero: the professor verifies it and the school counts it, then it goes everywhere and a recruiter finds it", async () => {
     await page.locator("#hero-card").getByRole("button", { name: "Ask Prof. Dana Ruiz to verify" }).click();
     await view("verify").getByText(BUILD).waitFor();
     for (const who of ["Maya Chen", "Noah Feld", "Tara Singh"]) await view("verify").getByRole("list", { name: "Teammates" }).getByText(who).waitFor();
     const button = view("verify").getByRole("button", { name: "Verify as Prof. Dana Ruiz" });
     if (await button.isVisible()) await button.click().catch(() => {}); // it may finish by itself first
     await view("verify").getByRole("status").getByText(/Verified by Prof\. Dana Ruiz, ME 482, Fall 2026/).waitFor({ timeout: 8000 });
+    await view("verify").getByText("Counted by the School of Engineering").waitFor();
+    await view("verify").getByText("ABET outcome 1 · Solving complex problems").waitFor();
+    await view("verify").getByText("129 verified").waitFor({ timeout: 8000 });
 
-    await tabs().getByRole("tab", { name: "School" }).click();
-    await view("school").getByText("ABET outcome 1 · Solving complex problems").waitFor();
-    await view("school").getByText("+1 just now").waitFor({ timeout: 8000 });
-    await view("school").getByRole("button", { name: "Export evidence" }).click();
-    const report = page.getByRole("dialog", { name: "Sample evidence report" });
-    await report.getByText(BUILD).waitFor();
-    await report.getByRole("button", { name: "Close the report" }).click();
-    await report.waitFor({ state: "detached" });
-
-    await tabs().getByRole("tab", { name: "Recruiter" }).click();
-    await view("recruiter").getByText("robotics, motion planning, verified").waitFor({ timeout: 8000 });
-    await view("recruiter").getByText(BUILD).waitFor();
-    await view("recruiter").getByText(/Verified by Prof\. Dana Ruiz/).first().waitFor();
-    await view("recruiter").getByText("Viewed by Pratt & Whitney").waitFor({ timeout: 8000 });
-
-    await tabs().getByRole("tab", { name: "Everywhere" }).click();
-    // Its note, right away: clicks inside the pinned hero can scroll the page, and the page's position picks the view.
-    await page.locator("#top").getByText("Example · Add to LinkedIn, the verify link and the résumé work today").waitFor();
+    await tabs().getByRole("tab", { name: /Own it/ }).click();
     await view("everywhere").getByRole("button", { name: "Add to LinkedIn" }).click();
     await view("everywhere").getByText("Added to LinkedIn").waitFor();
     await view("everywhere").getByText(/brazework\.com\/v\//).waitFor();
-    await view("everywhere").getByText("Anyone with the link can check who verified it, and when.").waitFor();
-    for (const place of ["LinkedIn", "Résumé", "Handshake, applications"]) await view("everywhere").getByRole("list", { name: "Where it goes" }).getByText(place, { exact: true }).waitFor();
-    // What isn't built says so: Torch's summary for the professor.
-    await tabs().getByRole("tab", { name: "Professor" }).click();
-    await view("verify").getByText("Coming soon:").waitFor();
+    for (const place of ["LinkedIn", "Résumé", "Any application"]) await view("everywhere").getByRole("list", { name: "Where it goes" }).getByText(place, { exact: true }).waitFor();
+    await view("everywhere").getByText(BUILD).waitFor();
+    await view("everywhere").getByText("Viewed by Pratt & Whitney").waitFor({ timeout: 8000 });
+    await view("everywhere").getByText(/robotics, motion planning, verified/).waitFor();
+    // The caption says what is example data.
+    await page.locator("#top").getByText(/Example projects and people/).waitFor();
   }, page);
 
   await step("hero: the example builds take turns on a timer, and picking one stops it", async () => {
@@ -99,9 +87,9 @@ async function go(page, path) {
     const drew = (await page.locator("#cad-stage").getAttribute("data-state")) === "ready";
     if (drew && !(await page.locator("#cad-stage canvas").count())) throw new Error("ready, but no canvas");
     const builds = page.getByRole("group", { name: "Example builds" });
-    const chips = ["Robot arm", "Formula SAE", "Rover autonomy", "Neural network", "Drone", "Truss bridge", "Circuit board", "Backend cluster", "Gearbox", "Rocket avionics"];
+    const chips = ["Robot arm", "Formula SAE", "Rover autonomy", "Neural network", "Drone", "Truss bridge", "Circuit board", "Backend cluster", "Rocket avionics"];
     const names = { "Rover autonomy": ["Render", "Inside", "Cost map"], "Neural network": ["Render", "Layers", "Activations"], "Backend cluster": ["Render", "Inside", "Load"] };
-    if ((await builds.getByRole("button").count()) !== chips.length) throw new Error("expected ten example builds");
+    if ((await builds.getByRole("button").count()) !== chips.length) throw new Error("expected nine example builds");
     for (const chip of chips) {
       await builds.getByRole("button", { name: chip, exact: true }).click();
       if ((await builds.getByRole("button", { name: chip, exact: true }).getAttribute("aria-pressed")) !== "true") throw new Error(`${chip} isn't marked as the build`);
@@ -116,10 +104,10 @@ async function go(page, path) {
     }
     await builds.getByRole("button", { name: "Drone", exact: true }).click();
     await page.locator("#hero-card").getByText(/Aerial Robotics Club · 5-inch inspection quad/).waitFor();
-    await tabs().getByRole("tab", { name: "Club officer" }).click();
+    await tabs().getByRole("tab", { name: /Prove it/ }).click();
     await view("verify").getByRole("status").getByText(/Verified by A\. Novak, president, Aerial Robotics Club/).waitFor({ timeout: 8000 });
     // A software build's proof is its code, linked from GitHub.
-    await tabs().getByRole("tab", { name: "Student" }).click();
+    await tabs().getByRole("tab", { name: /Build it/ }).click();
     await builds.getByRole("button", { name: "Neural network", exact: true }).click();
     await page.locator("#hero-card").getByText("GitHub repo").waitFor();
   }, page);
@@ -129,15 +117,15 @@ async function go(page, path) {
     await hydrated(page.locator("#hero-build"));
     const run = await page.evaluate(() => { const el = document.getElementById("top"); return { top: el.offsetTop, length: el.offsetHeight - innerHeight }; });
     if (run.length < 400) throw new Error(`the hero has no scroll run (${run.length}px)`);
-    for (const [p, name] of [[0.5, "School"], [0.99, "Everywhere"], [0.05, "Student"]]) {
+    for (const [p, name] of [[0.5, "Prove it"], [0.99, "Own it"], [0.05, "Build it"]]) {
       await page.evaluate((y) => window.scrollTo(0, y), Math.round(run.top + run.length * p));
       await page.waitForFunction((n) => document.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.includes(n), name, { timeout: 5000 });
       const box = await tabs().boundingBox();
       if (!box || box.y < 0 || box.y > 950) throw new Error(`at ${p} of the run the window isn't on screen (${box && box.y})`);
     }
-    await tabs().getByRole("tab", { name: "Recruiter" }).click();
-    await page.waitForFunction((r) => Math.abs(scrollY - (r.top + (r.length * 3.5) / 5)) < 40, run, { timeout: 5000 });
-    if ((await selected()) !== "Recruiter") throw new Error(`after scrolling to Recruiter, ${await selected()} is selected`);
+    await tabs().getByRole("tab", { name: /Prove it/ }).click();
+    await page.waitForFunction((r) => Math.abs(scrollY - (r.top + (r.length * 1.5) / 3)) < 40, run, { timeout: 5000 });
+    if ((await selected()) !== "Prove it") throw new Error(`after scrolling to Prove it, ${await selected()} is selected`);
   }, page);
 
   await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework, straight after the hero", async () => {
@@ -197,8 +185,15 @@ async function go(page, path) {
     if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
     // Pick the work example, scroll to the last step, and say yes: the screen answers, and sends nothing.
     await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
-    await torch.locator("li[data-k='3']").evaluate((el) => el.scrollIntoView({ block: "center" }));
-    await torch.getByRole("button", { name: "Yes, save it" }).click();
+    // The last step's screen shows once that step crosses the middle of the screen. One smooth jump
+    // can stop short on a slow runner (this step timed out in CI), so jump instantly and try again
+    // until the screen is the one showing, then answer it.
+    const yes = torch.getByRole("button", { name: "Yes, save it" });
+    for (let i = 0; i < 4 && !(await yes.isVisible()); i++) {
+      await torch.locator("li[data-k='3']").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await yes.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+    }
+    await yes.click();
     await torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ }).waitFor();
   }, page);
 
@@ -306,20 +301,38 @@ async function go(page, path) {
 
   // A phone: the build box is full size, the window keeps its height through every view, nothing scrolls sideways.
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
-  await step("phone: the build box is a full-size field, the hero holds its height through all five views, and nothing scrolls sideways", async () => {
+  await step("phone: the build box is a full-size field, the hero holds its height through all three acts, and nothing scrolls sideways", async () => {
     await go(phone, "/");
     const box = await phone.locator("#hero-build").boundingBox();
     if (!box || box.height < 44) throw new Error(`the build box is ${box && Math.round(box.height)}px tall`);
     const hero = phone.locator("#top");
     const before = Math.round((await hero.boundingBox()).height);
     await phone.getByRole("group", { name: "Example builds" }).getByRole("button", { name: "Drone" }).click();
-    for (const name of ["Club officer", "School", "Recruiter", "Everywhere"]) {
-      await phone.getByRole("tablist", { name: "Follow one project" }).getByRole("tab", { name }).click();
-      if (name === "Club officer") await phone.locator("#hero-view-verify").getByRole("status").getByText(/Verified by A\. Novak, president, Aerial Robotics Club/).waitFor({ timeout: 8000 });
+    for (const name of ["Prove it", "Own it"]) {
+      await phone.getByRole("tablist", { name: "Follow one project" }).getByRole("tab", { name: new RegExp(name) }).click();
+      if (name === "Prove it") await phone.locator("#hero-view-verify").getByRole("status").getByText(/Verified by A\. Novak, president, Aerial Robotics Club/).waitFor({ timeout: 8000 });
       const after = Math.round((await hero.boundingBox()).height);
       if (Math.abs(after - before) > 2) throw new Error(`the hero changed height on ${name}: ${before} to ${after}px`);
       if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`phone has horizontal overflow on ${name}`);
     }
+  }, phone);
+
+  await step("phone: the window rides a rail under the nav, and scrolling plays Build it, Prove it and Own it", async () => {
+    await go(phone, "/");
+    await hydrated(phone.locator("#hero-build"));
+    const rail = await phone.evaluate(() => {
+      const r = document.querySelector(".hero-rail"), st = r?.firstElementChild;
+      if (!r || !st || !r.hasAttribute("data-rail")) return null;
+      return { top: r.getBoundingClientRect().top + scrollY, t0: parseFloat(getComputedStyle(st).top), length: r.offsetHeight - st.offsetHeight };
+    });
+    if (!rail || rail.length < 300) throw new Error(`the hero has no rail on a phone (${JSON.stringify(rail)})`);
+    for (const [p, name] of [[0.5, "Prove it"], [0.95, "Own it"], [0.05, "Build it"]]) {
+      await phone.evaluate((y) => window.scrollTo(0, y), Math.round(rail.top - rail.t0 + rail.length * p));
+      await phone.waitForFunction((n) => document.querySelector('#top [role="tab"][aria-selected="true"]')?.textContent?.includes(n), name, { timeout: 5000 });
+      const top = await phone.evaluate(() => Math.round(document.querySelector(".hero-rail-stick").getBoundingClientRect().top));
+      if (Math.abs(top - rail.t0) > 2) throw new Error(`at ${p} of the rail the window isn't under the nav (${top}px)`);
+    }
+    if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("phone has horizontal overflow on the rail");
   }, phone);
 
   // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
@@ -352,10 +365,10 @@ async function go(page, path) {
     const run = await still.evaluate(() => { const el = document.getElementById("top"); return el.offsetHeight - el.firstElementChild.offsetHeight; });
     if (Math.abs(run) > 2) throw new Error(`the hero still has a scroll run (${run}px)`);
     const t = still.getByRole("tablist", { name: "Follow one project" });
-    await t.getByRole("tab", { name: "Professor" }).click();
+    await t.getByRole("tab", { name: /Prove it/ }).click();
     await still.locator("#hero-view-verify").getByRole("status").getByText(/Verified by Prof\. Dana Ruiz/).waitFor({ timeout: 3000 });
-    await t.getByRole("tab", { name: "Recruiter" }).click();
-    await still.locator("#hero-view-recruiter").getByText("Viewed by Pratt & Whitney").waitFor({ timeout: 3000 });
+    await t.getByRole("tab", { name: /Own it/ }).click();
+    await still.locator("#hero-view-everywhere").getByText("Viewed by Pratt & Whitney").waitFor({ timeout: 3000 });
     if (reducedErrors.length) throw new Error(reducedErrors[0]);
   }, still);
 

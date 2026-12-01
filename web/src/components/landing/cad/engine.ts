@@ -205,14 +205,16 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
     w = Math.max(1, r.width); h = Math.max(1, r.height);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    // The view switcher sits along the stage's bottom edge: lift the build a little so it stands in
+    // the clear space above it, centred, rather than behind the controls.
+    camera.setViewOffset(w, h, 0, h * 0.02, w, h);
     frame();
   }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
 
   function frame() {
-    const fit = (radius * 0.98) / Math.sin((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect * 0.95);
+    const fit = (radius * 0.95) / Math.sin((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect * 0.95);
     camera.position.set(target.x + fit * Math.sin(phi) * Math.sin(theta), target.y + fit * Math.cos(phi), target.z + fit * Math.sin(phi) * Math.cos(theta));
     camera.lookAt(target);
     renderer.render(scene, camera);
