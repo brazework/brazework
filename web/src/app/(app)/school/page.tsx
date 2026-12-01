@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, ClipboardCheck, Download, FolderGit2, GraduationCap, Lock, PenLine, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ClipboardCheck, Download, FolderGit2, GraduationCap, Layers, Lock, PenLine, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -16,7 +16,8 @@ import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty } from "./portal-forms";
 import { CampusAdmins, type Placeable } from "./campus-admins";
 import { ClubRequests, type QueueRow } from "./club-requests";
-import { myTitle, type ScopeRow, type StaffRow } from "@/lib/school-scope";
+import { needsYou } from "@/lib/school-requests";
+import { myTitle, scopeTree, type ScopeRow, type ScopeUnit, type StaffRow } from "@/lib/school-scope";
 
 export const metadata: Metadata = { title: "Your school" };
 
@@ -133,13 +134,28 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const queue = (queueRes.data ?? []) as QueueRow[];
   const chairsVerify = (settingsRes.data as { chairs_verify?: boolean } | null)?.chairs_verify === true;
   const campusAdmin = scope.some((r) => r.kind === "campus" && r.my_role === "admin");
+  // The proof each club gave (a page on the school's site), readable by the staff who handle the request.
+  const { data: proofRows } = queue.length ? await supabase.from("club_school_links").select("community_id, evidence_url").in("community_id", queue.map((q) => q.community_id)) : { data: [] };
+  const clubProof = Object.fromEntries(((proofRows ?? []) as { community_id: string; evidence_url: string | null }[]).filter((r) => /^https?:\/\//i.test(r.evidence_url ?? "")).map((r) => [r.community_id, r.evidence_url as string]));
+  // What waits on you: a request to place (campus) or to decide (the dean's office). The rest of the
+  // queue is in your part of the school but someone else's call.
+  const actionable = queue.filter(needsYou);
+  const toPlace = actionable.filter((r) => !r.unit_id).length;
+  // Your part of the school, for a college or department's people: the top of your tree (its counts
+  // include what's below it) and the units under it.
+  const tree = scopeTree(scope);
+  const myUnits = tree.filter((u) => u.kind !== "campus");
+  const scoped = !runs && myUnits.length > 0;
+  const sum = (k: "classes" | "clubs" | "students" | "verified") => myUnits.reduce((n, u) => n + u[k], 0);
+  const colleges = tree.find((u) => u.kind === "campus") ? tree.filter((u) => u.kind !== "campus") : [];
+  const placedClasses = placeable.filter((p) => p.kind === "class");
 
   const role = runs ? "Campus admin" : (isStaff && myTitle(scope)) || (isFaculty ? "Faculty" : classes.length ? "Student" : null);
   const admin = runs || (isStaff && scope.length > 0);
   const tabs: { id: Tab; label: string; href: string; count?: number }[] = [
     { id: "overview", label: "Overview", href: "/school" },
     { id: "classes", label: "Classes", href: "/school?tab=classes" },
-    { id: "clubs", label: "Clubs", href: "/school?tab=clubs", count: queue.length || undefined },
+    { id: "clubs", label: "Clubs", href: "/school?tab=clubs", count: actionable.length || undefined },
     ...(admin ? [{ id: "admin" as const, label: "Admin", href: "/school?tab=admin" }] : []),
   ];
   const tab: Tab = tabs.some((t) => t.id === sp.tab) ? (sp.tab as Tab) : "overview";
@@ -211,9 +227,11 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
               <NextStrip icon={<ClipboardCheck />} action={<Link href={`/c/${firstToSign.id}#to-sign`} className={nextButtonCls}>Review and sign</Link>}>
                 {toSign === 1 ? "One milestone is" : `${toSign} milestones are`} waiting for your signature{teaching.filter((c) => c.waiting).length > 1 ? " across your classes" : ` in ${courseOf(firstToSign)}`}.
               </NextStrip>
-            ) : queue.length > 0 ? (
-              <NextStrip icon={<ShieldCheck />} action={<Link href="/school?tab=clubs#club-requests" className={nextButtonCls}>Review</Link>}>
-                {queue.length === 1 ? "One club is" : `${queue.length} clubs are`} asking to be verified as one of {name}&apos;s clubs.
+            ) : actionable.length > 0 ? (
+              <NextStrip icon={<ShieldCheck />} action={<Link href="/school?tab=clubs#club-requests" className={nextButtonCls}>{toPlace ? "Place them" : "Review"}</Link>}>
+                {toPlace
+                  ? <>{toPlace === 1 ? "One club is" : `${toPlace} clubs are`} asking to be verified and {toPlace === 1 ? "needs" : "need"} a college. Place {toPlace === 1 ? "it" : "them"}, and that dean&apos;s office decides.</>
+                  : <>{actionable.length === 1 ? "One club is" : `${actionable.length} clubs are`} waiting for your office to verify {actionable.length === 1 ? "it" : "them"} as {name} {actionable.length === 1 ? "club" : "clubs"}.</>}
               </NextStrip>
             ) : notStarted ? (
               <NextStrip icon={<FolderGit2 />} action={<Link href={`/c/${notStarted.id}#projects`} className={nextButtonCls}>Start it</Link>}>
@@ -238,6 +256,24 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                 { label: "Signed in clubs", value: overview.verified_in_clubs, tone: overview.verified_in_clubs ? "ok" : undefined, hint: "By club officers" },
                 { label: "Verified clubs", value: overview.clubs, href: "/school?tab=clubs", hint: `${overview.active_clubs} active` },
               ]} />
+            </section>
+          )}
+
+          {/* A college or department's people: their part of the school, as the campus sees the whole. */}
+          {scoped && (
+            <section aria-labelledby="my-part-h">
+              <SectionHead id="my-part-h" title={myUnits.length === 1 ? myUnits[0].name : "Your part of the school"} note={myUnits.length === 1 ? (myUnits[0].kind === "college" ? "Your college, with its departments" : "Your department") : undefined}
+                action={<Link href="/school?tab=admin" className="text-[13px] text-muted hover:text-text">People and structure</Link>} />
+              <Ledger label="Your part of the school" cells={[
+                { label: "Classes", value: sum("classes"), href: "/school?tab=classes" },
+                { label: "Students", value: sum("students"), hint: "In its classes and clubs" },
+                { label: "Signed results", value: sum("verified"), tone: sum("verified") ? "ok" : undefined, hint: "By faculty and officers" },
+                { label: "Verified clubs", value: sum("clubs"), href: "/school?tab=clubs" },
+                { label: "Clubs waiting", value: queue.length, href: "/school?tab=clubs#club-requests", tone: queue.length ? "wait" : undefined, hint: actionable.length ? `${actionable.length} on you` : "None on you" },
+              ]} />
+              {myUnits.some((u) => u.children.length > 0) && (
+                <div className="mt-4"><UnitRows units={myUnits.flatMap((u) => u.children)} label="Departments" /></div>
+              )}
             </section>
           )}
 
@@ -291,6 +327,15 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                   <BarList rows={teachRows} label="Signed and waiting by class" />
                 </ChartCard>
               )}
+            </section>
+          )}
+
+          {/* The campus's colleges at a glance, for its admins. */}
+          {runs && colleges.length > 0 && (
+            <section aria-labelledby="colleges-h">
+              <SectionHead id="colleges-h" title="Colleges" count={colleges.length} note="Each sees only its own classes, clubs and students"
+                action={<Link href="/school?tab=admin" className="text-[13px] text-muted hover:text-text">People and structure</Link>} />
+              <UnitRows units={colleges} label="Colleges" />
             </section>
           )}
 
@@ -385,7 +430,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                 <section aria-labelledby="now-h">
                   <SectionHead id="now-h" title={`This semester · ${terms[0]}`} count={now.length} />
                   {now.length ? <ClassRows classes={now} standing={standing} /> : (
-                    <p className="text-[13px] text-muted">{isFaculty ? "No classes this semester yet. Start one above and paste its roster." : "No classes this semester yet. When your professor adds your class with your school email, you're in it."}</p>
+                    <p className="text-[13px] text-muted">{isFaculty ? "You're not teaching a class this semester yet. Start one above and paste its roster." : admin ? "You're not in a class yourself this semester. Your school's classes are below." : "No classes this semester yet. When your professor adds your class with your school email, you're in it."}</p>
                   )}
                 </section>
                 {other.length > 0 && (
@@ -397,6 +442,20 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
               </>
             );
           })()}
+          {scoped && (
+            <section aria-labelledby="unit-classes-h">
+              <SectionHead id="unit-classes-h" title={myUnits.length === 1 ? `Classes in ${myUnits[0].name}` : "Classes in your part of the school"} count={sum("classes")} note="Totals only: class work stays with its students and faculty" />
+              {placedClasses.length ? (
+                <Rows label="Classes in your part of the school">
+                  {placedClasses.map((c) => (
+                    <Row key={c.id} href={`/c/${c.id}`}
+                      leading={<span className="grid h-7 min-w-12 place-items-center rounded-md border border-line bg-surface-2/60 px-1.5 font-mono text-[11px] text-text-2">{courseOf(c)}</span>}
+                      title={titleOf(c.name)} meta={[c.detail.split(" · ").slice(1).join(" · "), unitName(scope, c.unit_id)].filter(Boolean).join(" · ")} />
+                  ))}
+                </Rows>
+              ) : <p className="text-[13px] text-muted">{sum("classes") ? "Classes here are placed in a department you can see but not change." : "No classes are placed here yet. Your campus admins place each class in its college or department."}</p>}
+            </section>
+          )}
           {runs && overview && overview.by_class.length > 0 && (
             <section aria-labelledby="all-classes-h">
               <SectionHead id="all-classes-h" title="Every class at your school" count={overview.by_class.length} note="Totals only: class work stays with its students and faculty" />
@@ -410,8 +469,8 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
         <div className="flex flex-col gap-8">
           {isStaff && campusAdminsB && (
             <section id="club-requests" aria-labelledby="club-requests-h" className="scroll-mt-24">
-              <SectionHead id="club-requests-h" title="Asking to be verified" count={queue.length} note="The campus places each in a college; its dean's office verifies it" />
-              <ClubRequests domain={domain} queue={queue} rows={scope} chairsVerify={chairsVerify} campusAdmin={campusAdmin} />
+              <SectionHead id="club-requests-h" title="Asking to be verified" count={queue.length} note={campusAdmin ? "Place each in a college; its dean's office verifies it. Reminders go out after a week." : "Placed in your part of the school. Reminders go out after a week."} />
+              <ClubRequests domain={domain} queue={queue} rows={scope} chairsVerify={chairsVerify} campusAdmin={campusAdmin} evidence={clubProof} now={requestTime()} />
             </section>
           )}
           <section aria-labelledby="school-clubs">
@@ -423,7 +482,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                 ))}
               </Rows>
             ) : (
-              <p className="text-[13px] text-muted">No verified clubs yet. A club officer asks to be verified as one of {name}&apos;s clubs from the club&apos;s Manage page. Officers then sign their members&apos; work, and it counts here.</p>
+              <p className="text-[13px] text-muted">{admin ? <>No verified clubs yet. Officers ask from their club&apos;s Manage page; their requests show above for your office to decide.</> : <>No verified clubs at {name} yet. Run a club here? Ask to verify it from your club&apos;s Manage page, under School.</>}</p>
             )}
           </section>
         </div>
@@ -503,4 +562,22 @@ function Signed({ n }: { n: number }) {
 
 function Waiting({ n, label }: { n: number; label: string }) {
   return <span className={n ? "inline-flex items-center gap-1 font-medium text-text-2" : "inline-flex items-center gap-1 text-faint"}><span aria-hidden="true" className="block size-3 rounded-full border-2 border-dashed border-wait" />{n} {label}</span>;
+}
+
+// A college's or department's row: its name and what sits in it (counts include its departments).
+function UnitRows({ units, label }: { units: ScopeUnit[]; label: string }) {
+  return (
+    <Rows label={label}>
+      {units.map((u) => (
+        <Row key={u.id} href="/school?tab=admin"
+          leading={<span className="grid size-7 place-items-center rounded-md border border-line bg-surface-2/60 text-text-2">{u.kind === "college" ? <Building2 className="size-3.5" aria-hidden="true" /> : <Layers className="size-3.5" aria-hidden="true" />}</span>}
+          title={u.name} meta={`${plural(u.classes, "class", "classes")} · ${plural(u.clubs, "club")} · ${plural(u.students, "student")}${u.children.length ? ` · ${plural(u.children.length, "department")}` : ""}`}
+          columns={<Signed n={u.verified} />} />
+      ))}
+    </Rows>
+  );
+}
+
+function unitName(rows: ScopeRow[], id: string | null) {
+  return id ? rows.find((r) => r.id === id)?.name ?? "" : "Not placed yet";
 }
