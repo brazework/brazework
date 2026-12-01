@@ -185,16 +185,23 @@ async function go(page, path) {
     if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
     // Pick the work example, scroll to the last step, and say yes: the screen answers, and sends nothing.
     await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
-    // The last step's screen shows once that step crosses the middle of the screen. One smooth jump
-    // can stop short on a slow runner (this step timed out in CI), so jump instantly and try again
-    // until the screen is the one showing, then answer it.
+    // The last step's screen shows only while that step sits in the middle of the screen, so a plain
+    // click() can't answer it reliably. When its first try misses on a slow runner (the screen still
+    // sliding in), Playwright retries with the button scrolled to the bottom of the screen. That moves
+    // the story back a step and hides the button, and the click waits out its 30 s (CI, five times
+    // between 2026-11-28 and 12-01, always parked on step 3). So: center the last step, let its screen
+    // settle, click the button where it is without Playwright's retry scrolling (force), and go again
+    // if no answer shows. The answer showing proves the real mouse click landed on the button.
     const yes = torch.getByRole("button", { name: "Yes, save it" });
-    for (let i = 0; i < 4 && !(await yes.isVisible()); i++) {
+    const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
+    for (let i = 0; i < 5 && !(await answered.isVisible()); i++) {
       await torch.locator("li[data-k='3']").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-      await yes.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+      if (!(await yes.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
+      await yes.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
+      await yes.click({ force: true, timeout: 3000 }).catch(() => {});
+      await answered.waitFor({ timeout: 2000 }).catch(() => {});
     }
-    await yes.click();
-    await torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ }).waitFor();
+    await answered.waitFor();
   }, page);
 
   await step("who it's for: students, professionals, clubs and schools, each with where to start; companies get a line", async () => {
