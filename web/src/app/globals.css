@@ -411,6 +411,41 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   transition: border-color 0.15s ease, box-shadow 0.2s ease;
   &:hover, &:focus-within { border-color: var(--border-strong); }
 }
+/* Home's feed cards (depth pass 2026-11-30): the same flat panel, lifted off the page by a soft
+   two-step shadow so posts read as objects on the sheet; a little more lift and a firmer edge on hover.
+   Dark has no light to cast a shadow on, so a faint bright top edge does the lifting there. */
+:root {
+  --feed-shadow: 0 1px 2px rgb(15 16 18 / 0.04), 0 8px 20px -12px rgb(15 16 18 / 0.14);
+  --feed-shadow-hover: 0 1px 2px rgb(15 16 18 / 0.05), 0 14px 32px -14px rgb(15 16 18 / 0.22);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --feed-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -14px rgb(0 0 0 / 0.8);
+    --feed-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.45), 0 16px 36px -16px rgb(0 0 0 / 0.9);
+  }
+}
+:root[data-theme="dark"] {
+  --feed-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -14px rgb(0 0 0 / 0.8);
+  --feed-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.45), 0 16px 36px -16px rgb(0 0 0 / 0.9);
+}
+@utility feed-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--feed-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+  &:hover, &:focus-within { border-color: var(--border-strong); box-shadow: var(--feed-shadow-hover); }
+}
+/* On a phone, a Home card is a full-width sheet: out past main's side padding (px-5), square, no side
+   edges or shadow; sheets sit 8px apart on the page ground. !important so it wins over the card's own
+   radius and the feed-card lift whatever order the utilities land in. Padding stays the card's own. */
+@utility feed-sheet {
+  @media (width < 40rem) {
+    margin-inline: -1.25rem !important;
+    border-radius: 0 !important;
+    border-inline-width: 0 !important;
+    box-shadow: none !important;
+  }
+}
 /* Home's top panel (2026-11-26): the clearest glass in the app. It sits still at the top of the page,
    so a real backdrop blur costs nothing on scroll; the app's soft lights glow through it. */
 .home-glass {

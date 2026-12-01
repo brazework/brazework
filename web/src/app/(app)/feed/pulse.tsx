@@ -40,7 +40,7 @@ export async function HomePulse() {
   const more = faces.length - names.length;
 
   return (
-    <section aria-label="Happening on Brazework" className={`glass-card rounded-2xl px-4 py-3 ${faces.length ? "" : "xl:hidden"}`}>
+    <section aria-label="Happening on Brazework" className={`feed-card rounded-2xl px-4 py-3 feed-sheet max-sm:px-5 ${faces.length ? "" : "xl:hidden"}`}>
       {faces.length > 0 && (
         <div className="flex items-center gap-3">
           <div className="flex shrink-0 -space-x-2">

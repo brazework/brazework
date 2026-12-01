@@ -152,7 +152,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
       onDrop={(e) => { if (!mediaEnabled) return; e.preventDefault(); setDragging(false); pickFiles(e.dataTransfer.files); }}
       // While you type or a menu is open, the box sits above what's around it, so the @ list and the
       // tool menus are never drawn under them (its glass makes it a layer of its own).
-      className={cn("relative rounded-2xl p-4 transition focus-within:z-30 focus-within:border-line-strong has-[[aria-expanded=true]]:z-30 has-[[role=listbox]]:z-30", asking ? "ai-border shadow-[var(--shadow)]" : "glass-card", dragging && "scale-[1.01]")}
+      className={cn("relative rounded-2xl p-4 transition focus-within:z-30 focus-within:border-line-strong has-[[aria-expanded=true]]:z-30 has-[[role=listbox]]:z-30", asking ? "ai-border shadow-[var(--shadow)]" : "feed-card", dragging && "scale-[1.01]")}
     >
       {!asking && <input type="hidden" name="kind" value={kind} />}
       {!asking && projectId && <input type="hidden" name="project_id" value={projectId} />}
