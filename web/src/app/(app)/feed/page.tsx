@@ -58,6 +58,8 @@ const KINDS = [
   { id: "project", label: "Projects" },
   { id: "update", label: "Updates" },
   { id: "video", label: "Videos" },
+  // Only work someone signed: verified milestones, no posts (in every tab, Latest included).
+  { id: "signed", label: "Signed work" },
 ] as const;
 const SORTS = [
   { id: "best", label: "Best" },
@@ -129,8 +131,8 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
   // Fetched alongside the posts, not after them.
   type M = { id: string; title: string; detail: string; reviewed_at: string | null; community_id: string | null; community_name: string; reviewer_name: string; vouched_by?: string; owner_id: string; project: { id: string; title: string; private: boolean } | null; owner: { id: string; first_name: string; last_name: string; avatar_path?: string | null } | null };
   const proofP: Promise<M[]> = (async () => {
-    if (!proofOn || tag || (kind !== "" && kind !== "result") || tab === "latest") return [];
-    let q = supabase.from("milestones").select(`id, title, detail, reviewed_at, community_id, community_name, reviewer_name${vouchesOn ? ", vouched_by" : ""}, owner_id, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${mediaEnabled ? ", avatar_path" : ""})`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(12);
+    if (!proofOn || tag || (kind !== "signed" && ((kind !== "" && kind !== "result") || tab === "latest"))) return [];
+    let q = supabase.from("milestones").select(`id, title, detail, reviewed_at, community_id, community_name, reviewer_name${vouchesOn ? ", vouched_by" : ""}, owner_id, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${mediaEnabled ? ", avatar_path" : ""})`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(kind === "signed" ? 40 : 12);
     if (tab === "communities") q = cids.length ? q.in("community_id", cids) : q.eq("community_id", "none");
     if (tab === "chapter") q = q.eq("community_id", chapter?.id ?? "none");
     if (tab === "following") q = people.length ? q.in("owner_id", people.slice(0, 300)) : q.eq("owner_id", user.id);
@@ -155,6 +157,11 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
     emptyBody = cids.length ? "Open one and start a conversation." : "Join clubs and their latest posts and verified work show up here.";
     emptyAction = <Link href="/communities" className="text-sm underline underline-offset-4">Discover clubs</Link>;
   }
+  if (kind === "signed") {
+    emptyTitle = "No signed work here yet";
+    emptyBody = "When a professor, club officer or coworker signs someone's work, it shows here with who signed it.";
+    emptyAction = <Link href="/projects" className="text-sm underline underline-offset-4">Log your own work</Link>;
+  }
 
   // Club-verified proof, woven into the posts (For you by score; the other tabs by time).
   const mineClubs = new Set(cids);
@@ -169,7 +176,9 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
   // Page 1: one call (supabase/feed-pages.sql). The browser asks for the next pages as you scroll.
   let first: FirstPage = { items: [], next: null, as_of: new Date(now).toISOString() };
   let params: FeedParams | null = null;
-  if (pagesOn && !(tab === "chapter" && !chapter)) {
+  if (kind === "signed") {
+    // Signed work only: the verified milestones above, and no posts (so no pages to fetch).
+  } else if (pagesOn && !(tab === "chapter" && !chapter)) {
     params = {
       tab: tab === "communities" ? "clubs" : tab === "chapter" ? "community" : tab,
       sort: tab === "for-you" ? sort : sort === "old" ? "old" : "new",
@@ -374,9 +383,9 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/feed">["search
         </div>
       )}
       <div className="mt-5 flex flex-col gap-4 sm:mt-6">
-        {first.items.length === 0 && <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />}
+        {first.items.length === 0 && proofs.length === 0 && <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />}
         <FeedList first={first} params={params} proofs={proofs} ranked={tab === "for-you" && sort === "best"} me={user.id} viewer={viewer} slots={{}}
-          end={first.items.length > 0 ? <FeedEnd tab={tab} /> : null} />
+          end={first.items.length + proofs.length > 0 ? <FeedEnd tab={tab} /> : null} />
       </div>
     </>
   );
