@@ -1,5 +1,5 @@
--- Step 116: capstone sponsors, for real (Linear BRA-32, docs/verified-work-data.md item 0.6). Run after
--- courses-drop.sql. Additive and safe to re-run.
+-- Step 117: capstone sponsors, for real (Linear BRA-32, docs/verified-work-data.md item 0.6). Run after
+-- school-showcase.sql (step 116). Additive and safe to re-run.
 --
 -- The landing page and /schools promise "Sponsors sign off results by email and meet the team". Until
 -- now a sponsor could only sign the way anyone signs (vouches.sql). Now a class project names its
