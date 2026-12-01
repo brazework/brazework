@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BarList, ChartCard, Figure, Legend, Ring, WeekChart } from "@/components/app/charts";
 import { LiveRefresh } from "@/components/app/live-refresh";
+import { ClassSponsors } from "@/components/app/sponsors-engaged";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { Timeline, TimelineRow } from "@/components/app/timeline";
 import { VerifiedStamp, WaitingStamp } from "@/components/app/verified-seal";
@@ -139,6 +140,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
             <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>Class work stays with its students and faculty. Your school page counts what&apos;s signed here, and the evidence export lists it: who did it, who signed it, and the proof.</span>
           </p>
+          <Suspense fallback={null}><ClassSponsors cid={c.id} /></Suspense>
         </div>
       ) : (
         <>
@@ -288,6 +290,8 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                   )}
                 </section>
               )}
+
+              <Suspense fallback={null}><ClassSponsors cid={c.id} /></Suspense>
 
               {/* Signed lately: the proof this class has produced, as it goes on students' records. */}
               {(faculty || recentSigned.length > 0) && (

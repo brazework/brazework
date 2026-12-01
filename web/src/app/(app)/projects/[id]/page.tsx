@@ -1,5 +1,6 @@
 import { emberCreditCost } from "@/lib/ember-credits";
 import { ProjectSignoff } from "./signoff";
+import { SponsorPanel, type SponsorView } from "./sponsor-panel";
 import type { Metadata } from "next";
 import { ReportLink } from "@/components/report/report-dialog";
 import { ArrowLeft, BadgeCheck, ChevronDown, ExternalLink, Images, Megaphone, Pencil, Play } from "lucide-react";
@@ -128,6 +129,12 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
     f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
     f.goals ? loadRecord(supabase, user.id) : Promise.resolve(null),
   ]) : [{ data: [] }, { data: [] }, null, null];
+  // A class project's capstone sponsor (supabase/capstone-sponsors.sql, BRA-32).
+  const [sponsorRes, canSponsorRes] = f.capstoneSponsors && p.community_id
+    ? await Promise.all([supabase.rpc("project_sponsor", { p_project: id }), supabase.rpc("can_set_sponsor", { p_project: id })])
+    : [{ data: null }, { data: false }];
+  const sponsor = (sponsorRes.data ?? null) as SponsorView | null;
+  const canSponsor = canSponsorRes.data === true;
   const drafts = (draftRes.data ?? []) as unknown as ToolDraft[];
   const officers = (officerRes.data ?? []) as unknown as MemberRow[];
   const signers = signersFor(officers, user.id);
@@ -277,6 +284,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           {(team.length > 0 || canManage) && <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} me={user.id} />}
           {!own && <Link href={`/messages/new?to=${p.owner_id}`} className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-lg border border-line text-sm font-medium transition hover:bg-hover">Message {owner?.first_name || "them"}</Link>}
         </Panel>
+        {(sponsor || canSponsor) && <SponsorPanel projectId={p.id} sponsor={sponsor} canEdit={canSponsor} />}
         {/* For people reading someone else's build (less clutter, Nov 21): you know your own project, and
             Torch is in the bar at the top of every page. */}
         {!own && <ThirtySeconds lines={summary} ownerId={p.owner_id} />}

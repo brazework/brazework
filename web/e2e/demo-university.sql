@@ -8,7 +8,7 @@ do $$
 declare
   d text := current_setting('demo.domain');
   dean uuid; prof uuid; ta uuid; ava uuid; ben uuid; cleo uuid; dev uuid; eli uuid; fay uuid;
-  org text; c text; club text; p1 text; p2 text;
+  org text; c text; club text; p1 text; p2 text; sm text;
 begin
   select id into dean from auth.users where email = 'dean@' || d;
   select id into prof from auth.users where email = 'prof@' || d;
@@ -77,6 +77,26 @@ begin
     (p2, dev, c, 'ME 410 · Capstone Design', 'Climbed 12 stairs with an 80 kg load', 'Video and motor current traces attached.', 'https://example.com/stair-video', current_date - 2, 'pending', '', '', null, false, now() - interval '2 days', now() - interval '2 days'),
     (p1, cleo, c, 'ME 410 · Capstone Design', 'Calibrated the vent''s temperature sensors to ±0.3 °C', 'Against a reference thermometer at 10, 20 and 30 °C.', 'https://example.com/sensor-calibration', current_date - 1, 'pending', '', '', null, false, now() - interval '1 days', now() - interval '1 days');
   alter table public.milestones enable trigger user;
+
+  -- Capstone sponsors (supabase/capstone-sponsors.sql, BRA-32), where the database has them: the grower
+  -- sponsors the greenhouse team and signed off one of its results by email (no account; the signature
+  -- carries its trust label), and a mobility company follows the stair-climber team. Made-up companies
+  -- on .example addresses, so nothing is ever emailed.
+  if to_regprocedure('public.capstone_sponsors_ready()') is not null then
+    insert into public.project_sponsors (project_id, company, set_by) values (p1, 'Hartwell Growers', ava), (p2, 'Kinetic Mobility', prof);
+    insert into public.project_sponsor_contacts (project_id, email, added_by) values
+      (p1, 'maria.hartwell@hartwellgrowers.example', ava), (p2, 'j.lin@kineticmobility.example', prof);
+    alter table public.milestones disable trigger user;
+    insert into public.milestones (project_id, owner_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, review_note, reviewed_at, private, shared_at, created_at)
+    values (p1, ava, c, 'ME 410 · Capstone Design', 'Sponsor walk-through: the vent ran a full day in the grower''s greenhouse', 'Maria Hartwell watched it open and close through a hot afternoon.', 'https://example.com/vent-walkthrough', current_date - 6,
+            'verified', 'Maria Hartwell', 'sponsor', 'Maria Hartwell, Operations Manager · hartwellgrowers.example (company not verified)',
+            'I watched the vent hold the house at 24 °C from noon to 6 pm, opening on its own as the sun came round.', now() - interval '5 days', false, now() - interval '6 days', now() - interval '6 days')
+    returning id into sm;
+    alter table public.milestones enable trigger user;
+    insert into public.milestone_vouches (milestone_id, requested_by, email, relationship, token_hash, state, voucher_name, voucher_title, saw, knows_from, answered_at)
+    values (sm, ava, 'maria.hartwell@hartwellgrowers.example', 'sponsor', md5(random()::text) || md5(random()::text), 'vouched', 'Maria Hartwell', 'Operations Manager',
+            'I watched the vent hold the house at 24 °C from noon to 6 pm, opening on its own as the sun came round.', 'Hartwell Growers sponsors their capstone', now() - interval '5 days');
+  end if;
 
   -- A club on campus, with an officer.
   insert into public.communities (name, about, field, type, privacy, topics, rules, owner_id, owner_name, school_domain)

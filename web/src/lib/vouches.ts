@@ -7,7 +7,7 @@ import { LINKEDIN_ADD_HERE } from "@/lib/linkedin";
 import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
 import type { Signature } from "@/lib/signatures";
 import { createClient, getViewer } from "@/lib/supabase/server";
-import { RELATIONSHIPS, type Relationship } from "@/lib/vouch-email";
+import { RELATIONSHIPS, type Relationship, type SignerRole } from "@/lib/vouch-email";
 import { askProjectSignoff, askToVouch, type VouchState } from "@/lib/vouch-ask";
 
 // Vouches (supabase/vouches.sql, Linear FIX-94): proof without a club. The database decides who may
@@ -80,13 +80,13 @@ export async function previewVouch(token: string) {
   const supabase = await createClient();
   const { data } = await supabase.rpc("vouch_preview", { p_token_hash: hash(token) });
   return (data ?? null) as null | {
-    state: "asked" | "vouched" | "declined" | "expired" | "withdrawn"; email: string; relationship: Relationship; member: string; project: string;
+    state: "asked" | "vouched" | "declined" | "expired" | "withdrawn"; email: string; relationship: SignerRole; member: string; project: string;
     title: string; detail: string; evidence: string; evidence_items: { type: string; url?: string }[]; achieved_on: string | null; expires_at: string;
   };
 }
 
 // ---------- Several asks at once (supabase/signer-tools.sql) ----------
-export type InboxAsk = { id: number; relationship: Relationship; expires_at: string; member: string; project: string; title: string; detail: string; achieved_on: string | null; links: string[] };
+export type InboxAsk = { id: number; relationship: SignerRole; expires_at: string; member: string; project: string; title: string; detail: string; achieved_on: string | null; links: string[] };
 
 /** The other asks sent to the same address as this link (empty unless the link is live or was used today). */
 export async function vouchInbox(token: string): Promise<InboxAsk[]> {

@@ -124,3 +124,4 @@ campus-admins
 campus-admins-b
 talent-alerts
 courses-drop
+capstone-sponsors

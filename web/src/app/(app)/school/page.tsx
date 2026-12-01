@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LiveRefresh } from "@/components/app/live-refresh";
+import { SchoolSponsors } from "@/components/app/sponsors-engaged";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
 import { Ledger, PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
@@ -304,6 +305,8 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
               </div>
             </section>
           )}
+
+          {runs && <Suspense fallback={null}><SchoolSponsors domain={domain} /></Suspense>}
 
           {/* Analytics for faculty: their classes. */}
           {teaching.length > 0 && (
