@@ -7,6 +7,9 @@ import { Tilt } from "./tilt";
 // docs/strategy.md; not a learning platform since 2026-11-29, BRA-8). The hero does the showing; ForSchools is the
 // one band that speaks to the school that pays; /schools says the rest and /pricing has the prices
 // (no price on this page: the founders, 2026-11-27). Audiences says who it's for and where each starts.
+// Who it's for and the band for schools are scroll-locked scenes (2026-12-01, globals.css .scene): on a
+// phone the four cards travel past as you scroll, on a laptop they're dealt onto the table; the
+// schools' outcomes light up one by one as a seam runs across them.
 // The whole page tells one story (2026-11-26, Ian and Josh: "include professionals", "tie it all
 // together"): what it is (the hero), how it works in three steps that are the same for everyone (How),
 // who it's for, students and professionals alike (Audiences), what a school gets (ForSchools, Compare),
@@ -27,15 +30,18 @@ export const SCHOOL_OUTCOMES = [
 
 export function ForSchools() {
   return (
-    <section id="schools" aria-labelledby="schools-h" className="schools-band relative isolate scroll-mt-20 overflow-hidden border-y border-line py-16 text-text md:py-24">
+    <section id="schools" aria-labelledby="schools-h" className="scene scene-schools schools-band relative isolate scroll-mt-20 border-y border-line text-text">
+      <div className="scene-pin relative isolate overflow-hidden py-16 md:py-24">
       <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0 -z-10 opacity-70" />
-      <div className="mx-auto max-w-6xl px-5 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
         <p className="inline-flex items-center gap-2 font-mono text-xs text-faint"><GraduationCap className="size-3.5" aria-hidden="true" /> For schools</p>
         <h2 id="schools-h" className={`${H2} mt-4 max-w-[22ch]`}>Your students&apos; project work, verified by the people who saw it.</h2>
-        <p className="mt-5 max-w-[40rem] text-lg leading-relaxed text-muted">Show off the work your classes and clubs verify, help companies find and hire your students, and give capstone sponsors a reason to come back. The school pays; students and clubs never do.</p>
-        <ul className="reveal mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:mt-10 lg:grid-cols-4">
-          {SCHOOL_OUTCOMES.map((o) => (
-            <li key={o.title} className="flex flex-col bg-surface p-4 sm:p-6">
+        <p className="schools-lead mt-5 max-w-[40rem] text-lg leading-relaxed text-muted">Show off the work your classes and clubs verify, help companies find and hire your students, and give capstone sponsors a reason to come back. The school pays; students and clubs never do.</p>
+        <div className="relative mt-8 md:mt-10">
+        <div aria-hidden="true" className="absolute inset-x-4 -top-px z-10"><div className="scene-seam seam"><span className="seam-fill" /><span className="seam-head" /></div></div>
+        <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
+          {SCHOOL_OUTCOMES.map((o, i) => (
+            <li key={o.title} className="school-tile flex flex-col bg-surface p-4 sm:p-6" style={{ "--i": i } as React.CSSProperties}>
               <span className="flex items-center justify-between gap-3">
                 <o.icon className="size-5 text-brand" aria-hidden="true" />
                 {o.soon && <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] text-faint"><span className="max-sm:hidden">With pilot schools</span><span className="sm:hidden" aria-hidden="true">Soon</span></span>}
@@ -46,13 +52,15 @@ export function ForSchools() {
             </li>
           ))}
         </ul>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+        </div>
+        <div className="scene-rise mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/schools" className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent transition hover:opacity-90">See what schools get <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="#pilot" className="inline-flex h-11 items-center rounded-lg border border-line-strong px-5 text-[15px] transition hover:bg-hover">Start a pilot</Link>
           </div>
           <p className="text-sm text-muted"><BarChart3 className="mr-1.5 inline size-4 align-[-3px]" aria-hidden="true" />Priced per school, never per student or club. <Link href="/pricing" className="font-medium text-text underline-offset-4 hover:underline">See pricing</Link></p>
         </div>
+      </div>
       </div>
     </section>
   );
@@ -67,13 +75,15 @@ const FOR: { icon: typeof Users; who: string; body: string; cta: string; href: s
 
 export function Audiences() {
   return (
-    <section id="for" aria-labelledby="for-h" className="scroll-mt-20 py-16 md:py-24">
-      <div className="mx-auto max-w-6xl px-5 sm:px-6">
+    <section id="for" aria-labelledby="for-h" className="scene scene-for scroll-mt-20">
+      <div className="scene-pin py-16 md:py-24">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
         <h2 id="for-h" className={H2}>Who it&apos;s for</h2>
         <p className="mt-4 max-w-[40rem] text-lg leading-relaxed text-muted">One record for everyone who builds things, in any field: engineering, software, research, design and more.</p>
-        <ul className="reveal mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-10 lg:grid-cols-4">
-          {FOR.map((f) => (
-            <Tilt as="li" key={f.who} className="flex flex-col rounded-2xl border border-line bg-surface p-5 hover:border-line-strong md:p-6">
+        <ul className="for-track mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:mt-10 lg:grid-cols-4">
+          {FOR.map((f, i) => (
+            <li key={f.who} className="for-card flex" style={{ "--i": i } as React.CSSProperties}>
+            <Tilt className="flex w-full flex-col rounded-2xl border border-line bg-surface p-5 hover:border-line-strong md:p-6">
               <span className="flex items-center gap-3 md:block">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-text-2"><f.icon className="size-5" aria-hidden="true" /></span>
                 <h3 className="text-xl font-semibold tracking-tight md:mt-5">{f.who}</h3>
@@ -84,9 +94,11 @@ export function Audiences() {
                 {f.more && <Link href={f.more} className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:text-text hover:underline md:min-h-0">How it works for {f.who.toLowerCase()}</Link>}
               </span>
             </Tilt>
+            </li>
           ))}
         </ul>
-        <p className="mt-6 text-sm text-muted">Hiring? <Link href="/pricing#pricing-companies" className="font-medium text-text underline-offset-4 hover:underline">Find people by signed work</Link>, students and professionals alike. Already use Claude or ChatGPT? <Link href="/ai" className="font-medium text-text underline-offset-4 hover:underline">Connect your AI</Link>.</p>
+        <p className="scene-rise mt-6 text-sm text-muted">Hiring? <Link href="/pricing#pricing-companies" className="font-medium text-text underline-offset-4 hover:underline">Find people by signed work</Link>, students and professionals alike. Already use Claude or ChatGPT? <Link href="/ai" className="font-medium text-text underline-offset-4 hover:underline">Connect your AI</Link>.</p>
+      </div>
       </div>
     </section>
   );

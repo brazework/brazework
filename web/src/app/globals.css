@@ -1265,18 +1265,82 @@ select option { background-color: var(--surface); color: var(--text); }
 @keyframes cmp-row { from { opacity: 0.15; transform: translateX(-8px); } }
 @keyframes cmp-tick { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } }
 
-/* The finale (finale.tsx): the seam across its top runs hot as it comes into view, and the seal comes
-   down onto the welded headline. Scroll-driven; without scroll timelines, or with reduced motion,
-   both simply show finished. */
+/* ── Scroll-locked scenes (sections.tsx Audiences and ForSchools, finale.tsx) ───────────────────────
+   The landing page as a journey (2026-12-01): a scene is taller than the screen, its inside (.scene-pin)
+   locks in place, and what happens on it follows how far you've scrolled through, on the compositor
+   with no script (a named view timeline, --scene). Where a browser has no scroll timelines, the
+   screen is shorter than 700 px, or motion is reduced, a scene is the plain section it always was:
+   every rule below that moves something lives inside that one test, and the resting state outside
+   it is the finished one. */
+.scene-seam .seam-fill { width: 100%; transform-origin: left; }
+.scene-seam .seam-head { left: 100%; }
 .finale-seam .seam-fill { width: 100%; transform-origin: left; }
 .finale-seam .seam-head { left: 100%; }
+.finale-line { --ink: var(--text); color: var(--ink); }
+.finale-line.text-brand { --ink: var(--brand); }
+
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .finale-seam .seam-fill { animation: finale-fill linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-    .finale-seam .seam-head { animation: finale-head linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
-    .finale-seal { animation: finale-seal linear both; animation-timeline: view(); animation-range: entry 30% cover 35%; }
+  @media (prefers-reduced-motion: no-preference) and (min-height: 700px) {
+    .scene { view-timeline: --scene block; height: var(--scene-len, 220svh); }
+    .scene-pin {
+      position: sticky; top: 0; height: 100svh; overflow: clip; display: flex; flex-direction: column; justify-content: center;
+      padding-top: calc(env(safe-area-inset-top) + 5.5rem); padding-bottom: 1.5rem;
+    }
+    .scene :is(h2, .scene-rise, .for-card, .school-tile, .finale-line, .finale-seal, .seam-fill, .seam-head, .for-track) {
+      animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene;
+    }
+    /* Every scene's heading rises as the scene arrives, and the closing lines rise once it has played. */
+    .scene h2 { animation-name: scene-arrive; animation-range: entry 15% entry 85%; }
+    .scene .scene-rise { animation-name: scene-rise; animation-range: contain 66% contain 82%; }
+
+    /* Who it's for. On a phone the four cards travel past as you scroll, the one in the middle lit
+       and the others resting back; on a laptop they're dealt onto the table one at a time. */
+    .scene-for { --scene-len: 200svh; }
+    .scene-for .scene-rise { animation-range: contain 60% contain 76%; }
+    .scene-for .for-card { animation-name: for-deal; animation-range: contain calc(4% + var(--i) * 11%) contain calc(30% + var(--i) * 11%); }
+
+    /* For schools: a seam runs across the outcomes and each office's lights up as it passes. */
+    .scene-schools { --scene-len: 230svh; }
+    .scene-schools .seam-fill { animation-name: seam-run; animation-range: contain 4% contain 64%; }
+    .scene-schools .seam-head { animation-name: seam-head-run; animation-range: contain 4% contain 64%; }
+    .scene-schools .school-tile { animation-name: tile-light; animation-range: contain calc(4% + var(--i) * 15%) contain calc(20% + var(--i) * 15%); }
+
+    /* The finale: the seam runs hot, each line welds from an outline in turn (a pass of heat, then
+       solid), the seal comes down, and the box to start your own rises. */
+    .scene-finale { --scene-len: 230svh; }
+    .scene-finale .finale-seam .seam-fill { animation-name: seam-run; animation-range: contain 0% contain 48%; }
+    .scene-finale .finale-seam .seam-head { animation-name: seam-head-run; animation-range: contain 0% contain 48%; }
+    .scene-finale .finale-line { -webkit-text-stroke-width: 1.5px; animation-name: weld; animation-range: contain calc(6% + var(--i) * 15%) contain calc(20% + var(--i) * 15%); }
+    .scene-finale .finale-seal { animation-name: seal-down; animation-range: contain 52% contain 62%; }
+    .scene-finale .scene-rise { animation-range: contain 60% contain 76%; }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-height: 700px) and (max-width: 1023px) {
+    .scene-for { --scene-len: 330svh; --card-w: min(78vw, 20rem); }
+    .scene-for .for-track { display: flex; gap: 1rem; width: max-content; animation-name: for-travel; animation-range: contain 10% contain 88%; }
+    .scene-for .for-card { width: var(--card-w); flex: none; scale: 0.93; opacity: 0.5; animation-name: for-focus; animation-range: contain calc(10% + var(--i) * 26% - 22%) contain calc(10% + var(--i) * 26% + 22%); }
+    .scene-for .for-card:first-child { animation-name: for-focus-first; }
+    .scene-for .for-card:last-child { animation-name: for-focus-last; }
+    /* A keyboard reaching a card the track hasn't brought on screen yet: the track becomes a plain
+       sideways scroller, so the focused card is always visible. */
+    .scene-for .for-track:has(:focus-visible) { animation: none; width: auto; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .scene-for .for-track:has(:focus-visible) .for-card { animation: none; scale: 1; opacity: 1; scroll-snap-align: center; }
+    /* A phone holds less: the schools band keeps its heading, the outcomes and the buttons. */
+    .scene-schools .schools-lead { display: none; }
   }
 }
-@keyframes finale-fill { from { transform: scaleX(0); } }
-@keyframes finale-head { from { left: 0%; } }
-@keyframes finale-seal { from { opacity: 0; transform: scale(1.8) rotate(-25deg); } 70% { opacity: 1; transform: scale(0.94); } }
+@keyframes scene-arrive { from { opacity: 0; transform: translateY(36px); } }
+@keyframes scene-rise { from { opacity: 0.2; transform: translateY(18px); } }
+@keyframes for-deal { from { opacity: 0; transform: translateY(90px) rotate(calc((var(--i) - 1.5) * 4deg)) scale(0.94); } 70% { opacity: 1; } }
+@keyframes for-travel { to { transform: translateX(calc(100vw - 2.5rem - 4 * var(--card-w) - 3rem)); } }
+@keyframes for-focus { 0%, 100% { scale: 0.93; opacity: 0.5; } 50% { scale: 1; opacity: 1; } }
+@keyframes for-focus-first { 0%, 50% { scale: 1; opacity: 1; } 100% { scale: 0.93; opacity: 0.5; } }
+@keyframes for-focus-last { 0% { scale: 0.93; opacity: 0.5; } 50%, 100% { scale: 1; opacity: 1; } }
+@keyframes seam-run { from { transform: scaleX(0); } }
+@keyframes seam-head-run { from { left: 0%; } }
+@keyframes tile-light { from { opacity: 0.12; transform: translateY(26px); } 60% { opacity: 1; } }
+@keyframes weld {
+  from { color: transparent; -webkit-text-stroke-color: color-mix(in oklab, var(--ink) 55%, transparent); }
+  55% { color: var(--heat-amber); -webkit-text-stroke-color: transparent; text-shadow: 0 0 28px color-mix(in oklab, var(--heat-amber) 70%, transparent); }
+  to { color: var(--ink); -webkit-text-stroke-color: transparent; text-shadow: none; }
+}
+@keyframes seal-down { from { opacity: 0; transform: scale(1.9) rotate(-25deg); } 70% { opacity: 1; transform: scale(0.92); } }
