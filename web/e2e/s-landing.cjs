@@ -248,12 +248,24 @@ async function go(page, path) {
     await page.locator("#faq").getByRole("link", { name: "the pricing page" }).waitFor();
   }, page);
 
-  // Three sections pin and play as you scroll on a laptop (the hero, how it works and the comparison;
-  // premium pass 2026-11-27) and Torch's story scrolls past its screen, so the page runs longer than it
-  // reads: the cap is fifteen screens.
-  await step("the page stays within fifteen laptop screens, with three sections that play as you scroll", async () => {
+  // Sections pin and play as you scroll on a laptop (the hero, how it works and the comparison;
+  // premium pass 2026-11-27), Torch's story scrolls past its screen, and since 2026-12-01 who it's for,
+  // the band for schools and the finale are scroll-locked scenes (globals.css .scene), so the page runs
+  // longer than it reads: the cap is twenty screens.
+  await step("the page stays within twenty laptop screens, with sections that play as you scroll", async () => {
     const h = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (h > 950 * 15) throw new Error(`the page is ${h}px tall, more than fifteen screens`);
+    if (h > 950 * 20) throw new Error(`the page is ${h}px tall, more than twenty screens`);
+    // Each scene locks, and by its end everything on it has arrived: the last card dealt, the last
+    // outcome lit, the last line welded.
+    for (const [id, last] of [["for", ".for-card:last-child"], ["schools", ".school-tile:last-child"], ["start", ".finale-line:last-child"]]) {
+      const end = await page.evaluate(([id, last]) => new Promise((done) => {
+        const s = document.getElementById(id);
+        scrollTo(0, s.offsetTop + s.offsetHeight - innerHeight - 2);
+        setTimeout(() => { const pin = s.querySelector(".scene-pin"), el = s.querySelector(last); done({ pin: getComputedStyle(pin).position, top: Math.round(pin.getBoundingClientRect().top), opacity: getComputedStyle(el).opacity, color: getComputedStyle(el).color }); }, 400);
+      }), [id, last]);
+      if (end.pin !== "sticky" || Math.abs(end.top) > 2) throw new Error(`#${id} doesn't lock in place (${JSON.stringify(end)})`);
+      if (end.opacity !== "1" || end.color === "rgba(0, 0, 0, 0)") throw new Error(`#${id} hasn't finished playing at its end (${JSON.stringify(end)})`);
+    }
     for (const sel of ["#top[data-pinned]", "#how [data-pinned]", "#compare[data-pinned]"]) if (!(await page.locator(sel).count())) throw new Error(`${sel.split(" ")[0].replace("[data-pinned]", "")} doesn't pin on a laptop`);
     await page.locator("#how").getByRole("button", { name: /It's yours for good/ }).click();
     await page.waitForFunction(() => document.querySelector("#how [data-step]")?.getAttribute("data-step") === "2", null, { timeout: 5000 });
@@ -288,6 +300,9 @@ async function go(page, path) {
       const st = document.querySelector(".story-stage");
       for (let i = 0; i < 3; i++) scrollTo(0, scrollY + el.getBoundingClientRect().top - (parseFloat(getComputedStyle(st).top) + st.offsetHeight) + 40);
     });
+    // The iPhone rises into place on a scroll-driven animation (globals.css .iphone-arrive), which the
+    // browser samples on its next frame: measure after two, or a jump can read where it came from.
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const fig = await p.locator("figure").boundingBox();
     if (!fig || fig.y < 60 || fig.y > 120) throw new Error(`the screen isn't held under the nav (top at ${fig && Math.round(fig.y)}px)`);
     await p.locator("figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });
@@ -385,6 +400,7 @@ async function go(page, path) {
     await still.goto(BASE + "/", { waitUntil: "networkidle" });
     await hydrated(still.locator("#hero-build"));
     if (await still.locator("[data-pinned]").count()) throw new Error("a section still pins with reduced motion");
+    if (await still.evaluate(() => [...document.querySelectorAll(".scene-pin")].some((p) => getComputedStyle(p).position === "sticky"))) throw new Error("a scene still locks with reduced motion");
     const run = await still.evaluate(() => { const el = document.getElementById("top"); return el.offsetHeight - el.firstElementChild.offsetHeight; });
     if (Math.abs(run) > 2) throw new Error(`the hero still has a scroll run (${run}px)`);
     const t = still.getByRole("tablist", { name: "Follow one project" });
