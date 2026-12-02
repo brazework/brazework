@@ -2,11 +2,12 @@
 import { emberCreditCost } from "@/lib/ember-credits";
 import { AnimatePresence, motion } from "motion/react";
 import type { Preset } from "@/lib/copilot-presets";
-import { ArrowRight, BadgeCheck, CalendarCheck, Check, Compass, Copy, CornerDownRight, FileText, GitBranch, History, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, Users, Waypoints, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck, Check, Compass, Copy, CornerDownRight, FileText, GitBranch, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, Users, Waypoints, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCopilot } from "@/components/copilot/use-copilot";
 import { cn } from "@/lib/forge";
+import { Gem } from "@/components/app/gem";
 import { TOOL_LABEL, type Proposal, type Segment } from "@/lib/copilot-agent";
 import { EmberReply, Thinking } from "@/components/copilot/reply";
 import { useStickToBottom } from "@/components/copilot/stick-to-bottom";
@@ -101,8 +102,8 @@ function WorkspacePanel({ w }: { w: Workspace }) {
     <Properties label="Your workspace">
       <PropertyGroup title="Record" action={<Link href="/profile" className="text-[12px] text-muted hover:text-text">Open</Link>}>
         <dl className="grid grid-cols-2 gap-2">
-          <Link href="/profile#proof" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><span className="size-1.5 rounded-full bg-ok" />Signed</dt><dd className="mt-0.5 text-[18px] leading-none font-semibold text-ok tabular-nums">{w.signed}</dd></Link>
-          <Link href="/projects" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><span className="size-2 rounded-full border-[1.5px] border-dashed border-wait" />Waiting</dt><dd className={cn("mt-0.5 text-[18px] leading-none font-semibold tabular-nums", w.waiting ? "text-wait" : "text-text")}>{w.waiting}</dd></Link>
+          <Link href="/profile#proof" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><Gem tone="ok" size="xs"><BadgeCheck /></Gem>Signed</dt><dd className="mt-0.5 text-[18px] leading-none font-semibold text-ok tabular-nums">{w.signed}</dd></Link>
+          <Link href="/projects" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><Gem tone="wait" size="xs"><Hourglass /></Gem>Waiting</dt><dd className={cn("mt-0.5 text-[18px] leading-none font-semibold tabular-nums", w.waiting ? "text-wait" : "text-text")}>{w.waiting}</dd></Link>
         </dl>
       </PropertyGroup>
       <PropertyGroup title="Projects" action={<Link href="/projects" className="text-[12px] text-muted hover:text-text">All</Link>}>

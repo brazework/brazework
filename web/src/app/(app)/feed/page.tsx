@@ -6,11 +6,13 @@ import { cookies } from "next/headers";
 import { copilotEnabled } from "@/lib/copilot";
 import { dbFeatures } from "@/lib/db-features";
 import { DISMISS_PREFIX } from "@/lib/dismiss";
+import { firstSessionStep, type FirstSessionMilestone } from "@/lib/first-session";
 import { loadGuide } from "@/lib/guide";
+import { needsLinkedin } from "@/lib/linkedin-gate";
 import { avatarSrc } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
 import { Composer } from "./composer";
-import { FirstStep } from "./first-build";
+import { FirstSession } from "./first-session";
 import { HomeBand } from "./home-band";
 import { FeedRail } from "./rail";
 import { RecordWeek } from "./record-week";
@@ -61,8 +63,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) redirect("/login");
   const interests: string[] = profile.interests ?? [];
-  const { media: mediaEnabled, mentions: mentionsEnabled, videoCaptions: captionsEnabled, chapters: chaptersOn, mcp: mcpOn } = await dbFeatures();
-  const [copilotOn, guide, jar, { data: myProjects }, { data: clubRows }, chapterRow, tokens] = await Promise.all([
+  const { media: mediaEnabled, mentions: mentionsEnabled, videoCaptions: captionsEnabled, chapters: chaptersOn, mcp: mcpOn, milestones: milestonesOn, verification: verificationOn } = await dbFeatures();
+  const [copilotOn, guide, jar, { data: myProjects }, { data: clubRows }, chapterRow, tokens, { data: myMilestones }] = await Promise.all([
     copilotEnabled(),
     loadGuide(),
     cookies(),
@@ -73,6 +75,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
     chaptersOn ? supabase.from("community_members").select("joined_at, communities!inner(id, name, network_id)").eq("uid", user.id).not("communities.network_id", "is", null).order("joined_at", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
     // Has this member connected an AI tool yet (supabase/mcp.sql)? If not, a line under the box says they can.
     mcpOn ? supabase.from("api_tokens").select("id", { count: "exact", head: true }).is("revoked_at", null) : Promise.resolve({ count: 1 }),
+    // For the first-session card (lib/first-session.ts): has anything been asked yet, or is a draft waiting?
+    milestonesOn ? supabase.from("milestones").select(verificationOn ? "id, title, status, project_id, evidence, evidence_items" : "id, title, status, project_id, evidence").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
   ]);
   const noAiTool = (tokens.count ?? 1) === 0;
   type ClubRef = { id: string; name: string };
@@ -81,26 +85,40 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   const composeClubs = ((clubRows ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])
     .flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []))
     .sort((a, b) => a.name.localeCompare(b.name));
-  // New members get the first-five-minutes checklist until it's done or hidden.
-  const startOpen = !jar.has(`${DISMISS_PREFIX}feed-start`) && (guide?.loop ?? []).some((s) => !s.done);
-  const ledClub = guide?.clubs[0] ? { id: guide.clubs[0].id, name: guide.clubs[0].name } : null;
-  // No project yet: Home asks what you're building (this semester, for a student) (Linear FIX-71).
+  // The first session (Linear BRA-34): until an ask has gone out, the log box's place holds one card that
+  // starts the build, logs its first milestone with proof, and asks someone who saw it to sign. With no
+  // milestones in this database, it only starts the build (Linear FIX-71).
   const noProjects = !(myProjects ?? []).length;
-  const nextStep = (guide?.loop ?? []).find((s) => !s.done)?.id;
+  const student = profile.account_type !== "professional";
+  type MsRow = { id: string; title: string; status: string; project_id: string; evidence: string | null; evidence_items?: unknown[] | null };
+  const firstSession = milestonesOn
+    ? firstSessionStep({
+        projects: (myProjects ?? []) as { id: string; title: string }[],
+        milestones: ((myMilestones ?? []) as unknown as MsRow[]).map((m): FirstSessionMilestone => ({ id: m.id, title: m.title, status: m.status, project_id: m.project_id, evidence: m.evidence ?? "", items: Array.isArray(m.evidence_items) ? m.evidence_items.length : 0 })),
+        dismissed: jar.has(`${DISMISS_PREFIX}first-session`),
+      })
+    : noProjects ? { step: "build" as const } : null;
+  // A working account adds its LinkedIn link before asking a person to sign (Linear FIX-214).
+  const askLinkedin = !student && !!firstSession && firstSession.step !== "build" && (await needsLinkedin(supabase));
+  // New members get the first-five-minutes checklist until it's done or hidden, but not while the
+  // first-session card is up: one next step on the page (docs/design/app.md).
+  const startOpen = !firstSession && !jar.has(`${DISMISS_PREFIX}feed-start`) && (guide?.loop ?? []).some((s) => !s.done);
+  const ledClub = guide?.clubs[0] ? { id: guide.clubs[0].id, name: guide.clubs[0].name } : null;
+  const composer = <div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>;
 
 
   return (
     <div className="flex flex-col gap-6 sm:gap-7">
       {/* Where your record stands, in one sentence (the page's heading). */}
       <Suspense fallback={<div className="h-20 shimmer rounded-2xl" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
-      {/* When the checklist's next step is the project, the card above already asks it, so the checklist waits. */}
-      {startOpen && !(noProjects && nextStep === "project") && <StartChecklist steps={guide?.loop ?? []} />}
+      {/* While the first-session card is up it is the next step, so the checklist waits. */}
+      {startOpen && <StartChecklist steps={guide?.loop ?? []} />}
       {/* The one place to log work. */}
       <section aria-labelledby="your-updates" className="-mt-1">
         <h2 id="your-updates" className="sr-only">Post an update</h2>
-        {/* No project yet: the first-project question is the one box (FirstStep), the log box a tap away. */}
-        {noProjects ? <div data-tour="composer" className="scroll-mt-24"><FirstStep first={profile.first_name} chapter={chapter?.name} student={profile.account_type !== "professional"}><div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div></FirstStep></div> : <div id="composer" data-tour="composer" className="scroll-mt-24"><Composer first={profile.first_name} last={profile.last_name} interests={interests} userId={user.id} mediaEnabled={mediaEnabled} captionsEnabled={captionsEnabled} avatarSrc={avatarSrc(profile)} copilot={copilotOn} mentionsEnabled={mentionsEnabled} club={ledClub} next={null} projects={(myProjects ?? []) as { id: string; title: string }[]} clubs={composeClubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>}
-        {noAiTool && !noProjects && (
+        {/* The first-session card: the box itself until there's a project (posting a tap away), then above the log box until the first ask. */}
+        <div id="first-session" data-tour="composer" className="scroll-mt-24"><FirstSession state={firstSession} first={profile.first_name} chapter={chapter?.name} student={student} field={profile.field} clubs={composeClubs} askLinkedin={askLinkedin}>{composer}</FirstSession></div>
+        {noAiTool && !firstSession && (
           <Link href="/settings/tools" className="mt-2 flex items-center gap-2 px-1 text-xs text-muted transition hover:text-text">
             <Orb tone="auto" className="size-4 shrink-0" />
             <span>Log from Claude, Cursor or VS Code too. It drafts the update and waits for your yes.</span>
@@ -108,7 +126,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
           </Link>
         )}
       </section>
-      <Suspense fallback={<StreamSkeleton />}><HomeStream /></Suspense>
+      <Suspense fallback={<StreamSkeleton />}><HomeStream firstSession={!!firstSession} /></Suspense>
       <Suspense fallback={null}><RecordWeek /></Suspense>
       {/* Who else is building, so Home never feels empty (pulse.tsx). */}
       <Suspense fallback={null}><HomePulse /></Suspense>

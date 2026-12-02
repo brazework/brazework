@@ -1,5 +1,5 @@
 "use client";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,6 +25,7 @@ const LINKS: { href: string; label: string; wide?: boolean; noPhone?: boolean; p
 
 export function Nav() {
   const { scrollY, scrollYProgress } = useScroll();
+  const head = useTransform(scrollYProgress, (v) => `${v * 100}%`);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -66,8 +67,12 @@ export function Nav() {
           scrolled || open ? "glass shadow-[var(--shadow-float)]" : "border border-transparent bg-transparent",
         )}
       >
-        {/* How far down the page you've read: a hairline along the bar's lower edge, once it floats. */}
-        <motion.span aria-hidden="true" className={cn("pointer-events-none absolute inset-x-4 bottom-0 h-px origin-left bg-text transition-opacity duration-300", scrolled && !open ? "opacity-60" : "opacity-0")} style={{ scaleX: scrollYProgress }} />
+        {/* How far down the page you've read, once the bar floats: the braze seam (globals.css .seam),
+            cooled copper behind and a white-hot bead where you are, so the whole page is one run. */}
+        <span aria-hidden="true" className={cn("nav-seam pointer-events-none absolute inset-x-5 bottom-0 h-[1.5px] transition-opacity duration-300", scrolled && !open ? "opacity-100" : "opacity-0")}>
+          <motion.span className="nav-seam-fill" style={{ scaleX: scrollYProgress }} />
+          <motion.span className="nav-seam-head" style={{ left: head }} />
+        </span>
         <Link href="/" aria-label="Brazework home"><Logo /></Link>
         <ul className="ml-4 hidden items-center gap-1 md:flex">
           {LINKS.filter((l) => !l.phoneOnly).map((l) => (

@@ -124,12 +124,14 @@ async function openBox(pg) {
     await page.getByRole("region", { name: "Community" }).locator("article").first().waitFor({ timeout: 10000 });
   }, page);
   const body = `Hello Brazework! Thanks @Ben Cho for the static fire writeup ${Date.now() % 1000}`;
-  await step("Home shows the first-five-minutes checklist, starting with your club", async () => {
-    const list = page.getByRole("region", { name: "Get started" });
-    await list.waitFor({ timeout: 15000 });
-    const text = await list.innerText();
-    if (!text.includes("Next: Join your club")) throw new Error("the next step should be Join your club, got: " + text.slice(0, 120));
-    if (!text.includes("0/5")) throw new Error("progress should start at 0/5");
+  // The first session (Linear BRA-34): the shortest path, build → first milestone → who saw it, is the
+  // one next step; the first-five-minutes checklist waits until it's done or skipped.
+  await step("Home leads with the first session in three steps, and the checklist waits", async () => {
+    const card = page.getByRole("region", { name: "Your first build" });
+    await card.waitFor({ timeout: 15000 });
+    const steps = await card.getByRole("list", { name: /Your first build, in three steps/ }).innerText();
+    for (const s of ["Your build", "First milestone", "Who saw it"]) if (!steps.includes(s)) throw new Error(`the steps don't include ${s}: ${steps}`);
+    if (await page.getByRole("region", { name: "Get started" }).count()) throw new Error("the checklist shows next to the first-session card");
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
     await openBox(page);
@@ -154,6 +156,19 @@ async function openBox(pg) {
     const firstPhone = await yours(pp).first().innerText();
     await phone.close();
     if (!firstPhone.includes("Hello Brazework! Thanks")) throw new Error("phone first post is: " + firstPhone.slice(0, 80));
+  }, page);
+  await step("the feed's Signed work filter shows only signed work, never plain posts", async () => {
+    await go(page, "/feed");
+    await page.locator("summary[title=\"Filter the feed\"]").first().click();
+    await page.getByRole("link", { name: "Signed work", exact: true }).click();
+    await page.waitForURL(/[?&]kind=signed/, { timeout: 15000 });
+    await page.getByText("Showing", { exact: false }).filter({ hasText: "signed work" }).first().waitFor();
+    const cards = await page.locator("main article").allInnerTexts();
+    const plain = cards.filter((t) => !t.includes("Signed work"));
+    if (plain.length) throw new Error(`a plain post shows under Signed work: ${plain[0].slice(0, 80)}`);
+    if (cards.some((t) => t.includes("Hello Brazework! Thanks"))) throw new Error("the new post shows under Signed work");
+    if (!cards.length) await page.getByText("No signed work here yet").waitFor();
+    await go(page, "/feed"); // back to the whole feed for the steps that follow
   }, page);
   await step("mention renders as a profile link", async () => {
     const href = await page.locator("article a", { hasText: "@Ben Cho" }).first().getAttribute("href");

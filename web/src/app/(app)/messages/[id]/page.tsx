@@ -48,8 +48,10 @@ async function Thread({ params }: { params: PageProps<"/messages/[id]">["params"
   const cleared = (mine as { cleared_at?: string | null } | null)?.cleared_at ?? null;
   let q = supabase.from("messages").select(extras ? "id, sender_id, body, created_at, reply_to" : "id, sender_id, body, created_at").eq("conversation_id", id);
   if (cleared) q = q.gt("created_at", cleared);
-  const { data } = await q.order("created_at", { ascending: true }).limit(300);
-  const msgs = (data ?? []) as unknown as Msg[];
+  // The newest 300, oldest first on screen (ascending with a limit kept the first 300 ever sent, so a
+  // long conversation stopped showing new messages; group chats already read it this way).
+  const { data } = await q.order("created_at", { ascending: false }).limit(300);
+  const msgs = ((data ?? []) as unknown as Msg[]).reverse();
   const { data: rxRows } = extras && msgs.length ? await supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", msgs.map((m) => m.id)) : { data: [] };
   const iSent = msgs.some((m) => m.sender_id === me);
 

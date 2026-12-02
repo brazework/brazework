@@ -3,8 +3,9 @@ import { evidenceCsv } from "@/lib/school-roster";
 
 // GET /school/evidence: the school's accreditation evidence as a CSV (supabase/school-portal.sql
 // school_evidence): every verified milestone in its classes and verified clubs, with the student, the
-// class or club, the term, who verified it and the evidence. The database lets only the school's admins
-// read it; anyone else gets 403.
+// class or club, the term, who verified it and the evidence. A milestone its student keeps private comes
+// as "Private milestone", with no project, details, evidence or id (school-showcase.sql). The database
+// lets only the school's admins read it; anyone else gets 403.
 const COLUMNS: [string, string][] = [
   ["student", "Student"], ["project", "Project"], ["milestone", "Milestone"], ["detail", "Detail"],
   ["setting", "Class or club"], ["term", "Term"], ["verified_by", "Verified by"], ["verifier_role", "Verifier's role"],

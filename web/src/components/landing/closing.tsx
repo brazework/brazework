@@ -19,7 +19,6 @@ export function Footer() {
           <Link href="/login" className="hover:text-text">Log in</Link>
           <Link href="/signup" className="hover:text-text">Sign up</Link>
           <Link href="/#how" className="hover:text-text">How it works</Link>
-          <Link href="/signup?goal=job" className="hover:text-text">For professionals</Link>
           <Link href="/for/students" className="hover:text-text">For students</Link>
           <Link href="/for/professionals" className="hover:text-text">For professionals</Link>
           <Link href="/for/clubs" className="hover:text-text">For clubs</Link>

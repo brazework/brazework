@@ -1,5 +1,8 @@
 import { emberCreditCost } from "@/lib/ember-credits";
 import { ProjectSignoff } from "./signoff";
+import { SponsorPanel, type SponsorView } from "./sponsor-panel";
+import { SponsorThread } from "./sponsor-thread";
+import type { SponsorMessage } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import { ReportLink } from "@/components/report/report-dialog";
 import { ArrowLeft, BadgeCheck, ChevronDown, ExternalLink, Images, Megaphone, Pencil, Play } from "lucide-react";
@@ -128,6 +131,14 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
     f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
     f.goals ? loadRecord(supabase, user.id) : Promise.resolve(null),
   ]) : [{ data: [] }, { data: [] }, null, null];
+  // A class project's capstone sponsor (supabase/capstone-sponsors.sql, BRA-32).
+  const [sponsorRes, canSponsorRes, threadRes] = f.capstoneSponsors && p.community_id
+    ? await Promise.all([supabase.rpc("project_sponsor", { p_project: id }), supabase.rpc("can_set_sponsor", { p_project: id }), supabase.rpc("sponsor_thread", { p_project: id })])
+    : [{ data: null }, { data: false }, { data: null }];
+  const sponsor = (sponsorRes.data ?? null) as SponsorView | null;
+  const canSponsor = canSponsorRes.data === true;
+  // Talk to this team: what the sponsor and the team wrote, for the team and the class's faculty (null for anyone else).
+  const thread = (threadRes.data ?? null) as SponsorMessage[] | null;
   const drafts = (draftRes.data ?? []) as unknown as ToolDraft[];
   const officers = (officerRes.data ?? []) as unknown as MemberRow[];
   const signers = signersFor(officers, user.id);
@@ -235,6 +246,9 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           </div>
         )}
 
+        {/* Talk to this team (BRA-32): the sponsor's messages and the team's replies, once there's a sponsor or a message. */}
+        {thread && (sponsor || thread.length > 0) && <SponsorThread projectId={p.id} company={sponsor?.company ?? thread.find((m) => m.company)?.company ?? "Your sponsor"} messages={thread} canReply={!!sponsor?.contacts?.some((c) => !c.stopped) || (!!sponsor && sponsor.contacts === null)} />}
+
         {/* The build log: every update and every verified milestone, newest first, on one line. Posts
             made from a member's AI tool show "via Claude Code" etc. in their card. */}
         <section id="log" aria-label="Build log" className="flex scroll-mt-24 flex-col gap-4">
@@ -277,6 +291,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           {(team.length > 0 || canManage) && <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} me={user.id} />}
           {!own && <Link href={`/messages/new?to=${p.owner_id}`} className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-lg border border-line text-sm font-medium transition hover:bg-hover">Message {owner?.first_name || "them"}</Link>}
         </Panel>
+        {(sponsor || canSponsor) && <SponsorPanel projectId={p.id} sponsor={sponsor} canEdit={canSponsor} />}
         {/* For people reading someone else's build (less clutter, Nov 21): you know your own project, and
             Torch is in the bar at the top of every page. */}
         {!own && <ThirtySeconds lines={summary} ownerId={p.owner_id} />}

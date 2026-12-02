@@ -12,10 +12,25 @@ school's own learning system. No courses, grades, quizzes or attendance (decided
 | Who | Email | What to show |
 | --- | --- | --- |
 | Campus admin (provost's office) | `campus@<domain>` | Your school: every college and department (**Admins and structure**), who runs each, and adding a dean. **Clubs asking to be verified**: the Entrepreneurship Society, waiting to be placed in a college. The department-chair setting. |
-| Dean, College of Engineering | `dean@<domain>` | The same page, scoped: only Engineering and its departments, never the School of Business. Formula SAE waiting for the dean to verify (a week old, so its reminder is due). Engineering's numbers: the capstone class, the verified Robotics club, students and verified work. |
-| Professor | `prof@<domain>` | ME 410 · Capstone Design: two sponsored projects, results she and the TA signed, and one result waiting for her signature. |
+| Dean, College of Engineering | `dean@<domain>` | The same page, scoped: only Engineering and its departments, never the School of Business. Formula SAE waiting for the dean to verify (a week old, so its reminder is due). Engineering's numbers: the capstone class, the verified Robotics club, students and verified work; signed work week by week (pick a week to see what was signed), the sponsors engaged, and the evidence export (Eli's private milestone comes as "Private milestone" with no details). |
+| Professor | `prof@<domain>` | ME 410 · Capstone Design: two sponsored projects with a term of signed work, results she and the TA signed, and two results waiting for her signature, signed right on the class page. |
 | Teaching assistant | `ta@<domain>` | The same class as staff; a result he signed. |
 | Students | `ava`, `ben`, `cleo`, `dev`, `eli`, `fay` `@<domain>` | Verified class and club work on their record. Fay runs Robotics (a verified "Brazework Demo University club"), Ben runs Formula SAE and Cleo the Entrepreneurship Society (both waiting). |
+
+The class is mid-semester, with ten weeks of signed work behind it (proposals, reviews, tests): the
+greenhouse team has a sensor calibration waiting and the stair-climber team has Dev's 12-stair climb
+waiting.
+
+The public showcase is `/showcase/<domain>`, signed out (the campus admin's School page links it, top
+right): what students made public and someone signed, for admissions, families and donors. It leaves out
+Eli's hub inspection, which he keeps private.
+
+Each team has a capstone sponsor (BRA-32): Hartwell Growers sponsors the greenhouse vent and signed off
+its walk-through by email, with no account (the signature reads "Maria Hartwell, Operations Manager ·
+hartwellgrowers.example (company not verified)", and the class page shows it as signed by the sponsor);
+Kinetic Mobility follows the stair-climber team. The project page shows the sponsor; the class page and
+the school page show "Sponsors engaged" (company names and counts only, never the work). The sponsors'
+addresses are `.example`, so nothing is ever emailed.
 
 **A good order for a call:** sign in as the dean first (what a college sees, and verifying Formula SAE),
 then the campus admin (the whole school, placing the Entrepreneurship Society in the School of Business),

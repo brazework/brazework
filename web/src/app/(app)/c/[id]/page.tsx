@@ -4,8 +4,7 @@ import { openClubChat } from "@/lib/chats";
 import Link from "next/link";
 import { BuildersThisTerm, termStart } from "./builders";
 import { ClubProjects } from "./club-projects";
-import { ClassBoard } from "./class-board";
-import { CourseStrip } from "./course-strip";
+import { ClassView } from "./class-view";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LiveRefresh } from "@/components/app/live-refresh";
@@ -59,6 +58,11 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
   const { supabase, user, profile, community: c, me, requested } = await loadCommunity(id);
   if (!c) notFound();
   const role = me?.role ?? null;
+  // A class has its own view, around its projects and what faculty sign (class-view.tsx).
+  if (c.type === "class") {
+    const mine = (await supabase.rpc("my_school")).data as { school?: string; domain?: string } | null;
+    return <ClassView c={c} role={role} school={mine?.school || mine?.domain || null} domain={mine?.domain ?? null} />;
+  }
   const isMod = can(role, "review");
   const canHost = can(role, "hostEvents");
   const tab = sp.tab === "held" && isMod ? "held" : sp.tab === "about" ? "about" : sp.tab === "events" ? "events" : "posts";
@@ -108,8 +112,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
   const leads = leadCounts((leadRows ?? []) as LeadRow[], user.id);
   // Setup, for the club's owner and admins (rank 4+), until it's done or they hide it.
   const lead = rank(role) >= 4 && !(await cookies()).has(`${DISMISS_PREFIX}club-setup-${id}`);
-  const setupSteps = lead && c.type !== "class" ? await clubSetupSteps(supabase, await dbFeatures(), { id: c.id, name: c.name, about: c.about, rules: c.rules, member_count: c.member_count }) : [];
-  // A class (supabase/school-portal.sql) has no club setup: its roster comes from Your school.
+  const setupSteps = lead ? await clubSetupSteps(supabase, await dbFeatures(), { id: c.id, name: c.name, about: c.about, rules: c.rules, member_count: c.member_count }) : [];
   const showSetup = lead && setupSteps.length > 0 && !setupProgress(setupSteps).complete;
   const { data: inviteRows } = showSetup && invitesOn ? await supabase.from("community_invites").select("code, expires_at, max_uses, uses, revoked").eq("community_id", id).order("created_at", { ascending: false }).limit(20) : { data: [] };
   const setupInvite = reusableInvite((inviteRows ?? []) as InviteRow[], now)?.code ?? null;
@@ -133,28 +136,28 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
     { n: joinReqs.count ?? 0, label: "join requests", one: "join request", href: `/c/${c.id}/manage?tab=requests`, show: can(role, "approve") },
     { n: (held.data ?? []).length, label: "held posts to review", one: "held post to review", href: `/c/${c.id}?tab=held`, show: isMod },
   ].filter((t) => officer && t.show && t.n > 0);
-  const kind = c.type === "class" ? "Class" : c.type === "study" ? "Study group" : "Club";
+  const kind = c.type === "study" ? "Study group" : "Club";
   return (
     <>
       {/* Clubs redesign (2026-11-30): the workspace bar, then the club in one compact row, its numbers
           as a ledger, and two columns: what to do and the club's feed on the left, who's building and
           what's been signed on the right. No tall banner; a cover photo, if the club has one, is a slim band. */}
-      <PlaceBar place="clubs" label="Clubs" crumbs={[{ label: c.type === "class" ? "Your school" : "Your clubs", href: c.type === "class" ? "/school" : "/communities" }, { label: c.name }]}
+      <PlaceBar place="clubs" label="Clubs" crumbs={[{ label: "Your clubs", href: "/communities" }, { label: c.name }]}
         actions={<>
           <CopyLink path={`/c/${c.id}`} label="Share" className="h-8 rounded-md px-2.5 text-[13px] font-medium [&_svg]:size-3.5" />
           {me && groupChats && (
             <form action={openClubChat.bind(null, c.id)}>
-              <button className={btnCls}><MessagesSquare /> {c.type === "class" ? "Class chat" : "Club chat"}</button>
+              <button className={btnCls}><MessagesSquare /> Club chat</button>
             </form>
           )}
           {rank(role) >= 2 && (
             <Link href={`/c/${c.id}/manage`} className={btnCls}><Settings /> Manage</Link>
           )}
-          {rank(role) >= 2 && invitesOn && c.type !== "class" && (
+          {rank(role) >= 2 && invitesOn && (
             <Link href={`/c/${c.id}/manage?tab=invite`} className={btnPrimaryCls}><UserPlus /> Invite</Link>
           )}
           {/* The core loop, one tap from the club: log what you built, and its officers sign it. */}
-          {me && c.type !== "class" && rank(role) < 2 && msOn && (
+          {me && rank(role) < 2 && msOn && (
             <Link href="/projects" className={btnPrimaryCls}><PenLine /> Get work signed</Link>
           )}
           <span className="[&_button]:h-8 [&_button]:rounded-md [&_button]:px-3 [&_button]:text-[13px]"><JoinButton cid={c.id} privacy={c.privacy} state={me ? "member" : requested ? "requested" : "none"} isOwner={role === "owner"} /></span>
@@ -181,14 +184,12 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
           </div>
           {c.tagline && <p className="mt-0.5 text-[15px] text-text-2">{c.tagline}</p>}
           <Suspense fallback={null}><div><ChapterLine cid={c.id} /></div></Suspense>
-          {c.type === "class"
-            ? <MetaLine parts={[[c.course, c.term].filter(Boolean).join(" · "), membersLabel(c.member_count), "Private to the class"]} />
-            : <MetaLine parts={[membersLabel(c.member_count), PRIVACY_LABEL[c.privacy], c.field, TYPE_LABEL[c.type]]} />}
+          <MetaLine parts={[membersLabel(c.member_count), PRIVACY_LABEL[c.privacy], c.field, TYPE_LABEL[c.type]]} />
           {study && studyLine(c) && <p className="mt-1 text-[13px] font-medium text-text-2">{studyLine(c)}</p>}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             {c.website && /^https?:\/\/\S+$/i.test(c.website) && <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-[12.5px] text-text-2 hover:text-text hover:underline"><Globe className="size-3.5" /> {c.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a>}
             {/* Money paths (lib/money.ts): a quiet line for visitors to a public club, never for its members. */}
-            {!me && !study && c.type !== "class" && c.privacy === "public" && <Link href={`/book?kind=chapter&club=${encodeURIComponent(c.id)}`} className="inline-flex text-[12.5px] text-muted underline-offset-4 hover:text-text hover:underline">Sponsor this chapter</Link>}
+            {!me && !study && c.privacy === "public" && <Link href={`/book?kind=chapter&club=${encodeURIComponent(c.id)}`} className="inline-flex text-[12.5px] text-muted underline-offset-4 hover:text-text hover:underline">Sponsor this chapter</Link>}
           </div>
           {c.about && <p className="mt-2.5 max-w-2xl text-[14px] leading-relaxed text-text-2">{c.about}</p>}
         </div>
@@ -207,7 +208,9 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
       {typeof sp.chat_error === "string" && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-[13px] text-danger">{sp.chat_error}</p>}
       {sp.joined === "1" && (
         <p className="relative mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] shadow-[var(--shadow)]">
-          <Celebrate /> <PartyPopper className="size-4 text-accent" /> Welcome to {c.name}. Say hello in the club feed below.
+          {/* A new member's next step is their own work, for these officers to verify (Linear BRA-34). */}
+          <Celebrate /> <PartyPopper className="size-4 shrink-0 text-accent" /> <span className="min-w-0 flex-1">Welcome to {c.name}. Its officers verify what members build.</span>
+          <Link href="/feed#first-session" className="shrink-0 font-medium text-text underline-offset-4 hover:underline">Log your work →</Link>
         </p>
       )}
       {sp.created === "chapter" && officer && <ChapterInvite cid={c.id} name={c.name} code={typeof sp.invite === "string" ? sp.invite : null} />}
@@ -217,10 +220,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
       <div className="min-w-0">
         {me && nextEvent && !officer && <NextUp event={nextEvent} going={goingSet.has(nextEvent.id)} now={now} />}
         {showSetup && <ClubSetup cid={c.id} name={c.name} steps={setupSteps} origin={env.siteUrl} invite={setupInvite} />}
-        {/* A class at a glance: every group for faculty, your own project for a student (class-board.tsx). */}
-        {c.type === "class" && me && <Suspense fallback={null}><CourseStrip cid={c.id} staff={rank(role) >= 3} /></Suspense>}
-        {c.type === "class" && me && <Suspense fallback={null}><ClassBoard cid={c.id} faculty={officer} /></Suspense>}
-        {officer && c.type !== "class" && (
+        {officer && (
           <section aria-label="To do" className="mt-4 first:mt-0">
             <SectionHead title="To do" count={todos.reduce((n, t) => n + t.n, 0) || undefined} />
             <Rows label="Officer to-dos">
@@ -240,7 +240,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
           </section>
         )}
         {/* The club's own projects (FIX-264): for whoever can see the club, as its posts are. */}
-        {(c.privacy === "public" || me) && <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} isClass={c.type === "class"} member={!!me} /></Suspense>}
+        {(c.privacy === "public" || me) && <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} member={!!me} /></Suspense>}
       {/* The club's feed, events and rules, under underline tabs that stay at hand. */}
       <div id="club-feed" className="sticky top-[var(--m-top)] z-20 mt-8 scroll-mt-24 bg-bg/85 backdrop-blur md:top-0">
         <Tabs active={tab} tabs={[

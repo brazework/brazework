@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
   const live = !process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production";
   if (!live) return { rules: { userAgent: "*", disallow: "/" } };
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/auth/", "/oauth/", "/dev/", "/vouch/", "/r/", "/join/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/auth/", "/oauth/", "/dev/", "/vouch/", "/sponsor/", "/r/", "/join/"] },
     sitemap: `${env.siteUrl}/sitemap.xml`,
   };
 }

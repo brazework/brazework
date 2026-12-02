@@ -386,6 +386,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 /* The feed's two columns (posts, then the rail), widening with the screen. The search row above the
    page takes the same frame on the feed, so the search bar lines up with the posts. */
+/* Home redesign (2026-12-01): the frame stops growing at a reading width. Before, it widened with the
+   screen up to 1840px, so on a big monitor a post was 1,300px wide, a video filled the screen and the
+   page read as empty space. Now the posts stay at about 700px and the rail at 320-340px, centred. */
 .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row {
   display: grid;
   gap: 2rem;
@@ -393,10 +396,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   max-width: 42rem;
 }
 /* Phones show the row too: the Ask Torch bar is on every page (components/ember/ask-bar.tsx). */
-@media (width >= 80rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 72rem; grid-template-columns: minmax(0, 1fr) 300px; } }
-@media (width >= 96rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 80rem; grid-template-columns: minmax(0, 1fr) 340px; } }
-@media (width >= 112.5rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 1520px; grid-template-columns: minmax(0, 1fr) 380px; } }
-@media (width >= 137.5rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 1840px; grid-template-columns: minmax(0, 1fr) 740px; } }
+@media (width >= 80rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 66rem; gap: 2.5rem; grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (width >= 96rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 71rem; gap: 3rem; grid-template-columns: minmax(0, 1fr) 340px; } }
 
 /* Cards in the same glass as the sidebar: translucent, a bright top edge, a slightly firmer edge on hover. */
 /* (2026-11-26) Real glass: the app's soft lights show through, a bright top edge catches them, and a
@@ -404,20 +405,66 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
    blur would change nothing you can see and would cost a repaint on every scroll frame. */
 @utility glass-card {
   /* Sleek pass (2026-11-30, Linear/Mercury-like): a flat panel, a 1px edge and the faintest lift.
-     The name stays so markup needn't change. */
-  background: var(--surface);
+     The name stays so markup needn't change.
+     Premium pass (2026-12-01, BRA-44): every card is the raised panel Home uses (panel-raised): a lit
+     top edge and a two-step shadow. Defined below with panel-raised's tokens. */
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, var(--surface)), var(--surface) 55%);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
   transition: border-color 0.15s ease, box-shadow 0.2s ease;
   &:hover, &:focus-within { border-color: var(--border-strong); }
+}
+/* Home's feed cards (depth pass 2026-11-30): the same flat panel, lifted off the page by a soft
+   two-step shadow so posts read as objects on the sheet; a little more lift and a firmer edge on hover.
+   Dark has no light to cast a shadow on, so a faint bright top edge does the lifting there. */
+:root {
+  --feed-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(15 16 18 / 0.04), 0 8px 20px -12px rgb(15 16 18 / 0.14);
+  --feed-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(15 16 18 / 0.05), 0 14px 32px -14px rgb(15 16 18 / 0.22);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --feed-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -14px rgb(0 0 0 / 0.8);
+    --feed-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.45), 0 16px 36px -16px rgb(0 0 0 / 0.9);
+  }
+}
+:root[data-theme="dark"] {
+  --feed-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -14px rgb(0 0 0 / 0.8);
+  --feed-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.45), 0 16px 36px -16px rgb(0 0 0 / 0.9);
+}
+@utility feed-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--feed-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+  &:hover, &:focus-within { border-color: var(--border-strong); box-shadow: var(--feed-shadow-hover); }
+}
+/* On a phone, a Home card is a full-width sheet: out past main's side padding (px-5), square, no side
+   edges or shadow; sheets sit 8px apart on the page ground. !important so it wins over the card's own
+   radius and the feed-card lift whatever order the utilities land in. Padding stays the card's own. */
+/* Home redesign (2026-12-01): on wider screens a post's body, media, project and actions line up
+   under the author's name, not under the avatar, so each post reads as one column (as on Threads or
+   Linear's activity). The header, the "why you're seeing this" line, the double-tap heart and the
+   replies keep the full width. Phones keep the full width for everything. */
+@media (width >= 40rem) {
+  .post-indent > :not(header):not(footer):not(.post-reason):not(.absolute) { margin-left: 52px; }
+  /* The action buttons have their own 12px padding, so the row starts 12px earlier to line up its icons. */
+  .post-indent > footer { margin-left: 40px; }
+}
+@utility feed-sheet {
+  @media (width < 40rem) {
+    margin-inline: -1.25rem !important;
+    border-radius: 0 !important;
+    border-inline-width: 0 !important;
+    box-shadow: none !important;
+  }
 }
 /* Home's top panel (2026-11-26): the clearest glass in the app. It sits still at the top of the page,
    so a real backdrop blur costs nothing on scroll; the app's soft lights glow through it. */
 .home-glass {
-  /* Sleek pass (2026-11-30): the same flat panel as every card. */
-  background: var(--surface);
+  /* Sleek pass (2026-11-30): the same flat panel as every card. Premium pass (BRA-44): raised. */
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, var(--surface)), var(--surface) 55%);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
 }
 /* The default banner on a profile, a club and a project: a smooth graphite surface in both themes, with
    a soft white light from the top right (2026-11-26: no copper or blue, like the page ground). A club
@@ -455,11 +502,139 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* (2026-11-26) Icons with depth: each sits on a small glass tile, drawn in two tones (the stroke,
    and a faint fill of the same colour). The current page's tile is filled ink and lifts. */
 .nav-icon {
-  /* Sleek pass (2026-11-30): a flat tile, no gloss. */
-  background: var(--surface-2);
+  /* Sleek pass (2026-11-30): a flat tile, no gloss. Premium pass (BRA-44): a neutral lit tile, like .gem. */
+  background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
   border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.1);
 }
 .icon-duo { fill: color-mix(in oklab, currentColor 16%, transparent); }
+
+/* Premium pass (2026-12-01, Josh: "more premium, no flat icons"). Three pieces that give Home depth
+   without washes or glow:
+   - .gem: an icon tile you could pick up. A tinted face lit from the top left, a bright top edge, a
+     darker bottom edge and a soft shadow in its own colour; the glyph is drawn in two tones. Set the
+     colour with --gem (proof colours keep their meaning: --ok signed, --wait waiting, --brand the streak).
+   - .panel-raised: a panel with a lit top edge and a two-step shadow, for the boxes you act in.
+   - .btn-ink: the primary button, ink with a light falling on it; disabled reads as a quiet well, not grey fog. */
+/* In the components layer, so a utility on a tile (hidden, a size) still wins. */
+@layer components {
+/* Premium pass (BRA-44): a card drawn inline (a rounded bg-surface box with a line border, about 90
+   of them across the app) gets panel-raised's lit top edge and two-step shadow, without editing each.
+   Form fields aren't matched (the element list), and a card with its own shadow utility keeps it. */
+:is(div, section, article, aside, ul, ol, dl, li, a, form, header, details).bg-surface.border-line:is(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, transparent), transparent 55%);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
+}
+/* Premium pass (BRA-44): a small icon tile drawn inline (a grid, centred, rounded, on surface-2, with
+   an icon in it) becomes a neutral lit tile like Gem, wherever it is. */
+.grid.place-items-center.bg-surface-2:is(.rounded-md, .rounded-lg, .rounded-xl):has(> svg) {
+  background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.1);
+}
+/* Premium pass (BRA-44): every ink button in the app (bg-text or bg-accent with the matching text
+   colour) gets the light btn-ink has, without touching each button's markup. */
+:is(a, button, label, span).bg-text:is(.text-surface, .text-bg), :is(a, button, label, span).bg-accent.text-on-accent {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.18), 0 6px 14px -8px rgb(0 0 0 / 0.4);
+}
+.gem {
+  --gem: var(--text-2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--gem);
+  background:
+    radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--gem) 30%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in oklab, var(--gem) 15%, var(--surface)), color-mix(in oklab, var(--gem) 5%, var(--surface)));
+  border: 1px solid color-mix(in oklab, var(--gem) 28%, var(--border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 -1px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 6px 14px -8px color-mix(in oklab, var(--gem) 55%, transparent);
+}
+.gem svg { stroke-width: 1.9; }
+.gem[data-dashed] { border-style: dashed; border-color: color-mix(in oklab, var(--gem) 60%, transparent); }
+.gem-ok { --gem: var(--ok); }
+.gem-wait { --gem: var(--wait); }
+.gem-brand { --gem: var(--brand); }
+.gem-info { --gem: var(--info); }
+.gem-tag { --gem: var(--tag); }
+}
+
+:root {
+  --raised-top: rgb(255 255 255 / 0.9);
+  --raised-shadow: 0 1px 2px rgb(15 16 18 / 0.05), 0 12px 32px -18px rgb(15 16 18 / 0.25);
+  --well: inset 0 1px 2px rgb(15 16 18 / 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --raised-top: rgb(255 255 255 / 0.07);
+    --raised-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 18px 40px -20px rgb(0 0 0 / 0.95);
+    --well: inset 0 1px 2px rgb(0 0 0 / 0.45);
+  }
+}
+:root[data-theme="dark"] {
+  --raised-top: rgb(255 255 255 / 0.07);
+  --raised-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 18px 40px -20px rgb(0 0 0 / 0.95);
+  --well: inset 0 1px 2px rgb(0 0 0 / 0.45);
+}
+@utility panel-raised {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, var(--surface)), var(--surface) 55%);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+  &:hover, &:focus-within { border-color: var(--border-strong); }
+}
+/* A recessed field inside a raised panel. */
+@utility field-well {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--well);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  &:focus, &:focus-within { border-color: var(--border-strong); box-shadow: var(--well), 0 0 0 3px color-mix(in oklab, var(--text) 8%, transparent); }
+}
+/* This week's eight blocks (streak.tsx): copper lit from the top when you showed work, a recessed well when you didn't. */
+.week-on {
+  background: linear-gradient(180deg, var(--brand), color-mix(in oklab, var(--brand) 72%, black));
+  border: 1px solid color-mix(in oklab, var(--brand) 60%, black);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 10px -6px color-mix(in oklab, var(--brand) 70%, transparent);
+}
+.week-off { background: var(--surface-2); border: 1px solid var(--border); box-shadow: var(--well); }
+/* Initials where there's no photo (ui.tsx Avatar, BRA-44): a lit disc, not a flat grey circle. */
+.avatar-initials {
+  background: radial-gradient(110% 90% at 30% 0%, color-mix(in oklab, var(--text) 12%, transparent), transparent 70%), linear-gradient(180deg, var(--raised), color-mix(in oklab, var(--raised) 80%, var(--bg)));
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.15);
+}
+/* Signed work in a chart (charts.tsx, BRA-44): green lit from the top, not a flat fill. */
+.bar-ok {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ok) 86%, white), color-mix(in oklab, var(--ok) 92%, black));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 4px 12px -6px color-mix(in oklab, var(--ok) 60%, transparent);
+}
+/* The streak's count on the This week card: copper, lit from the top. */
+.streak-badge {
+  color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 18%, var(--surface)), color-mix(in oklab, var(--brand) 8%, var(--surface)));
+  border: 1px solid color-mix(in oklab, var(--brand) 35%, var(--border));
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 4px 12px -8px color-mix(in oklab, var(--brand) 60%, transparent);
+}
+/* The first five minutes' progress ring sits in a lit disc (start-checklist.tsx). */
+.checklist-ring {
+  background: radial-gradient(100% 100% at 30% 0%, color-mix(in oklab, var(--text) 7%, var(--surface)), var(--surface) 70%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -8px color-mix(in oklab, var(--brand) 45%, transparent);
+}
+@utility btn-ink {
+  color: var(--on-accent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 86%, var(--on-accent)), var(--accent));
+  border: 1px solid color-mix(in oklab, var(--accent) 80%, var(--bg));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px -8px rgb(0 0 0 / 0.45);
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  &:hover:not(:disabled) { filter: brightness(1.06); }
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &:disabled { color: var(--faint); background: var(--surface-2); border-color: var(--border); box-shadow: none; cursor: not-allowed; }
+}
 .nav-tile-on {
   color: var(--on-accent);
   background: var(--accent-grad, var(--text));
@@ -469,6 +644,22 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 .nav-tile-on .icon-duo { fill: color-mix(in oklab, currentColor 26%, transparent); }
 /* The selected sidebar tab: a soft tint in the theme's colour (no edge bar). */
 /* The current page's row: a faint wash (its glowing icon tile carries the emphasis). */
+/* The sidebar (sidebar.tsx, BRA-44): a faint sheet of its own; each place's icon on a lit tile, the
+   current page's tile in ink with light on it. */
+.sidebar-sheet { background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 55%, transparent), color-mix(in oklab, var(--surface) 25%, transparent)); }
+.nav-gem {
+  background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.1);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.group:hover .nav-gem { border-color: var(--border-strong); }
+.nav-gem-on {
+  color: var(--on-accent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 82%, var(--on-accent)), var(--accent));
+  border: 1px solid color-mix(in oklab, var(--accent) 80%, var(--bg));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px -8px rgb(0 0 0 / 0.5);
+}
 .nav-pill {
   background: color-mix(in oklab, var(--surface) 70%, transparent);
   box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent);
@@ -824,13 +1015,24 @@ select option { background-color: var(--surface); color: var(--text); }
 
 
 
-/* The sticky story's screen on a phone (sticky-story.tsx): words scroll up beneath it and fade out
-   rather than being cut off at its edge. */
-@media (max-width: 1023px) {
-  .story-stage::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 2rem; pointer-events: none; background: linear-gradient(var(--bg), transparent); }
+/* The sticky story (sticky-story.tsx): the iPhone sticks under the nav, sized so the step being read
+   fits beneath it on a phone; on a laptop it stands in the middle of the screen on the right. Words
+   that scroll up under it fade out rather than being cut off at its edge. */
+.story {
+  --story-top: calc(env(safe-area-inset-top) + 4.75rem);
+  --iphone-w: clamp(11.5rem, calc((100svh - var(--story-top) - 17rem) * 0.4796), min(64vw, 18rem));
 }
+@media (max-width: 1023px) {
+  .story-stage::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 2.25rem; pointer-events: none; background: linear-gradient(var(--bg), transparent); }
+  /* Each step's words stick just under the iPhone while you read them, and the next step's words
+     push them up beneath it, so the step being read is always the one in view. */
+  .story-step { min-height: 42svh; }
+  .story-step > div { position: sticky; top: calc(var(--story-top) + var(--iphone-w) * 2.0853 + 2.6rem); }
+}
+@media (min-width: 1024px) { .story { --iphone-w: min(20.5rem, calc(86svh * 0.4796)); } }
+/* The /schools portal's window. */
 .story-device { box-shadow: var(--shadow-float), inset 0 1px 0 var(--window-rim, transparent); }
-@media (min-width: 1024px) { .story-device:not(.iphone) { border-width: 7px; border-color: var(--border-strong); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.45), var(--shadow-float); } }
+@media (min-width: 1024px) { .story-device { border-width: 7px; border-color: var(--border-strong); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.45), var(--shadow-float); } }
 
 
 /* ── Hero acts (components/landing/hero.tsx, 2026-11-30) ─────────────────────────────────────────
@@ -896,52 +1098,130 @@ select option { background-color: var(--surface); color: var(--text); }
 .hero-nudge { animation: hero-nudge 1.8s ease-in-out infinite; }
 @keyframes hero-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 
-/* ── The iPhone (sticky-story.tsx) ────────────────────────────────────────────────────────────────
-   On a laptop: a titanium band in brazed copper, a black bezel, the Dynamic Island, the status bar,
-   the home indicator and a sheet of glass. On a phone: just the screen. Screens push like iOS pages. */
-.iphone-screen { border-radius: 1.75rem; border: 1px solid var(--border); }
-.iphone-page {
-  opacity: 0; visibility: hidden; transform: translateX(var(--from, 28%));
-  transition: opacity 0.3s ease, transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.55s;
+/* The nav's reading seam (nav.tsx). */
+.nav-seam-fill { position: absolute; inset: 0; transform-origin: left; border-radius: 9999px; background: linear-gradient(90deg, var(--heat-cool, var(--brand)), var(--brand) 75%, var(--heat-amber, #ffc06a)); }
+.nav-seam-head {
+  position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 9999px; background: var(--heat-white, #fff6e3);
+  box-shadow: 0 0 6px 2px color-mix(in oklab, var(--heat-amber, #ffc06a) 80%, transparent), 0 0 16px 4px color-mix(in oklab, var(--brand) 50%, transparent);
 }
-.iphone-page[data-dir="past"] { --from: -22%; }
-.iphone-page.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.35s ease 0.05s, transform 0.55s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s; }
-@media (min-width: 1024px) {
-  .iphone {
-    --ti: #9a6a52; --ti-hi: #e3b9a2; --ti-lo: #5b3a2b;
-    border-radius: 3.4rem; padding: 4px;
-    background: linear-gradient(145deg, var(--ti-hi), var(--ti) 22%, var(--ti-lo) 48%, var(--ti) 74%, var(--ti-hi));
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.35), inset 0 0 2px 2px rgba(0, 0, 0, 0.25),
-      0 50px 90px -40px rgba(40, 20, 10, 0.55), 0 30px 60px -30px color-mix(in oklab, var(--brand) 45%, transparent), 0 2px 6px rgba(0, 0, 0, 0.12);
+
+/* ── The iPhone (iphone.tsx) ─────────────────────────────────────────────────────────────────────
+   An iPhone 17 Pro to scale, in points: one point is --u, a 434th of the body's width (the figure is
+   the size container). Body 434 × 905, screen 402 × 874 inset 16 × 15.5 with 62 pt corners, Dynamic
+   Island 126 × 37.33 at 11 pt, home indicator 139 × 5 at 8 pt. The screen's pages are drawn 300 px
+   wide and scaled by --s to the glass. The aluminium is the brand's brazed copper. */
+.iphone {
+  --u: calc(100cqw / 434);
+  --s: 0.9;
+  --metal-hi: #f2c3a3; --metal: #b9683e; --metal-lo: #5e2e17;
+  container-type: inline-size; position: relative; margin: 0; flex: none;
+  width: var(--iphone-w, 19rem);
+}
+@supports (scale: tan(atan2(100cqw, 300px))) { .iphone { --s: tan(atan2(100cqw, 323.88px)); } }
+:root {
+  --spring: cubic-bezier(0.25, 1.25, 0.35, 1);
+  --ios: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  /* A spring with a touch of overshoot, like UIKit's default (response 0.5, damping 0.8). */
+  :root { --spring: linear(0, 0.06 4%, 0.22 9%, 0.45 15%, 0.69 22%, 0.86 29%, 0.97 36%, 1.03 43%, 1.045 50%, 1.035 58%, 1.015 68%, 1.003 80%, 1); }
+}
+.iphone-body {
+  position: relative; aspect-ratio: 434 / 905; border-radius: calc(78 * var(--u));
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent 6% 94%, rgba(255, 255, 255, 0.18)),
+    linear-gradient(160deg, var(--metal-hi), var(--metal) 26%, var(--metal-lo) 52%, var(--metal) 78%, var(--metal-hi));
+  box-shadow:
+    inset 0 0 0 calc(0.6 * var(--u)) rgba(255, 255, 255, 0.45), inset 0 0 calc(2 * var(--u)) calc(1.5 * var(--u)) rgba(0, 0, 0, 0.28),
+    0 60px 100px -50px rgba(30, 14, 6, 0.6), 0 30px 70px -36px color-mix(in oklab, var(--brand) 50%, transparent), 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+.iphone-bezel { position: absolute; inset: calc(3.2 * var(--u)); border-radius: calc(74.8 * var(--u)); background: #050505; box-shadow: inset 0 0 0 calc(0.8 * var(--u)) rgba(255, 255, 255, 0.07); }
+.iphone-screen {
+  position: absolute; overflow: hidden; isolation: isolate; background: var(--surface); color: var(--text);
+  left: calc(12.8 * var(--u)); top: calc(12.3 * var(--u)); width: calc(402 * var(--u)); height: calc(874 * var(--u)); border-radius: calc(62 * var(--u));
+}
+.iphone-content { position: absolute; left: 0; top: 0; width: 300px; height: 652.24px; transform-origin: 0 0; transform: scale(var(--s)); }
+.iphone-status {
+  position: absolute; z-index: 30; inset: calc(11 * var(--u)) 0 auto; height: calc(37.33 * var(--u));
+  display: grid; grid-template-columns: calc(138 * var(--u)) 1fr calc(138 * var(--u)); align-items: center; justify-items: center;
+  font: 600 calc(17 * var(--u)) / 1 -apple-system, "SF Pro Text", system-ui, sans-serif; letter-spacing: calc(-0.4 * var(--u)); pointer-events: none;
+}
+.iphone-time { font-variant-numeric: tabular-nums; padding-left: calc(6 * var(--u)); }
+.iphone-icons { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); fill: currentColor; padding-right: calc(4 * var(--u)); }
+.iphone-icons svg { height: calc(12 * var(--u)); width: auto; }
+.iphone-battery { position: relative; display: block; width: calc(25 * var(--u)); height: calc(12 * var(--u)); border-radius: calc(4 * var(--u)); border: calc(1 * var(--u)) solid color-mix(in oklab, currentColor 40%, transparent); padding: calc(1.6 * var(--u)); }
+.iphone-battery::after { content: ""; position: absolute; right: calc(-3.2 * var(--u)); top: 50%; width: calc(1.6 * var(--u)); height: calc(4 * var(--u)); margin-top: calc(-2 * var(--u)); border-radius: 0 9px 9px 0; background: color-mix(in oklab, currentColor 45%, transparent); }
+.iphone-battery > span { display: block; height: 100%; width: 80%; border-radius: calc(1.8 * var(--u)); background: currentColor; }
+.iphone-home { position: absolute; z-index: 30; left: 50%; bottom: calc(8 * var(--u)); width: calc(139 * var(--u)); height: calc(5 * var(--u)); margin-left: calc(-69.5 * var(--u)); border-radius: 9999px; background: var(--text); opacity: 0.9; pointer-events: none; }
+.iphone-glare { position: absolute; inset: 0; z-index: 31; pointer-events: none; border-radius: inherit; background: linear-gradient(118deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03) 30%, transparent 44%); mix-blend-mode: screen; }
+.iphone-btn { position: absolute; width: calc(3.4 * var(--u)); border-radius: calc(1.5 * var(--u)); background: linear-gradient(90deg, var(--metal-lo), var(--metal-hi) 55%, var(--metal)); }
+.iphone-btn[data-b="action"] { left: calc(-2.4 * var(--u)); top: calc(181 * var(--u)); height: calc(34 * var(--u)); }
+.iphone-btn[data-b="up"] { left: calc(-2.4 * var(--u)); top: calc(250 * var(--u)); height: calc(63 * var(--u)); }
+.iphone-btn[data-b="down"] { left: calc(-2.4 * var(--u)); top: calc(329 * var(--u)); height: calc(63 * var(--u)); }
+.iphone-btn[data-b="side"] { right: calc(-2.4 * var(--u)); top: calc(268 * var(--u)); height: calc(100 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 55%, var(--metal)); }
+/* Camera Control: sapphire, nearly flush, low on the right. */
+.iphone-btn[data-b="camera"] { right: calc(-1.2 * var(--u)); width: calc(2.2 * var(--u)); top: calc(560 * var(--u)); height: calc(72 * var(--u)); background: linear-gradient(270deg, #1d1410, #6d4a39 60%, #2a1c15); }
+
+/* The Dynamic Island. Its size, corners and contents move on a spring; the alert's text arrives a
+   beat after the shape opens and leaves before it closes, as iOS does. */
+.iphone-island {
+  position: absolute; z-index: 40; left: 50%; top: calc(11 * var(--u)); translate: -50% 0;
+  width: calc(126 * var(--u)); height: calc(37.33 * var(--u)); border-radius: calc(18.67 * var(--u));
+  background: #000; color: #fff; overflow: hidden; font: 500 calc(13 * var(--u)) / 1.25 -apple-system, "SF Pro Text", system-ui, sans-serif;
+  box-shadow: 0 0 0 calc(0.5 * var(--u)) rgba(255, 255, 255, 0.04);
+  transition: width 0.62s var(--spring), height 0.62s var(--spring), border-radius 0.62s var(--spring), top 0.62s var(--spring);
+}
+.iphone-island[data-phase="live"] { width: calc(178 * var(--u)); }
+.iphone-island[data-phase="alert"] { width: calc(378 * var(--u)); height: calc(84 * var(--u)); border-radius: calc(42 * var(--u)); top: calc(9 * var(--u)); }
+.iphone-island-lead, .iphone-island-trail {
+  position: absolute; top: 50%; translate: 0 -50%; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  opacity: 0; transition: opacity 0.25s ease;
+}
+.iphone-island-lead { left: calc(8 * var(--u)); width: calc(21 * var(--u)); height: calc(21 * var(--u)); }
+.iphone-island-trail { right: calc(11 * var(--u)); font-size: calc(12 * var(--u)); font-weight: 600; color: var(--heat-amber, #ffc06a); }
+.iphone-island[data-phase="live"] :is(.iphone-island-lead, .iphone-island-trail) { opacity: 1; transition-delay: 0.2s; }
+.iphone-island-alert {
+  position: absolute; inset: 0; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: 0 calc(22 * var(--u)) 0 calc(16 * var(--u));
+  font-size: calc(15 * var(--u)); opacity: 0; transform: scale(0.92); transition: opacity 0.2s ease, transform 0.3s ease;
+}
+.iphone-island[data-phase="alert"] .iphone-island-alert { opacity: 1; transform: none; transition: opacity 0.3s ease 0.18s, transform 0.5s var(--spring) 0.12s; }
+.iphone-island-icon { display: grid; place-items: center; flex: none; width: calc(50 * var(--u)); height: calc(50 * var(--u)); font-size: calc(26 * var(--u)); }
+.iphone-island-lead > *, .iphone-island-icon > * { width: 100%; height: 100%; }
+/* A Live Activity's leading dot for Torch: the ember, glowing. */
+.island-ember { display: block; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #fff1d6, #ffb35c 35%, #e0612a 70%, #8a2e10); box-shadow: 0 0 calc(8 * var(--u)) color-mix(in oklab, #ff9a4a 70%, transparent); animation: island-breathe 1.6s ease-in-out infinite; }
+@keyframes island-breathe { 50% { box-shadow: 0 0 calc(14 * var(--u)) color-mix(in oklab, #ff9a4a 90%, transparent); } }
+.island-dots { display: inline-flex; gap: calc(3 * var(--u)); }
+.island-dots i { width: calc(4.5 * var(--u)); height: calc(4.5 * var(--u)); border-radius: 9999px; background: currentColor; animation: island-dot 1.1s ease-in-out infinite; }
+.island-dots i:nth-child(2) { animation-delay: 0.15s; } .island-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes island-dot { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(calc(-2 * var(--u))); } }
+
+/* Pages push like iOS: the new one slides in from the right edge over the old, which slips a third
+   of the way left and dims; going back runs it in reverse. */
+.iphone-page {
+  position: absolute; inset: 0; background: var(--surface); visibility: hidden; transform: translateX(100%);
+  transition: transform 0.55s var(--ios), filter 0.55s var(--ios), visibility 0s linear 0.55s;
+}
+.iphone-page[data-dir="past"] { transform: translateX(-30%); filter: brightness(0.82); }
+.iphone-page.is-on { z-index: 1; visibility: visible; transform: none; filter: none; transition: transform 0.55s var(--ios), filter 0.55s var(--ios), visibility 0s; box-shadow: -12px 0 30px -18px rgba(0, 0, 0, 0.35); }
+
+/* Arriving: the phone rises and turns to face you as it comes up the page. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .iphone-arrive { animation: iphone-arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
   }
-  .iphone-screen { border: 0; border-radius: calc(3.4rem - 4px); box-shadow: inset 0 0 0 9px #050505; }
-  .iphone-screen > .iphone-page { inset: 9px; border-radius: calc(3.4rem - 13px); overflow: hidden; background: var(--surface); }
-  .iphone-status {
-    position: absolute; z-index: 30; top: 9px; left: 9px; right: 9px; height: 3.1rem; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-    padding: 0 1.55rem 0 2rem; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); pointer-events: none;
-  }
-  .iphone-time { font-variant-numeric: tabular-nums; }
-  .iphone-island { width: 6.6rem; height: 1.85rem; border-radius: 9999px; background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
-  .iphone-icons { justify-self: end; display: inline-flex; align-items: center; gap: 5px; fill: currentColor; }
-  .iphone-battery { position: relative; width: 23px; height: 11.5px; border-radius: 3.5px; border: 1px solid color-mix(in oklab, currentColor 40%, transparent); padding: 1.5px; }
-  .iphone-battery::after { content: ""; position: absolute; right: -3px; top: 3.5px; width: 1.5px; height: 4px; border-radius: 0 1px 1px 0; background: color-mix(in oklab, currentColor 45%, transparent); }
-  .iphone-battery > span { display: block; height: 100%; width: 78%; border-radius: 1.5px; background: currentColor; }
-  .iphone-home { position: absolute; z-index: 30; bottom: 17px; left: 50%; width: 8.4rem; height: 5px; margin-left: -4.2rem; border-radius: 9999px; background: var(--text); opacity: 0.85; }
-  .iphone-glare {
-    position: absolute; inset: 9px; z-index: 31; border-radius: calc(3.4rem - 13px); pointer-events: none;
-    background: linear-gradient(115deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 28%, transparent 42%);
-    mix-blend-mode: screen;
-  }
-  .iphone-btn { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ti-lo), var(--ti-hi) 60%, var(--ti)); }
-  .iphone-btn-action { left: -3px; top: 17%; height: 2.1rem; border-radius: 2px 0 0 2px; }
-  .iphone-btn-up { left: -3px; top: 25%; height: 3.6rem; border-radius: 2px 0 0 2px; }
-  .iphone-btn-down { left: -3px; top: 35%; height: 3.6rem; border-radius: 2px 0 0 2px; }
-  .iphone-btn-side { right: -3px; top: 28%; height: 5.6rem; border-radius: 0 2px 2px 0; background: linear-gradient(270deg, var(--ti-lo), var(--ti-hi) 60%, var(--ti)); }
+}
+@keyframes iphone-arrive { from { opacity: 0.4; transform: perspective(1400px) translateY(70px) rotateX(16deg) scale(0.94); } }
+
+/* A message arriving in a chat (torch.tsx), with the spring iMessage uses. */
+.bubble-in { animation: bubble-in 0.5s var(--spring) both; transform-origin: var(--from-x, right) bottom; }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(14px) scale(0.92); } }
+@media (prefers-reduced-motion: reduce) {
+  .iphone-island, .iphone-island *, .iphone-page, .iphone-page.is-on { transition: none !important; }
+  .island-ember, .island-dots i, .bubble-in { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-act, .hero-act.is-on, .iphone-page, .iphone-page.is-on { transition: none; transform: none; }
+  .hero-act, .hero-act.is-on { transition: none; transform: none; }
   .hero-say, .hero-nudge, .sparks i, .braze-trace rect { animation: none; }
   .braze-trace rect { stroke-dashoffset: 0; stroke: color-mix(in oklab, var(--brand) 70%, transparent); }
 }
@@ -984,3 +1264,19 @@ select option { background-color: var(--surface); color: var(--text); }
 }
 @keyframes cmp-row { from { opacity: 0.15; transform: translateX(-8px); } }
 @keyframes cmp-tick { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } }
+
+/* The finale (finale.tsx): the seam across its top runs hot as it comes into view, and the seal comes
+   down onto the welded headline. Scroll-driven; without scroll timelines, or with reduced motion,
+   both simply show finished. */
+.finale-seam .seam-fill { width: 100%; transform-origin: left; }
+.finale-seam .seam-head { left: 100%; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .finale-seam .seam-fill { animation: finale-fill linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .finale-seam .seam-head { animation: finale-head linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .finale-seal { animation: finale-seal linear both; animation-timeline: view(); animation-range: entry 30% cover 35%; }
+  }
+}
+@keyframes finale-fill { from { transform: scaleX(0); } }
+@keyframes finale-head { from { left: 0%; } }
+@keyframes finale-seal { from { opacity: 0; transform: scale(1.8) rotate(-25deg); } 70% { opacity: 1; transform: scale(0.94); } }

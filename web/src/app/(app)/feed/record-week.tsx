@@ -2,6 +2,7 @@ import Link from "next/link";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime, cn } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
+import { SectionHead } from "./section-head";
 
 // Your record this week, on Home (desk redesign 2026-11-30): the work you logged lately, each line
 // with where its proof stands. This is the point of Brazework in one glance, so it uses the app's
@@ -23,19 +24,19 @@ export async function RecordWeek() {
   if (!rows.length) return null;
   return (
     <section aria-labelledby="record-week">
-      <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h2 id="record-week" className="text-sm font-semibold">Your record this week</h2>
-        <Link href="/profile" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your record</Link>
-      </div>
-      <ul className="glass-card divide-y divide-line overflow-hidden rounded-2xl">
+      <SectionHead id="record-week" title="Your record this week"
+        action={<Link href="/profile" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your record</Link>} />
+      <ul className="feed-card divide-y divide-line overflow-hidden rounded-2xl feed-sheet">
         {rows.map((m) => {
           const signed = m.status === "verified";
           const waiting = m.status === "pending";
           const who = m.reviewer_name || m.community_name;
-          const state = signed ? (who ? `Signed by ${who}` : "Signed") : waiting ? (m.community_name ? `Waiting on ${m.community_name}` : "Waiting for a signature") : m.status === "declined" ? "Not signed" : "Disputed";
+          const state = signed ? (who ? `Signed by ${who}` : "Signed") : waiting ? (m.community_name ? `Waiting on ${m.community_name}` : "Waiting for a signature") : m.status === "declined" ? "Not signed"
+            // A draft nobody was asked about yet (the first-session card, onboarding), or a result GitHub backs: neither is disputed.
+            : m.status === "draft" ? "Draft, not asked yet" : m.status === "logged" ? "Backed by GitHub" : "Disputed";
           return (
             <li key={m.id}>
-              <Link href={`/projects/${m.project_id}`} className="flex items-center gap-3 px-4 py-2.5 text-[13px] transition hover:bg-hover">
+              <Link href={`/projects/${m.project_id}`} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-hover max-sm:px-5">
                 <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", signed ? "bg-ok" : waiting ? "border-[1.5px] border-dashed border-wait" : "bg-line-strong")} />
                 <span className="min-w-0 flex-1 truncate">{m.title}</span>
                 <span className={cn("shrink-0 truncate text-xs", signed ? "text-ok" : waiting ? "text-text-2" : "text-muted")}>{state}</span>

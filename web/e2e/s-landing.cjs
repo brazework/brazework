@@ -131,7 +131,7 @@ async function go(page, path) {
   await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework, straight after the hero", async () => {
     await go(page, "/");
     const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
-    if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot") throw new Error(`the page runs ${order.join(", ")}`);
+    if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
     const sec = page.locator("#compare");
     await sec.getByRole("heading", { name: /The proof behind your LinkedIn/ }).waitFor();
     for (const h of ["A résumé", "LinkedIn on its own", "LinkedIn with Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
@@ -156,6 +156,12 @@ async function go(page, path) {
     // No prices on /schools either (founders, 2026-11-27): a school talks to us, and /pricing lists them.
     if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("/schools shows a price");
     await page.getByText(/Your offices see counts, never a student's private work/).waitFor();
+    // Each office's tab shows its own report (until 2026-12-01 admissions showed the ABET report).
+    const offices = page.getByRole("tablist", { name: "Offices" });
+    for (const [office, report] of [["Admissions", "Built at Demo University"], ["Career center", "Employers looking at your students"], ["Corporate relations", "Capstone sponsors this term"], ["Student life", "Clubs this semester"]]) {
+      await offices.getByRole("tab", { name: new RegExp(office) }).click();
+      await page.getByRole("tabpanel").filter({ hasText: `What the ${office.toLowerCase()} sees` }).getByText(report, { exact: true }).waitFor();
+    }
     // Not a learning platform (BRA-8): /schools sells none of it.
     if (/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i.test(await page.locator("main:visible").innerText())) throw new Error("/schools still sells a learning platform");
     if ((await page.locator("#top").getByRole("link", { name: "Talk to us" }).getAttribute("href")) !== "#pilot") throw new Error("Talk to us doesn't lead to the form on the page");
@@ -185,16 +191,30 @@ async function go(page, path) {
     if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
     // Pick the work example, scroll to the last step, and say yes: the screen answers, and sends nothing.
     await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
-    // The last step's screen shows once that step crosses the middle of the screen. One smooth jump
-    // can stop short on a slow runner (this step timed out in CI), so jump instantly and try again
-    // until the screen is the one showing, then answer it.
+    // The last step's screen shows only while that step sits in the middle of the screen, so a plain
+    // click() can't answer it reliably. When its first try misses on a slow runner (the screen still
+    // sliding in), Playwright retries with the button scrolled to the bottom of the screen. That moves
+    // the story back a step and hides the button, and the click waits out its 30 s (CI, five times
+    // between 2026-11-28 and 12-01, always parked on step 3). So: center the last step, let its screen
+    // settle, click the button where it is without Playwright's retry scrolling (force), and go again
+    // if no answer shows. The answer showing proves the real mouse click landed on the button.
     const yes = torch.getByRole("button", { name: "Yes, save it" });
-    for (let i = 0; i < 4 && !(await yes.isVisible()); i++) {
+    const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
+    for (let i = 0; i < 5 && !(await answered.isVisible()); i++) {
       await torch.locator("li[data-k='3']").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-      await yes.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+      if (!(await yes.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
+      await yes.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
+      await yes.click({ force: true, timeout: 3000 }).catch(() => {});
+      await answered.waitFor({ timeout: 2000 }).catch(() => {});
     }
-    await yes.click();
-    await torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ }).waitFor();
+    await answered.waitFor();
+    // A real iPhone 17 Pro (iphone.tsx): a 402 × 874 pt screen, and the Dynamic Island opens to say it was saved.
+    const phone = await torch.locator("figure.iphone").evaluate((f) => {
+      const s = f.querySelector(".iphone-screen").getBoundingClientRect();
+      return { ratio: s.width / s.height, island: f.querySelector(".iphone-island").dataset.phase, says: f.querySelector(".iphone-island").textContent };
+    });
+    if (Math.abs(phone.ratio - 402 / 874) > 0.003) throw new Error(`the iPhone's screen isn't to scale (${phone.ratio.toFixed(4)})`);
+    if (phone.island !== "alert" || !/Saved to your record/.test(phone.says)) throw new Error(`the Dynamic Island didn't open on save (${phone.island})`);
   }, page);
 
   await step("who it's for: students, professionals, clubs and schools, each with where to start; companies get a line", async () => {
@@ -263,8 +283,11 @@ async function go(page, path) {
   await step("phone: /for/clubs keeps its screen under the nav while the steps scroll, with nothing sideways", async () => {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
     await go(p, "/for/clubs");
-    const steps = p.locator("li[data-k]");
-    await steps.nth(2).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // On a phone the step being read is the one whose words sit just under the iPhone (sticky-story.tsx).
+    await p.locator("li[data-k='2']").evaluate((el) => {
+      const st = document.querySelector(".story-stage");
+      for (let i = 0; i < 3; i++) scrollTo(0, scrollY + el.getBoundingClientRect().top - (parseFloat(getComputedStyle(st).top) + st.offsetHeight) + 40);
+    });
     const fig = await p.locator("figure").boundingBox();
     if (!fig || fig.y < 60 || fig.y > 120) throw new Error(`the screen isn't held under the nav (top at ${fig && Math.round(fig.y)}px)`);
     await p.locator("figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });

@@ -11,6 +11,7 @@ import { dbFeatures, postSelect } from "@/lib/db-features";
 import { avatarSrc } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
 import { FeedHeader, TABS, type TabId } from "./header";
+import { SectionHead } from "./section-head";
 import type { ReplyPreview } from "./post-card";
 import type { Proof } from "./proof-card";
 import { FeedList, NewPosts, type FeedPage as FirstPage, type FeedParams, type ProofItem } from "./feed-list";
@@ -22,6 +23,8 @@ const KINDS = [
   { id: "project", label: "Projects" },
   { id: "update", label: "Updates" },
   { id: "video", label: "Videos" },
+  // Only work someone signed: verified milestones, no posts (in every tab, Latest included).
+  { id: "signed", label: "Signed work" },
 ] as const;
 const SORTS = [
   { id: "best", label: "Best" },
@@ -88,8 +91,8 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   // Fetched alongside the posts, not after them.
   type M = { id: string; title: string; detail: string; reviewed_at: string | null; community_id: string | null; community_name: string; reviewer_name: string; vouched_by?: string; owner_id: string; project: { id: string; title: string; private: boolean } | null; owner: { id: string; first_name: string; last_name: string; avatar_path?: string | null } | null };
   const proofP: Promise<M[]> = (async () => {
-    if (!proofOn || tag || (kind !== "" && kind !== "result") || tab === "latest") return [];
-    let q = supabase.from("milestones").select(`id, title, detail, reviewed_at, community_id, community_name, reviewer_name${vouchesOn ? ", vouched_by" : ""}, owner_id, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${mediaEnabled ? ", avatar_path" : ""})`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(12);
+    if (!proofOn || tag || (kind !== "signed" && ((kind !== "" && kind !== "result") || tab === "latest"))) return [];
+    let q = supabase.from("milestones").select(`id, title, detail, reviewed_at, community_id, community_name, reviewer_name${vouchesOn ? ", vouched_by" : ""}, owner_id, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${mediaEnabled ? ", avatar_path" : ""})`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(kind === "signed" ? 40 : 12);
     if (tab === "communities") q = cids.length ? q.in("community_id", cids) : q.eq("community_id", "none");
     if (tab === "chapter") q = q.eq("community_id", chapter?.id ?? "none");
     if (tab === "following") q = people.length ? q.in("owner_id", people.slice(0, 300)) : q.eq("owner_id", user.id);
@@ -114,6 +117,11 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     emptyBody = cids.length ? "Open one and start a conversation." : "Join clubs and their latest posts and verified work show up here.";
     emptyAction = <Link href="/communities" className="text-sm underline underline-offset-4">Discover clubs</Link>;
   }
+  if (kind === "signed") {
+    emptyTitle = "No signed work here yet";
+    emptyBody = "When a professor, club officer or coworker signs someone's work, it shows here with who signed it.";
+    emptyAction = <Link href="/projects" className="text-sm underline underline-offset-4">Log your own work</Link>;
+  }
 
   // Club-verified proof, woven into the posts (For you by score; the other tabs by time).
   const mineClubs = new Set(cids);
@@ -128,7 +136,9 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   // Page 1: one call (supabase/feed-pages.sql). The browser asks for the next pages as you scroll.
   let first: FirstPage = { items: [], next: null, as_of: new Date(now).toISOString() };
   let params: FeedParams | null = null;
-  if (pagesOn && !(tab === "chapter" && !chapter)) {
+  if (kind === "signed") {
+    // Signed work only: the verified milestones above, and no posts (so no pages to fetch).
+  } else if (pagesOn && !(tab === "chapter" && !chapter)) {
     params = {
       tab: tab === "communities" ? "clubs" : tab === "chapter" ? "community" : tab,
       sort: tab === "for-you" ? sort : sort === "old" ? "old" : "new",
@@ -233,13 +243,8 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   return (
     <section aria-labelledby="community" className="border-t border-line pt-6">
       <NewPosts me={user.id} />
-      <div className="mb-3 flex items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h2 id="community" className="text-sm font-semibold">Community</h2>
-          <p className="mt-0.5 text-[13px] text-muted">What your clubs and the people you follow are building.</p>
-        </div>
-        <Link href="/communities" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>
-      </div>
+      <SectionHead id="community" title="Community" note="What your clubs and the people you follow are building."
+        action={<Link href="/communities" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>} />
       <FeedHeader tab={tab} chapter={Boolean(chapter)} hrefFor={(t) => href({ tab: t })}
         filter={/* One Filter menu for the feed: order, kind of post and your topics (they were a sort pill, a kind row and a topics chip). */
           <details key={`${tab}:${kind}:${tag}:${sort}`} data-tour="interests" className="group relative shrink-0">
@@ -287,10 +292,10 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
           <Link href={href({ kind: "", tag: "", sort: "" })} className="text-muted hover:text-text">Clear</Link>
         </div>
       )}
-      <div className="mt-3 flex flex-col gap-3">
-        {first.items.length === 0 && <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />}
+      <div className="mt-4 flex flex-col gap-3">
+        {first.items.length === 0 && proofs.length === 0 && <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />}
         <FeedList first={first} params={params} proofs={proofs} ranked={tab === "for-you" && sort === "best"} me={user.id} viewer={viewer} slots={{}}
-          end={first.items.length > 0 ? <FeedEnd tab={tab} /> : null} />
+          end={first.items.length + proofs.length > 0 ? <FeedEnd tab={tab} /> : null} />
       </div>
     </section>
   );

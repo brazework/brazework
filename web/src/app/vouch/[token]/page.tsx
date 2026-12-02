@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
-import { RELATIONSHIPS } from "@/lib/vouch-email";
+import { SIGNER_ROLES } from "@/lib/vouch-email";
 import { previewVouch, vouchInbox } from "@/lib/vouches";
 import { AnswerForm } from "./answer-form";
 import { MoreAsks } from "./more-asks";
@@ -58,7 +58,10 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
   return (
     <>
     <section className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
-      <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "Someone"}</b> listed you as {RELATIONSHIPS[v.relationship]} who saw this happen.</p>
+      {v.relationship === "sponsor"
+        ? <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "The team"}</b> logged this on the capstone project you sponsor. If you saw it, sign it off.</p>
+        : <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "Someone"}</b> listed you as {SIGNER_ROLES[v.relationship] ?? SIGNER_ROLES.other} who saw this happen.</p>}
+      <p className="mt-1 text-xs text-faint">About 30 seconds. No account needed: this link is how we know it&apos;s you.</p>
       <div className="mt-4 rounded-xl border border-line bg-surface-2/60 p-4">
         {v.project && <p className="text-xs font-medium text-faint">{v.project}</p>}
         <h1 className="mt-0.5 text-lg font-semibold tracking-tight">{v.title}</h1>

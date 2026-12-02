@@ -41,17 +41,33 @@ async function gh<T>(path: string, accept = "application/vnd.github+json"): Prom
   return (accept.includes("raw") ? await res.text() : await res.json()) as T;
 }
 
+// HTML comments and tags out, in one left-to-right scan: no "<" or ">" is ever copied to the output,
+// so no tag or comment can survive or be rebuilt (a regex replace could leave "<scr<script>ipt>"
+// as "<script>", which is what CodeQL flagged).
+export function stripHtml(s: string) {
+  let out = "";
+  for (let i = 0; i < s.length; ) {
+    if (s.startsWith("<!--", i)) {
+      const end = s.indexOf("-->", i + 4);
+      i = end < 0 ? s.length : end + 3;
+    } else if (s[i] === "<") {
+      const end = s.indexOf(">", i + 1);
+      i = end < 0 ? s.length : end + 1;
+    } else {
+      if (s[i] !== ">") out += s[i];
+      i++;
+    }
+  }
+  return out;
+}
+
 // README to plain text: no badges, images, HTML or link syntax; first ~2,500 characters.
 export function readmeText(md: string, max = 2500) {
-  return md
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/<[^>]+>/g, "")
+  return stripHtml(md.replace(/```[\s\S]*?```/g, ""))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^#{1,6}\s*/gm, "")
-    // Any < or > left over (a tag or comment split so stripping one rebuilds another) goes too.
-    .replace(/[*_`<>]/g, "")
+    .replace(/[*_`]/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, max);

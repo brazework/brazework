@@ -16,3 +16,7 @@ export function bubbleCls({ mine, joinsPrev, pending }: { mine: boolean; joinsPr
 
 // The day line between messages.
 export const dayPillCls = "rounded-full bg-surface-2 px-3 py-0.5 text-[11px] font-medium text-faint";
+
+// The conversation's column: centred in the thread pane, at a comfortable reading width, so the
+// messages and the box you type in line up in the middle instead of running edge to edge.
+export const threadColCls = "mx-auto w-full max-w-3xl";

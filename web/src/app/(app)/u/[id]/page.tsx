@@ -2,7 +2,7 @@ import { githubConfig } from "@/lib/github-app";
 import { canUse } from "@/lib/plans";
 import type { Metadata } from "next";
 import { ReportLink } from "@/components/report/report-dialog";
-import { BarChart3, ClipboardList, Eye, FileText, FolderGit2, Lock, MapPin, MessageSquare, Trophy } from "lucide-react";
+import { BarChart3, Briefcase, ClipboardList, Eye, FileText, FolderGit2, Lock, MapPin, MessageSquare, Trophy } from "lucide-react";
 import { MoreMenu } from "@/components/app/more-menu";
 import { RecordCard } from "@/components/profile/record-card";
 import { buildTimeline } from "@/lib/record-timeline";
@@ -40,7 +40,7 @@ import { copilotEnabled } from "@/lib/copilot";
 import { PostCard } from "../../feed/post-card";
 import { PeopleStrip } from "../../feed/discover";
 import { StripSkeleton } from "@/components/app/discover-cards";
-import { ProfilePhoto } from "@/components/media/profile-media";
+import { CoverBanner, ProfilePhoto } from "@/components/media/profile-media";
 import { OnlineLabel, WithPresence } from "@/components/presence/presence";
 import { EditProfile, ProjectEditor, ProjectGrid, type ProjectView } from "./profile-client";
 import type { Club, Milestone } from "./milestones";
@@ -252,16 +252,26 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
         </p>
       )}
 
-      {/* Who: photo, name, headline, one line of facts. Connect or message on the right. */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <WithPresence id={p.id} dot="size-3.5 ring-2"><ProfilePhoto path={p.avatar_path} first={p.first_name} last={p.last_name} editable={mine && mediaOn} userId={user.id} size={64} /></WithPresence>
+      {/* The banner (sleek pass, 2026-11-30): a slim cover photo, or a soft surface until there is one,
+          with the person's photo on its edge. Yours has Add a cover / Change cover. */}
+      <div>
+        <CoverBanner path={p.cover_path} editable={mine && mediaOn} userId={user.id} className="h-20 sm:h-28" />
+        <div className="relative z-10 -mt-9 px-4 sm:px-5">
+          <span className="inline-flex rounded-full ring-4 ring-bg">
+            <WithPresence id={p.id} dot="size-3.5 ring-2"><ProfilePhoto path={p.avatar_path} first={p.first_name} last={p.last_name} editable={mine && mediaOn} userId={user.id} size={68} /></WithPresence>
+          </span>
+        </div>
+      </div>
+
+      {/* Who: name, headline, one line of facts. Connect or message on the right. */}
+      <header className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.025em]">{name || "Brazework member"}</h1>
             <OnlineLabel id={p.id} />
             {openTo.length > 0 && (
               <span className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[12px] leading-6 font-medium text-ok">
-                <span className="size-1.5 rounded-full bg-ok" /> Open to {openTo.map(openToLabel).join(", ").toLowerCase()}
+                <Briefcase className="size-3.5" aria-hidden="true" /> Open to {openTo.map(openToLabel).join(", ").toLowerCase()}
               </span>
             )}
           </div>

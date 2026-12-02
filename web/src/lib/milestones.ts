@@ -101,6 +101,29 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
   return { ok: true, message: "Sent to the club for verification.", id: made.id };
 }
 
+// Saved with nobody asked yet (Home's first-session card, Linear BRA-34; onboarding's wizard does the
+// same in finishFirstBuild): a draft on the member's own project, with or without its proof, ready for
+// them to ask someone when they're ready. Nothing is sent.
+const draft = z.object({
+  projectId: z.string().regex(/^[A-Za-z0-9-]{1,64}$/, "Pick a project."),
+  title: z.string().trim().min(1, "Say what happened.").max(120, "Keep the title under 120 characters."),
+  evidence: z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/\S+$/i.test(v), "Evidence has to be a secure web link (https://…)."),
+  achievedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date it happened."),
+});
+export async function saveMilestoneDraft(input: { projectId: string; title: string; evidence: string; achievedOn: string }): Promise<MilestoneState> {
+  const v = draft.safeParse(input);
+  if (!v.success) return { ok: false, message: v.error.issues[0]?.message ?? "Check the form." };
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again to save." };
+  const d = v.data;
+  const row = { project_id: d.projectId, community_id: null, title: d.title, detail: "", evidence: d.evidence, achieved_on: d.achievedOn, status: "draft", private: false };
+  let { data: saved, error } = await supabase.from("milestones").insert(row).select("id").single();
+  if (error && /private/.test(error.message ?? "")) ({ data: saved, error } = await supabase.from("milestones").insert({ ...row, private: undefined }).select("id").single());
+  if (error || !saved) return { ok: false, message: error?.code === "42501" ? "You can only add milestones to your own project." : reason(error ?? {}) };
+  revalidatePath(`/u/${user.id}`);
+  return { ok: true, message: "Saved as a draft.", id: saved.id };
+}
+
 // More evidence after it's logged (FIX-238, supabase/milestone-late-evidence.sql): a link added to a
 // milestone that's already signed keeps the signature and says it came after signing.
 export type EvidenceItem = { type: string; url?: string; added_at?: string; after_signing?: boolean };

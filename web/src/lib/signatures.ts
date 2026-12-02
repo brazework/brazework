@@ -1,4 +1,4 @@
-import { RELATIONSHIPS, type Relationship } from "@/lib/vouch-email";
+import { SIGNER_ROLES, type SignerRole } from "@/lib/vouch-email";
 
 // What a signer has signed (supabase/signer-tools.sql, my_signatures): vouches from their confirmed
 // email, milestones they verified for a club, and Pro sign-offs. Grouped by the person they signed
@@ -15,7 +15,7 @@ const OFFICER: Record<string, string> = { owner: "club president", admin: "club 
 
 /** "As their professor", "As a club officer of Rocketry Club", "As Senior Engineer at Acme". */
 export function signedAs(s: Signature): string {
-  if (s.kind === "vouch") return `As ${RELATIONSHIPS[s.role as Relationship] ?? "someone who saw the work"}`;
+  if (s.kind === "vouch") return `As ${SIGNER_ROLES[s.role as SignerRole] ?? "someone who saw the work"}`;
   if (s.kind === "club") return `As ${OFFICER[s.role] ? `a ${OFFICER[s.role]}` : "an officer"}${s.club ? ` of ${s.club}` : ""}`;
   return `As ${s.role || "a professional"}${s.club ? ` at ${s.club}` : ""}`;
 }

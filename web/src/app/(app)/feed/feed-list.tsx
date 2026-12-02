@@ -57,13 +57,13 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     const out: { key: string; node: ReactNode }[] = [];
     const card = (c: Card, i: number) => ({
       key: `post:${c.id}`,
-      node: <PostCard post={c} liked={c.liked} own={c.author_id === me} index={i} project={c.project} reason={c.author_id === me ? "" : c.reason} replies={c.replies} viewer={viewer} />,
+      node: <PostCard post={c} liked={c.liked} own={c.author_id === me} index={i} project={c.project} reason={c.author_id === me ? "" : c.reason} replies={c.replies} viewer={viewer} sheet />,
     });
     const proof = (p: ProofItem) => ({ key: `proof:${p.proof.id}`, node: <ProofCard p={p.proof} reason={p.reason} /> });
     const done = !q.hasNextPage;
     if (ranked) {
       let j = 0;
-      cards.forEach((c, i) => { out.push(card(c, i)); if (i % 5 === 2 && j < proofs.length) out.push(proof(proofs[j++])); });
+      cards.forEach((c, i) => { out.push(card(c, i)); if (i % 3 === 1 && j < proofs.length) out.push(proof(proofs[j++])); }); // signed work every third card
       if (done) while (j < proofs.length) out.push(proof(proofs[j++]));
     } else {
       const old = params?.sort === "old";
@@ -126,7 +126,7 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     <>
       <div ref={listRef} data-feed-list style={{ height: v.getTotalSize(), position: "relative" }}>
         {items.map((it) => (
-          <div key={it.key} data-index={it.index} ref={v.measureElement} className="absolute top-0 left-0 w-full pb-5 sm:pb-4" style={{ transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
+          <div key={it.key} data-index={it.index} ref={v.measureElement} className="absolute top-0 left-0 w-full pb-2 sm:pb-4" style={{ transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
             {rows[it.index]?.node}
           </div>
         ))}

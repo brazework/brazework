@@ -6,6 +6,8 @@
     { "path": "/api/cron/alerts", "schedule": "7 * * * *" },
     { "path": "/api/cron/drafts", "schedule": "30 13 * * *" },
     { "path": "/api/cron/signers", "schedule": "0 15 * * *" },
-    { "path": "/api/cron/school-reminders", "schedule": "23 14 * * *" }
+    { "path": "/api/cron/sponsors", "schedule": "37 * * * *" },
+    { "path": "/api/cron/school-reminders", "schedule": "23 14 * * *" },
+    { "path": "/api/cron/talent-alerts", "schedule": "0 14 * * 5" }
   ]
 }

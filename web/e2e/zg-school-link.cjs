@@ -13,7 +13,9 @@
 const { execSync } = require("child_process");
 const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
 
-const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
+// The stack this run uses (E2E_STACK, as zr-school-portal.cjs): a separately named stack must never
+// change the shared one's members.
+const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA`, { input: sql }).toString().trim();
 const setBen = (addr) => psql(`update auth.users set email = '${addr}', email_confirmed_at = now() where id = (select id from auth.users where email in ('ben@forge.test', 'ben@hartford.edu'))`);
 const SCHOOL = "University of Hartford";
 
@@ -87,10 +89,11 @@ const SCHOOL = "University of Hartford";
       await row.click();
       await ben.waitForURL(/\/school$/, { timeout: 15000 });
       await ben.getByRole("heading", { level: 1, name: SCHOOL }).waitFor({ timeout: 15000 });
-      await ben.locator("main").getByRole("link", { name: /Rocketry Club/ }).waitFor();
+      // In the verified clubs list (his own record's chart may link the club too).
+      await ben.getByRole("list", { name: "Verified clubs" }).getByRole("link", { name: /Rocketry Club/ }).waitFor();
       await ben.getByText(`${SCHOOL} isn't on Brazework yet`).waitFor();
       await ben.getByRole("link", { name: /What schools get/ }).waitFor();
-      await ben.getByText("Verified class projects").waitFor();
+      await ben.getByText("Work your professor signs").waitFor();
       if (await ben.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the page overflows sideways");
     }, ben);
 

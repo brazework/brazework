@@ -3,7 +3,7 @@ import { BadgeCheck, ExternalLink, FileCheck2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/forge";
-import { RELATIONSHIPS } from "@/lib/vouch-email";
+import { SIGNER_ROLES } from "@/lib/vouch-email";
 import { answerVouches, type InboxAsk } from "@/lib/vouches";
 
 type Row = { pick: "vouch" | "decline" | "skip"; saw: string; knowsFrom: string };
@@ -41,7 +41,7 @@ export function MoreAsks({ token, asks, domain }: { token: string; asks: InboxAs
           const r = rows[a.id]; const out = res?.by[a.id];
           return (
             <li key={a.id} aria-label={a.title} className={cn("rounded-xl border p-4", out?.ok ? "border-line bg-surface-2/60" : "border-line")}>
-              <p className="text-xs text-muted"><b className="font-semibold text-text-2">{a.member || "Someone"}</b> listed you as {RELATIONSHIPS[a.relationship]}{a.project && ` · ${a.project}`}</p>
+              <p className="text-xs text-muted"><b className="font-semibold text-text-2">{a.member || "Someone"}</b> listed you as {SIGNER_ROLES[a.relationship] ?? SIGNER_ROLES.other}{a.project && ` · ${a.project}`}</p>
               <h3 className="mt-1 font-semibold tracking-tight">{a.title}</h3>
               {a.detail && <p className="mt-1 text-sm leading-relaxed text-text-2">{a.detail}</p>}
               {a.links.length > 0 && (

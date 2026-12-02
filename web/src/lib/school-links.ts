@@ -18,7 +18,7 @@ export async function requestSchoolLink(cid: string, school: string, website: st
   revalidatePath(`/c/${cid}`);
   revalidatePath(`/c/${cid}/manage`);
   revalidatePath("/admin");
-  return { ok: true, message: "Sent. The school (or the Brazework team, until the school is set up) will review it." };
+  return { ok: true, message: "Sent. You'll get a notification when your school decides." };
 }
 
 export async function decideSchoolLink(cid: string, approve: boolean, note = ""): Promise<LinkState> {
