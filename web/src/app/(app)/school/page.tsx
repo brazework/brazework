@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, Building2, ClipboardCheck, Download, FolderGit2, GraduationCap, Layers, Lock, PenLine, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ClipboardCheck, Download, FolderGit2, Globe, GraduationCap, Layers, Lock, PenLine, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,7 +10,7 @@ import { Ledger, PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/a
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
 import { termsAround } from "@/lib/school-roster";
-import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type BarRow } from "@/components/app/charts";
+import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type BarRow, type WeekEntry } from "@/components/app/charts";
 import { fmtHours, medianHoursToSign, signedStreak, weekHint, weekly, weeklySigned, type Mark } from "@/lib/school-analytics";
 import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty } from "./portal-forms";
@@ -73,7 +73,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
   const domain = mine.domain;
   const name = mine.school || domain;
-  const { schoolLinks, schoolPortal, campusAdmins, campusAdminsB } = await dbFeatures();
+  const { schoolLinks, schoolPortal, campusAdmins, campusAdminsB, schoolShowcase } = await dbFeatures();
   // Join any class whose roster has your email before reading your classes.
   if (schoolPortal) await supabase.rpc("sync_my_classes");
   const [org, clubsRes, classesRes, facultyRes, runsRes, staffRes] = await Promise.all([
@@ -96,13 +96,13 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
   // A student's own record: every milestone they've asked to be signed, in classes, clubs or on their
   // own. Their standing in each class comes from the same rows.
-  type MyMs = Mark & { community_id: string | null; community_name: string | null };
-  const { data: myMsData } = await supabase.from("milestones").select("community_id, community_name, status, created_at, reviewed_at").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).limit(1000);
+  type MyMs = Mark & { id: string; title: string; project_id: string; community_id: string | null; community_name: string | null };
+  const { data: myMsData } = await supabase.from("milestones").select("id, title, project_id, community_id, community_name, status, created_at, reviewed_at").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).limit(1000);
   const myMs = (myMsData ?? []) as MyMs[];
   // Faculty: every milestone asked in the classes they teach (row-level security lets faculty read them).
   const teachIds = classes.filter((c) => TEACHES.includes(c.role)).map((c) => c.id);
-  const { data: teachMsData } = teachIds.length ? await supabase.from("milestones").select("community_id, status, created_at, reviewed_at").in("community_id", teachIds).neq("status", "draft").limit(3000) : { data: [] };
-  const teachMs = (teachMsData ?? []) as (Mark & { community_id: string })[];
+  const { data: teachMsData } = teachIds.length ? await supabase.from("milestones").select("id, title, project_id, community_id, status, created_at, reviewed_at").in("community_id", teachIds).neq("status", "draft").limit(3000) : { data: [] };
+  const teachMs = (teachMsData ?? []) as (Mark & { id: string; title: string; project_id: string; community_id: string })[];
   const standing = new Map<string, { signed: number; waiting: number }>();
   for (const m of myMs.filter((x) => x.community_id && studying.some((c) => c.id === x.community_id)) as { community_id: string; status: string }[]) {
     const s = standing.get(m.community_id) ?? { signed: 0, waiting: 0 };
@@ -116,7 +116,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const overview = overviewRes.data as Overview | null;
   // The dean's analytics come from the evidence export (who, where, who signed, when), never from the
   // work itself: class work stays with its students and faculty.
-  type Evidence = { student: string; setting: string; verified_by: string | null; verifier_role: string | null; verified_on: string | null };
+  type Evidence = { student: string; milestone: string; setting: string; verified_by: string | null; verifier_role: string | null; verified_on: string | null; milestone_id: string | null };
   const evidence = runs ? (((await supabase.rpc("school_evidence", { p_domain: domain })).data ?? []) as Evidence[]) : [];
   const faculty = (facultyList.data ?? []) as Faculty[];
 
@@ -171,19 +171,32 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const bySetting = [...evidence.reduce((m, e) => m.set(e.setting, (m.get(e.setting) ?? 0) + 1), new Map<string, number>())]
     .sort((a, b) => b[1] - a[1]);
   const classIdByName = new Map((overview?.by_class ?? []).map((c) => [c.name, c.id]));
-  const settingRows: BarRow[] = bySetting.slice(0, 8).map(([setting, n]) => ({ key: setting, label: setting, signed: n, href: classIdByName.has(setting) ? `/c/${classIdByName.get(setting)}` : undefined, meta: classIdByName.has(setting) ? "Class" : "Club" }));
+  const clubIdByName = new Map(clubs.map((c) => [c.name, c.id]));
+  const placeHref = (setting: string) => classIdByName.has(setting) ? `/c/${classIdByName.get(setting)}` : clubIdByName.has(setting) ? `/c/${clubIdByName.get(setting)}` : undefined;
+  const settingRows: BarRow[] = bySetting.slice(0, 8).map(([setting, n]) => ({ key: setting, label: setting, signed: n, href: placeHref(setting), meta: classIdByName.has(setting) ? "Class" : "Club" }));
   const signerRows: BarRow[] = [...evidence.reduce((m, e) => { const k = e.verified_by || "A club officer"; const r = m.get(k) ?? { n: 0, role: e.verifier_role }; r.n++; return m.set(k, r); }, new Map<string, { n: number; role: string | null }>())]
     .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: r.role === "faculty" ? "Faculty" : r.role === "officer" ? "Club officer" : r.role ?? undefined }));
   const studentsWithSigned = new Set(evidence.map((e) => e.student)).size;
   const classesWithSigned = (overview?.by_class ?? []).filter((c) => c.verified > 0).length;
+  // What a week opens to (week-chart.tsx). The dean's: who and where, to the class or club (the export
+  // never carries a private milestone's title, school-showcase.sql).
+  const schoolEntries: WeekEntry[] = evidence.filter((e) => e.verified_on).map((e, i) => ({ key: e.milestone_id ?? `p${i}`, at: `${e.verified_on}T12:00:00Z`, title: e.milestone, meta: `${e.student} · ${e.setting}${e.verified_by ? ` · signed by ${e.verified_by}` : ""}`, href: placeHref(e.setting) }));
   // Faculty: their classes week by week, each class's signed and waiting, how fast they sign.
   const teachWeeks = weekly(teachMs, now, 12);
   const teachRows: BarRow[] = teaching.map((c) => {
     const ms = teachMs.filter((m) => m.community_id === c.id);
     return { key: c.id, label: courseOf(c), href: `/c/${c.id}`, signed: ms.filter((m) => m.status === "verified").length, waiting: ms.filter((m) => m.status === "pending" || m.status === "disputed").length, meta: c.term ?? undefined };
   });
+  const classNameOf = new Map(teaching.map((c) => [c.id, courseOf(c)]));
+  const msEntry = (m: { id: string; title: string; project_id: string; status: string; created_at: string; reviewed_at?: string | null }, meta: string): WeekEntry | null => {
+    const waiting = m.status === "pending" || m.status === "disputed";
+    if (!waiting && !(m.status === "verified" && m.reviewed_at)) return null;
+    return { key: m.id, at: waiting ? m.created_at : m.reviewed_at!, title: m.title, meta, href: `/projects/${m.project_id}#log`, waiting };
+  };
+  const teachEntries = teachMs.map((m) => msEntry(m, classNameOf.get(m.community_id) ?? "Your class")).filter((e): e is WeekEntry => !!e);
   // A student: their whole record week by week, where it was signed, their streak and pace.
   const myWeeks = weekly(myMs, now, 12);
+  const myEntries = myMs.map((m) => msEntry(m, m.community_name || "On your own")).filter((e): e is WeekEntry => !!e);
   const mySignedAll = myMs.filter((m) => m.status === "verified").length;
   const myWaitingAll = myMs.filter((m) => m.status === "pending" || m.status === "disputed").length;
   const myStreak = signedStreak(myWeeks);
@@ -199,7 +212,13 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   return (
     <>
       <PlaceBar place="school" label="School" tabs={tabs} active={tab}
-        actions={runs ? <a href="/school/evidence" className={btnCls}><Download /> Export evidence</a> : undefined} />
+        actions={(runs || (official && schoolShowcase)) ? (
+          <>
+            {/* The public showcase (school-showcase.sql): what students made public and someone signed. */}
+            {official && schoolShowcase && <Link href={`/showcase/${domain}`} target="_blank" className={btnCls}><Globe /> Public showcase</Link>}
+            {runs && <a href="/school/evidence" className={btnCls}><Download /> Export evidence</a>}
+          </>
+        ) : undefined} />
 
       <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
@@ -247,7 +266,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
           {/* The school's numbers, for its admins. */}
           {runs && overview && (
             <section aria-labelledby="school-numbers">
-              <SectionHead id="school-numbers" title="Your school on Brazework" note="Export evidence lists every signed milestone, who signed it and the proof" />
+              <SectionHead id="school-numbers" title="Your school on Brazework" note="Export evidence lists every signed milestone, who signed it and the proof; what a student keeps private stays private" />
               <Ledger label="Your school on Brazework" cells={[
                 // school_overview counts everyone at the school with a confirmed email, faculty and admins too.
                 { label: "On Brazework", value: overview.students.toLocaleString("en-US"), hint: `Including ${overview.faculty} faculty` },
@@ -279,13 +298,13 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
           {/* Analytics for the school's admins: from the evidence export, never the work itself. */}
           {runs && overview && (
-            <section id="analytics" aria-labelledby="analytics-h" className="scroll-mt-24">
+            <section id="analytics" aria-labelledby="analytics-h" className="@container scroll-mt-24">
               <SectionHead id="analytics-h" title="Signed work at your school" note="The last 12 weeks, classes and verified clubs" action={<Legend waiting={false} />} />
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+              <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
                 <ChartCard title="Signed each week" aside={weekHint(schoolWeeks)}>
-                  <WeekChart weeks={schoolWeeks} label="Signed milestones per week" waiting={false} height={148} />
+                  <WeekChart weeks={schoolWeeks} label="Signed milestones per week" waiting={false} height={148} entries={schoolEntries} />
                 </ChartCard>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-1">
                   <ChartCard title="Classes with signed work">
                     <Ring part={classesWithSigned} whole={overview.by_class.length} label={classesWithSigned === overview.by_class.length && classesWithSigned ? "Every class" : "Have signed work"} size={72} />
                   </ChartCard>
@@ -294,7 +313,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                   </ChartCard>
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 @2xl:grid-cols-2">
                 <ChartCard title="Where work gets signed" aside={`${bySetting.length} ${bySetting.length === 1 ? "place" : "places"}`}>
                   <BarList rows={settingRows} label="Signed milestones by class and club" empty="Nothing signed yet. Classes and verified clubs show here as their work is signed." />
                 </ChartCard>
@@ -307,13 +326,13 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
           {/* Analytics for faculty: their classes. */}
           {teaching.length > 0 && (
-            <section id="teaching-analytics" aria-labelledby="teaching-analytics-h" className="scroll-mt-24">
+            <section id="teaching-analytics" aria-labelledby="teaching-analytics-h" className="@container scroll-mt-24">
               <SectionHead id="teaching-analytics-h" title="Your classes at a glance" note="The last 12 weeks" action={<Legend />} />
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+              <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
                 <ChartCard title="Signed and waiting, week by week" aside={weekHint(teachWeeks)}>
-                  <WeekChart weeks={teachWeeks} label="Milestones in your classes per week" />
+                  <WeekChart weeks={teachWeeks} label="Milestones in your classes per week" entries={teachEntries} />
                 </ChartCard>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-1">
                   <ChartCard title="Waiting for you">
                     <Figure value={toSign} label={toSign ? "Sign or decline them" : "All caught up"} tone={toSign ? "wait" : undefined} />
                   </ChartCard>
@@ -341,13 +360,13 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
           {/* A student's own analytics: their record, wherever it was signed. */}
           {!runs && !isFaculty && myMs.length > 0 && (
-            <section id="your-record" aria-labelledby="your-record-h" className="scroll-mt-24">
+            <section id="your-record" aria-labelledby="your-record-h" className="@container scroll-mt-24">
               <SectionHead id="your-record-h" title="Your record" note="Your own numbers, across classes and clubs" action={<Legend />} />
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+              <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
                 <ChartCard title="Your milestones, week by week" aside={myStreak > 1 ? `${myStreak}-week streak` : weekHint(myWeeks)}>
-                  <WeekChart weeks={myWeeks} label="Your milestones per week" />
+                  <WeekChart weeks={myWeeks} label="Your milestones per week" entries={myEntries} />
                 </ChartCard>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-1">
                   <ChartCard title="Signed work">
                     <Figure value={mySignedAll} label="On your record" tone={mySignedAll ? "ok" : undefined} hint={<Link href="/profile#proof" className="underline-offset-4 hover:underline">See your record</Link>} />
                   </ChartCard>
