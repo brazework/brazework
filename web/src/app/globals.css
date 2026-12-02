@@ -1344,3 +1344,93 @@ select option { background-color: var(--surface); color: var(--text); }
   to { color: var(--ink); -webkit-text-stroke-color: transparent; text-shadow: none; }
 }
 @keyframes seal-down { from { opacity: 0; transform: scale(1.9) rotate(-25deg); } 70% { opacity: 1; transform: scale(0.92); } }
+
+/* ── Phone scenes (how.tsx, compare.tsx) ───────────────────────────────────────────────────────────
+   On a laptop How it works and the comparison already pin and play (use-scroll-run.ts). On a phone
+   (2026-12-01) each is a locked deck instead: a card per step, or per column, and each new one slides
+   up from the bottom of the screen over the last, which settles back and dims. Same view timeline
+   as the scenes above (--scene), the same fallback (no scroll timelines, shorter than 700 px, reduced
+   motion: the plain section), and the same test as usePhoneScene() in use-scroll-run.ts, which turns
+   How it works' own phone animation off while the deck plays. Up to 767 px; tablets keep the table. */
+.pilot-seam .seam-fill { width: 100%; transform-origin: left; }
+.pilot-seam .seam-head { left: 100%; }
+.faq-list { overflow: clip; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 700px) and (max-width: 767px) {
+    .scene-phone { view-timeline: --scene block; height: var(--scene-len, 300svh); }
+    .scene-phone .scene-pin {
+      position: sticky; top: 0; height: 100svh; overflow: clip; display: flex; flex-direction: column; justify-content: center;
+      padding-top: calc(env(safe-area-inset-top) + 5.5rem); padding-bottom: 1.5rem;
+    }
+    .scene-phone :is(h2, .scene-rise, .deck-card) { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene; }
+    .scene-phone h2 { animation-name: scene-arrive; animation-range: entry 15% entry 85%; }
+    .scene-phone .scene-rise { animation-name: scene-rise; animation-range: contain 78% contain 92%; }
+
+    /* The deck: every card in one place, the later ones on top. */
+    .scene-phone .deck { display: grid; gap: 0; }
+    .scene-phone .deck > .deck-card {
+      grid-area: 1 / 1; z-index: var(--i); transform-origin: 50% 0;
+      animation-name: deck-in, deck-back;
+      animation-range: contain calc(var(--i) * 30% - 18%) contain calc(var(--i) * 30% + 4%), contain calc(var(--i) * 30% + 12%) contain calc(var(--i) * 30% + 34%);
+    }
+    .scene-phone .deck > .deck-card:first-child { animation-name: none, deck-back; }
+    .scene-phone .deck > .deck-card:last-child { animation-name: deck-in, none; }
+
+    /* How it works: three step cards. */
+    .scene-how { --scene-len: 300svh; }
+    /* The stage locks inside the laptop's run wrapper (.xv-run), so it spans the whole scene. */
+    .scene-how > .xv-run { height: 100%; }
+    .scene-how .seam-v { display: none; }
+    .scene-how .how-step { background: var(--surface); border: 1px solid var(--border); border-radius: 1.25rem; padding: 1.1rem 1.1rem 1.35rem; box-shadow: var(--shadow-float); }
+    .scene-how .how-num { box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent), 0 0 16px 2px color-mix(in oklab, var(--heat-amber) 40%, transparent); }
+
+    /* The comparison: the résumé, then LinkedIn on its own, then LinkedIn with Brazework, whose rows
+       tick in once it has landed. These beat the comparison's own phone rules further up. */
+    .scene-cmp { --scene-len: 320svh; }
+    .cmp-run.scene-cmp:not([data-pinned]) .cmp-col.deck-card { background: var(--surface); box-shadow: var(--shadow-float); }
+    .cmp-run.scene-cmp:not([data-pinned]) .cmp-col[data-side="us"].deck-card { box-shadow: 0 30px 60px -32px color-mix(in oklab, var(--brand) 60%, transparent), var(--shadow-float); }
+    .cmp-run.scene-cmp:not([data-pinned]) .cmp-col[data-side="us"] .cmp-cell,
+    .cmp-run.scene-cmp:not([data-pinned]) .cmp-col[data-side="us"] .cmp-cell > svg {
+      animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene;
+      animation-range: contain calc(62% + var(--r) * 3.5%) contain calc(68% + var(--r) * 3.5%);
+    }
+    .cmp-run.scene-cmp:not([data-pinned]) .cmp-col[data-side="us"] .cmp-cell { animation-name: cmp-row; }
+    .cmp-run.scene-cmp:not([data-pinned]) .cmp-col[data-side="us"] .cmp-cell > svg { animation-name: cmp-tick; }
+  }
+
+  /* Questions and the pilot form don't lock: an answer that opens, or the iPhone keyboard rising
+     while you type, mustn't be caught in a locked screen. They arrive with the scroll instead: the
+     questions slide in one by one while the heading holds beside them (sections.tsx), and the pilot
+     card's seam runs across as each of its promises checks in. */
+  @media (prefers-reduced-motion: no-preference) {
+    .faq-row { animation: faq-in linear both; animation-timeline: view(); animation-range: entry 5% entry 75%; }
+    .pilot-seam .seam-fill { animation: seam-run linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+    .pilot-seam .seam-head { animation: seam-head-run linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+    .pilot-point { animation: point-in linear both; animation-timeline: view(); animation-range: entry calc(20% + var(--i) * 18%) entry calc(60% + var(--i) * 18%); }
+  }
+}
+@keyframes deck-in { from { translate: 0 100svh; } }
+@keyframes deck-back { to { scale: 0.93; opacity: 0.35; } }
+@keyframes faq-in { from { opacity: 0; translate: 48px 0; } }
+@keyframes point-in { from { opacity: 0; translate: -16px 0; } }
+
+/* ── The /schools journey (portal.tsx PortalTour, schools-interactive.tsx OfficesTour) ───────────────
+   A tour pins on a phone or a laptop (useScrollRun's phone option: tall enough, motion allowed) and
+   the scroll walks it, one stop per stretch; --tour-len is set on the section for its stops. Clear of
+   the floating nav. Unpinned, it's the plain section. */
+.tour-run[data-pinned] { height: var(--tour-len, 400svh); padding-top: 0; padding-bottom: 0; }
+.tour-run[data-pinned] > .tour-pin {
+  position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center;
+  padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; overflow: clip;
+}
+@media (max-width: 1023px) {
+  .tour-run[data-pinned] .tour-lead { display: none; }
+  /* How it works at your school (scroll-story.tsx), pinned on a phone: clear of the nav. */
+  .story-run[data-pinned] .story-pin { padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; }
+}
+/* What Brazework adds beside the LMS: each row arrives as you scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .adds-row { animation: faq-in linear both; animation-timeline: view(); animation-range: entry 5% entry 70%; }
+  }
+}

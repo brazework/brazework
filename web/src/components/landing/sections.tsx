@@ -118,13 +118,13 @@ export function Faq() {
   return (
     <section id="faq" aria-labelledby="faq-h" className="scroll-mt-20 py-16 md:py-24">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-16">
-        <div>
+        <div className="faq-head lg:sticky lg:top-28 lg:self-start">
           <h2 id="faq-h" className={H2}>Questions, answered</h2>
           <p className="mt-4 text-lg leading-relaxed text-muted">Something else? <Link href="#pilot" className="font-medium text-text underline-offset-4 hover:underline">Ask the founders</Link>.</p>
         </div>
-        <div className="reveal divide-y divide-line rounded-2xl border border-line bg-surface">
+        <div className="faq-list divide-y divide-line rounded-2xl border border-line bg-surface">
           {FAQ.map(([q, a]) => (
-            <details key={q} className="group px-5 py-4 md:px-6">
+            <details key={q} className="faq-row group px-5 py-4 md:px-6">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-medium [&::-webkit-details-marker]:hidden">{q}<Plus className="size-4 shrink-0 text-faint transition group-open:rotate-45" aria-hidden="true" /></summary>
               <p className="mt-3 text-[15px] leading-relaxed text-muted">{a}</p>
             </details>

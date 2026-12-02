@@ -166,8 +166,21 @@ async function go(page, path) {
     if (/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i.test(await page.locator("main:visible").innerText())) throw new Error("/schools still sells a learning platform");
     if ((await page.locator("#top").getByRole("link", { name: "Talk to us" }).getAttribute("href")) !== "#pilot") throw new Error("Talk to us doesn't lead to the form on the page");
     await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
-    // Try the portal: verify Team Atlas, and the showcase, its sponsor and the evidence change with it.
+    // The portal is a tour the scroll plays (portal.tsx PortalTour, 2026-12-01): it locks, and partway
+    // through, scrolling alone has opened Team Atlas's milestone, verified it and moved to the evidence.
     const portal = page.locator("#portal");
+    const stop = async (k) => {
+      await portal.evaluate((el, k) => scrollTo(0, el.offsetTop + ((el.offsetHeight - innerHeight) * (k + 0.5)) / 7), k);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    };
+    if (!(await portal.getAttribute("data-pinned"))) throw new Error("the portal doesn't lock on a laptop");
+    await stop(2);
+    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz/ }).waitFor({ timeout: 5000 });
+    await stop(5);
+    await portal.getByRole("tab", { name: /Evidence/, selected: true }).waitFor({ timeout: 5000 });
+    await portal.getByText("29", { exact: true }).waitFor();
+    // Then try it by hand from the first stop: a click makes the portal yours.
+    await stop(0);
     await portal.getByRole("button", { name: /Team Atlas/ }).click();
     await portal.getByRole("list", { name: "Outcomes" }).getByRole("button", { name: /SO 2 Engineering design/ }).waitFor();
     await portal.getByRole("button", { name: "Verify", exact: true }).click();
@@ -371,6 +384,26 @@ async function go(page, path) {
       if (Math.abs(top - rail.t0) > 2) throw new Error(`at ${p} of the rail the window isn't under the nav (${top}px)`);
     }
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("phone has horizontal overflow on the rail");
+  }, phone);
+
+  // On a phone, How it works and the comparison lock as decks (2026-12-01; globals.css "Phone scenes"):
+  // by the end of each, the last card has slid up over the others and the first has settled back.
+  await step("phone: How it works and the comparison lock as decks, each card sliding over the last", async () => {
+    await go(phone, "/");
+    for (const id of ["how", "compare"]) {
+      const r = await phone.evaluate((id) => new Promise((done) => {
+        const s = document.getElementById(id);
+        scrollTo(0, s.offsetTop + s.offsetHeight - innerHeight - 2);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const pin = s.querySelector(".scene-pin"), cards = [...s.querySelectorAll(".deck-card")];
+          const a = pin.getBoundingClientRect(), f = cards[0].getBoundingClientRect(), l = cards[cards.length - 1].getBoundingClientRect();
+          done({ pin: getComputedStyle(pin).position, top: Math.round(a.top), lastOnScreen: l.top >= a.top && l.bottom <= a.bottom, stacked: Math.abs(l.top - f.top) < 40, firstOpacity: Number(getComputedStyle(cards[0]).opacity) });
+        }));
+      }), id);
+      if (r.pin !== "sticky" || Math.abs(r.top) > 2) throw new Error(`#${id} doesn't lock on a phone (${JSON.stringify(r)})`);
+      if (!r.lastOnScreen || !r.stacked || r.firstOpacity > 0.6) throw new Error(`#${id}'s deck hasn't played to its end (${JSON.stringify(r)})`);
+    }
+    if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("phone has horizontal overflow on the decks");
   }, phone);
 
   // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the

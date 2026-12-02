@@ -8,11 +8,15 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 // follows the chosen step. Clicking a step while pinned scrolls to it, so the page and step agree.
 
 const RUN = "(min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
-const subscribe = (f: () => void) => { const m = matchMedia(RUN); m.addEventListener("change", f); return () => m.removeEventListener("change", f); };
-export const usePinned = () => useSyncExternalStore(subscribe, () => matchMedia(RUN).matches, () => false);
+// `phone: true` (the /schools journey, 2026-12-01): pins on a phone too, wherever the screen is tall
+// enough to hold the section and motion is allowed.
+const RUN_ANY = "(min-height: 760px) and (prefers-reduced-motion: no-preference)";
+const query = (q: string) => (f: () => void) => { const m = matchMedia(q); m.addEventListener("change", f); return () => m.removeEventListener("change", f); };
+const subscribe = query(RUN), subscribeAny = query(RUN_ANY);
+export const usePinned = (phone = false) => useSyncExternalStore(phone ? subscribeAny : subscribe, () => matchMedia(phone ? RUN_ANY : RUN).matches, () => false);
 
-export function useScrollRun(steps: number) {
-  const pinned = usePinned();
+export function useScrollRun(steps: number, { phone = false }: { phone?: boolean } = {}) {
+  const pinned = usePinned(phone);
   const run = useRef<HTMLElement>(null);
   const [at, setAt] = useState(0);
   const quietUntil = useRef(0);
@@ -55,3 +59,10 @@ export function useScrollRun(steps: number) {
 
   return { run, pinned, at, go };
 }
+
+// Whether the phone scenes play (globals.css "Phone scenes"; the same test): a phone held upright and
+// tall enough, motion allowed, and a browser with scroll timelines. Then CSS plays How it works and
+// the comparison as locked decks, and the script's own phone animation stands aside.
+const PHONE_SCENE = "(max-width: 767px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
+const subscribePhone = (f: () => void) => { const m = matchMedia(PHONE_SCENE); m.addEventListener("change", f); return () => m.removeEventListener("change", f); };
+export const usePhoneScene = () => useSyncExternalStore(subscribePhone, () => matchMedia(PHONE_SCENE).matches && CSS.supports("animation-timeline: view()"), () => false);

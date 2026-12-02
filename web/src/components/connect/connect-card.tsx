@@ -10,12 +10,13 @@ import { ASSISTANTS, claudeCodeSignIn, cursorLink, setupPrompt, vscodeLink } fro
 // copy button and the three steps in Claude, then one tap for the editors. Everything here is the
 // one-click sign-in (lib/mcp-oauth.ts), so no token is shown or needed. `on`: whether a founder has
 // switched sign-in on in Supabase (null while it's being checked). Until then, the card says so and
-// points to the token path in Settings, so nobody follows steps that can't work yet.
+// points to the token path in Settings, so nobody follows steps that can't work yet. Drawn raised like
+// the app's panels (BRA-44): recessed wells for what you copy, lit numbers for the steps.
 
 export function ConnectCard({ endpoint, on, className }: { endpoint: string; on: boolean | null; className?: string }) {
   const ready = on !== false;
   return (
-    <div className={cn("min-w-0 rounded-[1.25rem] border border-line bg-surface p-5 sm:p-6", className)}>
+    <div className={cn("panel-raised min-w-0 rounded-[1.25rem] p-5 sm:p-6", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-lg font-semibold tracking-tight">Add Brazework to Claude</h3>
         {on === false && <span className="text-sm text-faint">Sign-in opens soon</span>}
@@ -26,7 +27,7 @@ export function ConnectCard({ endpoint, on, className }: { endpoint: string; on:
         <Step n={1}>In Claude (the desktop app or claude.ai), open <b className="font-medium text-text">Settings → Connectors</b>.</Step>
         <Step n={2}>Choose <b className="font-medium text-text">Add custom connector</b>, name it Brazework, and paste this address:</Step>
       </ol>
-      <div className="mt-3 flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface-2 py-1.5 pr-1.5 pl-3">
+      <div className="field-well mt-3 flex min-w-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
         <code className="min-w-0 flex-1 truncate font-mono text-sm text-text" title={endpoint}>{endpoint}</code>
         <CopyButton text={endpoint} label="Copy address" />
       </div>
@@ -41,7 +42,7 @@ export function ConnectCard({ endpoint, on, className }: { endpoint: string; on:
             <a href={cursorLink(endpoint)} className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium transition hover:bg-hover">Add to Cursor</a>
             <a href={vscodeLink(endpoint)} className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium transition hover:bg-hover">Add to VS Code</a>
           </div>
-          <div className="mt-3 flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface-2 py-1.5 pr-1.5 pl-3">
+          <div className="field-well mt-3 flex min-w-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
             <code className="min-w-0 flex-1 truncate font-mono text-xs text-text-2" title={claudeCodeSignIn(endpoint)}><span className="text-faint select-none">Claude Code $ </span>{claudeCodeSignIn(endpoint)}</code>
             <CopyButton text={claudeCodeSignIn(endpoint)} label="Copy command" />
           </div>
@@ -68,7 +69,7 @@ function AskYourAi({ endpoint }: { endpoint: string }) {
     try { await navigator.clipboard.writeText(prompt); setSaid(then); } catch { setSaid("Couldn't copy it here. Open \u201cRead the prompt\u201d below and copy it from there."); }
   };
   return (
-    <section aria-label="Ask your AI to set it up" className="mt-4 rounded-xl border border-line bg-surface-2 p-4">
+    <section aria-label="Ask your AI to set it up" className="mt-4 rounded-xl border border-brand/25 bg-brand-soft/40 p-4">
       <p className="text-[15px] font-medium text-text">Quickest: ask your AI to set it up</p>
       <p className="mt-0.5 text-sm text-muted">It walks you through connecting, shows you your record, and helps you add your first piece of work.</p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -91,7 +92,7 @@ function AskYourAi({ endpoint }: { endpoint: string }) {
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full border border-line text-xs font-medium text-muted tabular-nums">{n}</span>
+      <span aria-hidden="true" className="gem size-6 rounded-full text-xs font-semibold tabular-nums">{n}</span>
       <span className="min-w-0 pt-0.5">{children}</span>
     </li>
   );

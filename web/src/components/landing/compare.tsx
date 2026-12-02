@@ -22,29 +22,31 @@ const COLS: { id: string; name: string; cells: Cell[] }[] = [
 const GRID = "md:grid md:grid-rows-[3rem_repeat(6,minmax(3rem,auto))]";
 
 // On a laptop it pins and plays (premium pass, 2026-11-27; use-scroll-run.ts): row by row, the
-// the résumé and LinkedIn on its own step back and Brazework comes forward (globals.css .cmp-*). Elsewhere, the table.
+// the résumé and LinkedIn on its own step back and Brazework comes forward (globals.css .cmp-*). On a
+// phone with scroll timelines (2026-12-01) it locks as a deck: the résumé, then LinkedIn slides over
+// it, then Brazework, its rows ticking in (globals.css "Phone scenes"). Elsewhere, the table.
 export function Compare() {
   const { run, pinned, at } = useScrollRun(ROWS.length);
   const state = (i: number) => (i < at ? "done" : i === at ? "now" : "ahead");
   return (
-    <section id="compare" ref={run} aria-labelledby="compare-h" data-pinned={pinned || undefined} className="story-run cmp-run scroll-mt-20">
-      <div className="story-pin py-16 md:py-24">
+    <section id="compare" ref={run} aria-labelledby="compare-h" data-pinned={pinned || undefined} className="story-run cmp-run scene-phone scene-cmp scroll-mt-20">
+      <div className="story-pin scene-pin py-16 md:py-24">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
-        <h2 id="compare-h" className={cn(H2, "max-w-[24ch]")}>The proof behind your LinkedIn.</h2>
+        <h2 id="compare-h" className={cn(H2, "scene-arrive max-w-[24ch]")}>The proof behind your LinkedIn.</h2>
         <p className="mt-4 max-w-[42rem] text-lg leading-relaxed text-muted">LinkedIn is where people look. Brazework is what they find when they click: the work, who saw it and each teammate&apos;s part, in the right place on your profile.</p>
-        <div className="cmp-stage mt-8 grid grid-cols-1 gap-3 md:mt-10 md:grid-cols-[8.5rem_repeat(3,minmax(0,1fr))] md:gap-3">
+        <div className="cmp-stage deck mt-8 grid grid-cols-1 gap-3 md:mt-10 md:grid-cols-[8.5rem_repeat(3,minmax(0,1fr))] md:gap-3">
           <div aria-hidden="true" className={cn("hidden", GRID)}>
             <span />
             {ROWS.map((r, i) => <span key={r} data-state={state(i)} className="cmp-label flex items-center gap-2 border-t border-transparent px-1 text-[12px] text-faint"><span className="cmp-dot size-1.5 shrink-0 rounded-full bg-line-strong" />{r}</span>)}
           </div>
-          {COLS.map((c) => {
+          {COLS.map((c, ci) => {
             const us = c.id === "brazework";
             return (
-              <div key={c.id} data-side={us ? "us" : "other"} className={cn("cmp-col rounded-2xl border", GRID, us ? "border-brand/40 bg-surface ring-1 ring-brand/30" : "border-line bg-surface/60")}>
+              <div key={c.id} data-side={us ? "us" : "other"} style={{ "--i": ci } as React.CSSProperties} className={cn("cmp-col deck-card rounded-2xl border", GRID, us ? "border-brand/40 bg-surface ring-1 ring-brand/30" : "border-line bg-surface/60")}>
                 <h3 className="flex items-center gap-2 px-4 pt-4 pb-1 text-[15px] font-semibold tracking-tight md:py-0">{us && <Seal size={18} />}{c.name}</h3>
                 <dl className="contents">
                   {c.cells.map((x, i) => (
-                    <div key={ROWS[i]} data-state={state(i)} className={cn("cmp-cell flex items-start gap-2.5 px-4 py-1.5 md:items-center md:border-t md:border-line md:py-2", !us && [1, 2, 4].includes(i) && "max-md:hidden")}>
+                    <div key={ROWS[i]} data-state={state(i)} style={{ "--r": i } as React.CSSProperties} className={cn("cmp-cell flex items-start gap-2.5 px-4 py-1.5 md:items-center md:border-t md:border-line md:py-2", !us && [1, 2, 4].includes(i) && "max-md:hidden")}>
                       <dt className="sr-only">{ROWS[i]}</dt>
                       {us ? <Check className="mt-0.5 size-4 shrink-0 text-ok md:mt-0" aria-hidden="true" /> : <Minus className="mt-0.5 size-4 shrink-0 text-faint md:mt-0" aria-hidden="true" />}
                       <dd className={cn("text-[14px] leading-snug", us ? "font-medium text-text" : "text-muted")}>
@@ -59,7 +61,7 @@ export function Compare() {
             );
           })}
         </div>
-        <p className="cmp-note mt-5 max-w-[46rem] text-sm leading-relaxed text-muted">One click puts a verified piece under Licenses &amp; certifications on LinkedIn, issued by Brazework, with a link back to who verified it. The same link works under a job, a school, a project, or on Handshake and a résumé.</p>
+        <p className="cmp-note scene-rise mt-5 max-w-[46rem] text-sm leading-relaxed text-muted">One click puts a verified piece under Licenses &amp; certifications on LinkedIn, issued by Brazework, with a link back to who verified it. The same link works under a job, a school, a project, or on Handshake and a résumé.</p>
       </div>
       </div>
     </section>
