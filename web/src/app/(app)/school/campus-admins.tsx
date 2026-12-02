@@ -48,7 +48,8 @@ function People({ domain, unit, staff, me, removable, onlyCampusAdmin }: { domai
     ? !(unit.kind === "campus" && s.role === "admin" && onlyCampusAdmin)
     : s.role === "viewer" ? unit.my_role === "admin" : unit.id !== null && removable.has(unit.id);
   const here = staff.filter((s) => s.unit_id === unit.id);
-  if (!here.length) return <p className="mt-2 text-[12.5px] text-faint">No one here yet{unit.kind !== "campus" && unit.my_role === "admin" ? ". Add the dean's office with Add someone." : "."}</p>;
+  // A college is run by its dean's office; a department by its chair (BRA-48).
+  if (!here.length) return <p className="mt-2 text-[12.5px] text-faint">No one here yet{unit.kind !== "campus" && unit.my_role === "admin" ? `. Add ${unit.kind === "department" ? "the department's chair" : "the dean's office"} with Add someone.` : "."}</p>;
   return (
     <ul className="mt-2.5 flex flex-col gap-2">
       {here.map((s) => (
