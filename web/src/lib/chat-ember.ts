@@ -40,7 +40,9 @@ async function answer(system: string, prompt: string, ctx: NonNullable<Awaited<R
     messages: [{ role: "user", content: prompt }],
     tools: tools ? READ_TOOLS : [],
     exec: makeExec(ctx.supabase, ctx.userId),
-    maxTokens: 600,
+    // Room for Sonnet 5.5's thinking as well as a short chat reply (BRA-66); low effort for a chat.
+    maxTokens: 4000,
+    effort: "low",
     emit: (e) => { if (e.type === "text") text += e.text; },
   });
   return text.trim();

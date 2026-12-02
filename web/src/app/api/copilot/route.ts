@@ -1,10 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { claudeClient } from "@/lib/claude";
+import { claudeClient, claudeRoute } from "@/lib/claude";
 import { COPILOT_MODEL, copilotEnabled, copilotRequest, memberContext, taskPrompt } from "@/lib/copilot";
 import { emberSystem, frame, runAgent } from "@/lib/copilot-agent";
 import { pageLine } from "@/lib/copilot-page";
 import { presetInstruction } from "@/lib/copilot-presets";
-import { OFFER_CHOICES, TOOLS, makeExec } from "@/lib/copilot-tools";
+import { OFFER_CHOICES, SUGGEST_NEXT, TOOLS, makeExec } from "@/lib/copilot-tools";
+import { nextLine } from "@/lib/copilot-text";
 import { takeEmberCredits } from "@/lib/ember-quota";
 import { followRefusal, threadMessages } from "@/lib/ember-thread";
 import { viewerFromToken } from "@/lib/supabase/server";
@@ -38,7 +39,9 @@ export async function POST(req: Request) {
   if (!credits.ok && r.follow) return Response.json({ message: "Torch's free follow-ups for that question are used up.", follow: "refused" }, { status: 429 });
   if (!credits.ok) return json(credits.status, credits.message);
 
-  const { instructions, maxTokens } = taskPrompt(r);
+  const { instructions, maxTokens, effort } = taskPrompt(r);
+  // The refusal fallback is a beta of Anthropic's own API; through the gateway it is left off.
+  const fallbacks = claudeRoute() === "direct";
   // What happened to the cards of each earlier answer goes in with the turn after it (lib/ember-thread.ts).
   const messages: Anthropic.MessageParam[] = threadMessages(r.history ?? [], r.input, !!r.follow);
   const client = await claudeClient();
@@ -63,9 +66,12 @@ export async function POST(req: Request) {
       const out = (s: string) => controller.enqueue(enc.encode(s));
       try {
         if (r.task === "ask") {
-          await runAgent({ client, model: COPILOT_MODEL, system, messages, tools: r.choices ? [...TOOLS, OFFER_CHOICES] : TOOLS, exec: makeExec(ctx.supabase, ctx.userId, (proposal) => { prepared++; out(frame({ proposal })); }, (choice) => { offered++; out(frame({ choice })); }, { carryOn: !!r.choices }), maxTokens, signal: abort.signal, emit: (e) => out(e.type === "text" ? e.text : frame({ tool: e.name })) });
+          // Torch's follow-ups (suggest_next) become the <<next: …>> line the page already reads; once per answer.
+          let nexted = false;
+          const onNext = (options: string[]) => { if (!nexted) { nexted = true; out(nextLine(options)); } };
+          await runAgent({ client, model: COPILOT_MODEL, system, messages, tools: r.choices ? [...TOOLS, OFFER_CHOICES, SUGGEST_NEXT] : [...TOOLS, SUGGEST_NEXT], exec: makeExec(ctx.supabase, ctx.userId, (proposal) => { prepared++; out(frame({ proposal })); }, (choice) => { offered++; out(frame({ choice })); }, { carryOn: !!r.choices, onNext }), maxTokens, effort, fallbacks, signal: abort.signal, emit: (e) => out(e.type === "text" ? e.text : frame({ tool: e.name })) });
         } else {
-          const stream = client.messages.stream({ model: COPILOT_MODEL, max_tokens: maxTokens, system, messages }, { signal: abort.signal });
+          const stream = client.messages.stream({ model: COPILOT_MODEL, max_tokens: maxTokens, system, messages, output_config: { effort } }, { signal: abort.signal });
           for await (const ev of stream) if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") out(ev.delta.text);
         }
         controller.close();

@@ -16,7 +16,7 @@ import { LinkCards } from "@/components/copilot/link-cards";
 import { forgeLinks, splitNext } from "@/lib/copilot-text";
 import { emberActions, emberGreeting, type EmberAction } from "@/lib/ember-actions";
 import type { NextStep } from "@/lib/ember-record";
-import { CARD_LABEL, MAX_TURN, cardsOf, type CardOutcome, type OfferedChoice, type ThreadTurn } from "@/lib/ember-thread";
+import { CARD_LABEL, HISTORY_TURNS, MAX_TURN, cardsOf, type CardOutcome, type OfferedChoice, type ThreadTurn } from "@/lib/ember-thread";
 import { carryOnSteps, followsAfter, pickedFrom } from "@/lib/ember-bar";
 import { ChoiceButtons } from "@/components/copilot/choices";
 import { PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
@@ -28,7 +28,8 @@ type Msg = { role: "user" | "assistant"; content: string; tools?: string[]; prop
 type Done = Record<string, CardOutcome>;
 const cardsFor = (m: Msg, done: Done): CardOutcome[] => (m.proposals?.length ? cardsOf(m.proposals, done) : m.outcomes ?? []);
 // The chat so far as Torch gets it: the words of each turn, and what became of each answer's cards.
-const toHistory = (msgs: Msg[], done: Done): ThreadTurn[] => msgs.slice(-10).map((m) => {
+// The last HISTORY_TURNS messages (BRA-66: 20, was 10), so a longer chat keeps its thread.
+const toHistory = (msgs: Msg[], done: Done): ThreadTurn[] => msgs.slice(-HISTORY_TURNS).map((m) => {
   const cards = m.role === "assistant" ? cardsFor(m, done) : [];
   return { role: m.role, content: m.content.slice(0, MAX_TURN), ...(cards.length ? { cards } : {}), ...(m.choice ? { choice: m.choice } : {}), ...(m.follow ? { follow: true } : {}) };
 });
@@ -501,7 +502,7 @@ function Rate({ question, answer, tools }: { question: string; answer: string; t
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button type="button" onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-faint transition hover:bg-hover hover:text-text">
+    <button type="button" onClick={() => { void navigator.clipboard?.writeText(text.replace(/\*\*/g, "")).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-faint transition hover:bg-hover hover:text-text">
       {done ? <><Check className="size-3.5" /> Copied</> : <><Copy className="size-3.5" /> Copy</>}
     </button>
   );
