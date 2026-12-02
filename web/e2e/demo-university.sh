@@ -12,7 +12,8 @@
 #   DEMO_URL=https://<ref>.supabase.co DEMO_ANON=<anon key> DEMO_SERVICE_KEY=<service-role key> \
 #   DEMO_DB_URL=<Session pooler connection string> DEMO_DOMAIN=demo.example.edu \
 #   DEMO_PASSWORD=<the demo password> e2e/demo-university.sh
-# DEMO_URL, DEMO_DB_URL or CI makes it a hosted run, which needs all six DEMO_ values. It adds the demo
+# DEMO_URL, DEMO_DB_URL or GITHUB_ACTIONS makes it a hosted run (not plain CI, which some cloud agent
+# sandboxes set for local work), which needs all six DEMO_ values. It adds the demo
 # people with Auth's admin API (confirmed, no email sent) and sets their password again when they're
 # already there. It refuses production and staging by project ref, in any letter case, and the project
 # web/.env.local points at (production).
@@ -22,7 +23,7 @@ STACK="${E2E_STACK:-forge-e2e}"; GW="${E2E_GATEWAY_PORT:-54321}"
 PROD_REF=uwiwkjoonculpxjmzsfj; STAGING_REF=tmrbdrygwyprzwnyhyjg
 lc() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 refuse() { echo "Refusing: $1" >&2; exit 1; }
-HOSTED=""; [ -n "${DEMO_URL:-}${DEMO_DB_URL:-}${CI:-}" ] && HOSTED=1
+HOSTED=""; [ -n "${DEMO_URL:-}${DEMO_DB_URL:-}${GITHUB_ACTIONS:-}" ] && HOSTED=1
 URL="${DEMO_URL:-http://localhost:$GW}"; URL="${URL%/}"
 ANON="${DEMO_ANON:-$(cat e2e/.anon-key 2>/dev/null || true)}"
 DOMAIN="${DEMO_DOMAIN:-demo.example.edu}"
@@ -35,7 +36,7 @@ done
 if [ -n "$HOSTED" ]; then
   missing=""
   for v in DEMO_URL DEMO_ANON DEMO_SERVICE_KEY DEMO_DB_URL DEMO_DOMAIN DEMO_PASSWORD; do [ -n "${!v:-}" ] || missing="$missing $v"; done
-  [ -z "$missing" ] || refuse "a hosted run (DEMO_URL, DEMO_DB_URL or CI is set) needs every DEMO_ value. Missing:$missing"
+  [ -z "$missing" ] || refuse "a hosted run (DEMO_URL, DEMO_DB_URL or GITHUB_ACTIONS is set) needs every DEMO_ value. Missing:$missing"
 fi
 # And the project web/.env.local points at (this checkout's, or the main checkout's when this is a git
 # worktree), whatever it is.

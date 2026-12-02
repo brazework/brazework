@@ -87,8 +87,9 @@ call if the demo was used since last night.
    so no email goes out), seeds the school, and signs in as `campus@` to prove the password works. If
    the first build stops on a step, the log says which and why. Each step runs in its own transaction,
    so nothing is half-applied: after the fix, the next run carries on through Database steps, unless it
-   stopped in one of the oldest steps, which have no health-check row. Then make the demo project again
-   (it holds nothing yet).
+   stopped before `reports` (line 24 of `order.txt`, the last step with no health-check row): once
+   `profiles` exists the build is skipped, and Database steps can't add those. Then make the demo
+   project again (it holds nothing yet).
 5. **The demo site.** A second Vercel project (not `forge-app`) on main, with its Supabase variables set
    to the demo project's and no email key, so the app itself sends nothing. Point the demo domain (for
    example `demo.brazework.com`) at it.
@@ -99,7 +100,7 @@ call if the demo was used since last night.
    work on the demo; use the password.
 
 To seed it by hand instead, from `web/` (the script refuses production and staging by project ref in
-any letter case, and the project `web/.env.local` points at). `DEMO_URL`, `DEMO_DB_URL` or `CI` makes it
+any letter case, and the project `web/.env.local` points at). `DEMO_URL`, `DEMO_DB_URL` or `GITHUB_ACTIONS` makes it
 a hosted run, which needs all six values:
 
 ```bash
