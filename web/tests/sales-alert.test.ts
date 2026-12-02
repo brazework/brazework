@@ -67,6 +67,8 @@ test("one alert per address a day; past the hourly or daily cap, one warning as 
   // A slow, steady flood (new addresses, under the hourly cap) still stops at the daily cap.
   assert.equal(alertDecision({ sameEmailToday: 1, lastHour: 3, lastDay: DAILY_CAP + 1 }), "flood-start");
   assert.equal(alertDecision({ sameEmailToday: 1, lastHour: 3, lastDay: DAILY_CAP + 2 }), "flood");
+  // A steady trickle that always reads HOURLY_CAP + 1 in the rolling hour warns once, not on every request.
+  assert.equal(alertDecision({ sameEmailToday: 1, lastHour: HOURLY_CAP + 1, lastDay: 200 }), "flood");
 });
 
 test("the honeypot: a filled-in hidden field is a bot; empty or missing is a person", async () => {

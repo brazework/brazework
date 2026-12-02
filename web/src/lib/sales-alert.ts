@@ -34,7 +34,10 @@ export const DAILY_CAP = 25;
 export type AlertCounts = { sameEmailToday: number; lastHour: number; lastDay: number };
 export function alertDecision(c: AlertCounts): "send" | "repeat" | "flood-start" | "flood" {
   // Each count includes the row just saved, so a first request reads 1.
-  if (c.lastHour > HOURLY_CAP || c.lastDay > DAILY_CAP) return c.lastHour === HOURLY_CAP + 1 || c.lastDay === DAILY_CAP + 1 ? "flood-start" : "flood";
+  // The daily cap first: past it, only the request that crosses it warns. Otherwise a steady trickle
+  // that always reads HOURLY_CAP + 1 in the rolling hour would warn on every request.
+  if (c.lastDay > DAILY_CAP) return c.lastDay === DAILY_CAP + 1 ? "flood-start" : "flood";
+  if (c.lastHour > HOURLY_CAP) return c.lastHour === HOURLY_CAP + 1 ? "flood-start" : "flood";
   return c.sameEmailToday <= 1 ? "send" : "repeat";
 }
 
