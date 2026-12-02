@@ -14,6 +14,7 @@ import { SchoolLinkDecision } from "@/components/clubs/school-link-decision";
 import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
 import { launchTiles, weekLabel, type LaunchMetrics } from "@/lib/launch-metrics";
 import { torchTiles, type TorchMetrics } from "@/lib/torch-metrics";
+import { biggestLeak, funnelRows, type FirstSessionFunnel, type FunnelCohort } from "@/lib/first-session";
 
 export const metadata: Metadata = { title: "Brazework admin" };
 
@@ -46,7 +47,8 @@ async function Admin() {
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_forge_admin");
   if (!isAdmin) notFound();
-  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: schoolRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }] = await Promise.all([
+  const features = await dbFeatures();
+  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: schoolRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }] = await Promise.all([
     supabase.rpc("admin_metrics"),
     supabase.from("challenges").select("id, title, prize, deadline, organizations(name)").eq("sponsorship", "requested").order("created_at", { ascending: true }).limit(50),
     supabase.from("admin_queue").select("id, kind, subject_id, detail, created_at").eq("status", "open").order("created_at", { ascending: true }).limit(50),
@@ -59,7 +61,9 @@ async function Admin() {
     // The launch numbers (step 92). Until it runs, this errors and the panel stays hidden.
     supabase.rpc("admin_launch_metrics"),
     // Torch's numbers (step 109). Until it runs, this errors and the panel stays hidden.
-    supabase.rpc("admin_torch_metrics")
+    supabase.rpc("admin_torch_metrics"),
+    // How far new members get (step 118, Linear BRA-34). Hidden until it runs.
+    features.firstSessionFunnel ? supabase.rpc("admin_first_session") : Promise.resolve({ data: null }),
   ]);
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
   const claims = claimRows as unknown as Claim[] | null;
@@ -87,6 +91,7 @@ async function Admin() {
   const x = m as Metrics | null;
   const launch = launchRow as LaunchMetrics | null;
   const torch = torchRow as TorchMetrics | null;
+  const firstSession = firstRow as FirstSessionFunnel | null;
   const reqs = (requests ?? []) as unknown as { id: string; title: string; prize: string; organizations: { name: string } | null }[];
 
   // The loop, as a funnel: each step's share of members.
@@ -109,6 +114,7 @@ async function Admin() {
       <PageHeader title="Brazework admin" subtitle="Whether the loop works, and what's waiting on the Brazework team." />
 
       {launch && <LaunchNumbers m={launch} />}
+      {firstSession && <FirstSessionNumbers m={firstSession} />}
       {torch && <TorchNumbers m={torch} />}
 
       <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Metrics">
@@ -321,6 +327,48 @@ function TorchNumbers({ m }: { m: TorchMetrics }) {
         </ol>
       </figure>
     </Panel>
+  );
+}
+
+// How far new members get in their first session (supabase/first-session-funnel.sql, Linear BRA-34):
+// signed up → project → milestone → ask sent → signed, for the last 30 days and for everyone, with how
+// many got there on day one. The step that keeps the fewest of the one before is named under it.
+function FirstSessionNumbers({ m }: { m: FirstSessionFunnel }) {
+  return (
+    <Panel className="mt-4 p-5">
+      <Kicker>First session</Kicker>
+      <p className="mt-1 text-xs text-muted">Members who reached each step. Day one: within a day of signing up. Kept: of the step before.</p>
+      <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <FunnelTable title={`Signed up in the last ${m.recent_days} days`} c={m.recent} />
+        <FunnelTable title="Everyone" c={m.all} />
+      </div>
+    </Panel>
+  );
+}
+
+function FunnelTable({ title, c }: { title: string; c: FunnelCohort }) {
+  const rows = funnelRows(c);
+  const leak = biggestLeak(rows);
+  return (
+    <figure className="min-w-0">
+      <figcaption className="text-xs font-medium text-text-2">{title}</figcaption>
+      <table className="mt-2 w-full text-sm">
+        <thead className="text-left text-xs text-faint">
+          <tr><th scope="col" className="py-1 font-normal">Step</th><th scope="col" className="py-1 pl-4 text-right font-normal">Members</th><th scope="col" className="py-1 pl-4 text-right font-normal">Day one</th><th scope="col" className="py-1 pl-4 text-right font-normal">Kept</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label} className="border-t border-line">
+              <th scope="row" className="py-1.5 pr-2 text-left font-normal text-text-2">{r.label}</th>
+              <td className="py-1.5 pl-4 text-right tabular-nums">{r.n} <span className="inline-block w-9 text-faint">{r.share}</span></td>
+              <td className="py-1.5 pl-4 text-right text-muted tabular-nums">{r.dayOne ?? ""}</td>
+              <td className="py-1.5 pl-4 text-right text-muted tabular-nums">{r.kept}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {leak && <p className="mt-2 text-xs text-muted">Most are lost at <span className="text-text">{leak.label.toLowerCase()}</span>: {leak.kept} of the step before got there.</p>}
+    </figure>
   );
 }
 

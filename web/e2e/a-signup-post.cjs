@@ -124,12 +124,14 @@ async function openBox(pg) {
     await page.getByRole("region", { name: "Community" }).locator("article").first().waitFor({ timeout: 10000 });
   }, page);
   const body = `Hello Brazework! Thanks @Ben Cho for the static fire writeup ${Date.now() % 1000}`;
-  await step("Home shows the first-five-minutes checklist, starting with your club", async () => {
-    const list = page.getByRole("region", { name: "Get started" });
-    await list.waitFor({ timeout: 15000 });
-    const text = await list.innerText();
-    if (!text.includes("Next: Join your club")) throw new Error("the next step should be Join your club, got: " + text.slice(0, 120));
-    if (!text.includes("0/5")) throw new Error("progress should start at 0/5");
+  // The first session (Linear BRA-34): the shortest path, build → first milestone → who saw it, is the
+  // one next step; the first-five-minutes checklist waits until it's done or skipped.
+  await step("Home leads with the first session in three steps, and the checklist waits", async () => {
+    const card = page.getByRole("region", { name: "Your first build" });
+    await card.waitFor({ timeout: 15000 });
+    const steps = await card.getByRole("list", { name: /Your first build, in three steps/ }).innerText();
+    for (const s of ["Your build", "First milestone", "Who saw it"]) if (!steps.includes(s)) throw new Error(`the steps don't include ${s}: ${steps}`);
+    if (await page.getByRole("region", { name: "Get started" }).count()) throw new Error("the checklist shows next to the first-session card");
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
     await openBox(page);

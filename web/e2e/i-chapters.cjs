@@ -3,6 +3,8 @@
 // go to the chapter by default, a first-timer starts their build from one question, the lead sees
 // the week's roster, and the national page ranks chapters signed out.
 const { BASE, step, browser, as, go, hydrated, closeTour, summary } = require("./lib.cjs");
+const { execSync } = require("child_process");
+const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -tA`, { input: sql }).toString().trim();
 (async () => {
   const b = await browser();
   const josh = await as(b, "josh@forge.test");
@@ -40,7 +42,12 @@ const { BASE, step, browser, as, go, hydrated, closeTour, summary } = require(".
     await cara.getByRole("button", { name: `Join ${chapter}` }).click();
     await cara.waitForURL((u) => u.pathname === `/c/${cid}` && u.searchParams.get("joined") === "1", { timeout: 20000 });
   }, cara);
-  await step("a first-timer starts their build from one question on Home", async () => {
+  await step("the welcome on the club page points at logging your work", async () => {
+    await cara.getByRole("link", { name: /Log your work/ }).waitFor({ timeout: 15000 });
+  }, cara);
+  // The first session (Linear BRA-34): one sentence starts the build, then its first milestone with
+  // proof, then who saw it. A club member can send it to the club's officers right there.
+  await step("a first-timer starts their build from one question on Home, then logs its first milestone", async () => {
     await go(cara, "/feed");
     await closeTour(cara);
     const first = cara.getByRole("region", { name: "Your first build" });
@@ -49,6 +56,28 @@ const { BASE, step, browser, as, go, hydrated, closeTour, summary } = require(".
     await cara.fill("#first-build", "A wind tunnel for the regional competition");
     await first.getByRole("button", { name: /Start my build/ }).click();
     await first.waitFor({ state: "detached", timeout: 20000 });
+    const ms = cara.getByRole("region", { name: "Your first milestone" });
+    await ms.getByRole("heading", { name: /A wind tunnel for the regional competition/ }).waitFor({ timeout: 15000 });
+    // A starter title to tap (Engineering, guessed from the build), then edited like any other.
+    await hydrated(ms.getByRole("group", { name: "Starter milestones" }).getByRole("button").first());
+    await ms.getByRole("group", { name: "Starter milestones" }).getByRole("button", { name: "First prototype built" }).click();
+    if ((await cara.locator("#first-milestone").inputValue()) !== "First prototype built") throw new Error("the starter title didn't fill the box");
+    await cara.locator("#first-milestone").fill("Fan mounted and the tunnel runs");
+    await ms.getByLabel("Proof", { exact: true }).fill("https://github.com/cara/wind-tunnel/pull/1");
+    await ms.getByRole("button", { name: /Next: who saw it/ }).click();
+  }, cara);
+  await step("who saw it: nothing is sent until the button says so, and the chapter's officers get it", async () => {
+    const ask = cara.getByRole("region", { name: "Ask someone to sign" });
+    await ask.getByRole("heading", { name: "Who saw this? Ask them to sign" }).waitFor({ timeout: 10000 });
+    await ask.getByText("Fan mounted and the tunnel runs").waitFor();
+    if (psql(`select count(*) from public.milestones m join auth.users u on u.id = m.owner_id where u.email = 'cara@forge.test' and m.title = 'Fan mounted and the tunnel runs'`) !== "0") throw new Error("the milestone was saved before the member said yes");
+    await ask.getByRole("radio", { name: /My club/ }).click();
+    await ask.getByRole("radiogroup", { name: "Your club" }).getByRole("radio", { name: chapter }).click();
+    await ask.getByRole("button", { name: `Send to ${chapter}` }).click();
+    await cara.getByRole("status").getByText(`Sent to ${chapter}`).waitFor({ timeout: 20000 });
+    const row = psql(`select m.status || '|' || m.community_id from public.milestones m join auth.users u on u.id = m.owner_id where u.email = 'cara@forge.test' and m.title = 'Fan mounted and the tunnel runs'`);
+    if (row !== `pending|${cid}`) throw new Error("milestone: " + row);
+    await cara.getByRole("status").getByRole("button", { name: "Done" }).click();
     await cara.getByRole("group", { name: "Linked project" }).getByText("A wind tunnel for the regional competition").waitFor({ timeout: 15000 });
     // Posts go to the chapter unless you pick otherwise.
     await hydrated(cara.locator("#compose-club"));

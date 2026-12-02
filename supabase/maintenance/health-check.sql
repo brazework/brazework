@@ -114,7 +114,8 @@ from (values
   (114, 'talent-alerts', to_regprocedure('public.talent_alerts_ready()') is not null),
   (115, 'courses-drop', to_regprocedure('public.courses_drop_ready()') is not null),
   (116, 'school-showcase', to_regprocedure('public.school_showcase_ready()') is not null),
-  (117, 'capstone-sponsors', to_regprocedure('public.capstone_sponsors_ready()') is not null)
+  (117, 'capstone-sponsors', to_regprocedure('public.capstone_sponsors_ready()') is not null),
+  (118, 'first-session-funnel', to_regprocedure('public.first_session_funnel_ready()') is not null)
 ) as s(step, file, present)
 order by step;
 
