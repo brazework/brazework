@@ -16,6 +16,7 @@ import { ALL_TOPICS, cn, timeAgo } from "@/lib/forge";
 import { deleteProject, saveProject, setProjectPrivate, shareProject, updateProfileBasics, type ProjectState } from "@/lib/projects";
 import { submitWithoutReset } from "@/lib/submit";
 import { askTorch } from "@/lib/ember-bar";
+import { askConfirm } from "@/components/app/confirm-dialog";
 import { LAST_STEP, PROJECT_STEPS, nextStep, prevStep, topicChips, torchProjectAsk, type ProjectStart } from "@/lib/project-steps";
 
 export type ProjectView = {
@@ -150,7 +151,7 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
           <IconBtn label="Edit" onClick={() => setEditing(true)}><Pencil className="size-4" /></IconBtn>
           <IconBtn label="Share to feed" onClick={() => setSharing((v) => !v)}><Share2 className="size-4" /></IconBtn>
           <IconBtn label={project.private ? "Make public" : "Make private"} onClick={() => act(() => setProjectPrivate(project.id, !project.private))} disabled={pending}><Lock className="size-4" /></IconBtn>
-          <IconBtn label="Delete" onClick={() => confirm("Delete this project? Posts about it are removed too.") && act(() => deleteProject(project.id))} disabled={pending}><Trash2 className="size-4" /></IconBtn>
+          <IconBtn label="Delete" onClick={async () => { if (await askConfirm({ title: `Delete ${project.title}?`, body: "Its milestones and the posts about it are removed too. This can't be undone.", confirmLabel: "Delete project", danger: true })) act(() => deleteProject(project.id)); }} disabled={pending}><Trash2 className="size-4" /></IconBtn>
           {msg && <span className="ml-1 text-xs text-muted">{msg}</span>}
         </div>
       )}
