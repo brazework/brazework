@@ -33,6 +33,16 @@ test("Resend gets from, to, subject, text and html; its id comes back", async ()
   assert.deepEqual(sent, { from: "Brazework <hello@forge.test>", to: ["josh@forge.test"], subject: "Hi", text: "Hello", html: "<p>Hello</p>" });
 });
 
+test("a Reply-To goes to Resend as reply_to", async () => {
+  let sent: Record<string, unknown> = {};
+  const p = resendProvider({ RESEND_API_KEY: "re_x", FORGE_EMAIL_FROM: "hello@forge.test" }, async (_url, init) => {
+    sent = JSON.parse(String(init.body));
+    return { ok: true, json: async () => ({ id: "em_2" }) };
+  });
+  await p.send({ ...e, replyTo: "dean@school.test" });
+  assert.equal(sent.reply_to, "dean@school.test");
+});
+
 test("a Resend error is reported", async () => {
   const p = resendProvider({ RESEND_API_KEY: "re_x", FORGE_EMAIL_FROM: "hello@forge.test" }, async () => ({ ok: false, json: async () => ({ message: "Domain not verified" }) }));
   const r = await p.send(e);

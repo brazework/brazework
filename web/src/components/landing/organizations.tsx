@@ -38,6 +38,8 @@ export function Organizations() {
             <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-5">
               <h3 className="text-xl font-semibold tracking-tight">Tell us who you are</h3>
               <input type="hidden" name="type" value={type} />
+              {/* A honeypot: hidden from people and screen readers, so only a bot fills it (lib/sales-alert.ts isBot). */}
+              <input name="website" aria-label="Website (leave empty)" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] size-px opacity-0" />
               <div role="group" aria-label="Organization type" className="flex flex-wrap gap-2">
                 {TYPES.map((t) => (
                   <button key={t.id} type="button" aria-pressed={type === t.id} onClick={() => setType(t.id)} className="h-9 rounded-lg border border-line px-4 text-sm text-text-2 transition hover:border-line-strong aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-on-accent">

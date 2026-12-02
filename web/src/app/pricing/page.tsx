@@ -1,11 +1,11 @@
 import { emberCreditCost } from "@/lib/ember-credits";
 import type { Metadata } from "next";
 import { Footer } from "@/components/landing/closing";
-import { PricingTiers } from "@/components/landing/pricing";
+import { PricingTour } from "@/components/landing/pricing-tour";
 import { H2 } from "@/components/landing/sections";
 import { Nav } from "@/components/landing/nav";
 import { ThemeChrome } from "@/components/theme-chrome";
-import { CAMPUS_BANDS, EMBER_DAILY_LIMIT, EMBER_RESET, FOUNDING, SCHOOL, SPONSORSHIP, TALENT, departmentPrice, perStudent, seatsWhereCampusWins } from "@/lib/pricing";
+import { AUDIENCES, CAMPUS_BANDS, EMBER_DAILY_LIMIT, EMBER_RESET, FOUNDING, SCHOOL, SPONSORSHIP, TALENT, departmentPrice, perStudent, seatsWhereCampusWins } from "@/lib/pricing";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 };
 
 // /pricing: the whole price list (lib/pricing.ts), schools first (docs/strategy.md, 2026-11-26), then
-// students and clubs (free), then companies. With the questions people ask about it. Static.
+// students and clubs (free), then companies. With the questions people ask about it. A journey since
+// 2026-12-02: each audience locks and scrolls through its plans (pricing-tour.tsx).
 const QUESTIONS: [string, string][] = [
   ["What does a school pay?", `Start with a one-semester pilot for one department (${usd(SCHOOL.pilot)}, credited toward the first year). A department is ${usd(SCHOOL.department)} a year with ${SCHOOL.seatsIncluded} faculty seats and ${usd(SCHOOL.perSeat)} for each extra seat: 10 seats is ${usd(departmentPrice(10))}. A whole campus, with every department and unlimited faculty, is ${usd(CAMPUS_BANDS[0].price)} to ${usd(CAMPUS_BANDS[2].price)} a year by enrollment for founding schools; past ${seatsWhereCampusWins()} seats it costs less than a department. Never per student or per club, so nobody is kept off to save money.`],
   ["What is a founding school?", `One of the first ${FOUNDING.schools} campuses on Brazework. A founding school pays ${usd(CAMPUS_BANDS[0].price)}, ${usd(CAMPUS_BANDS[1].price)} or ${usd(CAMPUS_BANDS[2].price)} a year by enrollment, and that price is locked for ${FOUNDING.lockYears} years. After those places are taken, the list price is ${usd(CAMPUS_BANDS[0].list)}, ${usd(CAMPUS_BANDS[1].list)} or ${usd(CAMPUS_BANDS[2].list)}. At ${CAMPUS_BANDS[1].upTo.toLocaleString("en-US")} students the founding price is ${perStudent(CAMPUS_BANDS[1].upTo)} a student a year. The founders set a founding school up in person, and its requests shape what's built next.`],
@@ -36,12 +37,17 @@ export default function PricingPage() {
       <main className="mx-auto max-w-6xl px-5 pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-24 sm:px-6 sm:pt-36">
         <h1 className={H2}>Schools pay.<br className="hidden sm:block" /> Students and clubs never do.</h1>
         <p className="mt-5 max-w-2xl text-lg text-muted">A school pays for the portal its faculty and offices use: verified student projects, club reports and a showcase of what its students build. Every student and every club is included. Companies pay for their own tools.</p>
-        <PricingTiers className="reveal mt-14" />
-        <section aria-labelledby="pricing-questions" className="reveal mt-20 max-w-3xl">
-          <h2 id="pricing-questions" className="text-2xl font-semibold tracking-tight">Questions</h2>
-          <dl className="mt-6 divide-y divide-line border-y border-line">
+        {/* Each audience locks and its plans pass one at a time (pricing-tour.tsx). */}
+        <div className="mt-14 flex flex-col gap-12">
+          {AUDIENCES.map((a) => <PricingTour key={a.id} audience={a.id} />)}
+        </div>
+        {/* The questions don't lock (an answer is reading, not a scene): they slide in as they arrive
+            while the heading holds beside them, as on the landing page's questions. */}
+        <section aria-labelledby="pricing-questions" className="mt-20 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
+          <h2 id="pricing-questions" className="text-2xl font-semibold tracking-tight lg:sticky lg:top-28 lg:self-start">Questions</h2>
+          <dl className="faq-list mt-6 max-w-3xl divide-y divide-line border-y border-line lg:mt-0">
             {QUESTIONS.map(([q, a]) => (
-              <div key={q} className="py-5">
+              <div key={q} className="faq-row py-5">
                 <dt className="font-medium">{q}</dt>
                 <dd className="mt-1.5 text-[15px] leading-relaxed text-muted">{a}</dd>
               </div>
