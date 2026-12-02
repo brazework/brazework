@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LiveRefresh } from "@/components/app/live-refresh";
+import { SchoolSponsors } from "@/components/app/sponsors-engaged";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
 import { HeadEyebrow, RecordChip, headTitleCls } from "@/components/app/record-chips";
@@ -176,7 +177,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const placeHref = (setting: string) => classIdByName.has(setting) ? `/c/${classIdByName.get(setting)}` : clubIdByName.has(setting) ? `/c/${clubIdByName.get(setting)}` : undefined;
   const settingRows: BarRow[] = bySetting.slice(0, 8).map(([setting, n]) => ({ key: setting, label: setting, signed: n, href: placeHref(setting), meta: classIdByName.has(setting) ? "Class" : "Club" }));
   const signerRows: BarRow[] = [...evidence.reduce((m, e) => { const k = e.verified_by || "A club officer"; const r = m.get(k) ?? { n: 0, role: e.verifier_role }; r.n++; return m.set(k, r); }, new Map<string, { n: number; role: string | null }>())]
-    .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: r.role === "faculty" ? "Faculty" : r.role === "officer" ? "Club officer" : r.role ?? undefined }));
+    .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: r.role === "faculty" ? "Faculty" : r.role === "officer" ? "Club officer" : r.role === "sponsor" ? "Sponsor" : r.role ?? undefined }));
   const studentsWithSigned = new Set(evidence.map((e) => e.student)).size;
   const classesWithSigned = (overview?.by_class ?? []).filter((c) => c.verified > 0).length;
   // What a week opens to (week-chart.tsx). The dean's: who and where, to the class or club (the export
@@ -328,6 +329,8 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
               </div>
             </section>
           )}
+
+          {runs && <Suspense fallback={null}><SchoolSponsors domain={domain} /></Suspense>}
 
           {/* Analytics for faculty: their classes. */}
           {teaching.length > 0 && (

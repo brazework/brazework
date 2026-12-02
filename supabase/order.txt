@@ -125,4 +125,5 @@ campus-admins-b
 talent-alerts
 courses-drop
 school-showcase
+capstone-sponsors
 first-session-funnel

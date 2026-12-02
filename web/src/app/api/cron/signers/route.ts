@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { mailer } from "@/lib/email";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildVouchReminder, type Relationship } from "@/lib/vouch-email";
+import { buildVouchReminder, type SignerRole } from "@/lib/vouch-email";
 
 // The one reminder to a signer (supabase/signer-tools.sql): 3 days after an ask that's still open, then
 // never again. Each reminder carries its own link to the same single-use ask: the first link's token
@@ -13,7 +13,7 @@ import { buildVouchReminder, type Relationship } from "@/lib/vouch-email";
 // RESEND_API_KEY (or with ?dry=1) it only counts who would get one.
 export const maxDuration = 300;
 
-type Row = { id: number; email: string; relationship: Relationship; member: string; title: string; project: string; expires_at: string };
+type Row = { id: number; email: string; relationship: SignerRole; member: string; title: string; project: string; expires_at: string };
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET ?? "";

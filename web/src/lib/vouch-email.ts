@@ -6,6 +6,11 @@ export const RELATIONSHIPS = {
   professor: "a professor", ta: "a TA", pi: "their lab's PI", manager: "a coworker", mentor: "a mentor", other: "someone who saw the work",
 } as const;
 export type Relationship = keyof typeof RELATIONSHIPS;
+// Every way a signer can know the work: the six a member picks, plus a capstone sponsor, whose asks only
+// the server makes (supabase/capstone-sponsors.sql). Use this to show a signer's role, RELATIONSHIPS to
+// let a member pick one.
+export const SIGNER_ROLES = { ...RELATIONSHIPS, sponsor: "their capstone sponsor" } as const;
+export type SignerRole = keyof typeof SIGNER_ROLES;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -36,11 +41,11 @@ export function buildVouchEmail(p: { member: string; title: string; project: str
  * The one reminder (supabase/signer-tools.sql), 3 days after the ask, with its own link to the same ask.
  * It says it's the only one, and mentions that several asks can be answered from one page.
  */
-export function buildVouchReminder(p: { member: string; title: string; project: string; relationship: Relationship; link: string; expiresAt: string }) {
+export function buildVouchReminder(p: { member: string; title: string; project: string; relationship: SignerRole; link: string; expiresAt: string }) {
   const who = p.member || "Someone";
   const until = new Date(p.expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   const subject = `Reminder: ${who} asked you to vouch for their work`;
-  const as = RELATIONSHIPS[p.relationship];
+  const as = SIGNER_ROLES[p.relationship] ?? RELATIONSHIPS.other;
   const text = [
     "Hi,", "",
     `A few days ago ${who} asked you, as ${as} who saw it, to vouch for this on Brazework:`, "",
