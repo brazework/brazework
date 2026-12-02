@@ -527,6 +527,103 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   border: 1px solid var(--border);
 }
 .icon-duo { fill: color-mix(in oklab, currentColor 16%, transparent); }
+
+/* Premium pass (2026-12-01, Josh: "more premium, no flat icons"). Three pieces that give Home depth
+   without washes or glow:
+   - .gem: an icon tile you could pick up. A tinted face lit from the top left, a bright top edge, a
+     darker bottom edge and a soft shadow in its own colour; the glyph is drawn in two tones. Set the
+     colour with --gem (proof colours keep their meaning: --ok signed, --wait waiting, --brand the streak).
+   - .panel-raised: a panel with a lit top edge and a two-step shadow, for the boxes you act in.
+   - .btn-ink: the primary button, ink with a light falling on it; disabled reads as a quiet well, not grey fog. */
+/* In the components layer, so a utility on a tile (hidden, a size) still wins. */
+@layer components {
+.gem {
+  --gem: var(--text-2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--gem);
+  background:
+    radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--gem) 30%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in oklab, var(--gem) 15%, var(--surface)), color-mix(in oklab, var(--gem) 5%, var(--surface)));
+  border: 1px solid color-mix(in oklab, var(--gem) 28%, var(--border));
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 -1px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 6px 14px -8px color-mix(in oklab, var(--gem) 55%, transparent);
+}
+.gem svg { fill: color-mix(in oklab, currentColor 20%, transparent); stroke-width: 1.9; }
+.gem[data-dashed] { border-style: dashed; border-color: color-mix(in oklab, var(--gem) 60%, transparent); }
+.gem-ok { --gem: var(--ok); }
+.gem-wait { --gem: var(--wait); }
+.gem-brand { --gem: var(--brand); }
+.gem-info { --gem: var(--info); }
+.gem-tag { --gem: var(--tag); }
+}
+
+:root {
+  --raised-top: rgb(255 255 255 / 0.9);
+  --raised-shadow: 0 1px 2px rgb(15 16 18 / 0.05), 0 12px 32px -18px rgb(15 16 18 / 0.25);
+  --well: inset 0 1px 2px rgb(15 16 18 / 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --raised-top: rgb(255 255 255 / 0.07);
+    --raised-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 18px 40px -20px rgb(0 0 0 / 0.95);
+    --well: inset 0 1px 2px rgb(0 0 0 / 0.45);
+  }
+}
+:root[data-theme="dark"] {
+  --raised-top: rgb(255 255 255 / 0.07);
+  --raised-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 18px 40px -20px rgb(0 0 0 / 0.95);
+  --well: inset 0 1px 2px rgb(0 0 0 / 0.45);
+}
+@utility panel-raised {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, var(--surface)), var(--surface) 55%);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+  &:hover, &:focus-within { border-color: var(--border-strong); }
+}
+/* A recessed field inside a raised panel. */
+@utility field-well {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--well);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  &:focus, &:focus-within { border-color: var(--border-strong); box-shadow: var(--well), 0 0 0 3px color-mix(in oklab, var(--text) 8%, transparent); }
+}
+/* This week's eight blocks (streak.tsx): copper lit from the top when you showed work, a recessed well when you didn't. */
+.week-on {
+  background: linear-gradient(180deg, var(--brand), color-mix(in oklab, var(--brand) 72%, black));
+  border: 1px solid color-mix(in oklab, var(--brand) 60%, black);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 10px -6px color-mix(in oklab, var(--brand) 70%, transparent);
+}
+.week-off { background: var(--surface-2); border: 1px solid var(--border); box-shadow: var(--well); }
+/* The streak's count on the This week card: copper, lit from the top. */
+.streak-badge {
+  color: var(--brand);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 18%, var(--surface)), color-mix(in oklab, var(--brand) 8%, var(--surface)));
+  border: 1px solid color-mix(in oklab, var(--brand) 35%, var(--border));
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 4px 12px -8px color-mix(in oklab, var(--brand) 60%, transparent);
+}
+/* The first five minutes' progress ring sits in a lit disc (start-checklist.tsx). */
+.checklist-ring {
+  background: radial-gradient(100% 100% at 30% 0%, color-mix(in oklab, var(--text) 7%, var(--surface)), var(--surface) 70%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -8px color-mix(in oklab, var(--brand) 45%, transparent);
+}
+@utility btn-ink {
+  color: var(--on-accent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 86%, var(--on-accent)), var(--accent));
+  border: 1px solid color-mix(in oklab, var(--accent) 80%, var(--bg));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px -8px rgb(0 0 0 / 0.45);
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  &:hover:not(:disabled) { filter: brightness(1.06); }
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &:disabled { color: var(--faint); background: var(--surface-2); border-color: var(--border); box-shadow: none; cursor: not-allowed; }
+}
 .nav-tile-on {
   color: var(--on-accent);
   background: var(--accent-grad, var(--text));
