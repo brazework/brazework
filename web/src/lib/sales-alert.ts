@@ -25,6 +25,18 @@ export type SalesAlert = {
 
 export const SALES_ALERT_TO = "hello@brazework.com";
 
+/** The public pilot form has no sign-in, so a script could use it to spend the email quota the
+ *  sign-up, reset and signature emails share. One alert per address a day, and none past
+ *  HOURLY_CAP requests an hour. The request itself is always saved. */
+export const HOURLY_CAP = 20;
+export function shouldAlert(c: { sameEmailToday: number; lastHour: number }) {
+  // sameEmailToday counts the row just saved, so a first request reads 1.
+  return c.sameEmailToday <= 1 && c.lastHour <= HOURLY_CAP;
+}
+
+/** A filled-in honeypot (the hidden "website" field) is a bot: thank it, and neither save it nor send anything. */
+export const isBot = (form: FormData) => String(form.get("website") ?? "").trim() !== "";
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 // One line in a subject or a text row: no line breaks, so a typed newline can't add a header or a fake row.
 const line = (s = "") => s.replace(/[\r\n]+/g, " ").trim();
@@ -62,7 +74,10 @@ export async function notifySales(a: SalesAlert, env: Record<string, string | un
     if (!provider.enabled) return false;
     const to = (env.SALES_ALERT_TO ?? "").trim() || SALES_ALERT_TO;
     const replyTo = line(a.email);
-    const res = await provider.send({ to, ...buildSalesAlert(a), ...(replyTo.includes("@") ? { replyTo } : {}) });
+    const mail = { to, ...buildSalesAlert(a) };
+    let res = await provider.send({ ...mail, ...(replyTo.includes("@") ? { replyTo } : {}) });
+    // An odd address Resend won't take as Reply-To mustn't lose the lead: send it once more without.
+    if (!res.ok && res.reason === "error" && replyTo) res = await provider.send(mail);
     if (!res.ok) console.error(`Sales alert not sent: ${res.message}`);
     return res.ok;
   } catch (e) {

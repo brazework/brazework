@@ -56,3 +56,29 @@ test("with email off, or a failed send, nothing throws", async () => {
     assert.equal(await notifySales(ask, {}, boom), false);
   } finally { console.error = errors; }
 });
+
+test("one alert per address a day, and none past the hourly cap; the first request alerts", async () => {
+  const { shouldAlert, HOURLY_CAP } = await import("@/lib/sales-alert");
+  assert.equal(shouldAlert({ sameEmailToday: 1, lastHour: 1 }), true);
+  assert.equal(shouldAlert({ sameEmailToday: 2, lastHour: 2 }), false);
+  assert.equal(shouldAlert({ sameEmailToday: 1, lastHour: HOURLY_CAP }), true);
+  assert.equal(shouldAlert({ sameEmailToday: 1, lastHour: HOURLY_CAP + 1 }), false);
+});
+
+test("the honeypot: a filled-in hidden field is a bot; empty or missing is a person", async () => {
+  const { isBot } = await import("@/lib/sales-alert");
+  const f = (w?: string) => { const d = new FormData(); d.set("name", "X"); if (w !== undefined) d.set("website", w); return d; };
+  assert.equal(isBot(f()), false);
+  assert.equal(isBot(f("")), false);
+  assert.equal(isBot(f("http://spam.example")), true);
+});
+
+test("if Resend refuses the Reply-To, the alert goes once more without it", async () => {
+  const sent: Email[] = [];
+  const p: EmailProvider = { name: "picky", enabled: true, async send(e) { sent.push(e); return e.replyTo ? { ok: false, reason: "error", message: "Invalid reply_to" } : { ok: true, id: "em_3" }; } };
+  const errors = console.error;
+  console.error = () => {};
+  try { assert.equal(await notifySales(ask, {}, p), true); } finally { console.error = errors; }
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].replyTo, undefined);
+});
