@@ -55,3 +55,10 @@ export function useScrollRun(steps: number) {
 
   return { run, pinned, at, go };
 }
+
+// Whether the phone scenes play (globals.css "Phone scenes"; the same test): a phone held upright and
+// tall enough, motion allowed, and a browser with scroll timelines. Then CSS plays How it works and
+// the comparison as locked decks, and the script's own phone animation stands aside.
+const PHONE_SCENE = "(max-width: 767px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
+const subscribePhone = (f: () => void) => { const m = matchMedia(PHONE_SCENE); m.addEventListener("change", f); return () => m.removeEventListener("change", f); };
+export const usePhoneScene = () => useSyncExternalStore(subscribePhone, () => matchMedia(PHONE_SCENE).matches && CSS.supports("animation-timeline: view()"), () => false);
