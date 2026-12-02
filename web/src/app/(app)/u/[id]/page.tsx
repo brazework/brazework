@@ -2,7 +2,7 @@ import { githubConfig } from "@/lib/github-app";
 import { canUse } from "@/lib/plans";
 import type { Metadata } from "next";
 import { ReportLink } from "@/components/report/report-dialog";
-import { BarChart3, ClipboardList, Eye, FileText, FolderGit2, Lock, MapPin, MessageSquare, Trophy } from "lucide-react";
+import { BarChart3, Briefcase, ClipboardList, Eye, FileText, FolderGit2, Lock, MapPin, MessageSquare, Trophy } from "lucide-react";
 import { MoreMenu } from "@/components/app/more-menu";
 import { RecordCard } from "@/components/profile/record-card";
 import { buildTimeline } from "@/lib/record-timeline";
@@ -271,7 +271,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
             <OnlineLabel id={p.id} />
             {openTo.length > 0 && (
               <span className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[12px] leading-6 font-medium text-ok">
-                <span className="size-1.5 rounded-full bg-ok" /> Open to {openTo.map(openToLabel).join(", ").toLowerCase()}
+                <Briefcase className="size-3.5" aria-hidden="true" /> Open to {openTo.map(openToLabel).join(", ").toLowerCase()}
               </span>
             )}
           </div>

@@ -70,7 +70,7 @@ export function WeekChart({ weeks, label, waiting = true, height = 132, entries 
                 <span className="block w-full max-w-7 rounded-t-[3px] border-[1.5px] border-b-0 border-dashed border-wait/80 bg-wait/5 transition-[height] duration-500 ease-[var(--ease)]" style={{ height: `${(w.waiting / top) * 100}%` }} />
               )}
               {w.signed > 0 && (
-                <span className={cn("block w-full max-w-7 bg-ok transition-[height,filter,opacity] duration-500 ease-[var(--ease)] group-hover:brightness-110", waiting && w.waiting > 0 ? "" : "rounded-t-[3px]", last || on ? "opacity-100" : "opacity-85")} style={{ height: `${(w.signed / top) * 100}%` }} />
+                <span className={cn("bar-ok block w-full max-w-7 transition-[height,filter,opacity] duration-500 ease-[var(--ease)] group-hover:brightness-110", waiting && w.waiting > 0 ? "" : "rounded-t-[3px]", last || on ? "opacity-100" : "opacity-85")} style={{ height: `${(w.signed / top) * 100}%` }} />
               )}
             </span>
           );

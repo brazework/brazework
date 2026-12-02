@@ -30,6 +30,11 @@ it, who signed it and what's still waiting.
   else is neutral. The boxes you act in are `panel-raised` (a lit top edge and a two-step shadow),
   their fields `field-well` (recessed), and the primary button is `btn-ink` (ink with light on it;
   disabled reads as a quiet well). No flat coloured dots as icons.
+  Across the app (BRA-44) the same depth comes from shared places: `glass-card`, `PlaceBar`, `Ledger`,
+  `Rows`, `Properties`, `NextStrip`, `EmptyState`, `TitleBlock` and the charts; a card drawn inline
+  (a rounded `bg-surface` box with a `border-line` edge) and a small inline icon tile (`bg-surface-2`
+  with an icon) pick it up from `globals.css` rules in the components layer, so a utility on the
+  element still wins. Chart bars for signed work are lit green (`.bar-ok`); initials avatars are lit discs.
 - **A record is never blank.** A profile with no cover photo shows the drawing for its field
   (`components/landing/schematics.tsx`), in ink on the sheet grid.
 - **Motion only for state changes.** Something opens, is confirmed, moves. No entrance animations on

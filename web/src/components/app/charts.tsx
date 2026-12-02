@@ -14,7 +14,7 @@ export { WeekChart, type WeekEntry } from "@/components/app/week-chart";
 /** A card to hold one chart: a quiet title, an optional figure on the right, the chart. */
 export function ChartCard({ title, aside, children, className, id }: { title: string; aside?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} aria-label={title} className={cn("flex min-w-0 scroll-mt-24 flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5", className)}>
+    <section id={id} aria-label={title} className={cn("panel-raised flex min-w-0 scroll-mt-24 flex-col rounded-xl p-4 sm:p-5", className)}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h3 className="min-w-0 text-[13px] font-medium text-text-2">{title}</h3>
         {aside && <div className="text-[12px] text-muted">{aside}</div>}
@@ -27,7 +27,7 @@ export function ChartCard({ title, aside, children, className, id }: { title: st
 export function Legend({ waiting = true }: { waiting?: boolean }) {
   return (
     <div className="flex items-center gap-3 text-[11.5px] text-muted">
-      <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] bg-ok" /> Signed</span>
+      <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="bar-ok size-2.5 rounded-[3px]" /> Signed</span>
       {waiting && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-[3px] border-[1.5px] border-dashed border-wait" /> Waiting</span>}
     </div>
   );
@@ -37,11 +37,19 @@ export function Legend({ waiting = true }: { waiting?: boolean }) {
 export function Ring({ part, whole, label, sub, size = 88 }: { part: number; whole: number; label: string; sub?: React.ReactNode; size?: number }) {
   const share = whole > 0 ? Math.min(1, part / whole) : 0;
   const r = 42, c = 2 * Math.PI * r;
+  // A gradient id unique to this ring on the page (several rings can share a page).
+  const gid = `ring-${label.replace(/[^A-Za-z0-9]/g, "")}-${part}-${whole}`;
   return (
     <div className="flex items-center gap-4">
       <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`${label}: ${part} of ${whole}`} className="shrink-0 -rotate-90">
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style={{ stopColor: "color-mix(in oklab, var(--ok) 65%, white)" }} />
+            <stop offset="1" style={{ stopColor: "var(--ok)" }} />
+          </linearGradient>
+        </defs>
         <circle cx="50" cy="50" r={r} fill="none" stroke="var(--raised)" strokeWidth="9" />
-        {share > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="var(--ok)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${Math.max(share * c - 0.01, 0.01)} ${c}`} className="draw-arc" style={{ "--arc": Math.max(share * c - 0.01, 0.01) } as React.CSSProperties} />}
+        {share > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={`url(#${gid})`} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${Math.max(share * c - 0.01, 0.01)} ${c}`} className="draw-arc" style={{ "--arc": Math.max(share * c - 0.01, 0.01) } as React.CSSProperties} />}
         <text x="50" y="50" textAnchor="middle" dominantBaseline="central" transform="rotate(90 50 50)" className="fill-text font-semibold tabular-nums" style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{Math.round(share * 100)}%</text>
       </svg>
       <div className="min-w-0">
@@ -70,8 +78,8 @@ export function BarList({ rows, label, empty }: { rows: BarRow[]; label: string;
                 <span className="text-ok">{r.signed} signed</span>{r.waiting ? <span className="text-wait"> · {r.waiting} waiting</span> : null}
               </span>
             </div>
-            <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-raised" aria-hidden="true">
-              {r.signed > 0 && <div className="draw-x h-full rounded-full bg-ok" style={{ width: `${(r.signed / max) * 100}%`, "--i": i } as React.CSSProperties} />}
+            <div className="week-off mt-1.5 flex h-2 overflow-hidden rounded-full" aria-hidden="true">
+              {r.signed > 0 && <div className="bar-ok draw-x h-full rounded-full" style={{ width: `${(r.signed / max) * 100}%`, "--i": i } as React.CSSProperties} />}
               {(r.waiting ?? 0) > 0 && <div className="draw-x ml-0.5 h-full rounded-full border-[1.5px] border-dashed border-wait" style={{ width: `${((r.waiting ?? 0) / max) * 100}%`, "--i": i + 0.5 } as React.CSSProperties} />}
             </div>
             {r.meta && <p className="mt-1 truncate text-[12px] text-faint">{r.meta}</p>}

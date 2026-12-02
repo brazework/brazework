@@ -75,7 +75,7 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
     <motion.aside layoutRoot aria-label="Sidebar" className={cn("sticky top-0 isolate z-30 hidden h-dvh shrink-0 transition-[width] duration-300 ease-out motion-reduce:transition-none md:block", collapsed ? "w-[76px]" : "w-[260px]")}>
       {/* A floating glass panel (2026-11-26) over the app's soft lights (globals.css glass-panel). */}
       {/* Sleek pass (2026-11-30, Linear/Mercury-like): flush with the window edge, one 1px line, no floating glass. */}
-      <div className="flex h-dvh flex-col border-r border-line px-2 py-3">
+      <div className="sidebar-sheet flex h-dvh flex-col border-r border-line px-2 py-3">
       <div className={cn("flex items-center gap-1", collapsed ? "flex-col" : "justify-between pr-1 pl-2")}>
         <Link href="/feed" aria-label="Brazework feed" className={cn(collapsed && "mb-2")}><Logo withWord={!collapsed} /></Link>
         <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
@@ -214,7 +214,7 @@ function YouMenu({ first, last, userId, avatar, collapsed, path }: { first: stri
     <div ref={box} className="relative mt-2 shrink-0">
       {/* The updates dialog lives outside the menu, so it stays open after the menu closes. */}
       <UpdatesDialog open={updates} onClose={() => setUpdates(false)} />
-      <div data-tour="updates" className={cn("flex items-center gap-2.5 rounded-lg transition hover:bg-hover/60", open && "bg-hover/60", collapsed ? "justify-center p-1.5" : "p-2")}>
+      <div data-tour="updates" className={cn("flex items-center gap-2.5 rounded-xl transition hover:bg-hover/60", !collapsed && "panel-raised", open && "bg-hover/60", collapsed ? "justify-center p-1.5" : "p-2")}>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="you-menu" aria-label={`${first} ${last}: profile, settings and log out`} title={collapsed ? `${first} ${last}` : undefined} className="shrink-0 rounded-full">
           <WithPresence id={userId} dot="size-2.5"><Avatar first={first} last={last} size={collapsed ? 28 : 32} src={avatar} /></WithPresence>
         </button>
