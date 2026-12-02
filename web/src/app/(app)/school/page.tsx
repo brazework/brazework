@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
+import { HeadEyebrow, RecordChip, headTitleCls } from "@/components/app/record-chips";
 import { Ledger, PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
@@ -220,16 +221,20 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
           </>
         ) : undefined} />
 
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h1 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.025em]">{name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-            <span className="font-mono text-[12px]">{domain}</span>
-            {official && <><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1 text-ok"><BadgeCheck className="size-3.5" aria-hidden="true" /> On Brazework</span></>}
-            {role && <><span aria-hidden="true">·</span><span className="rounded-md border border-line px-1.5 text-[12px] leading-5 text-text-2">{role}</span></>}
-          </p>
-        </div>
-      </header>
+      {/* Home's page head (components/app/record-chips.tsx): where you are as a quiet line, the school's
+          name, and what needs you as chips you can open (the next step below shows only the first). A student's
+          own numbers are in Your record, right under it. */}
+      <section aria-label="Where you stand" className="mb-6 pt-1">
+        <HeadEyebrow><span className="font-mono">{domain}</span>{role && <><span aria-hidden="true">·</span><span>{role}</span></>}</HeadEyebrow>
+        <h1 className={headTitleCls}>{name}</h1>
+        {(official || toSign > 0 || actionable.length > 0) && (
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            {official && <RecordChip tone="signed">On Brazework</RecordChip>}
+            {toSign > 0 && firstToSign && <RecordChip tone="waiting" n={toSign} href={`/c/${firstToSign.id}#to-sign`}>waiting for you</RecordChip>}
+            {actionable.length > 0 && <RecordChip tone="waiting" n={actionable.length} href="/school?tab=clubs#club-requests">{actionable.length === 1 ? "club to verify" : "clubs to verify"}</RecordChip>}
+          </div>
+        )}
+      </section>
 
       {tab === "overview" && (
         <div className="flex flex-col gap-8">
