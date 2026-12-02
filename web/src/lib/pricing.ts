@@ -56,6 +56,7 @@ export type Audience = "schools" | "builders" | "companies";
 export type Tier = {
   id: string; audience: Audience; name: string; price: string; note: string; points: string[];
   cta: { label: string; href: string }; featured?: boolean;
+  short?: string; // the plan's name in /pricing's row of plans on a phone, where the full one won't fit
 };
 
 // Schools first (the realignment of 2026-11-26, docs/strategy.md): the school is the customer;
@@ -79,7 +80,7 @@ export const CAMPUS_SOON = ["Student life, career center and admissions views", 
 // Each audience has one primary call to action (featured); the other cards' are quieter.
 export const TIERS: Tier[] = [
   {
-    id: "pilot", audience: "schools", name: "Semester pilot", price: usd(SCHOOL.pilot), note: "One department or a few classes, for one semester. Credited toward your first year.",
+    id: "pilot", audience: "schools", name: "Semester pilot", short: "Pilot", price: usd(SCHOOL.pilot), note: "One department or a few classes, for one semester. Credited toward your first year.",
     points: ["Set up with you by the founders", "Your students and clubs on Brazework, grouped by your school email", "Your official school account and its verified clubs", "A semester report of what your students built and who signed it", "Your numbers, to decide on the full campus"],
     cta: { label: "Start a pilot", href: "/schools#pilot" },
   },
@@ -129,7 +130,7 @@ export const TIERS: Tier[] = [
     cta: { label: "Book a pilot", href: "/book?kind=talent" },
   },
   {
-    id: "sponsor", audience: "companies", name: "Sponsor a chapter or a challenge", price: usd(SPONSORSHIP.chapter), note: `Per chapter, per semester. All of it goes to the club. Plus a separate ${usd(SPONSORSHIP.serviceFee)} service fee: ${usd(SPONSORSHIP.chapter + SPONSORSHIP.serviceFee)} total.`,
+    id: "sponsor", audience: "companies", name: "Sponsor a chapter or a challenge", short: "Sponsor", price: usd(SPONSORSHIP.chapter), note: `Per chapter, per semester. All of it goes to the club. Plus a separate ${usd(SPONSORSHIP.serviceFee)} service fee: ${usd(SPONSORSHIP.chapter + SPONSORSHIP.serviceFee)} total.`,
     points: ["Your name on a chapter's page and its members' signed work", `Challenges: from ${usd(SPONSORSHIP.challengePrizes)} in prizes plus a separate ${usd(SPONSORSHIP.serviceFee)} service fee (${usd(SPONSORSHIP.challengePrizes + SPONSORSHIP.serviceFee)} total). Prizes go to the winners in full.`, "Meet the members who win, signed by their clubs", "The service fee covers setup, coordination and reporting; it never comes out of club funds or prizes"],
     cta: { label: "Sponsor a chapter", href: "/book?kind=chapter" },
   },

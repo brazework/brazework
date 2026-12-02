@@ -420,6 +420,44 @@ async function go(page, path) {
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("phone has horizontal overflow on the decks");
   }, phone);
 
+  // /pricing as a journey (2026-12-02, pricing-tour.tsx): each audience locks and the scroll walks its
+  // plans, the row of plans keeping every price in view; a plan taller than a phone rolls up to its button.
+  await step("/pricing: each audience locks and scrolling walks its plans; tapping a plan goes to it", async () => {
+    await go(page, "/pricing");
+    await page.waitForFunction(() => document.querySelectorAll(".tier-run[data-pinned]").length === 3, null, { timeout: 20000 });
+    const at = (id, k, within) => page.evaluate(([id, k, within]) => new Promise((done) => {
+      const s = document.getElementById(id).closest("section");
+      scrollTo(0, s.offsetTop + ((s.offsetHeight - innerHeight) * (k + within)) / s.querySelectorAll("[role=tab]").length);
+      setTimeout(() => {
+        const pin = s.querySelector(".tour-pin"), now = s.querySelector(".tier-card[data-state=now]");
+        done({ pin: Math.round(pin.getBoundingClientRect().top), now: now.id, tab: s.querySelector("[role=tab][aria-selected=true]").id, opacity: getComputedStyle(now).opacity });
+      }, 900);
+    }), [id, k, within]);
+    const campus = await at("pricing-schools", 2, 0.5);
+    if (Math.abs(campus.pin) > 2 || campus.now !== "plan-campus" || campus.tab !== "plan-tab-campus" || campus.opacity !== "1") throw new Error(`schools doesn't lock on its third plan (${JSON.stringify(campus)})`);
+    await page.locator("#plan-campus").getByRole("link", { name: "Talk to us" }).waitFor();
+    await page.getByRole("tab", { name: /Department/ }).click();
+    await page.locator("#plan-school").getByRole("link", { name: "Book a call" }).waitFor({ timeout: 5000 });
+    // A link to an audience lands on its first plan, though the page grew when the scenes locked.
+    await go(page, "/pricing#pricing-companies");
+    await page.waitForFunction(() => document.querySelector("#plan-tab-starter")?.getAttribute("aria-selected") === "true" && Math.abs(document.getElementById("pricing-companies").closest("section").getBoundingClientRect().top) < 3, null, { timeout: 10000 });
+  }, page);
+
+  await step("phone: /pricing locks too, and the tall Department plan rolls up to its button", async () => {
+    await go(phone, "/pricing");
+    await phone.waitForFunction(() => document.querySelectorAll(".tier-run[data-pinned]").length === 3, null, { timeout: 20000 });
+    const r = await phone.evaluate(() => new Promise((done) => {
+      const s = document.getElementById("pricing-schools").closest("section");
+      scrollTo(0, s.offsetTop + ((s.offsetHeight - innerHeight) * 1.92) / 3);
+      setTimeout(() => {
+        const stage = s.querySelector(".tier-stage").getBoundingClientRect(), cta = s.querySelector("#plan-school a:not(.hidden)").getBoundingClientRect();
+        done({ now: s.querySelector(".tier-card[data-state=now]").id, ctaShown: cta.top >= stage.top && cta.bottom <= stage.bottom + 2, wide: document.documentElement.scrollWidth > innerWidth });
+      }, 900);
+    }));
+    if (r.now !== "plan-school" || !r.ctaShown) throw new Error(`the Department plan doesn't roll to its button on a phone (${JSON.stringify(r)})`);
+    if (r.wide) throw new Error("/pricing scrolls sideways on a phone");
+  }, phone);
+
   // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
   // theme toggle is saved and wins. The hero, the band for schools and /schools follow that choice.
   await step("light by default, even on a dark device; dark once picked, on the landing page and /schools", async () => {
@@ -456,6 +494,12 @@ async function go(page, path) {
     await t.getByRole("tab", { name: /Own it/ }).click();
     await still.locator("#hero-view-everywhere").getByText("Viewed by Pratt & Whitney").waitFor({ timeout: 3000 });
     if (reducedErrors.length) throw new Error(reducedErrors[0]);
+  }, still);
+
+  await step("reduced motion: /pricing doesn't lock, and every plan sits side by side with its button", async () => {
+    await still.goto(BASE + "/pricing", { waitUntil: "networkidle" });
+    if (await still.locator("[data-pinned], [role=tab]").count()) throw new Error("/pricing still locks with reduced motion");
+    for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Start with one seat", "Book a pilot", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
   }, still);
 
   await b.close();

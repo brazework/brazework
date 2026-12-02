@@ -48,13 +48,14 @@ export function useScrollRun(steps: number, { phone = false }: { phone?: boolean
     return () => { cancelAnimationFrame(frame); removeEventListener("scroll", on); removeEventListener("resize", on); };
   }, [pinned, steps]);
 
-  const go = useCallback((k: number) => {
+  // `within`: where in the step's stretch to land (0 its start, 0.5 its middle).
+  const go = useCallback((k: number, within = 0.5) => {
     setAt(k);
     const el = run.current;
     if (!pinned || !el) return;
     const length = el.offsetHeight - innerHeight;
     quietUntil.current = performance.now() + 900;
-    scrollTo({ top: el.getBoundingClientRect().top + scrollY + (length * (k + 0.5)) / steps, behavior: "smooth" });
+    scrollTo({ top: el.getBoundingClientRect().top + scrollY + (length * (k + within)) / steps, behavior: "smooth" });
   }, [pinned, steps]);
 
   return { run, pinned, at, go };
