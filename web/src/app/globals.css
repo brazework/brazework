@@ -1267,6 +1267,8 @@ select option { background-color: var(--surface); color: var(--text); }
     }
     .scene :is(h2, .scene-rise, .for-card, .school-tile, .finale-line, .finale-seal, .seam-fill, .seam-head, .for-track) {
       animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene;
+      /* The seam's head flickers on a 1.8 s loop elsewhere; on the scroll it plays once, the length of its range. */
+      animation-duration: auto; animation-iteration-count: 1;
     }
     /* Every scene's heading rises as the scene arrives, and the closing lines rise once it has played. */
     .scene h2 { animation-name: scene-arrive; animation-range: entry 15% entry 85%; }
@@ -1439,3 +1441,39 @@ select option { background-color: var(--surface); color: var(--text); }
   /* A phone holds less: the audience keeps its name, and the plans row says the rest. */
   .tier-run[data-pinned] .tier-line { display: none; }
 }
+
+/* ── /plus as a journey (plus/page.tsx) ─────────────────────────────────────────────────────────────
+   The buy card carries the copper glow of a featured plan. What Plus shows you locks (the scenes
+   above, --scene): in each example the Free side dims as the Plus side lights up, then the second
+   example slides over the first, which settles back. The promise below welds in as it arrives. At
+   rest (no scroll timelines, shorter than 700 px, reduced motion) everything shows finished. */
+.plus-buy {
+  border-color: color-mix(in oklab, var(--brand) 45%, var(--border));
+  box-shadow: inset 0 1px 0 var(--raised-top), 0 30px 60px -34px color-mix(in oklab, var(--brand) 65%, transparent), var(--raised-shadow);
+}
+.plus-lit {
+  background: color-mix(in oklab, var(--brand) 7%, var(--surface-2));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 40%, transparent), 0 18px 40px -24px color-mix(in oklab, var(--brand) 70%, transparent);
+}
+.free-weld { --ink: var(--text); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 700px) {
+    .scene-plus { --scene-len: 280svh; }
+    .scene-plus :is(.plus-card, .plus-free, .plus-lit) { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene; }
+    .scene-plus .scene-seam .seam-fill { animation-name: seam-run; animation-range: contain 4% contain 86%; }
+    .scene-plus .scene-seam .seam-head { animation-name: seam-head-run; animation-range: contain 4% contain 86%; }
+    .scene-plus .plus-deck { gap: 0; }
+    .scene-plus .plus-card { grid-area: 1 / 1; z-index: var(--i); transform-origin: 50% 0; }
+    .scene-plus .plus-card:first-child { animation-name: deck-back; animation-range: contain 46% contain 62%; }
+    .scene-plus .plus-card:last-child { animation-name: deck-in; animation-range: contain 40% contain 56%; }
+    .scene-plus :is(.plus-free, .plus-lit) { animation-range: contain calc(8% + var(--i) * 50%) contain calc(30% + var(--i) * 50%); }
+    .scene-plus .plus-free { animation-name: plus-dim; }
+    .scene-plus .plus-lit { animation-name: plus-light; }
+    .scene-plus .scene-rise { animation-range: contain 84% contain 96%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .free-weld { -webkit-text-stroke-width: 1.5px; animation: weld linear both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
+  }
+}
+@keyframes plus-dim { to { opacity: 0.6; } }
+@keyframes plus-light { from { opacity: 0.2; translate: 0 18px; box-shadow: 0 0 0 1px transparent; background: var(--surface-2); } }
