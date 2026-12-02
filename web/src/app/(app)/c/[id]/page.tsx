@@ -27,7 +27,7 @@ import { dbFeatures, eventWithHost, postSelect } from "@/lib/db-features";
 import Image from "next/image";
 import { avatarSrc, mediaUrl } from "@/lib/media";
 import { loadCommunity } from "./data";
-import { ChapterInvite, ChapterLine } from "./chapter";
+import { ChapterLine } from "./chapter";
 import { MemberFaces, type Face } from "@/components/network/member-faces";
 import { leadCounts, studyLine, type LeadRow } from "@/lib/study";
 import { StudyLeads } from "./study-leads";
@@ -213,7 +213,6 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
           <Link href="/feed#first-session" className="shrink-0 font-medium text-text underline-offset-4 hover:underline">Log your work →</Link>
         </p>
       )}
-      {sp.created === "chapter" && officer && <ChapterInvite cid={c.id} name={c.name} code={typeof sp.invite === "string" ? sp.invite : null} />}
       {sp.created === "1" && <p className="relative mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] shadow-[var(--shadow)]"><Celebrate /> <PartyPopper className="size-4 text-accent" /> Your community is live. Invite your club: share this page&apos;s link.</p>}
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

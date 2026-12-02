@@ -12,6 +12,8 @@ import { createClient } from "@/lib/supabase/server";
 // /n/<slug> (Linear FIX-71): a national network's page, signed out too. Its chapters ranked by how
 // many members were active this month (then verified milestones, then posts), and recent verified
 // work across chapters. Totals only, from network_page() in supabase/chapters.sql.
+// Hidden since BRA-18 (docs/product-audit-2026-12.md): nothing in the app links here and search
+// engines don't index it, but old links still open. It earns its place once a national organization buys.
 type Chapter = { id: string; name: string; school: string | null; members: number; active: number; posts: number; verified: number };
 type Page = { id: string; name: string; short: string; slug: string; about: string; days: number; chapters: Chapter[]; recent: { title: string; by: string; owner: string; chapter: string; chapter_id: string; at: string }[] };
 
@@ -24,7 +26,7 @@ async function load(slug: string): Promise<Page | null> {
 
 export async function generateMetadata({ params }: PageProps<"/n/[slug]">): Promise<Metadata> {
   const n = await load((await params).slug);
-  return n ? { title: `${n.name} on Brazework`, description: `${n.chapters.length} ${n.short} chapters building in public on Brazework.` } : { title: "Not found" };
+  return n ? { title: `${n.name} on Brazework`, description: `${n.chapters.length} ${n.short} chapters building in public on Brazework.`, robots: { index: false } } : { title: "Not found" };
 }
 
 export default function NetworkPage({ params }: PageProps<"/n/[slug]">) {
@@ -116,9 +118,9 @@ async function Network({ params }: { params: PageProps<"/n/[slug]">["params"] })
       <section className="mt-8 flex flex-col items-start gap-3 rounded-3xl border border-line bg-surface p-6 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="font-semibold">Is your school&apos;s chapter here?</p>
-          <p className="mt-0.5 text-sm text-muted">Start it with your school email. Members join with one link and land in your chapter&apos;s feed.</p>
+          <p className="mt-0.5 text-sm text-muted">Start it as a club on Brazework. Members join with one link, and your officers sign the work they saw.</p>
         </div>
-        <Link href="/chapters/new" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-text px-5 text-sm font-semibold text-surface transition hover:opacity-90">Start a chapter <ArrowRight className="size-4" /></Link>
+        <Link href="/communities?tab=create" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-text px-5 text-sm font-semibold text-surface transition hover:opacity-90">Start a club <ArrowRight className="size-4" /></Link>
       </section>
       <p className="mt-6 text-center text-xs text-faint">Each chapter is run by its own members. This page isn&apos;t run by {n.short} National; it shows what chapters build on Brazework.</p>
     </>

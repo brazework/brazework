@@ -50,7 +50,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   let emptyTitle = "No posts yet";
   let emptyBody: React.ReactNode = "Be the first to share what you're building.";
   let emptyAction: React.ReactNode = null;
-  const { media: mediaEnabled, milestones: proofOn, chapters: chaptersOn, feedPages: pagesOn, vouches: vouchesOn, goals: goalsOn } = await dbFeatures();
+  const { media: mediaEnabled, milestones: proofOn, feedPages: pagesOn, vouches: vouchesOn, goals: goalsOn } = await dbFeatures();
   const cols = await postSelect();
   const base = () => {
     let q = supabase.from("posts").select(cols).order("created_at", { ascending: sort === "old" });
@@ -67,21 +67,14 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   // feed_page() works out the rest in the database.)
   const needPeople = !pagesOn || asked === "following";
   const none = Promise.resolve({ data: [] as never[] });
-  const [joined, fg, conn, chapterRow] = await Promise.all([
+  const [joined, fg, conn] = await Promise.all([
     supabase.from("community_members").select("community_id").eq("uid", user.id).limit(200),
     needPeople ? supabase.from("follows").select("target").eq("follower", user.id).limit(500) : none,
     needPeople ? supabase.from("connections").select("users").contains("users", [user.id]).eq("status", "accepted").limit(500) : none,
-    // Your chapter (supabase/chapters.sql): the one you joined most recently.
-    chaptersOn ? supabase.from("community_members").select("joined_at, communities!inner(id, name, network_id)").eq("uid", user.id).not("communities.network_id", "is", null).order("joined_at", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
   ]);
   const cids = (joined.data ?? []).map((j) => j.community_id as string);
-  type ChapterRef = { id: string; name: string };
-  const chapterJoin = ((chapterRow.data ?? []) as unknown as { communities: ChapterRef | ChapterRef[] | null }[])[0]?.communities;
-  const chapter: ChapterRef | null = (Array.isArray(chapterJoin) ? chapterJoin[0] : chapterJoin) ?? null;
-  // A chapter member's home is their chapter (Linear FIX-71): it opens on "My chapter" unless they pick
-  // another tab. Everyone else opens on For you.
-  const home: TabId = chapter ? "chapter" : "for-you";
-  const tab: TabId = asked === "chapter" && !chapter ? "for-you" : asked ?? home;
+  // Chapters are clubs now (BRA-18): no "My chapter" tab, everyone opens on For you.
+  const tab: TabId = asked ?? "for-you";
   // For you is ranked ("Best") unless you pick a time order; the other tabs are newest first.
   const sort: Sort = SORTS.find((x) => x.id === sp.sort && (x.id !== "best" || tab === "for-you"))?.id ?? (tab === "for-you" ? "best" : "new");
   const people = [...new Set([...(fg.data ?? []).map((f) => f.target as string), ...(conn.data ?? []).flatMap((c) => (c.users as string[]).filter((u) => u !== user.id))])];
@@ -94,7 +87,6 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     if (!proofOn || tag || (kind !== "signed" && ((kind !== "" && kind !== "result") || tab === "latest"))) return [];
     let q = supabase.from("milestones").select(`id, title, detail, reviewed_at, community_id, community_name, reviewer_name${vouchesOn ? ", vouched_by" : ""}, owner_id, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${mediaEnabled ? ", avatar_path" : ""})`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(kind === "signed" ? 40 : 12);
     if (tab === "communities") q = cids.length ? q.in("community_id", cids) : q.eq("community_id", "none");
-    if (tab === "chapter") q = q.eq("community_id", chapter?.id ?? "none");
     if (tab === "following") q = people.length ? q.in("owner_id", people.slice(0, 300)) : q.eq("owner_id", user.id);
     const { data } = await q;
     return (data ?? []) as unknown as M[];
@@ -104,10 +96,6 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     emptyTitle = kind || tag ? "Nothing here yet" : "Your feed is waiting for its first post";
     emptyBody = kind === "question" ? "No open questions right now. Ask one: clubs on Brazework answer fast." : "Share what you're building, or join a club to fill your feed.";
     emptyAction = <Link href="/communities?tab=discover" className="text-sm underline underline-offset-4">Find clubs to join</Link>;
-  } else if (tab === "chapter" && chapter) {
-    emptyTitle = kind || tag ? "Nothing here yet" : `${chapter.name} is just getting started`;
-    emptyBody = "Post what you're building this week. Your chapter sees it first, and your officers can verify your milestones.";
-    emptyAction = <Link href={`/c/${chapter.id}`} className="text-sm underline underline-offset-4">Open the chapter page</Link>;
   } else if (tab === "following") {
     emptyTitle = people.length || pagesOn ? "Nothing new from people you follow" : "Your Following feed is empty";
     emptyBody = people.length || pagesOn ? "Follow or connect with more people, and their posts show up here." : "Follow people or connect with them, and their posts show up here.";
@@ -138,11 +126,11 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   let params: FeedParams | null = null;
   if (kind === "signed") {
     // Signed work only: the verified milestones above, and no posts (so no pages to fetch).
-  } else if (pagesOn && !(tab === "chapter" && !chapter)) {
+  } else if (pagesOn) {
     params = {
-      tab: tab === "communities" ? "clubs" : tab === "chapter" ? "community" : tab,
+      tab: tab === "communities" ? "clubs" : tab,
       sort: tab === "for-you" ? sort : sort === "old" ? "old" : "new",
-      kind, tag, community: tab === "chapter" ? chapter!.id : null,
+      kind, tag, community: null,
     };
     const [{ data }, goalRow] = await Promise.all([
       supabase.rpc("feed_page", { p_tab: params.tab, p_sort: params.sort, p_kind: kind, p_tag: tag, p_community: params.community, p_limit: 12 }),
@@ -177,9 +165,6 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
       const names = new Map(rows(follow).map((p) => [p.author_id, `${p.author_first} ${p.author_last}`.trim()]));
       items = rankForYou({ club: rows(club), follow: rows(follow), interest: rows(interest), recent: rows(recent), mine: rows(mine) }, interests, names, now)
         .map((r) => asPost(r.item, r.reason, r.score));
-    } else if (tab === "chapter" && chapter) {
-      // Your chapter's own feed: its people and builds first, always.
-      items = rows(await base().eq("community_id", chapter.id).eq("status", "visible").limit(60)).map((p) => asPost(p));
     } else if (tab === "latest") {
       items = rows(await base().is("community_id", null).limit(60)).map((p) => asPost(p));
     } else if (tab === "following") {
@@ -232,7 +217,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     const q = new URLSearchParams();
     const t = patch.tab ?? tab, k = patch.kind ?? kind, g = patch.tag ?? tag;
     const o = patch.sort ?? (patch.tab && patch.tab !== tab ? "" : sort);
-    if (t !== home) q.set("tab", t);
+    if (t !== "for-you") q.set("tab", t);
     if (k) q.set("kind", k);
     if (g) q.set("tag", g);
     if (o && o !== (t === "for-you" ? "best" : "new")) q.set("sort", o);
@@ -245,7 +230,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
       <NewPosts me={user.id} />
       <SectionHead id="community" title="Community" note="What your clubs and the people you follow are building."
         action={<Link href="/communities" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>} />
-      <FeedHeader tab={tab} chapter={Boolean(chapter)} hrefFor={(t) => href({ tab: t })}
+      <FeedHeader tab={tab} hrefFor={(t) => href({ tab: t })}
         filter={/* One Filter menu for the feed: order, kind of post and your topics (they were a sort pill, a kind row and a topics chip). */
           <details key={`${tab}:${kind}:${tag}:${sort}`} data-tour="interests" className="group relative shrink-0">
             <summary aria-label={filterLabel === "Filter" ? "Filter the feed" : `Filter: ${filterLabel}`} title="Filter the feed" className={cn("flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg text-xs font-medium transition [&::-webkit-details-marker]:hidden", filterLabel === "Filter" ? "w-8 justify-center text-muted hover:bg-hover hover:text-text" : "bg-accent-grad px-2.5 text-on-accent")}>

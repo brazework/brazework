@@ -19,7 +19,6 @@ test("a path lights up exactly one place, by whole path segments", () => {
   assert.equal(placeFor("/c/abc/manage")?.id, "clubs");
   assert.equal(placeFor("/events/e1")?.id, "clubs");
   assert.equal(placeFor("/challenges")?.id, "clubs");
-  assert.equal(placeFor("/chapters/new")?.id, "clubs");
   assert.equal(placeFor("/post/1")?.id, "home");
   assert.equal(placeFor("/notifications")?.id, "home");
   assert.equal(placeFor("/messages/g/1")?.id, "inbox");
