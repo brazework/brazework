@@ -57,12 +57,16 @@ test("with email off, or a failed send, nothing throws", async () => {
   } finally { console.error = errors; }
 });
 
-test("one alert per address a day, and none past the hourly cap; the first request alerts", async () => {
-  const { shouldAlert, HOURLY_CAP } = await import("@/lib/sales-alert");
-  assert.equal(shouldAlert({ sameEmailToday: 1, lastHour: 1 }), true);
-  assert.equal(shouldAlert({ sameEmailToday: 2, lastHour: 2 }), false);
-  assert.equal(shouldAlert({ sameEmailToday: 1, lastHour: HOURLY_CAP }), true);
-  assert.equal(shouldAlert({ sameEmailToday: 1, lastHour: HOURLY_CAP + 1 }), false);
+test("one alert per address a day; past the hourly or daily cap, one warning as the flood starts, then nothing", async () => {
+  const { alertDecision, HOURLY_CAP, DAILY_CAP } = await import("@/lib/sales-alert");
+  assert.equal(alertDecision({ sameEmailToday: 1, lastHour: 1, lastDay: 1 }), "send");
+  assert.equal(alertDecision({ sameEmailToday: 2, lastHour: 2, lastDay: 2 }), "repeat");
+  assert.equal(alertDecision({ sameEmailToday: 1, lastHour: HOURLY_CAP, lastDay: DAILY_CAP }), "send");
+  assert.equal(alertDecision({ sameEmailToday: 1, lastHour: HOURLY_CAP + 1, lastDay: HOURLY_CAP + 1 }), "flood-start");
+  assert.equal(alertDecision({ sameEmailToday: 1, lastHour: HOURLY_CAP + 2, lastDay: DAILY_CAP + 5 }), "flood");
+  // A slow, steady flood (new addresses, under the hourly cap) still stops at the daily cap.
+  assert.equal(alertDecision({ sameEmailToday: 1, lastHour: 3, lastDay: DAILY_CAP + 1 }), "flood-start");
+  assert.equal(alertDecision({ sameEmailToday: 1, lastHour: 3, lastDay: DAILY_CAP + 2 }), "flood");
 });
 
 test("the honeypot: a filled-in hidden field is a bot; empty or missing is a person", async () => {
@@ -81,4 +85,12 @@ test("if Resend refuses the Reply-To, the alert goes once more without it", asyn
   try { assert.equal(await notifySales(ask, {}, p), true); } finally { console.error = errors; }
   assert.equal(sent.length, 2);
   assert.equal(sent[1].replyTo, undefined);
+});
+
+test("with no Reply-To, a failed send isn't sent twice", async () => {
+  const p = capture(false);
+  const errors = console.error;
+  console.error = () => {};
+  try { assert.equal(await notifySales({ ...ask, email: "" }, {}, p), false); } finally { console.error = errors; }
+  assert.equal(p.sent.length, 1);
 });

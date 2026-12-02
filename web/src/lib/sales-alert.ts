@@ -26,12 +26,16 @@ export type SalesAlert = {
 export const SALES_ALERT_TO = "hello@brazework.com";
 
 /** The public pilot form has no sign-in, so a script could use it to spend the email quota the
- *  sign-up, reset and signature emails share. One alert per address a day, and none past
- *  HOURLY_CAP requests an hour. The request itself is always saved. */
+ *  sign-up, reset and signature emails share (Resend's free plan: 100 a day). The request itself is
+ *  always saved. One alert per address a day; past HOURLY_CAP requests an hour or DAILY_CAP a day the
+ *  form is being flooded, and the founders get a single warning as it starts instead of an alert each. */
 export const HOURLY_CAP = 20;
-export function shouldAlert(c: { sameEmailToday: number; lastHour: number }) {
-  // sameEmailToday counts the row just saved, so a first request reads 1.
-  return c.sameEmailToday <= 1 && c.lastHour <= HOURLY_CAP;
+export const DAILY_CAP = 25;
+export type AlertCounts = { sameEmailToday: number; lastHour: number; lastDay: number };
+export function alertDecision(c: AlertCounts): "send" | "repeat" | "flood-start" | "flood" {
+  // Each count includes the row just saved, so a first request reads 1.
+  if (c.lastHour > HOURLY_CAP || c.lastDay > DAILY_CAP) return c.lastHour === HOURLY_CAP + 1 || c.lastDay === DAILY_CAP + 1 ? "flood-start" : "flood";
+  return c.sameEmailToday <= 1 ? "send" : "repeat";
 }
 
 /** A filled-in honeypot (the hidden "website" field) is a bot: thank it, and neither save it nor send anything. */
@@ -77,7 +81,7 @@ export async function notifySales(a: SalesAlert, env: Record<string, string | un
     const mail = { to, ...buildSalesAlert(a) };
     let res = await provider.send({ ...mail, ...(replyTo.includes("@") ? { replyTo } : {}) });
     // An odd address Resend won't take as Reply-To mustn't lose the lead: send it once more without.
-    if (!res.ok && res.reason === "error" && replyTo) res = await provider.send(mail);
+    if (!res.ok && res.reason === "error" && replyTo.includes("@")) res = await provider.send(mail);
     if (!res.ok) console.error(`Sales alert not sent: ${res.message}`);
     return res.ok;
   } catch (e) {
