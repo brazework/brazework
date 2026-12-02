@@ -2,10 +2,19 @@
 -- first-session-funnel.sql. Additive and safe to run again.
 --
 -- A class project (projects.community_id is a community of type 'class', school-portal.sql) asks its
--- professor, the class's owner, to sign twice. Both go through the sign-off flow's rules: the team never
--- picks the address (the server emails the professor's confirmed address, which no student can read),
--- one email per ask, the link is the proof (no account needed, only its sha256 is stored, single use,
--- 14 days), and the professor signs only what the page showed them.
+-- professor to sign twice. The professor is the class's owner, and only while they're on the school's
+-- faculty list (school_faculty) with a confirmed email: an owner handed the class who isn't faculty can't
+-- be asked or sign. Both go through the sign-off flow's rules: one email per ask, the link is the proof
+-- (no account needed, only its sha256 is stored, single use, 14 days), and the professor signs only what
+-- the page showed them.
+--
+-- Nobody on the team can make a link that signs. The team never picks or sees the address (the server
+-- emails the professor's address, which no student can read, not even in their own asks), and never
+-- chooses the link: request_class_plan and request_class_result make the ask unarmed, with the hash of a
+-- random value the database throws away. Only the server arms it (arm_class_ask, service role only), with
+-- the hash of the link it emails right after. An unarmed ask can't be answered, and a link a member made
+-- themselves (a plain request_vouch ask to the same address) never opens a class ask from the
+-- several-at-once page. arm_class_ask takes a kind so plain asks can move to the same pattern later.
 --
 -- 1. At the start: the team's plan (class_plans). A start has no results yet, so the project sign-off
 --    (two or more results, FIX-227) can't carry it: the plan is its own ask. Someone on the team writes
@@ -16,10 +25,14 @@
 -- 2. At the end: the result, through the existing project sign-off. request_class_result is
 --    request_vouch (every rule as before) addressed to the professor, with the ask marked as the class's
 --    (milestone_vouches.class_id). One email covers several results (lib/vouch-ask.ts), and the
---    professor signs each one they saw at /vouch/<token>. Two changes to answering (answer_vouch_row):
---    a class ask is signed only while the class's professor is still the person it went to, and a
---    professor's class sign-offs don't count toward (or stop at) the 8-a-month cap per address, which
---    exists for unknown addresses and would stop a professor at the end of term.
+--    professor signs each one they saw at /vouch/<token>. Changes to answering (answer_vouch_row): a
+--    class ask is signed only once armed and only while the class's professor is still the person it
+--    went to; and a professor's class sign-offs have their own ceiling, 60 a month per address, instead
+--    of the 8 a month for unknown addresses, which would stop a professor at the end of term. The asker
+--    no longer reads their class asks (the policy "your vouch asks"): the team sees their status through
+--    class_signoffs, never the address.
+--    Asks a week: plan asks and milestone asks count together toward the same 10 (asks_this_week), in
+--    request_class_plan and in request_vouch (whose body is otherwise unchanged).
 -- 3. Where both show: the project (class_signoffs), the class (class_signoff_board), the school's
 --    numbers (school_overview: plans_signed, results_signed), the dean's evidence export (school_evidence
 --    gets a last column, signoff: 'plan', 'result' or '', and a row per signed plan) and the public
@@ -30,11 +43,20 @@
 -- program's own assessment.
 
 -- ---------- The professor's address (internal) ----------
--- The class's owner, by the confirmed email they sign in with. Nobody but these functions reads it.
+-- The class's owner, by the confirmed email they sign in with, while that address is on the school's
+-- faculty list (an owner handed the class who isn't faculty is nobody's professor). Nobody but these
+-- functions reads it. Every ask and every answer checks it again.
 create or replace function public.class_professor_email(p_class text) returns text
 language sql stable security definer set search_path = public as $$
   select lower(u.email) from public.communities c join auth.users u on u.id = c.owner_id
    where c.id = p_class and c.type = 'class' and u.email_confirmed_at is not null
+     and exists (select 1 from public.school_faculty f where f.domain = c.school_domain and f.email = lower(u.email))
+$$;
+
+-- The hash of a link nobody holds: a class ask is made with one, and only arm_class_ask gives it a live one.
+create or replace function public.unarmed_hash() returns text
+language sql volatile set search_path = public as $$
+  select encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text || clock_timestamp()::text, 'UTF8')), 'hex')
 $$;
 
 -- For the server only: who to email about a class project's ask (lib/class-signoff.ts).
@@ -74,13 +96,26 @@ create index if not exists class_plans_class_idx on public.class_plans (class_id
 create index if not exists class_plans_requester_idx on public.class_plans (requested_by, created_at);
 create index if not exists class_plans_signer_idx on public.class_plans (signer_id);
 create unique index if not exists class_plans_one_signed on public.class_plans (project_id, class_id) where state = 'signed';
+-- When the server armed the ask with the link it emailed (arm_class_ask); null until then, and an unarmed
+-- ask can't be answered.
+alter table public.class_plans add column if not exists armed_at timestamptz;
 alter table public.class_plans enable row level security;
 -- Nobody reads or writes it directly: the functions below are the only way in.
 revoke all on public.class_plans from anon, authenticated;
 
--- Someone on the team asks. Returns the ask's id; the server made the link and passes only its hash,
--- then emails the professor (class_ask_recipient). Nobody on the team ever sees the link or the address.
-create or replace function public.request_class_plan(p_project text, p_plan text, p_token_hash text) returns bigint
+-- Asks a member sent in the last 7 days: milestone asks (vouches.sql) and plan asks, counted together
+-- toward the same 10 a week.
+create or replace function public.asks_this_week(p_uid uuid) returns integer
+language sql stable security definer set search_path = public as $$
+  select ((select count(*) from public.milestone_vouches where requested_by = p_uid and created_at > now() - interval '7 days')
+        + (select count(*) from public.class_plans where requested_by = p_uid and created_at > now() - interval '7 days'))::int
+$$;
+
+-- Someone on the team asks. Returns the ask's id, unarmed: the server then arms it with the hash of the
+-- link it emails (arm_class_ask) and emails the professor (class_ask_recipient). Nobody on the team ever
+-- sees the link or the address, and nothing the team passes can become a link.
+drop function if exists public.request_class_plan(text, text, text);
+create or replace function public.request_class_plan(p_project text, p_plan text) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare
   me uuid := auth.uid();
@@ -100,25 +135,26 @@ begin
   end if;
   if c.owner_id = me then raise exception 'You teach this class, so you can''t ask yourself.' using errcode = 'P0001'; end if;
   addr := public.class_professor_email(c.id);
-  if addr is null then raise exception 'Your professor hasn''t confirmed their email on Brazework yet, so they can''t be asked.' using errcode = 'P0001'; end if;
+  if addr is null then raise exception 'Your class''s professor can''t be asked yet: they need to be on your school''s faculty list and to have confirmed their email on Brazework.' using errcode = 'P0001'; end if;
   if public.on_project_team(p.id, c.owner_id) then raise exception 'Your professor is on this project''s team, so they can''t sign it.' using errcode = 'P0001'; end if;
-  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'That link isn''t valid.' using errcode = 'P0001'; end if;
   if char_length(txt) < 40 then raise exception 'Say what you''ll build in a few sentences, so they know what they''re signing.' using errcode = 'P0001'; end if;
   if char_length(txt) > 2000 then raise exception 'Keep the plan under 2,000 characters.' using errcode = 'P0001'; end if;
   if exists (select 1 from public.class_plans where project_id = p.id and class_id = c.id and state = 'signed') then
     raise exception 'Your plan is signed already.' using errcode = 'P0001';
   end if;
+  -- An ask the server never armed (its email didn't go out) stops holding the slot after 10 minutes.
+  update public.class_plans set state = 'withdrawn'
+   where project_id = p.id and state = 'asked' and armed_at is null and created_at < now() - interval '10 minutes';
   if exists (select 1 from public.class_plans where project_id = p.id and class_id = c.id and state = 'asked' and expires_at > now()) then
     raise exception 'You''ve asked already. Wait for them to answer.' using errcode = 'P0001';
   end if;
-  -- The same 10 asks a week as asking someone to sign a milestone (vouches.sql), counted together.
-  if (select count(*) from public.milestone_vouches where requested_by = me and created_at > now() - interval '7 days')
-     + (select count(*) from public.class_plans where requested_by = me and created_at > now() - interval '7 days') >= 10 then
+  -- The same 10 asks a week as asking someone to sign a milestone (request_vouch), counted together.
+  if public.asks_this_week(me) >= 10 then
     raise exception 'You''ve sent 10 asks this week. Try again in a few days.' using errcode = 'P0001';
   end if;
   update public.class_plans set state = 'expired' where project_id = p.id and state = 'asked' and expires_at <= now();
   insert into public.class_plans (project_id, class_id, requested_by, signer_id, email, title, plan, token_hash)
-  values (p.id, c.id, me, c.owner_id, addr, left(p.title, 120), txt, p_token_hash) returning id into new_id;
+  values (p.id, c.id, me, c.owner_id, addr, left(p.title, 120), txt, public.unarmed_hash()) returning id into new_id;
   return new_id;
 end $$;
 
@@ -129,7 +165,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare v public.class_plans; c public.communities; who public.profiles;
 begin
   if coalesce(p_token_hash, '') !~ '^[0-9a-f]{64}$' then return null; end if;
-  select * into v from public.class_plans where token_hash = p_token_hash;
+  select * into v from public.class_plans where token_hash = p_token_hash and armed_at is not null;
   if v.id is null then return null; end if;
   select * into c from public.communities where id = v.class_id;
   select * into who from public.profiles where id = v.requested_by;
@@ -156,7 +192,7 @@ declare
   nt text := btrim(coalesce(p_note, ''));
 begin
   if coalesce(p_token_hash, '') !~ '^[0-9a-f]{64}$' then raise exception 'That link isn''t valid.' using errcode = 'P0001'; end if;
-  select * into v from public.class_plans where token_hash = p_token_hash for update;
+  select * into v from public.class_plans where token_hash = p_token_hash and armed_at is not null for update;
   if v.id is null then raise exception 'That link isn''t valid.' using errcode = 'P0001'; end if;
   if v.state in ('signed', 'declined') then raise exception 'This link has already been used.' using errcode = 'P0001'; end if;
   if v.state <> 'asked' then raise exception 'This ask was closed. If they still need your signature, they can send a new one.' using errcode = 'P0001'; end if;
@@ -197,12 +233,65 @@ end $$;
 alter table public.milestone_vouches add column if not exists class_id text references public.communities (id) on delete set null;
 create index if not exists milestone_vouches_class_idx on public.milestone_vouches (class_id) where class_id is not null;
 grant select (class_id) on public.milestone_vouches to authenticated;
+-- When the server armed a class ask with the link it emailed (arm_class_ask). Null for every other ask.
+alter table public.milestone_vouches add column if not exists armed_at timestamptz;
+
+-- The asker reads their own asks (vouches.sql), but not a class ask: it carries the professor's address,
+-- which the team never sees. The team sees a class ask's status through class_signoffs.
+drop policy if exists "your vouch asks" on public.milestone_vouches;
+create policy "your vouch asks" on public.milestone_vouches for select to authenticated
+  using (requested_by = auth.uid() and class_id is null);
+
+-- request_vouch as in capstone-sponsors.sql, with one change: the 10 asks a week count plan asks too
+-- (asks_this_week), as request_class_plan does.
+create or replace function public.request_vouch(p_milestone text, p_email text, p_relationship text, p_token_hash text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  m public.milestones;
+  addr text := lower(btrim(coalesce(p_email, '')));
+  new_id bigint;
+begin
+  if auth.uid() is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  select * into m from public.milestones where id = p_milestone for update;
+  if m.id is null or m.owner_id <> auth.uid() then raise exception 'You can only ask about your own milestones.' using errcode = '42501'; end if;
+  if m.status not in ('draft', 'pending') then raise exception 'This milestone isn''t waiting for proof.' using errcode = 'P0001'; end if;
+  if m.evidence = '' and jsonb_array_length(m.evidence_items) = 0 then
+    raise exception 'Add evidence first, so they can see what they''re vouching for.' using errcode = 'P0001';
+  end if;
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then raise exception 'That link isn''t valid.' using errcode = 'P0001'; end if;
+  if p_relationship not in ('professor', 'ta', 'pi', 'manager', 'mentor', 'other') then raise exception 'Pick how they know your work.' using errcode = 'P0001'; end if;
+  if not public.vouch_email_ok(addr) then
+    raise exception 'Use the email they really use: a throwaway inbox can''t sign.' using errcode = 'P0001';
+  end if;
+  -- Never yourself, and never anyone on the project's team.
+  if exists (select 1 from auth.users u where lower(u.email) = addr
+             and (u.id = auth.uid() or public.on_project_team(m.project_id, u.id))) then
+    raise exception 'Ask someone who isn''t on the project.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.milestone_vouches where milestone_id = m.id and state = 'asked' and expires_at > now() and relationship <> 'sponsor') >= 3 then
+    raise exception 'You''ve asked 3 people about this one already. Wait for them to answer.' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.milestone_vouches where milestone_id = m.id and lower(email) = addr and state = 'asked' and expires_at > now()) then
+    raise exception 'You''ve already asked them about this one.' using errcode = 'P0001';
+  end if;
+  if public.asks_this_week(auth.uid()) >= 10 then
+    raise exception 'You''ve sent 10 asks this week. Try again in a few days.' using errcode = 'P0001';
+  end if;
+  insert into public.milestone_vouches (milestone_id, requested_by, email, relationship, token_hash)
+  values (m.id, auth.uid(), addr, p_relationship, p_token_hash) returning id into new_id;
+  if m.status = 'draft' then update public.milestones set status = 'pending' where id = m.id; end if;
+  insert into public.verification_events (milestone_id, community_id, actor_id, actor_role, action, note)
+  values (m.id, m.community_id, auth.uid(), 'member', 'vouch_requested', p_relationship || ' at ' || split_part(addr, '@', 2));
+  return new_id;
+end $$;
 
 -- An ask to sign one result, addressed to the class's professor: request_vouch with every rule it has
 -- (your own milestone, waiting for proof, with evidence, nobody on the team, 3 open asks, 10 a week),
--- marked as the class's. The milestone must be logged on the class, so it counts where the class's work
--- counts (the class page, the school's numbers, the export).
-create or replace function public.request_class_result(p_milestone text, p_token_hash text) returns bigint
+-- marked as the class's, and unarmed (the server arms it with arm_class_ask before it emails the link).
+-- The milestone must be logged on the class, so it counts where the class's work counts (the class page,
+-- the school's numbers, the export).
+drop function if exists public.request_class_result(text, text);
+create or replace function public.request_class_result(p_milestone text) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare m public.milestones; p public.projects; c public.communities; addr text; new_id bigint;
 begin
@@ -215,15 +304,46 @@ begin
   if m.community_id is distinct from c.id then raise exception 'Log it on the class first, so it counts for the class.' using errcode = 'P0001'; end if;
   if c.owner_id = auth.uid() then raise exception 'You teach this class, so you can''t ask yourself.' using errcode = 'P0001'; end if;
   addr := public.class_professor_email(c.id);
-  if addr is null then raise exception 'Your professor hasn''t confirmed their email on Brazework yet, so they can''t be asked.' using errcode = 'P0001'; end if;
-  new_id := public.request_vouch(m.id, addr, 'professor', p_token_hash);
+  if addr is null then raise exception 'Your class''s professor can''t be asked yet: they need to be on your school''s faculty list and to have confirmed their email on Brazework.' using errcode = 'P0001'; end if;
+  -- A class ask the server never armed (its email didn't go out) stops holding the slot after 10 minutes.
+  update public.milestone_vouches set state = 'withdrawn'
+   where milestone_id = m.id and class_id is not null and state = 'asked' and armed_at is null and created_at < now() - interval '10 minutes';
+  new_id := public.request_vouch(m.id, addr, 'professor', public.unarmed_hash());
   update public.milestone_vouches set class_id = c.id where id = new_id;
   return new_id;
 end $$;
 
--- answer_vouch_row as in personal-email-signers.sql, with two changes for a class's ask (class_id set):
--- only the class's professor signs it (the ask's address must still be the professor's), and those
--- signatures neither count toward nor stop at the 8-a-month cap per address.
+-- ---------- Arming an ask: the server, with the link it's about to email ----------
+-- The only way a class ask gets a live link. Service role only: the server calls it with the hash of the
+-- link it made, right before it emails that link to the professor. It arms an ask once, and only one
+-- that's still unanswered and unexpired (a plan's professor must still be the class's). Returns whether
+-- it armed one. Kinds: 'plan' (class_plans) and 'result' (a class's milestone_vouches ask); a 'vouch'
+-- kind can bring plain asks to the same pattern later.
+create or replace function public.arm_class_ask(p_kind text, p_id bigint, p_hash text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare armed boolean := false;
+begin
+  if coalesce(p_hash, '') !~ '^[0-9a-f]{64}$' then raise exception 'That link isn''t valid.' using errcode = 'P0001'; end if;
+  if p_kind = 'plan' then
+    update public.class_plans x set token_hash = p_hash, armed_at = now()
+     where x.id = p_id and x.state = 'asked' and x.expires_at > now() and x.armed_at is null
+       and public.class_professor_email(x.class_id) is not distinct from lower(x.email)
+    returning true into armed;
+  elsif p_kind = 'result' then
+    update public.milestone_vouches x set token_hash = p_hash, armed_at = now()
+     where x.id = p_id and x.class_id is not null and x.state = 'asked' and x.expires_at > now() and x.armed_at is null
+       and public.class_professor_email(x.class_id) is not distinct from lower(x.email)
+    returning true into armed;
+  else
+    raise exception 'Unknown kind of ask.' using errcode = 'P0001';
+  end if;
+  return coalesce(armed, false);
+end $$;
+
+-- answer_vouch_row as in personal-email-signers.sql, with changes for a class's ask (class_id set): it
+-- must be armed (the server sent its link), only the class's professor signs it (the ask's address must
+-- still be the professor's, on the faculty list), and those signatures have their own ceiling of 60 a
+-- month per address instead of counting toward the 8 a month.
 create or replace function public.answer_vouch_row(p_id bigint, p_vouch boolean, p_name text, p_title text, p_saw text, p_knows_from text) returns text
 language plpgsql security definer set search_path = public as $$
 declare
@@ -243,6 +363,7 @@ begin
     update public.milestone_vouches set state = 'expired' where id = v.id;
     raise exception 'This link has expired. Ask them to send a new one.' using errcode = 'P0001';
   end if;
+  if v.class_id is not null and v.armed_at is null then raise exception 'That link isn''t valid.' using errcode = 'P0001'; end if;
   if v.class_id is not null and public.class_professor_email(v.class_id) is distinct from lower(v.email) then
     raise exception 'Only the class''s professor can sign this, and the class has a new one. Ask the team to send a new link.' using errcode = 'P0001';
   end if;
@@ -267,6 +388,11 @@ begin
                               and class_id is null and answered_at > now() - interval '30 days') >= 8 then
     raise exception 'This address has vouched 8 times this month, which is the limit.' using errcode = 'P0001';
   end if;
+  -- A professor signing their class's results at the end of term: a higher ceiling, counted on its own.
+  if v.class_id is not null and (select count(*) from public.milestone_vouches where lower(email) = lower(v.email) and state = 'vouched'
+                                  and class_id is not null and answered_at > now() - interval '30 days') >= 60 then
+    raise exception 'This address has signed 60 class results this month, which is the limit.' using errcode = 'P0001';
+  end if;
 
   tail := ' · ' || split_part(v.email, '@', 2) || case public.vouch_email_kind(v.email)
     when 'work' then ' (company not verified)'
@@ -285,7 +411,8 @@ begin
 end $$;
 
 -- vouch_preview as in capstone-sponsors.sql, plus 'class': the class a professor's end-of-project ask is
--- for, so the page says so.
+-- for, so the page says so. A class ask reads as closed once the class has a new professor, and an
+-- unarmed one isn't a link.
 create or replace function public.vouch_preview(p_token_hash text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare v public.milestone_vouches := public.vouch_by_hash(p_token_hash); m public.milestones; p public.profiles; pr public.projects;
@@ -298,8 +425,12 @@ begin
   end if;
   select * into p from public.profiles where id = v.requested_by;
   select * into pr from public.projects where id = m.project_id;
+  if v.class_id is not null and v.armed_at is null then return null; end if;
   return jsonb_build_object(
-    'state', case when v.state = 'asked' and v.expires_at <= now() then 'expired' else v.state end,
+    'state', case when v.state = 'asked' and v.expires_at <= now() then 'expired'
+                  -- A class ask whose class has a new professor (or whose owner is no longer faculty) is closed.
+                  when v.state = 'asked' and v.class_id is not null and public.class_professor_email(v.class_id) is distinct from lower(v.email) then 'withdrawn'
+                  else v.state end,
     'email', v.email, 'relationship', v.relationship,
     'member', btrim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')),
     'project', coalesce(pr.title, ''),
@@ -307,6 +438,74 @@ begin
     'achieved_on', m.achieved_on, 'expires_at', v.expires_at,
     'class', case when v.class_id is not null then (select c.name from public.communities c where c.id = v.class_id) end);
 end $$;
+
+-- vouch_inbox and answer_vouches as in signer-tools.sql, with one change: a class's ask is listed and
+-- answered only through a class link the server armed. A link a member made themselves (a plain ask to
+-- the professor's address, whose hash the member chose) never opens a class ask.
+create or replace function public.vouch_inbox(p_token_hash text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v public.milestone_vouches := public.vouch_by_hash(p_token_hash);
+begin
+  if not public.vouch_link_open(v) then return '[]'; end if;
+  if v.class_id is not null and v.armed_at is null then return '[]'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'relationship', w.relationship, 'expires_at', w.expires_at,
+      'member', btrim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), 'project', coalesce(pr.title, ''),
+      'title', m.title, 'detail', m.detail, 'achieved_on', m.achieved_on,
+      'links', (select coalesce(jsonb_agg(u), '[]') from (select m.evidence as u where m.evidence ~ '^https://'
+                 union all select e->>'url' from jsonb_array_elements(m.evidence_items) e where e->>'url' ~ '^https://') l))
+      order by w.created_at)
+    from public.milestone_vouches w
+    join public.milestones m on m.id = w.milestone_id
+    join public.profiles p on p.id = w.requested_by
+    left join public.projects pr on pr.id = m.project_id
+    where lower(w.email) = lower(v.email) and w.id <> v.id and w.state = 'asked' and w.expires_at > now()
+      and m.status in ('draft', 'pending')
+      and (w.class_id is null or (w.armed_at is not null and v.class_id is not null and v.armed_at is not null))), '[]');
+end $$;
+
+create or replace function public.answer_vouches(p_token_hash text, p_name text, p_title text, p_items jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v public.milestone_vouches := public.vouch_by_hash(p_token_hash); it jsonb; w public.milestone_vouches; r text; res jsonb := '[]'; wid bigint;
+begin
+  if v.id is null or (v.class_id is not null and v.armed_at is null) then raise exception 'That link isn''t valid.' using errcode = 'P0001'; end if;
+  if not public.vouch_link_open(v) then raise exception 'This link has expired. Ask them to send a new one.' using errcode = 'P0001'; end if;
+  if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 20 then
+    raise exception 'Pick between 1 and 20 to answer.' using errcode = 'P0001';
+  end if;
+  for it in select value from jsonb_array_elements(p_items) loop
+    wid := case when coalesce(it->>'id', '') ~ '^[0-9]{1,18}$' then (it->>'id')::bigint end;
+    select * into w from public.milestone_vouches where id = wid;
+    if w.id is null or lower(w.email) <> lower(v.email) or (w.class_id is not null and (v.class_id is null or v.armed_at is null)) then
+      res := res || jsonb_build_object('id', it->'id', 'ok', false, 'message', 'That ask wasn''t sent to you.');
+      continue;
+    end if;
+    begin
+      r := public.answer_vouch_row(w.id, coalesce((it->>'vouch')::boolean, true), p_name, p_title, it->>'saw', it->>'knows_from');
+      res := res || jsonb_build_object('id', w.id, 'ok', true, 'result', r);
+    exception when sqlstate 'P0001' then
+      res := res || jsonb_build_object('id', w.id, 'ok', false, 'message', sqlerrm);
+    end;
+  end loop;
+  return res;
+end $$;
+
+-- vouch_reminders_due as in signer-tools.sql, leaving out a class ask the server never armed (its
+-- reminder would carry a link that can't sign).
+create or replace function public.vouch_reminders_due(p_limit int default 200)
+returns table (id bigint, email text, relationship text, member text, title text, project text, expires_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select v.id, v.email, v.relationship, btrim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), m.title, coalesce(pr.title, ''), v.expires_at
+  from public.milestone_vouches v
+  join public.milestones m on m.id = v.milestone_id
+  join public.profiles p on p.id = v.requested_by
+  left join public.projects pr on pr.id = m.project_id
+  where v.state = 'asked' and v.reminded_at is null and v.created_at <= now() - interval '3 days'
+    and v.expires_at > now() + interval '1 day' and m.status in ('draft', 'pending')
+    and (v.class_id is null or v.armed_at is not null)
+  order by v.id limit least(greatest(p_limit, 1), 500)
+$$;
+revoke execute on function public.vouch_reminders_due(int) from anon, authenticated, public;
+grant execute on function public.vouch_reminders_due(int) to service_role;
 
 -- ---------- 3. Where both signatures show ----------
 -- The project page: the plan and the result, for anyone who can read the project. A result its student
@@ -332,7 +531,10 @@ begin
     'plan', case when pl.id is null then null else jsonb_build_object(
       'state', case when pl.state = 'asked' and pl.expires_at <= now() then 'expired' else pl.state end,
       'asked_at', pl.created_at, 'expires_at', pl.expires_at, 'title', pl.title, 'plan', pl.plan,
-      'signer', pl.signer_name, 'signer_title', pl.signer_title, 'signed_at', pl.answered_at, 'note', pl.note) end,
+      'signer', pl.signer_name, 'signer_title', pl.signer_title, 'signed_at', pl.answered_at,
+      -- The professor's note: with a signature, to whoever reads the project; a decline's, only to the
+      -- team and the class's faculty.
+      'note', case when pl.state = 'signed' or team or faculty then pl.note else '' end) end,
     'result', (
       select jsonb_build_object(
         'signed', count(*) filter (where v.state = 'vouched'),
@@ -390,6 +592,7 @@ begin
        plans as (select distinct cp.project_id, cp.class_id from public.class_plans cp join public.projects p on p.id = cp.project_id and p.community_id = cp.class_id
                   where cp.state = 'signed' and cp.class_id in (select id from classes)),
        ends as (select distinct m.project_id, v.class_id from public.milestone_vouches v join public.milestones m on m.id = v.milestone_id
+                  join public.projects p on p.id = m.project_id and p.community_id = v.class_id
                  where v.state = 'vouched' and v.class_id in (select id from classes))
   select jsonb_build_object(
     'students', (select count(*) from auth.users u where u.email_confirmed_at is not null
@@ -528,11 +731,17 @@ alter table public.notifications add constraint notifications_kind_check check (
 create or replace function public.class_signoffs_ready() returns boolean language sql stable set search_path = public as $$ select true $$;
 
 -- Supabase grants new functions to anon and authenticated by name, so each is revoked by name.
-revoke execute on function public.class_professor_email(text), public.class_ask_recipient(text) from public, anon, authenticated;
-grant execute on function public.class_ask_recipient(text) to service_role;
-revoke execute on function public.request_class_plan(text, text, text), public.request_class_result(text, text),
+revoke execute on function public.class_professor_email(text), public.class_ask_recipient(text), public.asks_this_week(uuid), public.unarmed_hash() from public, anon, authenticated;
+-- Arming a link is the server's alone (lib/class-signoff.ts, with the service role).
+revoke execute on function public.arm_class_ask(text, bigint, text) from public, anon, authenticated;
+grant execute on function public.class_ask_recipient(text), public.arm_class_ask(text, bigint, text) to service_role;
+revoke execute on function public.request_vouch(text, text, text, text) from public, anon;
+grant execute on function public.request_vouch(text, text, text, text) to authenticated;
+revoke execute on function public.vouch_inbox(text), public.answer_vouches(text, text, text, jsonb) from public;
+grant execute on function public.vouch_inbox(text), public.answer_vouches(text, text, text, jsonb) to anon, authenticated;
+revoke execute on function public.request_class_plan(text, text), public.request_class_result(text),
   public.class_signoffs(text), public.class_signoff_board(text), public.school_overview(text), public.school_evidence(text) from public, anon;
-grant execute on function public.request_class_plan(text, text, text), public.request_class_result(text, text),
+grant execute on function public.request_class_plan(text, text), public.request_class_result(text),
   public.class_signoffs(text), public.class_signoff_board(text), public.school_overview(text), public.school_evidence(text),
   public.class_signoffs_ready() to authenticated;
 -- The plan's page is opened signed out: the link (its hash) is the only way in, as for a vouch link.

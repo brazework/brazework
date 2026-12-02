@@ -9,8 +9,9 @@
 //    only, never the private result).
 // The emails: with the app's local outbox on (BRAZEWORK_LOCAL_OUTBOX=1, and E2E_OUTBOX naming the same
 // file as BRAZEWORK_OUTBOX_FILE), the links come from the emails the app sent. With email off (CI), the
-// app says so and leaves nothing waiting, and the asks are made in the database as the student, with
-// known links, as the server would (the real links only ever exist in the email).
+// app says so and leaves nothing waiting; the student's ask is then made as the student (which can't
+// choose a link), and the spec does the server's part with the service role: it arms the ask with a link
+// it made (arm_class_ask), as the server does before it emails that link to the professor.
 const crypto = require("crypto"), fs = require("fs"), { execSync } = require("child_process");
 const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
 
@@ -55,6 +56,7 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
     insert into public.organizations (type, name, domain, official, verification_status, created_by) values ('school', '${school}', '${domain}', true, 'verified', d) returning id into org;
     insert into public.organization_admins (org_id, uid) values (org, d);
     insert into public.school_admins (domain, uid, role) values ('${domain}', d, 'admin') on conflict do nothing;
+    insert into public.school_faculty (domain, email, name, title) values ('${domain}', 'maya@forge.test', 'Maya Patel', 'Professor') on conflict do nothing;
     insert into public.communities (id, name, type, privacy, owner_id, school_domain, course, term)
       values ('${cls}', 'ME 410 · Capstone Design', 'class', 'approval', '${maya}', '${domain}', 'ME 410', 'Spring 2027');
     insert into public.community_members (community_id, uid, role) values ('${cls}', '${maya}', 'owner'), ('${cls}', '${ben}', 'member'), ('${cls}', '${josh}', 'member');
@@ -81,11 +83,12 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
       // Email is off: the app says so and leaves nothing waiting; the ask is then made as the server would.
       await s.getByRole("alert").filter({ hasText: /Email isn't available/ }).waitFor({ timeout: 15000 });
       if (psql(`select count(*) from public.class_plans where project_id = '${project}'`) !== "0") throw new Error("an ask was left waiting with no email");
+      const id = last(psql(`select set_config('request.jwt.claim.sub', '${ben}', false); select public.request_class_plan('${project}', '${plan}');`));
       const [t, h] = tok(); planTok = t;
-      last(psql(`select set_config('request.jwt.claim.sub', '${ben}', false); select public.request_class_plan('${project}', '${plan}', '${h}');`));
+      if (last(psql(`set role service_role; select public.arm_class_ask('plan', ${id}, '${h}');`)) !== "t") throw new Error("the server couldn't arm the ask");
     }
-    const row = psql(`select state || '|' || email from public.class_plans where project_id = '${project}'`);
-    if (row !== "asked|maya@forge.test") throw new Error("the ask: " + row);
+    const row = psql(`select state || '|' || email || '|' || (armed_at is not null) from public.class_plans where project_id = '${project}'`);
+    if (row !== "asked|maya@forge.test|true") throw new Error("the ask: " + row);
     const text = await page.locator("main").innerText();
     if (text.includes("maya@forge.test")) throw new Error("the team sees the professor's address");
   }, page);
@@ -147,10 +150,11 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
     } else {
       await s.getByRole("alert").filter({ hasText: /Email isn't available/ }).waitFor({ timeout: 15000 });
       if (psql(`select count(*) from public.milestone_vouches where class_id = '${cls}' and state = 'asked'`) !== "0") throw new Error("asks were left waiting with no email");
-      const sql = results.map((m, i) => { const [t, h] = tok(); if (i === 0) firstTok = t; return `select public.request_class_result('${m.id}', '${h}');`; }).join("\n");
-      psql(`select set_config('request.jwt.claim.sub', '${ben}', false);\n${sql}`);
+      const ids = psql(`select set_config('request.jwt.claim.sub', '${ben}', false);\n${results.map((m) => `select public.request_class_result('${m.id}');`).join("\n")}`).split("\n").slice(-3);
+      const arms = ids.map((id, i) => { const [t, h] = tok(); if (i === 0) firstTok = t; return `select public.arm_class_ask('result', ${id}, '${h}');`; }).join("\n");
+      if (psql(`set role service_role;\n${arms}`).split("\n").some((x) => x !== "t")) throw new Error("the server couldn't arm the asks");
     }
-    const n = psql(`select count(*) || '|' || bool_and(email = 'maya@forge.test' and relationship = 'professor') from public.milestone_vouches where class_id = '${cls}' and state = 'asked'`);
+    const n = psql(`select count(*) || '|' || bool_and(email = 'maya@forge.test' and relationship = 'professor' and armed_at is not null) from public.milestone_vouches where class_id = '${cls}' and state = 'asked'`);
     if (n !== "3|true") throw new Error("the asks: " + n);
   }, page);
 
@@ -249,7 +253,7 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
 
   psql(`delete from public.notifications where project_id = '${project}';
     delete from public.projects where id = '${project}'; delete from public.communities where id = '${cls}';
-    delete from public.school_admins where domain = '${domain}';
+    delete from public.school_admins where domain = '${domain}'; delete from public.school_faculty where domain = '${domain}';
     delete from public.organization_admins where org_id in (select id from public.organizations where domain = '${domain}');
     delete from public.organizations where domain = '${domain}';
     delete from public.school_domains where domain = '${domain}';

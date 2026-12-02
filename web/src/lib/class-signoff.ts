@@ -10,8 +10,10 @@ import type { VouchState } from "@/lib/vouch-ask";
 // A class project's professor signs it at the start (the team's plan) and at the end (the result)
 // (supabase/class-signoffs.sql, Linear BRA-9). As for any ask to sign (lib/vouch-ask.ts): make the link,
 // keep only its sha256 in the database, email the link, and close the ask if the email never went out.
-// Unlike any other ask, the team never picks the address: the database addresses the ask to the class's
-// professor, and only the server (service role) learns that address to email it.
+// Unlike any other ask, nothing the team sends becomes a link or an address: the member's request makes
+// the ask unarmed and addressed to the class's professor; then the server, with the service role, arms
+// it with the hash of the link it made (arm_class_ask) and learns the professor's address to email it.
+// The raw link exists only here and in the email.
 
 type Viewer = Pick<Awaited<ReturnType<typeof getViewer>>, "supabase" | "user">;
 const reason = (e: { message?: string; code?: string }) => (e.code === "P0001" || e.code === "42501" ? e.message ?? friendlyError(e) : friendlyError(e));
@@ -19,6 +21,14 @@ const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 const name = (p: { first_name?: string | null; last_name?: string | null } | null) => `${p?.first_name ?? ""} ${p?.last_name ?? ""}`.trim();
 
 type Recipient = { email: string | null; professor: string; class_name: string; course: string };
+type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
+
+/** Arms one ask with a fresh link (service role only) and returns the link's token, or null if it can't be armed. */
+async function arm(admin: Admin, kind: "plan" | "result", id: number | string): Promise<string | null> {
+  const token = randomBytes(32).toString("base64url");
+  const { data, error } = await admin.rpc("arm_class_ask", { p_kind: kind, p_id: Number(id), p_hash: hash(token) });
+  return !error && data === true ? token : null;
+}
 async function recipient(projectId: string): Promise<Recipient | null> {
   const admin = createAdminClient();
   if (!admin) return null;
@@ -31,17 +41,19 @@ async function recipient(projectId: string): Promise<Recipient | null> {
 export async function askClassPlan({ supabase, user }: Viewer, projectId: string, plan: string): Promise<VouchState> {
   if (!user) return { ok: false, message: "Log in again." };
   const mail = mailer();
-  if (!mail.enabled || !createAdminClient()) return { ok: false, message: "Email isn't available right now, so we can't send the ask. Try again later." };
-  const token = randomBytes(32).toString("base64url");
-  const { data: id, error } = await supabase.rpc("request_class_plan", { p_project: projectId, p_plan: plan, p_token_hash: hash(token) });
+  const admin = createAdminClient();
+  if (!mail.enabled || !admin) return { ok: false, message: "Email isn't available right now, so we can't send the ask. Try again later." };
+  const { data: id, error } = await supabase.rpc("request_class_plan", { p_project: projectId, p_plan: plan });
   if (error) return { ok: false, message: reason(error) };
-  const withdraw = () => createAdminClient()?.from("class_plans").update({ state: "withdrawn" }).eq("id", id);
+  const withdraw = () => admin.from("class_plans").update({ state: "withdrawn" }).eq("id", id);
   const [to, { data: me }, { data: project }] = await Promise.all([
     recipient(projectId),
     supabase.from("profiles").select("first_name, last_name").eq("id", user.id).maybeSingle(),
     supabase.from("projects").select("title").eq("id", projectId).maybeSingle(),
   ]);
   if (!to) { await withdraw(); return { ok: false, message: "We couldn't reach your professor by email. Try again later." }; }
+  const token = await arm(admin, "plan", id as number);
+  if (!token) { await withdraw(); return { ok: false, message: "We couldn't send the ask. Try again in a moment." }; }
   const sent = await mail.send({ to: to.email!, ...buildClassPlanEmail({ member: name(me), project: project?.title ?? "Your class project", className: to.class_name, link: `${env.siteUrl}/plan/${token}` }) });
   if (!sent.ok) { await withdraw(); return { ok: false, message: "We couldn't send the email. Try again in a moment." }; }
   return { ok: true, message: `Asked. We emailed ${to.professor || "your professor"}; you'll be notified when they answer.` };
@@ -58,7 +70,8 @@ export async function askClassResults({ supabase, user }: Viewer, projectId: str
   const ids = [...new Set(milestoneIds)].slice(0, 5);
   if (!ids.length) return { ok: false, message: "Pick at least one result for them to sign." };
   const mail = mailer();
-  if (!mail.enabled || !createAdminClient()) return { ok: false, message: "Email isn't available right now, so we can't send the ask. Try again later." };
+  const admin = createAdminClient();
+  if (!mail.enabled || !admin) return { ok: false, message: "Email isn't available right now, so we can't send the ask. Try again later." };
   const [{ data: me }, { data: project }, { data: rows }] = await Promise.all([
     supabase.from("profiles").select("first_name, last_name").eq("id", user.id).maybeSingle(),
     supabase.from("projects").select("title").eq("id", projectId).maybeSingle(),
@@ -67,13 +80,16 @@ export async function askClassResults({ supabase, user }: Viewer, projectId: str
   if (!project) return { ok: false, message: "That project isn't available." };
   const titles = new Map(((rows ?? []) as { id: string; title: string }[]).map((r) => [r.id, r.title]));
   const made: { id: string; token: string; title: string }[] = [];
-  const withdraw = async () => { if (made.length) await createAdminClient()?.from("milestone_vouches").update({ state: "withdrawn" }).in("id", made.map((m) => m.id)); };
+  const withdraw = async () => { if (made.length) await admin.from("milestone_vouches").update({ state: "withdrawn" }).in("id", made.map((m) => m.id)); };
   for (const id of ids) {
     if (!titles.has(id)) continue;
-    const token = randomBytes(32).toString("base64url");
-    const { data: vid, error } = await supabase.rpc("request_class_result", { p_milestone: id, p_token_hash: hash(token) });
+    const { data: vid, error } = await supabase.rpc("request_class_result", { p_milestone: id });
     if (error) { await withdraw(); return { ok: false, message: reason(error) }; }
-    made.push({ id: String(vid), token, title: titles.get(id)! });
+    made.push({ id: String(vid), token: "", title: titles.get(id)! });
+    // Armed with its own link; only the first link goes in the email, the rest open from its page.
+    const token = await arm(admin, "result", vid as number);
+    if (!token) { await withdraw(); return { ok: false, message: "We couldn't send the ask. Try again in a moment." }; }
+    made[made.length - 1].token = token;
   }
   if (!made.length) return { ok: false, message: "Pick your own results on this project." };
   const to = await recipient(projectId);
