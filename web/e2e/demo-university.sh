@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # Brazework Demo University: a whole school to show on a sales call (docs/demo-university.md).
-# A dean (the school's admin), a professor, a teaching assistant and six students; a capstone course
-# mid-semester with modules, graded assignments on an ABET rubric, a quiz, attendance, announcements
-# and peer ratings; class projects with verified milestones; a verified club. Made-up people and work.
+# The provost's office (campus admin), an associate dean who runs the College of Engineering, a professor,
+# a teaching assistant and six students; colleges and departments; a capstone class with work signed by
+# the professor and TA; a verified club, and two clubs waiting to be verified. Made-up people and work.
 #
-# Local (default): the private test stack (e2e/local-supabase.sh up), domain demo.brazework.test.
+# Local (default): the private test stack (e2e/local-supabase.sh up), domain demo.example.edu (example.edu
+# is reserved, so no real school or inbox is ever on it; a club's school must be an academic domain).
 #   e2e/demo-university.sh
 # A hosted demo project (never production): a separate Supabase project made for demos.
 #   DEMO_URL=https://<ref>.supabase.co DEMO_ANON=<anon key> DEMO_DB_URL=postgresql://... \
-#   DEMO_DOMAIN=demo.yourdomain.edu DEMO_PASSWORD=<a new password> e2e/demo-university.sh
+#   DEMO_DOMAIN=demo.example.edu DEMO_PASSWORD=<a new password> e2e/demo-university.sh
 # It refuses to run against the project in web/.env.local (production).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 STACK="${E2E_STACK:-forge-e2e}"; GW="${E2E_GATEWAY_PORT:-54321}"
 URL="${DEMO_URL:-http://localhost:$GW}"
 ANON="${DEMO_ANON:-$(cat e2e/.anon-key 2>/dev/null || true)}"
-DOMAIN="${DEMO_DOMAIN:-demo.brazework.test}"
+DOMAIN="${DEMO_DOMAIN:-demo.example.edu}"
 PASS="${DEMO_PASSWORD:-forge-test-pass-1}"
 
 # Never production: refuse the project web/.env.local points at (this checkout's, or the main
@@ -38,12 +39,13 @@ sql() { if [ -n "${DEMO_DB_URL:-}" ]; then remote_psql "$DEMO_DB_URL" -v ON_ERRO
 # The school is listed before anyone signs up, so their emails place them there.
 echo "insert into public.school_domains (domain, school) values ('$DOMAIN', 'Brazework Demo University') on conflict (domain) do update set school = excluded.school;" | sql
 
-for u in dean:Dana:Alvarez prof:Elena:Ruiz ta:Sam:Okafor ava:Ava:Chen ben:Ben:Osei cleo:Cleo:Park dev:Dev:Shah eli:Eli:Moreno fay:Fay:Nguyen; do IFS=: read -r e f l <<< "$u"
+for u in campus:Jordan:Lee dean:Dana:Alvarez prof:Elena:Ruiz ta:Sam:Okafor ava:Ava:Chen ben:Ben:Osei cleo:Cleo:Park dev:Dev:Shah eli:Eli:Moreno fay:Fay:Nguyen; do IFS=: read -r e f l <<< "$u"
   curl -s -o /dev/null -X POST "$URL/auth/v1/signup" -H "apikey: $ANON" -H "Content-Type: application/json" \
     -d "{\"email\":\"$e@$DOMAIN\",\"password\":\"$PASS\",\"data\":{\"accountType\":\"student\",\"firstName\":\"$f\",\"lastName\":\"$l\",\"birthday\":\"2003-04-04\"}}"; done
 
 sql -v domain="$DOMAIN" < e2e/demo-university.sql
 echo "Brazework Demo University ($DOMAIN) is ready."
-echo "  Dean (school admin): dean@$DOMAIN · Professor: prof@$DOMAIN · TA: ta@$DOMAIN"
+echo "  Campus admin (provost's office): campus@$DOMAIN · Dean, College of Engineering: dean@$DOMAIN"
+echo "  Professor: prof@$DOMAIN · TA: ta@$DOMAIN"
 echo "  Students: ava, ben, cleo, dev, eli, fay @$DOMAIN"
 [ "$PASS" = "forge-test-pass-1" ] && echo "  Password: forge-test-pass-1 (local only)"

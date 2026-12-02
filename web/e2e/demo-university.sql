@@ -1,15 +1,22 @@
--- Brazework Demo University (e2e/demo-university.sh): the school, its people and a capstone class
--- mid-semester: two project groups, work the faculty signed, and work waiting for a signature. No
--- grades, quizzes or attendance: Brazework sits beside the school's LMS (BRA-12). Run with psql -v domain=<the demo domain>. Made-up people and work. Safe to run again:
--- the demo class and club are rebuilt each time.
+-- Brazework Demo University (e2e/demo-university.sh): a school set up the way Brazework works today, to
+-- show on a sales call. Run with psql -v domain=<the demo domain>. Made-up people and work. Safe to run
+-- again: the colleges, admins, class, clubs and their requests are rebuilt each time.
+--   Campus → College of Engineering (Mechanical Engineering, Electrical Engineering) and School of Business.
+--   The provost's office is the campus admin; the associate dean runs the College of Engineering.
+--   ME 410 · Capstone Design (placed in Mechanical Engineering): two class projects, work signed by the
+--   professor and the TA, one result waiting for the professor.
+--   Clubs: Robotics is verified (placed in Mechanical Engineering); Formula SAE waits on the dean;
+--   the Entrepreneurship Society waits for the campus to place it in a college.
+-- Brazework isn't a learning system (decided 2026-11-29): no courses, grades, quizzes or attendance here.
 select set_config('demo.domain', :'domain', false);
 
 do $$
 declare
   d text := current_setting('demo.domain');
-  dean uuid; prof uuid; ta uuid; ava uuid; ben uuid; cleo uuid; dev uuid; eli uuid; fay uuid;
-  org text; c text; club text; p1 text; p2 text; sm text;
+  campus uuid; dean uuid; prof uuid; ta uuid; ava uuid; ben uuid; cleo uuid; dev uuid; eli uuid; fay uuid;
+  org text; eng text; bus text; mech text; elec text; c text; robo text; fsae text; ent text; p1 text; p2 text; p3 text; sm text;
 begin
+  select id into campus from auth.users where email = 'campus@' || d;
   select id into dean from auth.users where email = 'dean@' || d;
   select id into prof from auth.users where email = 'prof@' || d;
   select id into ta from auth.users where email = 'ta@' || d;
@@ -19,7 +26,7 @@ begin
   select id into dev from auth.users where email = 'dev@' || d;
   select id into eli from auth.users where email = 'eli@' || d;
   select id into fay from auth.users where email = 'fay@' || d;
-  if prof is null or fay is null then raise exception 'The demo people haven''t signed up. Run e2e/demo-university.sh.'; end if;
+  if campus is null or prof is null or fay is null then raise exception 'The demo people haven''t signed up. Run e2e/demo-university.sh.'; end if;
   update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where email like '%@' || d;
 
   -- Profiles, finished.
@@ -27,40 +34,70 @@ begin
     when ava then 'Senior, controls lead' when ben then 'Senior, mechanical design' when cleo then 'Senior, test and data'
     when dev then 'Senior, electronics' when eli then 'Senior, manufacturing' when fay then 'Senior, systems' else 'Faculty' end
    where id in (ava, ben, cleo, dev, eli, fay, prof, ta);
-  update public.profiles set onboarded = true, headline = 'Associate Dean, Engineering' where id = dean;
+  update public.profiles set onboarded = true, headline = 'Associate Dean, College of Engineering' where id = dean;
+  update public.profiles set onboarded = true, headline = 'Office of the Provost' where id = campus;
 
-  -- The school, official, with the dean as its admin; the professor and TA on its faculty list.
+  -- The school, official. Its organization account's admin is the provost's office, which makes them
+  -- the campus admin (campus-admins.sql); the professor and TA are on its faculty list.
   insert into public.organizations (type, name, domain, official, verification_status, created_by)
-  values ('school', 'Brazework Demo University', d, true, 'verified', dean)
+  values ('school', 'Brazework Demo University', d, true, 'verified', campus)
   on conflict (domain) do update set name = excluded.name, official = true, verification_status = 'verified'
   returning id into org;
-  insert into public.organization_admins (org_id, uid) values (org, dean) on conflict do nothing;
+  -- Rebuild the demo class and clubs (and anything left from the older demo) before the colleges they sit in.
+  -- Their projects go first: deleting a class or club leaves its projects behind with no community.
+  delete from public.projects where community_id in (select id from public.communities where school_domain = d and type = 'class' and course = 'ME 410');
+  delete from public.projects where community_id in (select id from public.communities where name in ('Demo University Robotics', 'Demo University Formula SAE', 'Demo University Entrepreneurship Society'));
+  -- And any an older run of this script left without a class or club.
+  delete from public.projects where community_id is null and owner_id in (ava, dev, fay) and title in ('Autonomous greenhouse vent', 'Wheelchair stair-climber', 'Competition robot 2026', 'Competition robot');
+  delete from public.communities where school_domain = d and type = 'class' and course = 'ME 410';
+  delete from public.communities where name in ('Demo University Robotics', 'Demo University Formula SAE', 'Demo University Entrepreneurship Society');
+  delete from public.organization_admins where org_id = org;
+  delete from public.school_admins where domain = d;
+  delete from public.school_units where domain = d;
+  delete from public.school_settings where domain = d;
+  insert into public.organization_admins (org_id, uid) values (org, campus) on conflict do nothing;
   insert into public.school_faculty (domain, email, name, title) values
     (d, 'prof@' || d, 'Elena Ruiz', 'Associate Professor'), (d, 'ta@' || d, 'Sam Okafor', 'Teaching Assistant')
   on conflict do nothing;
 
-  -- Rebuild the demo class and club.
-  -- The class's projects go first: deleting a class leaves its projects behind with no class.
-  delete from public.projects where community_id in (select id from public.communities where school_domain = d and type = 'class' and course = 'ME 410');
-  -- And any an older run of this script left without a class.
-  delete from public.projects where community_id is null and owner_id in (ava, dev) and title in ('Autonomous greenhouse vent', 'Wheelchair stair-climber');
-  delete from public.communities where school_domain = d and type = 'class' and course = 'ME 410';
-  delete from public.communities where name = 'Demo University Robotics';
+  -- Colleges and departments, and who runs them: the associate dean runs Engineering; Business has no
+  -- admin yet (the dean can't see it, which is the point to show).
+  insert into public.school_units (domain, kind, name, created_by) values (d, 'college', 'College of Engineering', campus) returning id into eng;
+  insert into public.school_units (domain, kind, name, created_by) values (d, 'college', 'School of Business', campus) returning id into bus;
+  insert into public.school_units (domain, parent_id, kind, name, created_by) values (d, eng, 'department', 'Mechanical Engineering', dean) returning id into mech;
+  insert into public.school_units (domain, parent_id, kind, name, created_by) values (d, eng, 'department', 'Electrical Engineering', dean) returning id into elec;
+  insert into public.school_admins (domain, unit_id, uid, role, added_by) values
+    (d, null, campus, 'admin', null), (d, eng, dean, 'admin', campus)
+  on conflict do nothing;
 
+  -- The class, placed in Mechanical Engineering (classes are placed only through the school).
   insert into public.communities (name, about, field, type, privacy, topics, rules, owner_id, owner_name, school_domain, course, term)
   values ('ME 410 · Capstone Design', 'Senior capstone: one sponsored project per team, start to finish.', '', 'class', 'approval', '{}', '', prof, 'Elena Ruiz', d, 'ME 410', 'Fall 2026')
   returning id into c;
+  perform set_config('brazework.placing', 'on', true);
+  update public.communities set unit_id = mech where id = c;
+  perform set_config('brazework.placing', '', true);
   insert into public.community_members (community_id, uid, role) values (c, prof, 'owner'), (c, ta, 'moderator'),
     (c, ava, 'member'), (c, ben, 'member'), (c, cleo, 'member'), (c, dev, 'member'), (c, eli, 'member'), (c, fay, 'member')
   on conflict do nothing;
   insert into public.class_roster (community_id, email) select c, email from auth.users where id in (ava, ben, cleo, dev, eli, fay) on conflict do nothing;
 
-  -- Two teams, each a class project with verified work.
+  -- Two teams, each a class project with work signed by the people who saw it.
   insert into public.projects (owner_id, title, summary, status, community_id, private) values
     (ava, 'Autonomous greenhouse vent', 'A solar-powered vent that holds a greenhouse within 2 °C, sponsored by a local grower.', 'in_progress', c, false) returning id into p1;
   insert into public.projects (owner_id, title, summary, status, community_id, private) values
     (dev, 'Wheelchair stair-climber', 'A tri-star wheel attachment that climbs a standard stair at 0.2 m/s.', 'in_progress', c, false) returning id into p2;
   insert into public.project_members (project_id, uid) values (p1, ben), (p1, cleo), (p2, eli), (p2, fay) on conflict do nothing;
+
+  -- A club, verified as the school's and placed in Mechanical Engineering, with its own project.
+  insert into public.communities (name, about, field, type, privacy, topics, rules, owner_id, owner_name, school_domain)
+  values ('Demo University Robotics', 'We build a competition robot every year.', 'Robotics & Autonomy', 'field', 'public', '{Robotics & Autonomy}', '', fay, 'Fay Nguyen', d)
+  returning id into robo;
+  insert into public.community_members (community_id, uid, role) values (robo, fay, 'owner'), (robo, dev, 'admin'), (robo, ava, 'member') on conflict do nothing;
+  insert into public.projects (owner_id, title, summary, status, community_id, private) values
+    (fay, 'Competition robot 2026', 'A 15 kg robot for the regional VEX U season: drivetrain, lift and autonomous routines.', 'in_progress', robo, false) returning id into p3;
+  insert into public.project_members (project_id, uid) values (p3, dev), (p3, ava) on conflict do nothing;
+
   alter table public.milestones disable trigger user;
   -- A term of work, oldest first: proposals, reviews, tests, and two waiting for a signature now. Eli
   -- keeps his hub inspection private: the dean's export lists it without its details, the showcase leaves it out.
@@ -77,6 +114,9 @@ begin
     (p1, ben, c, 'ME 410 · Capstone Design', 'Vent linkage passed 10,000 open-close cycles', 'No wear past 0.1 mm on the pivot bushings.', 'https://example.com/cycle-test', current_date - 4, 'verified', 'Sam Okafor', 'faculty', now() - interval '3 days', false, now() - interval '4 days', now() - interval '4 days'),
     (p2, dev, c, 'ME 410 · Capstone Design', 'Climbed 12 stairs with an 80 kg load', 'Video and motor current traces attached.', 'https://example.com/stair-video', current_date - 2, 'pending', '', '', null, false, now() - interval '2 days', now() - interval '2 days'),
     (p1, cleo, c, 'ME 410 · Capstone Design', 'Calibrated the vent''s temperature sensors to ±0.3 °C', 'Against a reference thermometer at 10, 20 and 30 °C.', 'https://example.com/sensor-calibration', current_date - 1, 'pending', '', '', null, false, now() - interval '1 days', now() - interval '1 days');
+  -- The robotics club's own result, verified by the club.
+  insert into public.milestones (project_id, owner_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, reviewed_at, private, shared_at) values
+    (p3, dev, robo, 'Demo University Robotics', 'Autonomous routine scored 40 points in 15 seconds at the scrimmage', 'Match video and the routine''s code attached.', 'https://example.com/scrimmage', current_date - 6, 'verified', 'Fay Nguyen', 'club president', now() - interval '5 days', false, now() - interval '5 days');
   alter table public.milestones enable trigger user;
 
   -- Capstone sponsors (supabase/capstone-sponsors.sql, BRA-32), where the database has them: the grower
@@ -99,26 +139,24 @@ begin
             'I watched the vent hold the house at 24 °C from noon to 6 pm, opening on its own as the sun came round.', 'Hartwell Growers sponsors their capstone', now() - interval '5 days');
   end if;
 
-  -- A club on campus, with an officer.
+  -- Two more clubs asking to be verified as the school's: Formula SAE is placed in the College of
+  -- Engineering and waits on the dean (asked eight days ago, so its one-week reminder is due); the
+  -- Entrepreneurship Society hasn't been placed yet, so it waits for the campus.
   insert into public.communities (name, about, field, type, privacy, topics, rules, owner_id, owner_name, school_domain)
-  values ('Demo University Robotics', 'We build a competition robot every year.', 'Robotics & Autonomy', 'field', 'public', '{Robotics & Autonomy}', '', fay, 'Fay Nguyen', d)
-  returning id into club;
-  insert into public.community_members (community_id, uid, role) values (club, fay, 'owner'), (club, dev, 'member'), (club, ava, 'member') on conflict do nothing;
-  -- Verified by the school, so its signed work counts on the school's page. Club links take only a
-  -- real school domain (.edu or .ac.xx, school-links.sql); on demo.brazework.test the club stays unverified.
-  if d ~ '^([a-z0-9-]+\.)*[a-z0-9-]+\.(edu(\.[a-z]{2})?|ac\.[a-z]{2})$' then
-    insert into public.club_school_links (community_id, school_name, school_domain, evidence_url, status)
-    values (club, 'Brazework Demo University', d, 'https://example.com/robotics-charter', 'verified');
-  end if;
-  -- The club's robot, with work its officer signed.
-  delete from public.projects where community_id is null and owner_id = fay and title = 'Competition robot';
-  insert into public.projects (owner_id, title, summary, status, community_id, private) values
-    (fay, 'Competition robot', 'This year''s robot for the regional competition: a swerve drive and a two-stage lift.', 'in_progress', club, false) returning id into p1;
-  insert into public.project_members (project_id, uid) values (p1, dev), (p1, ava) on conflict do nothing;
-  alter table public.milestones disable trigger user;
-  insert into public.milestones (project_id, owner_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, reviewed_at, private, shared_at, created_at) values
-    (p1, dev, club, 'Demo University Robotics', 'Swerve module drives a straight 10 m line', 'Drift under 3 cm over 10 m, five runs.', 'https://example.com/swerve-line', current_date - 45, 'verified', 'Fay Nguyen', 'officer', now() - interval '44 days', false, now() - interval '45 days', now() - interval '45 days'),
-    (p1, ava, club, 'Demo University Robotics', 'Lift reaches 1.8 m in under 2 seconds', 'Timed on video at 120 fps.', 'https://example.com/lift-speed', current_date - 20, 'verified', 'Fay Nguyen', 'officer', now() - interval '19 days', false, now() - interval '20 days', now() - interval '20 days'),
-    (p1, dev, club, 'Demo University Robotics', 'Won the qualifier match against three teams', 'Scored 64 points, the event''s high score.', 'https://example.com/qualifier', current_date - 6, 'verified', 'Fay Nguyen', 'officer', now() - interval '5 days', false, now() - interval '6 days', now() - interval '6 days');
-  alter table public.milestones enable trigger user;
+  values ('Demo University Formula SAE', 'We design, build and race a formula-style car every year.', 'Automotive', 'field', 'public', '{}', '', ben, 'Ben Osei', d)
+  returning id into fsae;
+  insert into public.community_members (community_id, uid, role) values (fsae, ben, 'owner'), (fsae, eli, 'admin'), (fsae, cleo, 'member') on conflict do nothing;
+  insert into public.communities (name, about, field, type, privacy, topics, rules, owner_id, owner_name, school_domain)
+  values ('Demo University Entrepreneurship Society', 'Pitch nights, a startup weekend and founders'' office hours.', 'Business', 'field', 'public', '{}', '', cleo, 'Cleo Park', d)
+  returning id into ent;
+  insert into public.community_members (community_id, uid, role) values (ent, cleo, 'owner'), (ent, ava, 'member') on conflict do nothing;
+
+  insert into public.club_school_links (community_id, school_name, school_domain, evidence_url, status, requester_at_school, requester_email, requested_by, requested_at, decided_by, decided_at, unit_id) values
+    (robo, 'Brazework Demo University', d, 'https://example.com/clubs/robotics', 'verified', true, 'fay@' || d, fay, now() - interval '40 days', campus, now() - interval '38 days', mech),
+    (fsae, 'Brazework Demo University', d, 'https://example.com/clubs/formula-sae', 'pending', true, 'ben@' || d, ben, now() - interval '8 days', null, null, eng),
+    (ent, 'Brazework Demo University', d, 'https://example.com/clubs/entrepreneurship', 'pending', true, 'cleo@' || d, cleo, now() - interval '2 days', null, null, null)
+  on conflict (community_id) do update set status = excluded.status, unit_id = excluded.unit_id, requested_at = excluded.requested_at,
+    decided_by = excluded.decided_by, decided_at = excluded.decided_at;
+  -- The dean's office hears about Formula SAE (new requests already told the campus admin).
+  perform public.notify_school_link(fsae, 'placed');
 end $$;
