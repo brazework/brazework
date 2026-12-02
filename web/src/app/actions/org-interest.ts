@@ -1,7 +1,9 @@
 "use server";
+import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { EMAIL_RE, FREE_MAIL, friendlyError } from "@/lib/forge";
+import { notifySales } from "@/lib/sales-alert";
 
 export type OrgInterestState = { ok: boolean; message: string; contact?: string; name?: string };
 
@@ -14,7 +16,8 @@ const schema = z.object({
 });
 
 // Same table and rules as the vanilla landing page (public/js/views/landing.js).
-// Clubs are stored as "school" until the table's type check allows "club".
+// Clubs are stored as "school" until the table's type check allows "club". Nothing reads org_interest,
+// so the founders get an email about each request (lib/sales-alert.ts, BRA-52), after the answer is sent.
 export async function registerOrgInterest(_: OrgInterestState, form: FormData): Promise<OrgInterestState> {
   const parsed = schema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form." };
@@ -26,5 +29,7 @@ export async function registerOrgInterest(_: OrgInterestState, form: FormData): 
     .from("org_interest")
     .insert({ type: type === "club" ? "school" : type, name, contact, email, role: type === "club" ? `Club: ${role}`.slice(0, 80) : role });
   if (error) return { ok: false, message: friendlyError(error) };
+  const what = { company: "Search seats or a sponsorship (company)", school: "A pilot for my school", club: "Brazework for a club" }[type];
+  after(() => notifySales({ what, org: name, name: contact, email, role, source: "the pilot form on brazework.com" }));
   return { ok: true, message: "", contact: contact.split(" ")[0], name };
 }

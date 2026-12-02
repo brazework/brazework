@@ -1,0 +1,58 @@
+// A pilot request reaches the founders (Linear BRA-52): who asked, for what, with Reply-To set to them,
+// and saving the request never depends on the email. Run: npm test
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Email, EmailProvider } from "@/lib/email";
+import { buildSalesAlert, notifySales, SALES_ALERT_TO } from "@/lib/sales-alert";
+
+const ask = { what: "A pilot for my school", org: "University of Hartford, ME", name: "Dana Ruiz", email: "druiz@hartford.edu", role: "Capstone professor", source: "the pilot form on brazework.com" };
+
+function capture(ok = true): EmailProvider & { sent: Email[] } {
+  const sent: Email[] = [];
+  return { name: "test", enabled: true, sent, async send(e) { sent.push(e); return ok ? { ok: true, id: "em_1" } : { ok: false, reason: "error", message: "Domain not verified" }; } };
+}
+
+test("the email says who asked, for what, and where it came from", () => {
+  const m = buildSalesAlert(ask);
+  assert.equal(m.subject, "A pilot for my school: University of Hartford, ME");
+  assert.match(m.text, /Dana Ruiz asked for "A pilot for my school" for University of Hartford, ME\./);
+  assert.match(m.text, /Who: Dana Ruiz, Capstone professor/);
+  assert.match(m.text, /Email: druiz@hartford\.edu/);
+  assert.match(m.text, /From: the pilot form on brazework\.com/);
+  assert.match(m.html, /<b>Dana Ruiz<\/b>/);
+});
+
+test("a typed newline can't add a header or a fake row, and HTML is escaped", () => {
+  const m = buildSalesAlert({ ...ask, org: "Evil U\nBcc: x@y.z", name: "<script>alert(1)</script>", note: "line one\n<b>two</b>" });
+  assert.doesNotMatch(m.subject, /\n/);
+  assert.doesNotMatch(m.text, /^Bcc:/m);
+  assert.doesNotMatch(m.html, /<script>/);
+  assert.match(m.html, /&lt;b&gt;two&lt;\/b&gt;/);
+  assert.match(m.text, /Their note:\nline one\n<b>two<\/b>/);
+});
+
+test("it goes to the founders' group, with Reply-To set to the person who asked", async () => {
+  const p = capture();
+  assert.equal(await notifySales(ask, {}, p), true);
+  assert.equal(p.sent.length, 1);
+  assert.equal(p.sent[0].to, SALES_ALERT_TO);
+  assert.equal(p.sent[0].replyTo, "druiz@hartford.edu");
+});
+
+test("SALES_ALERT_TO sends it somewhere else", async () => {
+  const p = capture();
+  await notifySales(ask, { SALES_ALERT_TO: "josh@forge.test" }, p);
+  assert.equal(p.sent[0].to, "josh@forge.test");
+});
+
+test("with email off, or a failed send, nothing throws", async () => {
+  const off: EmailProvider = { name: "off", enabled: false, async send() { throw new Error("must not send"); } };
+  assert.equal(await notifySales(ask, {}, off), false);
+  const errors = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(await notifySales(ask, {}, capture(false)), false);
+    const boom: EmailProvider = { name: "boom", enabled: true, async send() { throw new Error("network"); } };
+    assert.equal(await notifySales(ask, {}, boom), false);
+  } finally { console.error = errors; }
+});

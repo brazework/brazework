@@ -4,8 +4,10 @@ import { z } from "zod";
 import { billing, plusOnSale, plusPriceEnv } from "@/lib/billing";
 import { dbFeatures } from "@/lib/db-features";
 import { env } from "@/lib/env";
+import { after } from "next/server";
 import { friendlyError } from "@/lib/forge";
-import { SALES_KINDS } from "@/lib/pricing";
+import { SALES, SALES_KINDS } from "@/lib/pricing";
+import { notifySales } from "@/lib/sales-alert";
 import { getViewer } from "@/lib/supabase/server";
 
 // Money paths (supabase/money.sql, lib/pricing.ts): Plus for builders who aren't students, search seats for verified
@@ -15,6 +17,8 @@ import { getViewer } from "@/lib/supabase/server";
 // member's account email.
 
 export type MoneyState = { ok: boolean; message: string };
+const viewerName = (u: { email?: string; user_metadata?: Record<string, unknown> }) =>
+  [u.user_metadata?.first_name, u.user_metadata?.last_name].filter((x) => typeof x === "string" && x).join(" ") || (u.email ?? "");
 const reason = (e: { message?: string; code?: string }) => (e.code === "P0001" || e.code === "42501" ? e.message ?? friendlyError(e) : friendlyError(e));
 
 
@@ -58,6 +62,7 @@ export async function requestSales(_: MoneyState, form: FormData): Promise<Money
   if (!(await dbFeatures()).money) return { ok: false, message: "Requests aren't open yet. Try again soon." };
   const { data, error } = await supabase.rpc("request_sales", { p_kind: v.data.kind, p_org: v.data.org, p_club: v.data.club, p_note: v.data.note });
   if (error) return { ok: false, message: reason(error) };
+  if (data !== "already") after(() => notifySales({ what: SALES[v.data.kind].label, org: v.data.org, name: viewerName(user), email: user.email ?? "", note: v.data.note, source: "/book", link: `${env.siteUrl}/admin` }));
   return { ok: true, message: data === "already" ? "We have this one already. We'll be in touch soon." : `Requested. Josh or Ian will reply to ${user.email ?? "your account email"} within a day.` };
 }
 
@@ -77,5 +82,6 @@ export async function startSeats(): Promise<MoneyState> {
   if (pay.reason === "error") return { ok: false, message: pay.message };
   const { data, error } = await supabase.rpc("request_sales", { p_kind: "talent", p_org: org.name, p_club: "", p_note: "Search seats, from Find builders" });
   if (error) return { ok: false, message: reason(error) };
+  if (data !== "already") after(() => notifySales({ what: SALES.talent.label, org: org.name, name: viewerName(user), email: user.email ?? "", note: "From Find builders", source: "Find builders (/talent)", link: `${env.siteUrl}/admin` }));
   return { ok: true, message: data === "already" ? "We have your request. We'll be in touch soon." : `Pilot requested for ${org.name}. Josh or Ian will reply to ${user.email ?? "your account email"} within a day.` };
 }

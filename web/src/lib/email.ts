@@ -5,7 +5,7 @@
 // /dev/outbox instead of sent, so a signature link can be opened on camera. It never runs anywhere else.
 // Tested in tests/email.test.ts.
 
-export type Email = { to: string; subject: string; text: string; html: string };
+export type Email = { to: string; subject: string; text: string; html: string; replyTo?: string };
 export type SendResult = { ok: true; id: string } | { ok: false; reason: "off" | "error"; message: string };
 
 export interface EmailProvider {
@@ -36,7 +36,7 @@ export function resendProvider(env: Env, fetcher: Fetch = fetch): EmailProvider 
         const res = await fetcher("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ from, to: [e.to], subject: e.subject, text: e.text, html: e.html }),
+          body: JSON.stringify({ from, to: [e.to], subject: e.subject, text: e.text, html: e.html, ...(e.replyTo ? { reply_to: e.replyTo } : {}) }),
         });
         const json = (await res.json()) as { id?: string; message?: string };
         if (!res.ok || !json.id) return { ok: false, reason: "error", message: json.message ?? "The email couldn't be sent." };
