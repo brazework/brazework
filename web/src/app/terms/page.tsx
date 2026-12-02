@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 // The rules for using Brazework, written in plain language like /privacy. Like that page, every line
 // has to stay true to the code (18+, students never pay, Torch drafts only, sponsors pay clubs).
 // Have a lawyer review this before relying on it in a dispute, and change LAST_UPDATED on every edit.
-const LAST_UPDATED = "28 November 2026";
+const LAST_UPDATED = "1 December 2026";
 
 const SECTIONS: { h: string; items: string[] }[] = [
   {
@@ -61,8 +61,8 @@ const SECTIONS: { h: string; items: string[] }[] = [
     h: "Paid plans",
     items: [
       "Students and student clubs never pay.",
-      `Schools, companies and professionals can buy paid plans (for example, Plus at $${PLUS.everyone} a month). The price and term are shown at checkout or in your order, and those terms apply to that purchase.`,
-      "Card payments are handled by Stripe; Brazework doesn't store card details.",
+      "Schools pay by invoice, for a pilot or a yearly plan. The price and term are in the order or agreement the school signs, and those terms apply to it.",
+      `Plus, for professionals and companies ($${PLUS.everyone} a month), has a waitlist for now, and nothing is charged. When it opens, the price and term are shown at checkout and apply to that purchase, and card payments are handled by Stripe; Brazework won't store card details.`,
       "Sponsorship money goes to the club in full. Brazework charges only for its own services.",
     ],
   },
