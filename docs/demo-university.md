@@ -8,7 +8,7 @@ Made-up people and work, built by `web/e2e/demo-university.sh` (people) and `web
 
 | Who | Email | What to show |
 | --- | --- | --- |
-| Dean (the school's admin) | `dean@<domain>` | School: the school's numbers, then its analytics (signed work week by week, classes with signed work, where work gets signed, who signs), every class, the evidence export (what was signed, by whom, with the proof), clubs asking to be verified, faculty and the school's structure |
+| Dean (the school's admin) | `dean@<domain>` | School: the school's numbers, then its analytics (signed work week by week, where pick a week to see what was signed, classes with signed work, where work gets signed, who signs), every class, the evidence export (what was signed, by whom, with the proof; Eli's private milestone comes as "Private milestone" with no details), the public showcase (Public showcase, top right), clubs asking to be verified, faculty and the school's structure |
 | Professor | `prof@<domain>` | ME 410 · Capstone Design: two milestones waiting to sign, signed right on the class page; the class pulse (the term week by week, students with signed work, time to sign, each student's work); both project groups with what's signed and waiting; who isn't on a project yet; the roster |
 | Teaching assistant | `ta@<domain>` | The same class as staff: signs milestones too |
 | Students | `ava`, `ben`, `cleo`, `dev`, `eli`, `fay` `@<domain>` | Their group's project, its milestones (signed, or waiting for the professor), the one next step, their own analytics (Your record on School, Your progress on the class), signed work on their record, the robotics club |
@@ -19,6 +19,9 @@ waiting. The robotics club has three milestones its officer signed; it counts as
 on a real school domain (`.edu`), so on `demo.brazework.test` it stays unverified. To see the club side
 locally, run it with `DEMO_DOMAIN=demo.brazework.edu` too (local only; nothing is emailed). No grades,
 quizzes or attendance: Brazework sits beside the school's LMS (BRA-12).
+
+The public showcase is `/showcase/<domain>`, signed out: what students made public and someone signed,
+for admissions, families and donors. It leaves out Eli's hub inspection, which he keeps private.
 
 The demo loop: log in as Dev, see the climb waiting for Professor Ruiz; log in as the professor, sign it
 on the class page; back as Dev, it's signed and on his record; as the dean, it counts on the school page
