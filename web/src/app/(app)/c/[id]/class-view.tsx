@@ -3,10 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type WeekEntry } from "@/components/app/charts";
 import { LiveRefresh } from "@/components/app/live-refresh";
+import { ClassSponsors } from "@/components/app/sponsors-engaged";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { HeadEyebrow, RecordChip, headTitleCls } from "@/components/app/record-chips";
 import { Timeline, TimelineRow } from "@/components/app/timeline";
-import { VerifiedStamp, WaitingStamp } from "@/components/app/verified-seal";
+import { VerifiedStamp, VouchStamp, WaitingStamp } from "@/components/app/verified-seal";
+import { SIGNER_ROLES } from "@/lib/vouch-email";
 import { Ledger, PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
 import { Avatar } from "@/components/ui";
 import { openClubChat } from "@/lib/chats";
@@ -33,8 +35,20 @@ import { VerifyQueue, type QueueItem } from "./manage/verify";
 // - Anyone else who can see the class (the school's admins): its name and totals, never the work.
 
 type Member = { uid: string; role: string; profiles: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null };
-type Ms = BoardMilestone & { id: string; title: string; achieved_on: string; created_at: string; reviewed_at: string | null; reviewer_name: string | null };
+type Ms = BoardMilestone & { id: string; title: string; achieved_on: string; created_at: string; reviewed_at: string | null; reviewer_name: string | null; reviewer_role?: string | null };
 const FACULTY = ["owner", "admin", "moderator"];
+
+// Who signed a class milestone (BRA-32). The class's faculty verify it as the class: "Verified by ME 410"
+// (their reviewer_role is the class role, like "faculty"). Someone who signed it by email (a capstone
+// sponsor, a coworker) signs as themselves, with one of the signer relationships as reviewer_role
+// (lib/vouch-email.ts SIGNER_ROLES), so it reads "Signed by <their name and role>", never as the class.
+function signedStamp(m: Ms, code: string) {
+  const when = m.reviewed_at ? timeAgo(m.reviewed_at) : null;
+  if (m.reviewer_role && Object.hasOwn(SIGNER_ROLES, m.reviewer_role)) {
+    return <VouchStamp by={m.reviewer_name || "someone who saw the work"} when={when} note={m.reviewer_role === "sponsor" ? "Capstone sponsor" : undefined} />;
+  }
+  return <VerifiedStamp size="sm" club={code} by={m.reviewer_name} when={when} />;
+}
 
 export async function ClassView({ c, role, school, domain }: { c: Community; role: string | null; school: string | null; domain: string | null }) {
   const { supabase, user, profile } = await getViewer();
@@ -48,7 +62,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
     supabase.from("community_members").select("uid, role, profiles(first_name, last_name)").eq("community_id", c.id).limit(1000),
     supabase.from("projects").select("id, title, owner_id, updated_at").eq("community_id", c.id).order("updated_at", { ascending: false }).limit(200),
     f.milestones
-      ? supabase.from("milestones").select("id, project_id, owner_id, status, title, achieved_on, created_at, reviewed_at, reviewer_name").eq("community_id", c.id).neq("status", "draft").order("created_at", { ascending: false }).limit(2000)
+      ? supabase.from("milestones").select("id, project_id, owner_id, status, title, achieved_on, created_at, reviewed_at, reviewer_name, reviewer_role").eq("community_id", c.id).neq("status", "draft").order("created_at", { ascending: false }).limit(2000)
       : Promise.resolve({ data: [] }),
     faculty ? supabase.from("class_roster").select("email", { count: "exact", head: true }).eq("community_id", c.id) : Promise.resolve({ count: null }),
     faculty && f.milestones
@@ -152,6 +166,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
             <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>Class work stays with its students and faculty. Your school page counts what&apos;s signed here, and the evidence export lists it: who did it, who signed it, and the proof.</span>
           </p>
+          <Suspense fallback={null}><ClassSponsors cid={c.id} /></Suspense>
         </div>
       ) : (
         <>
@@ -222,7 +237,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                           title={<Link href={`/projects/${m.project_id}#log`} className="hover:underline">{m.title}</Link>}
                           meta={titleOf.get(m.project_id)}
                           seal={m.status === "verified"
-                            ? <VerifiedStamp size="sm" club={code} by={m.reviewer_name} when={m.reviewed_at ? timeAgo(m.reviewed_at) : null} />
+                            ? signedStamp(m, code)
                             : m.status === "pending" || m.status === "disputed" ? <WaitingStamp size="sm" forWhom={profName} since={timeAgo(m.created_at)} /> : undefined} />
                       ))}
                     </Timeline>
@@ -302,6 +317,8 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                 </section>
               )}
 
+              <Suspense fallback={null}><ClassSponsors cid={c.id} /></Suspense>
+
               {/* Signed lately: the proof this class has produced, as it goes on students' records. */}
               {(faculty || recentSigned.length > 0) && (
                 <section id="signed" aria-labelledby="signed-h" className="scroll-mt-24">
@@ -312,7 +329,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                         <TimelineRow key={m.id} state="signed"
                           title={<Link href={`/projects/${m.project_id}#log`} className="hover:underline">{m.title}</Link>}
                           meta={<>{nameOf.get(m.owner_id) ?? "A student"} · {titleOf.get(m.project_id) ?? "a class project"}</>}
-                          seal={<VerifiedStamp size="sm" club={code} by={m.reviewer_name} when={m.reviewed_at ? timeAgo(m.reviewed_at) : null} />} />
+                          seal={signedStamp(m, code)} />
                       ))}
                     </Timeline>
                   ) : <p className="text-[13px] text-muted">Nothing signed yet this term. What you sign shows here and on each student&apos;s record, with the class and the term.</p>}
