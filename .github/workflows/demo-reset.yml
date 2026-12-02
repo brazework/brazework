@@ -1,0 +1,133 @@
+name: Demo University (hosted)
+# Keeps the hosted demo school (docs/demo-university.md, Linear BRA-31) ready for sales calls: every
+# night, and from Run workflow before a call, it brings the demo Supabase project up to date with the
+# database steps and rebuilds Demo University (web/e2e/demo-university.sh). The rebuild puts the
+# school's structure, the capstone class and the clubs back as they were and resets the demo people's
+# password; anything else a visitor made (posts, messages, new projects) stays.
+#
+#   preflight   checks the settings below point at the demo project and nothing else
+#   bootstrap   on an empty demo project only: every step in supabase/order.txt, in order, the way CI
+#               builds a fresh database. The health check behind db-steps.yml doesn't track the oldest
+#               steps, so db-steps alone can't build a database from nothing.
+#   steps       db-steps.yml (as staging and production) applies any steps added since
+#   seed        rebuilds Demo University
+#
+# Never production or staging: the demo is its own Supabase project, preflight refuses their refs,
+# and demo-university.sh refuses them again. Until DEMO_PROJECT_REF is set, the nightly run skips
+# every job; Run workflow says what's missing.
+#
+# Needs (Settings → Secrets and variables → Actions):
+#   variable DEMO_PROJECT_REF     the demo project's ref
+#   variable DEMO_DOMAIN          the demo school's domain (demo.example.edu)
+#   secret   DEMO_URL             exactly https://<DEMO_PROJECT_REF>.supabase.co
+#   secret   DEMO_ANON            the demo project's anon (publishable) key
+#   secret   DEMO_SERVICE_KEY     the demo project's service-role (secret) key, to add the demo people
+#   secret   DEMO_DB_URL          the demo database's Session pooler connection string
+#                                 (postgresql://postgres.<ref>:<pw>@aws-0-<region>.pooler.supabase.com:5432/postgres);
+#                                 the direct connection is IPv6 only, and GitHub's runners have no IPv6
+#   secret   DEMO_PASSWORD        the demo people's password (also in the founders' password manager)
+#   secret   SUPABASE_DEMO_TOKEN  a Supabase access token scoped to the demo project only, so this
+#                                 workflow never holds the token that can change production
+on:
+  schedule:
+    - cron: "40 8 * * *"
+  workflow_dispatch:
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  preflight:
+    name: Check the demo settings
+    # Before the demo project exists, the nightly run skips this, and so every job after it.
+    if: vars.DEMO_PROJECT_REF != '' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ref: ${{ steps.check.outputs.ref }}
+    steps:
+      - name: Demo project only
+        id: check
+        env:
+          DEMO_PROJECT_REF: ${{ vars.DEMO_PROJECT_REF }}
+          DEMO_URL: ${{ secrets.DEMO_URL }}
+          DEMO_ANON: ${{ secrets.DEMO_ANON }}
+          DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
+          DEMO_DB_URL: ${{ secrets.DEMO_DB_URL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          SUPABASE_DEMO_TOKEN: ${{ secrets.SUPABASE_DEMO_TOKEN }}
+        run: |
+          PROD_REF=uwiwkjoonculpxjmzsfj STAGING_REF=tmrbdrygwyprzwnyhyjg
+          if [ -z "$DEMO_PROJECT_REF" ]; then
+            echo "::error::The DEMO_PROJECT_REF variable isn't set. Make the demo Supabase project and its settings first (docs/demo-university.md), then Run workflow again."
+            exit 1
+          fi
+          lc() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+          ref=$(lc "$DEMO_PROJECT_REF"); url=$(lc "$DEMO_URL"); db=$(lc "$DEMO_DB_URL")
+          bad=0; fail() { echo "::error::$1"; bad=1; }
+          for v in DEMO_URL DEMO_ANON DEMO_SERVICE_KEY DEMO_DB_URL DEMO_PASSWORD SUPABASE_DEMO_TOKEN; do
+            [ -n "${!v}" ] || fail "The $v secret is empty (docs/demo-university.md)."
+          done
+          [ "$ref" != "$PROD_REF" ] || fail "DEMO_PROJECT_REF is production's project. The demo needs its own Supabase project."
+          [ "$ref" != "$STAGING_REF" ] || fail "DEMO_PROJECT_REF is staging's project. The demo needs its own Supabase project."
+          printf '%s' "$ref" | grep -Eq '^[a-z0-9]{20}$' || fail "DEMO_PROJECT_REF doesn't look like a Supabase project ref (the 20 characters before .supabase.co in its URL)."
+          for other in "$PROD_REF" "$STAGING_REF"; do
+            case "$url $db" in *"$other"*) fail "DEMO_URL or DEMO_DB_URL points at production or staging ($other).";; esac
+          done
+          [ "$url" = "https://$ref.supabase.co" ] || fail "DEMO_URL has to be exactly https://$ref.supabase.co, the DEMO_PROJECT_REF project's API URL."
+          case "$db" in *"$ref"*) ;; *) fail "DEMO_DB_URL isn't the DEMO_PROJECT_REF project's: $ref isn't in it. Use its Session pooler string (postgresql://postgres.$ref:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres).";; esac
+          [ "$bad" = 0 ] || exit 1
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Settings point at the demo project ($ref) and nothing else."
+
+  bootstrap:
+    name: Build the demo database if it's empty
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEMO_DB_URL: ${{ secrets.DEMO_DB_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every step in supabase/order.txt, on an empty project only
+        run: |
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null; }
+          built=$(psql "$DEMO_DB_URL" -X -tA -v ON_ERROR_STOP=1 -c "select to_regclass('public.profiles') is not null") || { echo "::error::Couldn't reach the demo database. DEMO_DB_URL should be its Session pooler string (docs/demo-university.md)."; exit 1; }
+          if [ "$built" = t ]; then echo "The demo database is built; Database steps keeps it current."; exit 0; fi
+          # The way CI builds a fresh database (web/e2e/local-supabase.sh): every line of order.txt
+          # that isn't a comment, in file order, stopping at the first error. Each step in its own
+          # transaction, so one that fails leaves nothing half-applied.
+          for f in $(grep -v '^#' supabase/order.txt | grep -v '^$'); do
+            psql "$DEMO_DB_URL" -X -1 -v ON_ERROR_STOP=1 -q -f "supabase/$f.sql" > /tmp/step.log 2>&1 || { echo "::error::Step $f failed:"; cat /tmp/step.log; exit 1; }
+            echo "Applied $f"
+          done
+          echo "Built the demo database from supabase/order.txt." >> "$GITHUB_STEP_SUMMARY"
+
+  steps:
+    needs: [preflight, bootstrap]
+    uses: ./.github/workflows/db-steps.yml
+    with:
+      name: demo
+      project_ref: ${{ needs.preflight.outputs.ref }}
+    secrets:
+      # Scoped to the demo project, never the token that reaches production (as db-watch.yml does).
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_DEMO_TOKEN }}
+
+  seed:
+    name: Rebuild Demo University
+    needs: [preflight, steps]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rebuild the demo school
+        working-directory: web
+        env:
+          DEMO_URL: ${{ secrets.DEMO_URL }}
+          DEMO_ANON: ${{ secrets.DEMO_ANON }}
+          DEMO_SERVICE_KEY: ${{ secrets.DEMO_SERVICE_KEY }}
+          DEMO_DB_URL: ${{ secrets.DEMO_DB_URL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          DEMO_DOMAIN: ${{ vars.DEMO_DOMAIN || 'demo.example.edu' }}
+        run: bash e2e/demo-university.sh
