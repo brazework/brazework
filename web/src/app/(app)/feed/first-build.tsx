@@ -1,5 +1,6 @@
 "use client";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Hammer, Loader2, PenLine } from "lucide-react";
+import { Gem } from "@/components/app/gem";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { BUILD_KEY, cleanBuild, firstBuildCopy } from "@/lib/front-door";
@@ -28,18 +29,29 @@ export function FirstBuild({ first, chapter, student = true }: { first: string; 
     // readers), the button beside it, and one quiet line under it. No icon or heading.
     // Desk redesign (2026-11-30): it is Home's log box until you have a project (FirstStep below), in
     // the same flat panel and sizes as the box it stands in for.
-    <section aria-label="Your first build" className="glass-card rounded-2xl p-3">
+    // Premium pass (2026-12-01): a raised panel; the field is a recessed well led by a lit tile; the
+    // button is ink with light on it; the example is a chip that fills the field when tapped.
+    <section aria-label="Your first build" className="panel-raised rounded-2xl p-3 sm:p-3.5">
       <form onSubmit={(e) => { e.preventDefault(); setError(""); start(async () => { const r = await startProject(text); if (r.ok) { forget(); router.refresh(); } else setError(r.message); }); }}>
         <label htmlFor="first-build" className="sr-only">{copy.ask}</label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input id="first-build" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off"
-            placeholder={copy.ask.replace(/, [^?]+\?$/, "?")}
-            className="h-10 min-w-0 shrink-0 rounded-lg border border-line bg-surface-2/50 px-3.5 text-[16px] transition outline-none placeholder:text-muted focus:border-line-strong focus:bg-surface sm:flex-1 sm:shrink sm:text-sm" />
-          <button type="submit" disabled={pending || text.trim().length < 3} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-text px-4 text-[13px] font-medium text-surface transition hover:opacity-90 active:scale-[0.98] disabled:opacity-40">
-            {pending ? <Loader2 className="size-3.5 animate-spin" /> : null} Start my build <ArrowRight className="size-3.5" />
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <div className="field-well flex h-12 min-w-0 items-center gap-2.5 rounded-xl pr-3 pl-3.5 min-[400px]:pl-2 sm:flex-1">
+            <Gem tone="brand" size="sm" className="max-[399px]:hidden"><Hammer /></Gem>
+            <input id="first-build" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off"
+              placeholder={copy.ask.replace(/, [^?]+\?$/, "?")}
+              className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[15px]" />
+          </div>
+          <button type="submit" disabled={pending || text.trim().length < 3} className="btn-ink inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium">
+            {pending ? <Loader2 className="size-4 animate-spin" /> : null} Start my build <ArrowRight className="size-4" />
           </button>
         </div>
-        <p className="mt-2 px-1 text-xs text-muted">{carried ? "What you typed on the way in. Change it, or start as it is." : <>For example: {copy.example}. {copy.why}</>}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-1 text-[13px] text-muted">
+          {carried ? <span>What you typed on the way in. Change it, or start as it is.</span> : <>
+            <span>For example</span>
+            <button type="button" onClick={() => setText(copy.example)} className="inline-flex h-7 items-center rounded-full border border-line bg-surface-2/60 px-3 text-[13px] text-text-2 transition hover:border-line-strong hover:text-text">{copy.example}</button>
+            <span className="basis-full sm:basis-auto">{copy.why}</span>
+          </>}
+        </div>
         {error && <p role="alert" className="mt-1.5 px-1 text-sm text-danger">{error}</p>}
       </form>
     </section>
@@ -55,7 +67,7 @@ export function FirstStep({ children, ...build }: { children: React.ReactNode; f
   return (
     <>
       <FirstBuild {...build} />
-      <button type="button" onClick={() => setPost(true)} className="mt-2 px-1 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Post an update instead</button>
+      <button type="button" onClick={() => setPost(true)} className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[13px] text-muted transition hover:bg-hover hover:text-text"><PenLine className="size-3.5" aria-hidden="true" /> Post an update instead</button>
     </>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cn } from "@/lib/forge";
 import { Ember, type EmberMood } from "@/components/ember/ember";
 import { TabRow } from "@/components/app/tab-row";
+import { Gem } from "@/components/app/gem";
 
 // Shared building blocks for signed-in pages, so every screen looks like one product.
 
@@ -31,7 +32,7 @@ export function PageHeader({ title, subtitle, actions, back, meta, tour }: { tit
 }
 
 export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <section className={cn("glass-card rounded-xl p-5", className)}>{children}</section>;
+  return <section className={cn("panel-raised rounded-xl p-5", className)}>{children}</section>;
 }
 
 // An empty list (docs/design/app.md): on the drawing-sheet grid, it says what goes here and offers the
@@ -39,10 +40,10 @@ export function Panel({ className, children }: { className?: string; children: R
 export function EmptyState({ icon, title, body, action, mood = "idle" }: { icon?: React.ReactNode; title: string; body?: React.ReactNode; action?: React.ReactNode; mood?: EmberMood }) {
   return (
     // Clean glass (2026-11-26, the founders' call: no grid or dashed lines anywhere).
-    <div className="glass-card flex flex-col items-start gap-4 rounded-2xl px-5 py-6 sm:flex-row sm:items-center sm:px-6">
+    <div className="panel-raised flex flex-col items-start gap-4 rounded-2xl px-5 py-6 sm:flex-row sm:items-center sm:px-6">
       <div className="relative shrink-0">
         <Ember size={52} mood={mood} />
-        {icon && <span className="absolute -right-1.5 -bottom-1 grid size-6 place-items-center rounded-full border-2 border-surface-2 bg-text text-surface [&_svg]:size-3">{icon}</span>}
+        {icon && <Gem size="sm" className="absolute -right-2 -bottom-1.5 size-7 rounded-lg [&_svg]:size-3.5">{icon}</Gem>}
       </div>
       <div className="min-w-0 flex-1">
         <div className="font-semibold text-text">{title}</div>

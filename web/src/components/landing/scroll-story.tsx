@@ -64,7 +64,7 @@ export function ScrollStory({ steps }: { steps: Step[] }) {
                   {CLASSES.map(([c, n]) => <li key={c} className="flex items-center justify-between gap-2"><span className="truncate">{c}</span><span className="text-muted tabular-nums">{n} projects</span></li>)}
                 </ul>
               </Tile>
-              <Tile on={shown(3)} title="Verified work by ABET outcome" icon={BadgeCheck} wide>
+              <Tile on={shown(3)} title="Verified work by ABET outcome" icon={BadgeCheck} wide soon>
                 <div className="flex h-24 items-end gap-2">
                   {OUTCOMES.map(([o, h], i) => (
                     <span key={o} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
@@ -83,10 +83,11 @@ export function ScrollStory({ steps }: { steps: Step[] }) {
   );
 }
 
-function Tile({ on, title, icon: Icon, wide, children }: { on: boolean; title: string; icon: typeof Mail; wide?: boolean; children: React.ReactNode }) {
+// `soon`: being built with pilot schools (ABET outcomes, BRA-12), said on the tile so it never reads as shipped.
+function Tile({ on, title, icon: Icon, wide, soon, children }: { on: boolean; title: string; icon: typeof Mail; wide?: boolean; soon?: boolean; children: React.ReactNode }) {
   return (
     <div className={cn("rounded-xl border p-3.5 transition-[opacity,transform,border-color] duration-500 motion-reduce:transition-none", wide && "sm:col-span-2", on ? "border-line bg-surface-2/50 opacity-100" : "translate-y-2 border-dashed border-line-strong opacity-40")}>
-      <p className="mb-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-text-2"><Icon className="size-3.5" aria-hidden="true" />{title}</p>
+      <p className="mb-2.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-text-2"><Icon className="size-3.5" aria-hidden="true" />{title}{soon && <span className="rounded-full border border-line px-1.5 py-px font-mono text-[10px] leading-4 font-normal whitespace-nowrap text-faint">With pilot schools</span>}</p>
       {children}
     </div>
   );

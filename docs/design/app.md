@@ -23,6 +23,18 @@ it, who signed it and what's still waiting.
   (`--info`) for backed by GitHub, dashed amber (`--wait`) for waiting to be signed. Waiting is
   always dashed, so it never reads as the solid gold Pro seal. The one brand colour, brazed copper
   (`--brand`), belongs to Ember and the landing page only, never to a status.
+- **Depth, not flatness** (premium pass, December 2026). Icons sit on lit tiles (`Gem`,
+  `components/app/gem.tsx`): a tinted face lit from the top, a bright top edge and a soft shadow in
+  the tile's own colour, the glyph in two tones. A tile takes a proof colour only when it is proof
+  (`ok` signed, `wait` waiting and dashed) or the streak and next build step (`brand`); everything
+  else is neutral. The boxes you act in are `panel-raised` (a lit top edge and a two-step shadow),
+  their fields `field-well` (recessed), and the primary button is `btn-ink` (ink with light on it;
+  disabled reads as a quiet well). No flat coloured dots as icons.
+  Across the app (BRA-44) the same depth comes from shared places: `glass-card`, `PlaceBar`, `Ledger`,
+  `Rows`, `Properties`, `NextStrip`, `EmptyState`, `TitleBlock` and the charts; a card drawn inline
+  (a rounded `bg-surface` box with a `border-line` edge) and a small inline icon tile (`bg-surface-2`
+  with an icon) pick it up from `globals.css` rules in the components layer, so a utility on the
+  element still wins. Chart bars for signed work are lit green (`.bar-ok`); initials avatars are lit discs.
 - **A record is never blank.** A profile with no cover photo shows the drawing for its field
   (`components/landing/schematics.tsx`), in ink on the sheet grid.
 - **Motion only for state changes.** Something opens, is confirmed, moves. No entrance animations on
@@ -63,6 +75,7 @@ it, who signed it and what's still waiting.
 | `SectionHead`, `Rows`, `Row` | `workspace.tsx` | A section's 14px head with count and action; dense hairline rows (Linear's list) for projects, chats and people. |
 | `PageTitle` | `workspace.tsx` | A page's own small title under its place bar (Clubs, Events, Progress): 22px, one note line, actions on the right. |
 | `Properties`, `PropertyGroup` | `workspace.tsx` | A page's side column as one property panel, not a stack of cards. |
+| `Gem` | `gem.tsx` | An icon on a lit tile, in place of a flat dot or a bare glyph. Rail cards' `RailIcon` is one. |
 | `.sheet-grid` | `globals.css` | The drawing-sheet grid behind a cover or an empty state. Once per page at most. |
 
 ## Writing

@@ -193,7 +193,7 @@ export function ProveView({ ex, title, on, still, verified, verify }: ViewProps 
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-brand shadow-[var(--shadow)]"><GraduationCap className="size-4" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1 text-[12.5px] leading-snug">
           <span className="block font-medium sm:truncate">Counted by the School of Engineering</span>
-          <span className="block text-muted sm:truncate">ABET outcome {ex.outcome}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-muted"><span className="min-w-0 sm:truncate">ABET outcome {ex.outcome}</span><span className="shrink-0 rounded-full border border-line px-1.5 py-px font-mono text-[10px] leading-4 font-normal whitespace-nowrap text-faint">With pilot schools</span></span>
         </span>
         <span className="shrink-0 rounded-full bg-ok/12 px-2 py-0.5 text-[11px] font-semibold text-ok tabular-nums">{counted ? "129" : "128"} verified</span>
       </div>

@@ -13,7 +13,9 @@
 const { execSync } = require("child_process");
 const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
 
-const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
+// The stack this run uses (E2E_STACK, as zr-school-portal.cjs): a separately named stack must never
+// change the shared one's members.
+const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA`, { input: sql }).toString().trim();
 const setBen = (addr) => psql(`update auth.users set email = '${addr}', email_confirmed_at = now() where id = (select id from auth.users where email in ('ben@forge.test', 'ben@hartford.edu'))`);
 const SCHOOL = "University of Hartford";
 
