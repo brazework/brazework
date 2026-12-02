@@ -1,5 +1,6 @@
 "use client";
-import { ArrowLeft, ArrowRight, Check, Loader2, Mail, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Flag, Hourglass, Loader2, Mail, PenLine, Users } from "lucide-react";
+import { Gem } from "@/components/app/gem";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
@@ -71,7 +72,8 @@ function Steps({ at }: { at: 0 | 1 | 2 }) {
       {["Your build", "First milestone", "Who saw it"].map((label, i) => (
         <li key={label} aria-current={i === at ? "step" : undefined} className="flex items-center gap-1.5">
           {i > 0 && <span aria-hidden="true" className="hidden h-px w-5 bg-[var(--border-strong)] sm:block" />}
-          <span aria-hidden="true" className={cn("grid size-4 place-items-center rounded-full text-[10px] font-semibold", i < at ? "bg-text text-surface" : i === at ? "border border-text text-text" : "border border-line text-faint")}>
+          {/* Premium pass (BRA-44): done steps on an ink tile, this step lit, the rest a quiet well. */}
+          <span aria-hidden="true" className={cn("grid size-5 place-items-center rounded-full text-[10px] font-semibold", i < at ? "nav-gem-on" : i === at ? "nav-gem text-text" : "week-off text-faint")}>
             {i < at ? <Check className="size-2.5" /> : i + 1}
           </span>
           <span className={cn(i === at && "font-medium text-text")}>{label}{i < at && <span className="sr-only"> (done)</span>}</span>
@@ -165,9 +167,12 @@ function Flow({ state, student, field, clubs, askLinkedin, onDone }: {
       <section aria-label="Your first milestone" className="glass-card rounded-2xl p-3 sm:p-4">
         <Steps at={1} />
         <form onSubmit={(e) => { e.preventDefault(); if (ready) { setError(""); setScreen("who"); } else setError(title.trim() ? "Add a link to your proof, or save it as a draft." : "Say what happened, in a few words."); }} className="flex flex-col gap-4 px-1">
-          <div>
-            <h2 className="text-[15px] font-semibold tracking-tight">What&apos;s done so far on {project.title ? <span className="break-words">{project.title}</span> : "your build"}?</h2>
-            <p className="mt-0.5 text-[13px] text-muted">Something small that already happened counts. It becomes the first milestone on your record.</p>
+          <div className="flex items-start gap-3">
+            <Gem tone="brand" className="mt-0.5"><Flag /></Gem>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold tracking-tight">What&apos;s done so far on {project.title ? <span className="break-words">{project.title}</span> : "your build"}?</h2>
+              <p className="mt-0.5 text-[13px] text-muted">Something small that already happened counts. It becomes the first milestone on your record.</p>
+            </div>
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="first-milestone" className="text-sm font-medium text-text-2">What happened</label>
@@ -201,9 +206,12 @@ function Flow({ state, student, field, clubs, askLinkedin, onDone }: {
     <section aria-label="Ask someone to sign" className="glass-card rounded-2xl p-3 sm:p-4">
       <Steps at={2} />
       <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="flex flex-col gap-4 px-1">
-        <div>
-          <h2 className="text-[15px] font-semibold tracking-tight">Who saw this? Ask them to sign</h2>
-          <p className="mt-0.5 text-[13px] text-muted">A signature from someone who was there is what makes it count.</p>
+        <div className="flex items-start gap-3">
+          <Gem tone="brand" className="mt-0.5"><PenLine /></Gem>
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold tracking-tight">Who saw this? Ask them to sign</h2>
+            <p className="mt-0.5 text-[13px] text-muted">A signature from someone who was there is what makes it count.</p>
+          </div>
         </div>
         {/* What they'll be asked about, so the member sees exactly what goes out. */}
         <div className="rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-sm">
@@ -281,9 +289,8 @@ function Finished({ done, onClose }: { done: Done; onClose: () => void }) {
   return (
     <section aria-label="Your first milestone" role="status" className="glass-card rounded-2xl p-3 sm:p-4">
       <div className="flex items-start gap-3 px-1">
-        <span aria-hidden="true" className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", done.kind === "draft" ? "border border-line text-muted" : "border border-dashed border-[var(--wait)] text-[var(--wait)]")}>
-          <Check className="size-3.5" />
-        </span>
+        {/* Waiting is dashed amber (sent, not signed yet); a draft is neutral. */}
+        {done.kind === "draft" ? <Gem className="mt-0.5"><Check /></Gem> : <Gem tone="wait" className="mt-0.5"><Hourglass /></Gem>}
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold tracking-tight">{head}</p>
           <p className="mt-0.5 text-[13px] text-text-2 break-words">&ldquo;{done.title}&rdquo;{done.project.title ? ` · ${done.project.title}` : ""}</p>
