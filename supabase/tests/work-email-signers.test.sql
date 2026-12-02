@@ -56,6 +56,7 @@ select public.request_vouch(:'m2', 'lee@verified-test-co.example', 'mentor', rep
 select t.refused($$select public.request_vouch(current_setting('t.m1'), 'sam.rivera@mailinator.com', 'manager', repeat('c', 64))$$, 'P0001', 'a throwaway inbox still can''t be asked');
 select t.refused($$select public.request_vouch(current_setting('t.m1'), 'ben@forge.test', 'manager', repeat('d', 64))$$, 'P0001', 'nor the member''s own address');
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 select t.ok((select count(*) = 1 from public.milestone_vouches where milestone_id = :'m1' and state = 'asked'), 'a tech lead at a company that isn''t verified here can be asked');
 
 -- They sign from the link.
@@ -77,6 +78,7 @@ select id as m3 from public.milestones where title = 'Long label check' \gset
 select t.as_('ben'); set local role authenticated;
 select public.request_vouch(:'m3', 'cto@a-very-long-company-name-for-the-test.engineering', 'manager', repeat('e', 64));
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 select set_config('request.jwt.claim.sub', '', true); set local role anon;
 select public.answer_vouch(repeat('e', 64), true, repeat('N', 80), repeat('T', 80), 'I watched the whole thing happen from start to finish.', 'His manager');
 reset role;
@@ -97,6 +99,7 @@ select t.as_('ben'); set local role authenticated;
 select public.request_vouch(:'p1', 'dana@northwind-payments.io', 'manager', repeat('5', 64));
 select public.request_vouch(:'p2', 'kim@verified-test-co.example', 'manager', repeat('6', 64));
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 select set_config('request.jwt.claim.sub', '', true); set local role anon;
 select public.answer_vouch(repeat('5', 64), true, 'Dana Ruiz', 'Director', 'I ran the cutover with him and watched the ledgers reconcile.', 'His manager');
 select public.answer_vouch(repeat('6', 64), true, 'Kim Lee', 'Director', 'I reviewed the pricing engine rollout and the results.', 'His manager');

@@ -43,6 +43,7 @@ select public.request_vouch(:'m1', 'Jordan.Mentor@Gmail.com', 'mentor', repeat('
 select t.refused_with($$select public.request_vouch(current_setting('t.m1'), 'x@mailinator.com', 'mentor', repeat('8', 64))$$, 'throwaway inbox', 'a throwaway inbox is refused, and the words say so');
 select t.refused_with($$select public.request_vouch(current_setting('t.m1'), 'ben@forge.test', 'mentor', repeat('9', 64))$$, 'isn''t on the project', 'still never the member''s own address');
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 select t.ok((select count(*) = 1 from public.milestone_vouches where milestone_id = :'m1' and state = 'asked' and email = 'jordan.mentor@gmail.com'), 'a personal address can be asked');
 
 -- They sign; the signature says it came from a personal email, on the record and in the log.
@@ -63,6 +64,7 @@ select id as p1m from public.milestones where title = 'Side gig retrofit' \gset
 select t.as_('ben'); set local role authenticated;
 select public.request_vouch(:'p1m', 'pat.client@outlook.com', 'other', repeat('3', 64));
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 select set_config('request.jwt.claim.sub', '', true); set local role anon;
 select public.answer_vouch(repeat('3', 64), true, 'Pat Client', '', 'I hired him for the retrofit and saw it run for a month.', 'I was the client');
 reset role;

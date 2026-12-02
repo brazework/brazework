@@ -47,6 +47,7 @@ select id as pv from public.milestones where title = 'Acme pricing engine v2 cut
 select t.as_('ben'); set local role authenticated;
 select public.request_vouch(:'pv', 'prof.lee@utexas.edu', 'professor', repeat('7', 64)) is not null as asked \gset
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 set local role anon;
 select public.answer_vouch(repeat('7', 64), true, 'Dr. Priya Lee', 'Assistant Professor', 'I reviewed the cutover plan and watched the rollout in our lab.', 'His advisor') as ans \gset
 reset role;

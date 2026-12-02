@@ -44,6 +44,7 @@ select public.request_vouch(:'s2', 'prof.lee@utexas.edu', 'professor', repeat('2
 select public.request_vouch(:'s3', 'prof.lee@utexas.edu', 'pi', repeat('3', 64)) as a3 \gset
 select public.request_vouch(:'s4', 'dean.ortiz@utexas.edu', 'mentor', repeat('4', 64)) as a4 \gset
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 
 -- ---------- 1. One reminder, 3 days on ----------
 set local role service_role;
