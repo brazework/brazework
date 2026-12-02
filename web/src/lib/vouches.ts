@@ -82,6 +82,8 @@ export async function previewVouch(token: string) {
   return (data ?? null) as null | {
     state: "asked" | "vouched" | "declined" | "expired" | "withdrawn"; email: string; relationship: SignerRole; member: string; project: string;
     title: string; detail: string; evidence: string; evidence_items: { type: string; url?: string }[]; achieved_on: string | null; expires_at: string;
+    // The class a professor's end-of-project ask is for (supabase/class-signoffs.sql); null otherwise.
+    class?: string | null;
   };
 }
 

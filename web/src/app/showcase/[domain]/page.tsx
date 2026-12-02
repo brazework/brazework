@@ -6,7 +6,7 @@ import { ChartCard, Figure, WeekChart } from "@/components/app/charts";
 import { Logo } from "@/components/ui";
 import { requestTime } from "@/lib/forge";
 import { weeklySigned } from "@/lib/school-analytics";
-import { loadShowcase, signerRole, type ShowcaseItem } from "@/lib/school-showcase";
+import { loadShowcase, signerRole, type ShowcaseItem, type ShowcasePlan } from "@/lib/school-showcase";
 
 // A school's public showcase (supabase/school-showcase.sql, lib/school-showcase.ts): what its students
 // built in its classes and verified clubs, made public by them and signed by the faculty member or club
@@ -107,6 +107,21 @@ async function Showcase({ params }: { params: PageProps<"/showcase/[domain]">["p
         <p className="mt-10 rounded-2xl border border-dashed border-line bg-surface p-6 text-[15px] text-muted">Nothing public yet. Work shows up here when a student makes a signed milestone public.</p>
       )}
 
+      {/* Class projects whose plan the professor signed at the start (class-signoffs.sql, BRA-9): public
+          projects only, and never the plan itself. */}
+      {(s.plans ?? []).length > 0 && (
+        <section aria-labelledby="plans-h" className="mt-10">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="plans-h" className="text-lg font-semibold tracking-tight">Class projects, signed at the start</h2>
+            {(s.plans_signed ?? 0) > (s.plans ?? []).length && <span className="text-[12px] text-faint">The latest {(s.plans ?? []).length} of {s.plans_signed}</span>}
+          </div>
+          <p className="mt-1 text-[14px] text-muted">The professor signed the team&apos;s plan before they built it; results signed at the end say so above.</p>
+          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {(s.plans ?? []).map((p, i) => <PlanPiece key={`${p.project}-${i}`} p={p} />)}
+          </ul>
+        </section>
+      )}
+
       <section className="mt-auto flex flex-col gap-3 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-md text-sm leading-relaxed text-muted">Every piece here was signed by someone who saw it happen. Brazework keeps that record with the student after they graduate.</p>
         <div className="flex gap-2">
@@ -129,8 +144,22 @@ function Piece({ i }: { i: ShowcaseItem }) {
         </span>
         <span className="mt-1.5 text-[13px] text-text-2">{i.project} · {i.student}</span>
         <span className="mt-0.5 text-[12.5px] text-muted">{i.setting}{i.term ? ` · ${i.term}` : ""}</span>
-        <span className="mt-auto pt-3 text-[12px] text-faint">Signed by <span className="text-text-2">{i.signer}</span>{role ? `, ${role}` : ""}{i.signed_at ? ` · ${day(i.signed_at)}` : ""}</span>
+        <span className="mt-auto pt-3 text-[12px] text-faint">{i.signoff === "result" ? "Signed at the end by" : "Signed by"} <span className="text-text-2">{i.signer}</span>{role ? `, ${role}` : ""}{i.signed_at ? ` · ${day(i.signed_at)}` : ""}</span>
       </Link>
+    </li>
+  );
+}
+
+function PlanPiece({ p }: { p: ShowcasePlan }) {
+  return (
+    <li className="flex h-full flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
+      <span className="flex items-start justify-between gap-3">
+        <span className="text-[15px] leading-snug font-semibold text-text">{p.project}</span>
+        <GraduationCap className="mt-0.5 size-4 shrink-0 text-ok" aria-label="Plan signed" />
+      </span>
+      <span className="mt-1.5 text-[13px] text-text-2">{p.student}</span>
+      <span className="mt-0.5 text-[12.5px] text-muted">{p.setting}{p.term ? ` · ${p.term}` : ""}</span>
+      <span className="mt-auto pt-3 text-[12px] text-faint">Plan signed by <span className="text-text-2">{p.signer}</span>, Faculty{p.signed_at ? ` · ${day(p.signed_at)}` : ""}</span>
     </li>
   );
 }

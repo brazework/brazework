@@ -23,7 +23,7 @@ test("production is open, keeps crawlers off machinery, and points at the sitema
     const r = robots();
     const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules;
     assert.equal(rule.allow, "/");
-    for (const p of ["/api/", "/auth/", "/vouch/", "/dev/"]) assert.ok((rule.disallow as string[]).includes(p), p);
+    for (const p of ["/api/", "/auth/", "/vouch/", "/plan/", "/dev/"]) assert.ok((rule.disallow as string[]).includes(p), p);
     assert.match(String(r.sitemap), /\/sitemap\.xml$/);
   });
 });

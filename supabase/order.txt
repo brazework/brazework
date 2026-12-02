@@ -127,3 +127,4 @@ courses-drop
 school-showcase
 capstone-sponsors
 first-session-funnel
+class-signoffs
