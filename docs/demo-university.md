@@ -51,31 +51,61 @@ http://localhost:3000/dev/outbox. Running it again rebuilds the colleges, class,
 
 ## Host it for sales calls (Linear BRA-31)
 
-Never production. A demo school lives in its own Supabase project, so nothing in it can reach real
-students. `.github/workflows/demo-reset.yml` keeps it ready: every night (and from Run workflow before a
-call) it applies any new database steps to the demo project and rebuilds Demo University, so every call
-starts from the same state. Until the demo project exists, the workflow skips itself.
+Never production, never staging. A demo school lives in its own Supabase project, so nothing in it can
+reach real students. `.github/workflows/demo-reset.yml` keeps it ready: every night (and from Run
+workflow before a call) it checks its settings point at the demo project and nothing else, applies any
+new database steps, and rebuilds Demo University. Until `DEMO_PROJECT_REF` is set, the nightly run skips
+itself; Run workflow says what's missing.
 
-1. **A demo Supabase project.** In the Brazework org, named `brazework-demo` ($10 a month). Note its
-   ref, anon key and database connection string.
-2. **GitHub settings** (Settings → Secrets and variables → Actions):
+**What a reset puts back, and what it leaves.** It rebuilds the school's colleges, departments and
+admins, the capstone class with its projects and signed work, the three clubs and their requests to be
+verified, the demo people's headlines, and their password (`DEMO_PASSWORD`). Everything else a visitor
+did stays until the project is made again: posts and comments outside the class and clubs, messages,
+follows, notifications, projects or clubs they made, and other profile changes. Run it again before a
+call if the demo was used since last night.
+
+1. **A demo Supabase project.** In the Supabase organization **Forge DEV** (production's, on Pro; see
+   [accounts.md](accounts.md)), a new project named `brazework-demo` (about $10 a month of compute).
+   Leave its database empty: the first run builds it. Note its ref, its anon and service-role keys,
+   and its **Session pooler** connection string (Connect → Session pooler):
+   `postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`. Not the
+   direct connection: that one is IPv6 only, and GitHub's runners have no IPv6.
+2. **A token for it.** A Supabase access token scoped to the demo project only (Account → Access
+   Tokens), so the nightly run never holds the token that can change production.
+3. **GitHub settings** (Settings → Secrets and variables → Actions):
    - variables `DEMO_PROJECT_REF` (the ref) and `DEMO_DOMAIN` (`demo.example.edu`)
-   - secrets `DEMO_URL` (`https://<ref>.supabase.co`), `DEMO_ANON`, `DEMO_DB_URL` and `DEMO_PASSWORD`
-     (a new password for the demo people)
-3. **Run "Demo University (hosted)"** from the Actions tab: it applies every step in
-   `supabase/order.txt`, then seeds the school.
-4. **The demo site.** A second Vercel project (not `forge-app`) on main, with its Supabase variables set to
-   the demo project's and no email key, so nothing is ever sent. Point the demo domain (for example
-   `demo.brazework.com`) at it.
-5. **Before a call**, run the workflow again if the demo was used since last night.
+   - secrets `DEMO_URL` (exactly `https://<ref>.supabase.co`), `DEMO_ANON` (anon key),
+     `DEMO_SERVICE_KEY` (service-role key), `DEMO_DB_URL` (the Session pooler string), `DEMO_PASSWORD`
+     (a new password for the demo people) and `SUPABASE_DEMO_TOKEN` (the scoped token)
 
-To seed it by hand instead, from `web/` (the script refuses production, by `web/.env.local` and by its
-project ref):
+   The run refuses to start if the ref is production's or staging's, if `DEMO_URL` isn't that ref's
+   address, if `DEMO_DB_URL` doesn't contain the ref, or if any of these is empty.
+4. **Run "Demo University (hosted)"** from the Actions tab. On an empty project it applies every step
+   in `supabase/order.txt` in order, as CI builds a fresh database (the health check behind Database
+   steps doesn't track the oldest steps, so that alone can't build one from nothing); after that,
+   Database steps keeps it current. Then it adds the demo people through Auth's admin API (confirmed,
+   so no email goes out), seeds the school, and signs in as `campus@` to prove the password works. If
+   the first build stops on a step, the log says which and why. Each step runs in its own transaction,
+   so nothing is half-applied: after the fix, the next run carries on through Database steps, unless it
+   stopped in one of the oldest steps, which have no health-check row. Then make the demo project again
+   (it holds nothing yet).
+5. **The demo site.** A second Vercel project (not `forge-app`) on main, with its Supabase variables set
+   to the demo project's and no email key, so the app itself sends nothing. Point the demo domain (for
+   example `demo.brazework.com`) at it.
+6. **Supabase's own emails.** Sign-up confirmations, password resets and sign-in codes come from the
+   demo project's Auth, not the app. Leave custom SMTP off there (never copy production's): Supabase's
+   built-in sender only delivers to the project's team members, and the demo addresses are on
+   `example.edu`, so nothing reaches anyone. That also means "Forgot password?" and sign-in codes don't
+   work on the demo; use the password.
+
+To seed it by hand instead, from `web/` (the script refuses production and staging by project ref in
+any letter case, and the project `web/.env.local` points at). `DEMO_URL`, `DEMO_DB_URL` or `CI` makes it
+a hosted run, which needs all six values:
 
 ```bash
-DEMO_URL=https://<demo-ref>.supabase.co DEMO_ANON=<demo anon key> \
-DEMO_DB_URL=<demo database connection string> DEMO_DOMAIN=demo.example.edu \
+DEMO_URL=https://<demo-ref>.supabase.co DEMO_ANON=<demo anon key> DEMO_SERVICE_KEY=<demo service-role key> \
+DEMO_DB_URL=<demo Session pooler string> DEMO_DOMAIN=demo.example.edu \
 DEMO_PASSWORD=<the demo password> e2e/demo-university.sh
 ```
 
-Keep the demo password in the founders' password manager, never in the repo or a doc.
+Keep the demo password and keys in the founders' password manager, never in the repo or a doc.

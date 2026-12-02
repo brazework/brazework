@@ -1,7 +1,8 @@
 name: Database steps (one project)
 
 # Applies the database steps one Supabase project is missing. db-migrate.yml calls it twice on every
-# merge that touches supabase/: staging first, then production only if staging took them. It asks
+# merge that touches supabase/: staging first, then production only if staging took them.
+# demo-reset.yml calls it for the hosted demo project, with a token scoped to that project. It asks
 # the project which steps it has (block 1 of supabase/maintenance/health-check.sql, read-only),
 # applies each missing one in step order with the Supabase CLI, stopping at the first error, then
 # checks again. Steps are additive and safe to re-run, and every one already passed CI (the e2e job
@@ -10,7 +11,7 @@ on:
   workflow_call:
     inputs:
       name:
-        description: "staging or production: shown in the logs and the summary"
+        description: "staging, production or demo (demo-reset.yml): shown in the logs and the summary"
         required: true
         type: string
       project_ref:
