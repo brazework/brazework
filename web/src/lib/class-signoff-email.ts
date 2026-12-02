@@ -1,0 +1,62 @@
+// The emails that ask a class's professor to sign a class project (supabase/class-signoffs.sql, Linear
+// BRA-9): the team's plan at the start, and the result at the end. The link is the only way in: it was
+// sent to the address the professor signs in with, which the team never sees. Pure, so it's unit-tested
+// (tests/class-signoff-email.test.ts).
+//
+// Wording: a signed plan and result help as evidence for ABET. Never "ABET approved", and never that
+// they replace a program's own assessment.
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const shell = (body: string) => `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">${body}</div>`;
+const button = (link: string, label: string) => `<p><a href="${esc(link)}" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${esc(label)}</a></p>`;
+const quote = (title: string, sub: string) => `<blockquote style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #111;background:#f6f6f6"><b>${esc(title)}</b>${sub ? `<br><span style="color:#555">${esc(sub)}</span>` : ""}</blockquote>`;
+
+export const EVIDENCE_LINE = "A plan signed at the start and a result signed at the end help as evidence for ABET.";
+
+/** At the start: sign the team's plan (what they'll build). */
+export function buildClassPlanEmail(p: { member: string; project: string; className: string; link: string }) {
+  const who = p.member || "A student";
+  const where = p.className || "your class";
+  const subject = `${who} asked you to sign their team's plan for ${where}`;
+  const text = [
+    "Hi,", "",
+    `${who} asked you, as the professor of ${where}, to sign their team's plan: what they'll build.`, "",
+    `  "${p.project}"`, "",
+    "Read the plan, then sign it or decline. You sign only the plan as it's shown on the page; it takes a minute and needs no account.",
+    EVIDENCE_LINE, "",
+    `Sign or decline: ${p.link}`, "",
+    "The link works once and expires in 14 days. If this isn't your class, ignore this email and nothing happens.",
+  ].join("\n");
+  const html = shell(`<p>Hi,</p>
+<p><b>${esc(who)}</b> asked you, as the professor of ${esc(where)}, to sign their team's plan: what they'll build.</p>
+${quote(p.project, where)}
+<p>Read the plan, then sign it or decline. You sign only the plan as it's shown on the page; it takes a minute and needs no account. ${esc(EVIDENCE_LINE)}</p>
+${button(p.link, "Read and sign the plan")}
+<p style="font-size:12px;color:#666">The link works once and expires in 14 days. If this isn't your class, ignore this email and nothing happens.</p>`);
+  return { subject, text, html };
+}
+
+/** At the end: sign the result, one or several results on the class project, from one email. */
+export function buildClassResultEmail(p: { member: string; project: string; className: string; first: string; count: number; link: string }) {
+  const who = p.member || "A student";
+  const where = p.className || "your class";
+  const more = p.count - 1;
+  const what = more > 0 ? `"${p.first}" and ${more} more result${more === 1 ? "" : "s"}` : `"${p.first}"`;
+  const subject = `${who} asked you to sign the result of their ${where} project`;
+  const text = [
+    "Hi,", "",
+    `${who} asked you, as the professor of ${where}, to sign the result of their class project "${p.project}":`, "",
+    `  ${what}`, "",
+    `Look at their evidence, then sign each one you saw, or decline it. ${more > 0 ? "They're all on the same page. " : ""}No account needed.`,
+    EVIDENCE_LINE, "",
+    `Sign or decline: ${p.link}`, "",
+    "The link works once and expires in 14 days. If this isn't your class, ignore this email and nothing happens.",
+  ].join("\n");
+  const html = shell(`<p>Hi,</p>
+<p><b>${esc(who)}</b> asked you, as the professor of ${esc(where)}, to sign the result of their class project:</p>
+${quote(more > 0 ? `${p.first} and ${more} more result${more === 1 ? "" : "s"}` : p.first, p.project)}
+<p>Look at their evidence, then sign each one you saw, or decline it. ${more > 0 ? "They're all on the same page. " : ""}No account needed. ${esc(EVIDENCE_LINE)}</p>
+${button(p.link, "See the result and sign")}
+<p style="font-size:12px;color:#666">The link works once and expires in 14 days. If this isn't your class, ignore this email and nothing happens.</p>`);
+  return { subject, text, html };
+}

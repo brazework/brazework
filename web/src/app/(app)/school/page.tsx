@@ -49,7 +49,8 @@ export default function SchoolPage({ searchParams }: PageProps<"/school">) {
 
 type Club = { id: string; name: string; member_count: number; verified_at: string | null };
 type Klass = { id: string; name: string; course: string; term: string; role: string; member_count: number; projects: number; waiting: number };
-type Overview = { students: number; faculty: number; classes: number; class_projects: number; verified_in_classes: number; verified_in_clubs: number; clubs: number; active_clubs: number; by_class: { id: string; name: string; term: string; members: number; projects: number; verified: number }[] };
+// plans_signed and results_signed come with supabase/class-signoffs.sql (BRA-9).
+type Overview = { students: number; faculty: number; classes: number; class_projects: number; verified_in_classes: number; verified_in_clubs: number; clubs: number; active_clubs: number; plans_signed?: number; results_signed?: number; by_class: { id: string; name: string; term: string; members: number; projects: number; verified: number; plans_signed?: number; results_signed?: number }[] };
 type Faculty = { email: string; name: string; title: string };
 
 const TEACHES = ["owner", "admin", "moderator"];
@@ -118,8 +119,13 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const overview = overviewRes.data as Overview | null;
   // The dean's analytics come from the evidence export (who, where, who signed, when), never from the
   // work itself: class work stays with its students and faculty.
-  type Evidence = { student: string; milestone: string; setting: string; verified_by: string | null; verifier_role: string | null; verified_on: string | null; milestone_id: string | null };
-  const evidence = runs ? (((await supabase.rpc("school_evidence", { p_domain: domain })).data ?? []) as Evidence[]) : [];
+  // signoff (class-signoffs.sql, BRA-9): "plan" for a professor's signed plan, "result" for a result they
+  // signed at the end. Plans aren't milestones, so the milestone charts leave them out.
+  type Evidence = { student: string; project?: string; milestone: string; setting: string; verified_by: string | null; verifier_role: string | null; verified_on: string | null; milestone_id: string | null; signoff?: string };
+  const exported = runs ? (((await supabase.rpc("school_evidence", { p_domain: domain })).data ?? []) as Evidence[]) : [];
+  const evidence = exported.filter((e) => e.signoff !== "plan");
+  // The professor's signatures at the start and the end, newest first.
+  const classSigned = exported.filter((e) => e.signoff === "plan" || e.signoff === "result").slice(0, 8);
   const faculty = (facultyList.data ?? []) as Faculty[];
 
   // Campus admins (campus-admins.sql, BRA-7): everyone with a role at the school sees their own part of it.
@@ -281,6 +287,30 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                 { label: "Signed in clubs", value: overview.verified_in_clubs, tone: overview.verified_in_clubs ? "ok" : undefined, hint: "By club officers" },
                 { label: "Verified clubs", value: overview.clubs, href: "/school?tab=clubs", hint: `${overview.active_clubs} active` },
               ]} />
+            </section>
+          )}
+
+          {/* Class projects signed by the professor at the start (the plan) and the end (the result),
+              class-signoffs.sql, BRA-9. The export marks each one in its "Class sign-off" column. */}
+          {runs && overview && overview.plans_signed !== undefined && (
+            <section id="class-signoffs" aria-labelledby="class-signoffs-h" className="scroll-mt-24">
+              <SectionHead id="class-signoffs-h" title="Class projects, signed at the start and the end" note="The professor signs each team's plan and its result. Helps as evidence for ABET; the export lists every signature" />
+              <Ledger label="Class projects, signed at the start and the end" cells={[
+                { label: "Class projects", value: overview.class_projects, href: "/school?tab=classes" },
+                { label: "Plans signed", value: overview.plans_signed, tone: overview.plans_signed ? "ok" : undefined, hint: "At the start" },
+                { label: "Signed at the end", value: overview.results_signed ?? 0, tone: overview.results_signed ? "ok" : undefined, hint: "The result, by the professor" },
+              ]} />
+              {classSigned.length > 0 && (
+                <Rows label="Signed lately at the start and the end" className="mt-3">
+                  {classSigned.map((e, i) => (
+                    <Row key={`${e.signoff}-${e.milestone_id ?? i}`} href={placeHref(e.setting)}
+                      leading={<BadgeCheck className="size-4 text-ok" />}
+                      title={e.signoff === "plan" ? `Plan: ${e.project || "a class project"}` : e.milestone}
+                      meta={`${e.student} · ${e.setting}${e.verified_by ? ` · signed by ${e.verified_by}` : ""}`}
+                      columns={<><span className="text-faint">{e.signoff === "plan" ? "Start" : "End"}</span>{e.verified_on && <span className="tabular-nums">{new Date(`${e.verified_on}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</span>}</>} />
+                  ))}
+                </Rows>
+              )}
             </section>
           )}
 
@@ -576,7 +606,7 @@ function SchoolClassRows({ rows }: { rows: Overview["by_class"] }) {
       {rows.map((c) => (
         <Row key={c.id} href={`/c/${c.id}`}
           leading={<span className="grid h-7 min-w-12 place-items-center rounded-md border border-line bg-surface-2/60 px-1.5 font-mono text-[11px] text-text-2">{courseOf(c)}</span>}
-          title={titleOf(c.name)} meta={`${c.term} · ${plural(Math.max(0, c.members - 1), "student")} · ${plural(c.projects, "project")}`}
+          title={titleOf(c.name)} meta={`${c.term} · ${plural(Math.max(0, c.members - 1), "student")} · ${plural(c.projects, "project")}${c.plans_signed ? ` · ${plural(c.plans_signed, "plan")} signed` : ""}${c.results_signed ? ` · ${c.results_signed} signed at the end` : ""}`}
           columns={<Signed n={c.verified} />} />
       ))}
     </Rows>

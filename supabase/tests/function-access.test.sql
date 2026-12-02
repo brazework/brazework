@@ -37,7 +37,9 @@ insert into allowed values
   ('mcp_inbox'), ('mcp_reach_goal'), ('mcp_request_vouch'), ('mcp_resume'), ('mcp_set_goal'), ('mcp_talent_rows'),
   ('sponsor_follow'), ('set_sponsor_emails'), ('sponsor_write'),
   -- A school's public showcase (school-showcase.sql, step 116): public, signed work only, for an official school.
-  ('public_school_showcase');
+  ('public_school_showcase'),
+  -- A class project's plan, signed by its professor by link (class-signoffs.sql, step 119): the link is the proof.
+  ('class_plan_preview'), ('answer_class_plan');
 
 select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as extra from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype

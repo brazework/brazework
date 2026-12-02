@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type WeekEntry } from "@/components/app/charts";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { ClassSponsors } from "@/components/app/sponsors-engaged";
+import { ClassSignoffBoard } from "@/components/app/class-signoffs";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { HeadEyebrow, RecordChip, headTitleCls } from "@/components/app/record-chips";
 import { Timeline, TimelineRow } from "@/components/app/timeline";
@@ -71,7 +72,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
   ]) : [{ data: [] }, { data: [] }, { data: [] }, { count: null }, { data: [] }];
   // The school's admins aren't in the class: their totals come from the school's own numbers.
   const totals = !member && domain
-    ? (((await supabase.rpc("school_overview", { p_domain: domain })).data as { by_class?: { id: string; members: number; projects: number; verified: number }[] } | null)?.by_class ?? []).find((r) => r.id === c.id) ?? null
+    ? (((await supabase.rpc("school_overview", { p_domain: domain })).data as { by_class?: { id: string; members: number; projects: number; verified: number; plans_signed?: number; results_signed?: number }[] } | null)?.by_class ?? []).find((r) => r.id === c.id) ?? null
     : null;
 
   const members = ((mem.data ?? []) as unknown as Member[]).map((m) => {
@@ -160,6 +161,11 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
             ...(totals ? [
               { label: "Projects", value: totals.projects },
               { label: "Signed", value: totals.verified, tone: totals.verified ? ("ok" as const) : undefined, hint: "By its faculty" },
+              // The professor's signatures at the start and the end (class-signoffs.sql, BRA-9).
+              ...(totals.plans_signed !== undefined ? [
+                { label: "Plans signed", value: totals.plans_signed, tone: totals.plans_signed ? ("ok" as const) : undefined, hint: "At the start" },
+                { label: "Signed at the end", value: totals.results_signed ?? 0, tone: totals.results_signed ? ("ok" as const) : undefined, hint: "Projects whose result the professor signed" },
+              ] : []),
             ] : []),
           ]} />
           <p className="flex items-start gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-[13px] text-muted shadow-[var(--shadow)]">
@@ -317,6 +323,9 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                 </section>
               )}
 
+              {/* The professor's signatures on each project's plan and result (class-signoffs.sql, BRA-9). */}
+              <Suspense fallback={null}><ClassSignoffBoard cid={c.id} /></Suspense>
+
               <Suspense fallback={null}><ClassSponsors cid={c.id} /></Suspense>
 
               {/* Signed lately: the proof this class has produced, as it goes on students' records. */}
@@ -371,6 +380,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                   <li className="flex gap-2"><Users className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> Each group builds on one class project.</li>
                   <li className="flex gap-2"><PenLine className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> Students log milestones with their proof.</li>
                   <li className="flex gap-2"><BadgeCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> Faculty sign what they saw; it goes on the student&apos;s record.</li>
+                  <li className="flex gap-2"><ClipboardCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> The professor signs each team&apos;s plan at the start and its result at the end, by email.</li>
                 </ul>
               </PropertyGroup>
             </Properties>
