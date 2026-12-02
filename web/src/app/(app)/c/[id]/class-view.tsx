@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type WeekEntry } from "@/components/app/charts";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
+import { HeadEyebrow, RecordChip, headTitleCls } from "@/components/app/record-chips";
 import { Timeline, TimelineRow } from "@/components/app/timeline";
 import { VerifiedStamp, WaitingStamp } from "@/components/app/verified-seal";
 import { Ledger, PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
@@ -122,18 +123,20 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
           {!faculty && myRows[0] && <Link href={`/projects/${myRows[0].id}#log`} className={btnPrimaryCls}><PenLine /> Log a milestone</Link>}
         </> : undefined} />
 
-      <header className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <span className="grid h-12 min-w-12 shrink-0 place-items-center rounded-lg border border-line bg-surface px-2 font-mono text-[12px] font-medium text-text-2">{code}</span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.025em]">{title}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-            {c.term && <span>{c.term}</span>}
-            {staff.length > 0 && <><span aria-hidden="true">·</span><span>{staff.map((s) => s.name).join(", ")}</span></>}
-            <span aria-hidden="true">·</span><span className="inline-flex items-center gap-1"><Lock className="size-3" aria-hidden="true" /> Private to the class</span>
-          </p>
-          {c.about && <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-text-2">{c.about}</p>}
+      {/* Home's page head (components/app/record-chips.tsx): the course code and term as a quiet line,
+          the class's name, and who can see it as a chip. Where you stand is the Ledger right under it. */}
+      <section aria-label="Where you stand" className="pt-1">
+        <HeadEyebrow>
+          <span className="font-mono">{code}</span>
+          {c.term && <><span aria-hidden="true">·</span><span>{c.term}</span></>}
+          {staff.length > 0 && <><span aria-hidden="true">·</span><span>{staff.map((s) => s.name).join(", ")}</span></>}
+        </HeadEyebrow>
+        <h1 className={headTitleCls}>{title}</h1>
+        {c.about && <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-text-2">{c.about}</p>}
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <RecordChip tone="neutral" icon={<Lock />}>Private to the class</RecordChip>
         </div>
-      </header>
+      </section>
 
       {!member ? (
         // The school's admins (and anyone else who can open it): totals only.
