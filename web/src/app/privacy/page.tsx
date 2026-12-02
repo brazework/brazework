@@ -47,7 +47,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
   },
   {
     h: "Payments",
-    items: ["Members and student clubs never pay. When companies pay for sponsorships, payment is handled by Stripe; Brazework doesn't store card details."],
+    items: ["Members and student clubs never pay. Schools pay by invoice. When card payments open (Plus has a waitlist for now), they're handled by Stripe; Brazework won't store card details."],
   },
   // Only while error monitoring is switched on (lib/sentry.ts, FIX-55): the page stays true to the code.
   ...(process.env.NEXT_PUBLIC_SENTRY_DSN
