@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/forge";
+import { Gem } from "@/components/app/gem";
 
 // Folded or open, remembered per card and per browser (a convenience: if storage is unavailable
 // every card just opens). The server renders cards open; the browser applies what you chose.
@@ -31,12 +32,9 @@ export const foldMotion = {
 
 // The icon at the head of every rail card (sleek pass 2026-11-30): one small glass tile, the same on
 // each card, so the rail reads as one set. `tone="brand"` is the copper tile, kept for the streak.
+// Premium pass (2026-12-01): the tile is a lit gem (gem.tsx), not a flat square.
 export function RailIcon({ children, tone }: { children: React.ReactNode; tone?: "brand" }) {
-  return (
-    <span aria-hidden="true" className={cn("grid size-8 shrink-0 place-items-center rounded-xl [&_svg]:size-4", tone === "brand" ? "bg-[var(--brand-soft)] text-[var(--brand)]" : "nav-icon text-text-2")}>
-      {children}
-    </span>
-  );
+  return <Gem tone={tone ?? "neutral"}>{children}</Gem>;
 }
 
 // A right-rail card whose header folds it to one line. `summary` shows in the header while folded,
@@ -48,7 +46,7 @@ export function RailCard({ id, title, icon, href, linkLabel = "See all", summary
   const [folded, setFolded] = useFold(id);
   const body = `rail-${id}-body`;
   return (
-    <section aria-labelledby={`rail-${id}-title`} className={cn("glass-card rounded-3xl p-4", className)}>
+    <section aria-labelledby={`rail-${id}-title`} className={cn("panel-raised rounded-3xl p-4", className)}>
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls={body} className="group -m-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left">
           <RailIcon>{icon}</RailIcon>
