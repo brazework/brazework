@@ -79,9 +79,9 @@ export function Audiences() {
                 <h3 className="text-xl font-semibold tracking-tight md:mt-5">{f.who}</h3>
               </span>
               <p className="mt-2 flex-1 text-[15px] leading-relaxed text-muted">{f.body}</p>
-              <span className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Link href={f.href} className="inline-flex items-center gap-1.5 text-sm font-medium text-text underline-offset-4 hover:underline">{f.cta} <ArrowRight className="size-3.5" /></Link>
-                {f.more && <Link href={f.more} className="text-sm text-muted underline-offset-4 hover:text-text hover:underline">How it works for {f.who.toLowerCase()}</Link>}
+              <span className="mt-4 flex flex-wrap items-center gap-x-4 md:mt-5 md:gap-y-2">
+                <Link href={f.href} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-text underline-offset-4 hover:underline md:min-h-0">{f.cta} <ArrowRight className="size-3.5" /></Link>
+                {f.more && <Link href={f.more} className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:text-text hover:underline md:min-h-0">How it works for {f.who.toLowerCase()}</Link>}
               </span>
             </Tilt>
           ))}

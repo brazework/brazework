@@ -131,7 +131,7 @@ async function go(page, path) {
   await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework, straight after the hero", async () => {
     await go(page, "/");
     const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
-    if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot") throw new Error(`the page runs ${order.join(", ")}`);
+    if (order.join(",") !== "top,how,torch,for,schools,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
     const sec = page.locator("#compare");
     await sec.getByRole("heading", { name: /The proof behind your LinkedIn/ }).waitFor();
     for (const h of ["A résumé", "LinkedIn on its own", "LinkedIn with Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
@@ -208,6 +208,13 @@ async function go(page, path) {
       await answered.waitFor({ timeout: 2000 }).catch(() => {});
     }
     await answered.waitFor();
+    // A real iPhone 17 Pro (iphone.tsx): a 402 × 874 pt screen, and the Dynamic Island opens to say it was saved.
+    const phone = await torch.locator("figure.iphone").evaluate((f) => {
+      const s = f.querySelector(".iphone-screen").getBoundingClientRect();
+      return { ratio: s.width / s.height, island: f.querySelector(".iphone-island").dataset.phase, says: f.querySelector(".iphone-island").textContent };
+    });
+    if (Math.abs(phone.ratio - 402 / 874) > 0.003) throw new Error(`the iPhone's screen isn't to scale (${phone.ratio.toFixed(4)})`);
+    if (phone.island !== "alert" || !/Saved to your record/.test(phone.says)) throw new Error(`the Dynamic Island didn't open on save (${phone.island})`);
   }, page);
 
   await step("who it's for: students, professionals, clubs and schools, each with where to start; companies get a line", async () => {
@@ -276,8 +283,11 @@ async function go(page, path) {
   await step("phone: /for/clubs keeps its screen under the nav while the steps scroll, with nothing sideways", async () => {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
     await go(p, "/for/clubs");
-    const steps = p.locator("li[data-k]");
-    await steps.nth(2).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // On a phone the step being read is the one whose words sit just under the iPhone (sticky-story.tsx).
+    await p.locator("li[data-k='2']").evaluate((el) => {
+      const st = document.querySelector(".story-stage");
+      for (let i = 0; i < 3; i++) scrollTo(0, scrollY + el.getBoundingClientRect().top - (parseFloat(getComputedStyle(st).top) + st.offsetHeight) + 40);
+    });
     const fig = await p.locator("figure").boundingBox();
     if (!fig || fig.y < 60 || fig.y > 120) throw new Error(`the screen isn't held under the nav (top at ${fig && Math.round(fig.y)}px)`);
     await p.locator("figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });
