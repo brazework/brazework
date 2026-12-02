@@ -6,6 +6,8 @@ import { goalTitle } from "@/lib/goals";
 import { getViewer } from "@/lib/supabase/server";
 import { loadLoop } from "@/lib/week-load";
 import { pageTitleCls } from "@/components/app/page-ui";
+import { Gem } from "@/components/app/gem";
+import { BadgeCheck, Flame, Hourglass } from "lucide-react";
 
 // The top of Home, as a desk (redesign 2026-11-30, Linear/Mercury restraint): no card, just who you
 // are and where your record stands, in one sentence. The log box sits right under it, so there's no
@@ -31,26 +33,32 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
   const working = goal && goal.status === "active" ? goalTitle(goal) : "";
 
   return (
-    // Home redesign (2026-12-01): a real page head. Where you are as a quiet line, a bigger greeting,
-    // and your record as chips you can open, in proof's colours (signed green, waiting dashed, the
-    // streak copper) instead of a run of grey text.
+    // Home redesign (2026-12-01): a real page head. Premium pass (same day, Josh): a larger greeting
+    // under a quiet line, and your record as one raised strip of stats (signed, waiting, the streak),
+    // each with its icon on a lit tile in proof's colour, instead of flat dots in pills.
     <section aria-label="Where you stand" className="pt-1">
-      <p className="flex items-center gap-1.5 text-[12px] font-medium tracking-[0.01em] text-muted">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--brand)]" />
-        {schoolName || (professional ? "Your record" : "Your work")}
-      </p>
-      <h1 className={cn(pageTitleCls, "mt-2 text-[1.75rem] tracking-[-0.03em] sm:text-[2rem]")}>Welcome back, {first}</h1>
-      <div className="mt-3.5 flex flex-wrap items-center gap-2">
-        <Chip href="/profile#projects"><span aria-hidden="true" className="size-2 rounded-full bg-[var(--ok)]" /><span><b className="font-semibold text-text tabular-nums">{verified}</b> signed</span></Chip>
-        <Chip href="/profile#projects"><span aria-hidden="true" className="size-2 rounded-full border border-dashed border-text-2" /><span><b className="font-semibold text-text tabular-nums">{nWaiting}</b> waiting</span></Chip>
-        {streak.weeks > 0 && <Chip className="xl:hidden"><span aria-hidden="true" className="size-2 rounded-full bg-[var(--brand)]" /><span><b className="font-semibold text-[var(--brand)] tabular-nums">{streak.weeks}</b>-week streak</span></Chip>}
-        {working && <span className="ml-1 text-[13px] text-muted">Working toward {working.charAt(0).toLowerCase() + working.slice(1)}</span>}
+      <p className="text-[13px] font-medium text-muted">{schoolName || (professional ? "Your record" : "Your work")}</p>
+      <h1 className={cn(pageTitleCls, "mt-1.5 text-[1.875rem] leading-[1.1] tracking-[-0.035em] sm:text-[2.375rem]")}>Welcome back, {first}</h1>
+      {working && <p className="mt-2 text-sm text-muted">Working toward <span className="text-text-2">{working.charAt(0).toLowerCase() + working.slice(1)}</span></p>}
+      <div className="panel-raised mt-5 grid w-full grid-cols-2 divide-x divide-line overflow-hidden rounded-2xl sm:inline-grid sm:w-auto sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+        <Stat href="/profile#projects" gem={<Gem tone="ok" size="sm"><BadgeCheck /></Gem>} n={verified} label="signed" />
+        <Stat href="/profile#projects" className="max-sm:!border-r-0" gem={<Gem tone="wait" size="sm"><Hourglass /></Gem>} n={nWaiting} label="waiting" />
+        {streak.weeks > 0 && <Stat className="col-span-2 border-t border-line sm:col-span-1 sm:border-t-0 xl:hidden" gem={<Gem tone="brand" size="sm"><Flame /></Gem>} n={streak.weeks} label="week streak" tone="brand" />}
       </div>
     </section>
   );
 }
 
-function Chip({ href, className, children }: { href?: string; className?: string; children: React.ReactNode }) {
-  const cls = cn("inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] text-text-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)]", href && "transition hover:border-line-strong hover:text-text", className);
-  return href ? <Link href={href} className={cls}>{children}</Link> : <span className={cls}>{children}</span>;
+function Stat({ href, gem, n, label, tone, className }: { href?: string; gem: React.ReactNode; n: number; label: string; tone?: "brand"; className?: string }) {
+  const body = (
+    <>
+      {gem}
+      <span className="flex items-baseline gap-1.5">
+        <b className={cn("text-[1.25rem] leading-none font-semibold tracking-[-0.02em] tabular-nums", tone === "brand" ? "text-[var(--brand)]" : "text-text")}>{n}</b>
+        <span className="text-[13px] text-muted">{label}</span>
+      </span>
+    </>
+  );
+  const cls = cn("flex items-center gap-3 px-4 py-3 sm:min-w-[9.5rem] sm:pr-6", href && "transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none", className);
+  return href ? <Link href={href} className={cls}>{body}</Link> : <span className={cls}>{body}</span>;
 }

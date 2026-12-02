@@ -124,4 +124,5 @@ campus-admins
 campus-admins-b
 talent-alerts
 courses-drop
+school-showcase
 first-session-funnel

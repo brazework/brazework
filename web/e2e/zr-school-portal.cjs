@@ -5,6 +5,7 @@
 //    start a class project there.
 // 4. Ben's class page says how much of the roster has joined and who has no project yet.
 // 5. The admin sees the class in the school's numbers and downloads the evidence export.
+// 6. A school's showcase is public, and lists nobody for a domain that isn't a school on Brazework.
 // Everything it makes is removed at the end.
 const { execSync } = require("child_process");
 const { BASE, step, browser, as, go, hydrated, summary } = require("./lib.cjs");
@@ -85,6 +86,17 @@ const COURSE = `ME ${400 + (Date.now() % 90)}`;
       if (!head.startsWith('"Student","Project","Milestone"')) throw new Error(`export header: ${head}`);
       const blocked = await cara.request.get(`${BASE}/school/evidence`);
       if (blocked.status() !== 403) throw new Error(`a student got the export: ${blocked.status()}`);
+    }, maya);
+
+    // The public showcase (school-showcase.sql) is a signed-out page; a domain that isn't a school on
+    // Brazework (forge.test is a company here) says so instead of listing anyone. The SQL test covers
+    // what a real school's showcase lists and hides.
+    await step("a school showcase is public: no login, and a domain that isn't a school on Brazework lists nobody", async () => {
+      const ctx = await b.newContext(); const v = await ctx.newPage();
+      await v.goto(`${BASE}/showcase/forge.test`, { waitUntil: "domcontentloaded" });
+      await v.getByRole("heading", { level: 1, name: "No showcase here yet" }).waitFor({ timeout: 15000 });
+      if (/\/login/.test(v.url())) throw new Error("the showcase sent a visitor to log in");
+      await ctx.close();
     }, maya);
   } finally {
     psql(`delete from public.communities where type = 'class' and course = '${COURSE}'`);

@@ -156,6 +156,12 @@ async function go(page, path) {
     // No prices on /schools either (founders, 2026-11-27): a school talks to us, and /pricing lists them.
     if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("/schools shows a price");
     await page.getByText(/Your offices see counts, never a student's private work/).waitFor();
+    // Each office's tab shows its own report (until 2026-12-01 admissions showed the ABET report).
+    const offices = page.getByRole("tablist", { name: "Offices" });
+    for (const [office, report] of [["Admissions", "Built at Demo University"], ["Career center", "Employers looking at your students"], ["Corporate relations", "Capstone sponsors this term"], ["Student life", "Clubs this semester"]]) {
+      await offices.getByRole("tab", { name: new RegExp(office) }).click();
+      await page.getByRole("tabpanel").filter({ hasText: `What the ${office.toLowerCase()} sees` }).getByText(report, { exact: true }).waitFor();
+    }
     // Not a learning platform (BRA-8): /schools sells none of it.
     if (/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i.test(await page.locator("main:visible").innerText())) throw new Error("/schools still sells a learning platform");
     if ((await page.locator("#top").getByRole("link", { name: "Talk to us" }).getAttribute("href")) !== "#pilot") throw new Error("Talk to us doesn't lead to the form on the page");

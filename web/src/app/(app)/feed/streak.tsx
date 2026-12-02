@@ -1,9 +1,10 @@
-import { ArrowRight, BadgeCheck, Building2, CalendarClock, Eye, Flame, Sparkles } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, CalendarClock, CalendarDays, Clock, Eye, Flame, Hammer, Hourglass, MessagesSquare, PenLine, ShieldCheck, Sparkles, Target, Users, type LucideIcon } from "lucide-react";
+import { Gem, type GemTone } from "@/components/app/gem";
+import type { WeekItem } from "@/lib/week";
 import Link from "next/link";
 import { cn, requestTime } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { loadLoop, type Loop } from "@/lib/week-load";
-import { RailIcon } from "@/components/app/rail-card";
 
 // Your week (Linear FIX-67, FIX-92): one card for where you stand. Your build streak (weeks, not days)
 // with its 8-week strip, club-verified milestones, profile views, then what's worth doing this week.
@@ -85,57 +86,81 @@ export async function ThisWeekCard() {
 }
 
 // The card's markup, apart from its query, so it can be previewed with sample data.
+// Premium pass (2026-12-01, Josh: "no flat icons"): a raised panel; the flame on a lit copper tile and
+// the streak as a figure; the eight weeks as blocks (copper when you showed work, a recessed well when
+// you didn't, this week dashed until it's filled); each line led by its own tile, coloured only when
+// it's proof (signed green, waiting amber) or your next build step (copper).
 export function ThisWeekView({ l }: { l: Pick<Loop, "streak" | "recent" | "week" | "viewers"> }) {
   const companies = l.viewers?.companies ?? [];
   const weeks = l.streak.weeks;
   const shown = l.recent.filter(Boolean).length;
-  const icon = (tone: string) => tone === "todo" ? <CalendarClock className="size-3.5 text-[var(--brand)]" /> : tone === "nudge" ? <Sparkles className="size-3.5 text-ok" /> : <BadgeCheck className="size-3.5 text-text-2" />;
   return (
-    <section aria-label="Your week" className="glass-card rounded-3xl p-4">
+    <section aria-label="Your week" className="panel-raised rounded-3xl p-4">
       <div className="flex items-center gap-3">
-        <RailIcon tone="brand"><Flame /></RailIcon>
+        <Gem tone="brand" size="lg"><Flame /></Gem>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold tracking-tight">This week</h2>
-          <p className="truncate text-xs text-muted">
+          <h2 className="text-[15px] font-semibold tracking-tight">This week</h2>
+          <p className="truncate text-[13px] text-muted">
             {weeks ? (l.streak.thisWeek ? "Done for this week" : "Show work to keep it") : "No streak yet: show one thing you built"}
           </p>
         </div>
         {weeks > 0 && (
-          <span className="shrink-0 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand)] tabular-nums">{weeks}-week streak</span>
+          <span className="streak-badge shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">{weeks}-week streak</span>
         )}
       </div>
 
-      {/* The last eight weeks: a copper bar for each week you showed work; this week is outlined until it's filled. */}
+      {/* The last eight weeks. */}
       <div className="mt-4" role="img" aria-label={`Showed work in ${shown} of the last ${l.recent.length} weeks`}>
-        <div className="flex items-end gap-1">
+        <div className="grid grid-flow-col gap-1.5">
           {l.recent.map((on, i) => {
             const now = i === l.recent.length - 1;
-            return <span key={i} className={cn("h-2 flex-1 rounded-full transition-colors", on ? "bg-[var(--brand)]" : now ? "border border-dashed border-[var(--brand)] bg-transparent" : "bg-surface-2")} />;
+            return <span key={i} className={cn("h-6 rounded-md", on ? "week-on" : now ? "border border-dashed border-[color-mix(in_oklab,var(--brand)_70%,transparent)] bg-[var(--brand-soft)]/40" : "week-off")} />;
           })}
         </div>
-        <div className="mt-1.5 flex justify-between text-[11px] text-faint"><span>8 weeks ago</span><span>This week</span></div>
+        <div className="mt-2 flex justify-between text-[11px] text-faint"><span>8 weeks ago</span><span>This week</span></div>
       </div>
 
       {companies.length > 0 && (
-        <Link href="/dashboard" className="mt-3 flex items-center gap-2.5 rounded-2xl bg-surface-2/70 px-3 py-2.5 text-sm transition hover:bg-hover">
-          <Building2 className="size-4 shrink-0 text-text-2" aria-hidden="true" />
+        <Link href="/dashboard" className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-surface-2/60 px-3 py-2.5 text-sm transition hover:border-line-strong">
+          <Gem size="sm"><Building2 /></Gem>
           <span className="min-w-0 leading-snug"><span className="font-medium">{companies.slice(0, 2).join(", ")}{companies.length > 2 ? ` and ${companies.length - 2} more` : ""}</span> <span className="text-muted">looked at your record</span></span>
         </Link>
       )}
 
       {l.week.length > 0 ? (
-        <ul className="mt-3 flex flex-col gap-0.5 border-t border-line pt-2">
-          {l.week.map((w) => (
-            <li key={w.id}>
-              <Link href={w.href} className="group flex items-center gap-2.5 rounded-xl px-1.5 py-2 text-sm transition hover:bg-hover">
-                <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-surface-2" aria-hidden="true">{icon(w.tone)}</span>
-                <span className="min-w-0 flex-1 leading-snug text-text-2 group-hover:text-text">{w.text}</span>
-                {w.action && <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-text transition group-hover:border-line-strong">{w.action}<ArrowRight className="size-3" aria-hidden="true" /></span>}
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-4 flex flex-col gap-0.5 border-t border-line pt-2">
+          {l.week.map((w) => {
+            const { icon: Icon, tone } = lineIcon(w);
+            return (
+              <li key={w.id}>
+                <Link href={w.href} className="group -mx-1.5 flex items-center gap-3 rounded-xl px-1.5 py-2 text-sm transition hover:bg-hover">
+                  <Gem tone={tone} size="sm"><Icon /></Gem>
+                  <span className="min-w-0 flex-1 leading-snug text-text-2 group-hover:text-text">{w.text}</span>
+                  {w.action && <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-text shadow-[inset_0_1px_0_var(--raised-top)] transition group-hover:border-line-strong">{w.action}<ArrowRight className="size-3" aria-hidden="true" /></span>}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
-      ) : <p className="mt-3 border-t border-line pt-3 text-sm text-muted">Quiet so far. Log one thing you finished and it shows up here.</p>}
+      ) : <p className="mt-4 border-t border-line pt-3 text-sm text-muted">Quiet so far. Log one thing you finished and it shows up here.</p>}
     </section>
   );
+}
+
+// Each line's tile: what it is, in proof's colour only when it's proof.
+function lineIcon(w: Pick<WeekItem, "id" | "tone">): { icon: LucideIcon; tone: GemTone } {
+  if (w.id.startsWith("verified-")) return { icon: BadgeCheck, tone: "ok" };
+  switch (w.id) {
+    case "verify": return { icon: ShieldCheck, tone: "wait" };
+    case "pending": return { icon: Hourglass, tone: "wait" };
+    case "viewers": return { icon: Eye, tone: "neutral" };
+    case "posts": return { icon: MessagesSquare, tone: "neutral" };
+    case "event": return { icon: CalendarDays, tone: "neutral" };
+    case "join": return { icon: Users, tone: "neutral" };
+    case "project": return { icon: Hammer, tone: "brand" };
+    case "ask": return { icon: PenLine, tone: "neutral" };
+    case "quiet": return { icon: Clock, tone: "neutral" };
+    case "goal": return { icon: Target, tone: "brand" };
+    default: return { icon: w.tone === "todo" ? CalendarClock : w.tone === "nudge" ? Sparkles : BadgeCheck, tone: "neutral" };
+  }
 }

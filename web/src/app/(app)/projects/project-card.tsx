@@ -1,4 +1,5 @@
-import { BadgeCheck, Beaker, CheckCircle2, CircuitBoard, Code2, Cog, FolderGit2, LineChart, Wrench } from "lucide-react";
+import { BadgeCheck, Beaker, CheckCircle2, CircuitBoard, Code2, Cog, FolderGit2, Hammer, LineChart, Wrench } from "lucide-react";
+import { Gem } from "@/components/app/gem";
 import Link from "next/link";
 import { Avatar } from "@/components/ui";
 import { timeAgo } from "@/lib/forge";
@@ -46,7 +47,7 @@ export function ExploreRow({ p }: { p: ExploreProject }) {
         {p.verified > 0 ? <><BadgeCheck className="size-3.5" /> {p.verified} signed</> : "Not signed"}
       </span>
       <span className="hidden w-32 shrink-0 items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted lg:inline-flex">
-        {p.status === "completed" ? <><CheckCircle2 className="size-3.5 text-ok" /> Completed{p.year ? ` ${p.year}` : ""}</> : <><span className="size-1.5 rounded-full bg-text" /> Building</>}
+        {p.status === "completed" ? <><CheckCircle2 className="size-3.5 text-ok" /> Completed{p.year ? ` ${p.year}` : ""}</> : <><Gem size="xs"><Hammer /></Gem> Building</>}
       </span>
       <span suppressHydrationWarning className="w-10 shrink-0 text-right text-[12px] text-faint tabular-nums">{timeAgo(p.updated_at)}</span>
     </li>
