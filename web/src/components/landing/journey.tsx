@@ -224,7 +224,7 @@ export function OwnView({ ex, title, on, still }: ViewProps) {
         <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-3">
           <Link2 className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-text-2">brazework.com/v/8f2k4q</span>
-          <button type="button" onClick={() => setCopied(true)} tabIndex={on ? 0 : -1} className="h-7 shrink-0 rounded-md border border-line-strong px-2 text-[11px] font-medium transition hover:bg-hover">{copied ? "Copied" : "Copy link"}</button>
+          <button type="button" onClick={() => setCopied(true)} tabIndex={on ? 0 : -1} className="h-9 shrink-0 rounded-md border border-line-strong px-2.5 text-[11px] font-medium transition hover:bg-hover sm:h-7 sm:px-2">{copied ? "Copied" : "Copy link"}</button>
         </div>
       </div>
       <ul aria-label="Where it goes" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">

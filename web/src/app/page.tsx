@@ -1,5 +1,6 @@
 import { Footer } from "@/components/landing/closing";
 import { Compare } from "@/components/landing/compare";
+import { Finale } from "@/components/landing/finale";
 import { Hero } from "@/components/landing/hero";
 import { LegacyLinks } from "@/components/landing/legacy-links";
 import { Nav } from "@/components/landing/nav";
@@ -17,6 +18,8 @@ import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
 // Then one story (2026-11-26): how it works in three steps, the same for everyone; who it's for,
 // students and professionals alike; one band for the school that pays and what the others can't show
 // (the rest is on /schools); plain answers; the pilot form. Pricing and the AI guide have their own pages.
+// Since 2026-12-01 it ends where it began: the three lines, all welded, and the box to start your own
+// (finale.tsx); Torch and the /for/* stories play on a real iPhone (iphone.tsx).
 export default function Landing() {
   return (
     <div className="landing min-h-dvh">
@@ -33,6 +36,7 @@ export default function Landing() {
         <Compare />
         <Faq />
         <Organizations />
+        <Finale />
       </main>
       <Footer />
     </div>
