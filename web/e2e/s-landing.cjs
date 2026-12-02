@@ -373,6 +373,26 @@ async function go(page, path) {
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("phone has horizontal overflow on the rail");
   }, phone);
 
+  // On a phone, How it works and the comparison lock as decks (2026-12-01; globals.css "Phone scenes"):
+  // by the end of each, the last card has slid up over the others and the first has settled back.
+  await step("phone: How it works and the comparison lock as decks, each card sliding over the last", async () => {
+    await go(phone, "/");
+    for (const id of ["how", "compare"]) {
+      const r = await phone.evaluate((id) => new Promise((done) => {
+        const s = document.getElementById(id);
+        scrollTo(0, s.offsetTop + s.offsetHeight - innerHeight - 2);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const pin = s.querySelector(".scene-pin"), cards = [...s.querySelectorAll(".deck-card")];
+          const a = pin.getBoundingClientRect(), f = cards[0].getBoundingClientRect(), l = cards[cards.length - 1].getBoundingClientRect();
+          done({ pin: getComputedStyle(pin).position, top: Math.round(a.top), lastOnScreen: l.top >= a.top && l.bottom <= a.bottom, stacked: Math.abs(l.top - f.top) < 40, firstOpacity: Number(getComputedStyle(cards[0]).opacity) });
+        }));
+      }), id);
+      if (r.pin !== "sticky" || Math.abs(r.top) > 2) throw new Error(`#${id} doesn't lock on a phone (${JSON.stringify(r)})`);
+      if (!r.lastOnScreen || !r.stacked || r.firstOpacity > 0.6) throw new Error(`#${id}'s deck hasn't played to its end (${JSON.stringify(r)})`);
+    }
+    if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("phone has horizontal overflow on the decks");
+  }, phone);
+
   // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
   // theme toggle is saved and wins. The hero, the band for schools and /schools follow that choice.
   await step("light by default, even on a dark device; dark once picked, on the landing page and /schools", async () => {
