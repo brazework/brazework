@@ -458,6 +458,25 @@ async function go(page, path) {
     if (r.wide) throw new Error("/pricing scrolls sideways on a phone");
   }, phone);
 
+  // /plus as a journey (2026-12-02): the button first, then What Plus shows you locks and plays each
+  // example, its Plus side lighting up, the second sliding over the first.
+  for (const [p, size] of [[page, "laptop"], [phone, "phone"]]) await step(`/plus on a ${size}: the button up top, then the examples lock and play to the end`, async () => {
+    await go(p, "/plus");
+    await p.getByRole("link", { name: /Log in to join the waitlist|Log in to get Plus/ }).waitFor();
+    const r = await p.evaluate(() => new Promise((done) => {
+      const s = document.querySelector(".scene-plus");
+      scrollTo(0, s.getBoundingClientRect().top + scrollY + s.offsetHeight - innerHeight - 2);
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+        const pin = s.querySelector(".scene-pin"), a = pin.getBoundingClientRect(), cards = [...s.querySelectorAll(".plus-card")];
+        const last = cards[cards.length - 1].getBoundingClientRect(), lit = [...s.querySelectorAll(".plus-lit")].map((el) => Number(getComputedStyle(el).opacity));
+        done({ pin: getComputedStyle(pin).position, top: Math.round(a.top), lastOnScreen: last.top >= a.top && last.bottom <= a.bottom, firstBack: Number(getComputedStyle(cards[0]).opacity) < 0.6, lit, wide: document.documentElement.scrollWidth > innerWidth });
+      }, 300)));
+    }));
+    if (r.pin !== "sticky" || Math.abs(r.top) > 2) throw new Error(`What Plus shows you doesn't lock (${JSON.stringify(r)})`);
+    if (!r.lastOnScreen || !r.firstBack || r.lit.some((o) => o < 0.99)) throw new Error(`the examples haven't played to the end (${JSON.stringify(r)})`);
+    if (r.wide) throw new Error("/plus scrolls sideways");
+  }, p);
+
   // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
   // theme toggle is saved and wins. The hero, the band for schools and /schools follow that choice.
   await step("light by default, even on a dark device; dark once picked, on the landing page and /schools", async () => {
@@ -496,10 +515,12 @@ async function go(page, path) {
     if (reducedErrors.length) throw new Error(reducedErrors[0]);
   }, still);
 
-  await step("reduced motion: /pricing doesn't lock, and every plan sits side by side with its button", async () => {
+  await step("reduced motion: /pricing and /plus don't lock, and every plan sits side by side with its button", async () => {
     await still.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     if (await still.locator("[data-pinned], [role=tab]").count()) throw new Error("/pricing still locks with reduced motion");
     for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Start with one seat", "Book a pilot", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
+    await still.goto(BASE + "/plus", { waitUntil: "networkidle" });
+    if (await still.evaluate(() => getComputedStyle(document.querySelector(".scene-plus .scene-pin")).position === "sticky")) throw new Error("/plus still locks with reduced motion");
   }, still);
 
   await b.close();
