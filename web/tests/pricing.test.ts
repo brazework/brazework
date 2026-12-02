@@ -10,7 +10,7 @@ test("every audience has two or three tiers and exactly one primary call to acti
   }
   for (const t of TIERS) {
     assert.ok(t.price && t.note && t.points.length >= 3, t.id);
-    assert.match(t.cta.href, /^\/(signup|plus|#pilot|book\?kind=(talent|chapter|challenge|school))$/, t.id);
+    assert.match(t.cta.href, /^\/(signup|plus|#pilot|schools#pilot|book\?kind=(talent|chapter|challenge|school))$/, t.id);
   }
 });
 
@@ -24,7 +24,7 @@ test("schools come first, students and clubs never pay, Plus is for other builde
   assert.match(PLUS_TIER.note, /Students never pay/);
   assert.ok(!("student" in PLUS) && !("studentYear" in PLUS), "no student price: students never pay");
   assert.ok(tiersFor("companies").every((t) => t.cta.href.startsWith("/book?kind=")));
-  assert.ok(tiersFor("schools").every((t) => t.cta.href === "/book?kind=school"));
+  assert.ok(tiersFor("schools").every((t) => t.cta.href === "/schools#pilot"));
   for (const t of TIERS) {
     const kind = t.cta.href.match(/kind=(\w+)/)?.[1];
     if (kind) assert.ok((SALES_KINDS as readonly string[]).includes(kind), kind);
