@@ -103,11 +103,11 @@ test("an exchange that got no answer is left out whole, so turns still alternate
 });
 
 test("the bar sends back its newest turns, within what the request allows", () => {
-  const many = Array.from({ length: 9 }, (_, i) => turn(`q${i}`, `a${i}`));
+  const many = Array.from({ length: BAR_TURNS + 3 }, (_, i) => turn(`q${i}`, `a${i}`));
   const h = barHistory(many);
   assert.equal(h.length, BAR_TURNS * 2);
   assert.equal(h[0].content, "q3", "the oldest are dropped first");
-  assert.equal(h.at(-1)!.content, "a8");
+  assert.equal(h.at(-1)!.content, `a${BAR_TURNS + 2}`);
   const long = barHistory([turn("q", "x".repeat(9000))]);
   assert.ok(copilotRequest.safeParse({ task: "ask", input: "next", history: [...h] }).success);
   assert.ok(copilotRequest.safeParse({ task: "ask", input: "next", history: long }).success, "a very long answer is cut to fit");

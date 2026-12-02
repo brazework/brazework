@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { presetSchema } from "@/lib/copilot-presets";
 import { PAGE_ID } from "@/lib/ember-bar";
-import { MAX_CARDS, MAX_TURN, cardOutcome, offeredChoice } from "@/lib/ember-thread";
+import { HISTORY_TURNS, MAX_CARDS, MAX_TURN, cardOutcome, offeredChoice } from "@/lib/ember-thread";
 
 // What the browser may send to /api/copilot. Kept apart from lib/copilot.ts (server-only) so the
 // client and tests can use it.
@@ -13,7 +13,7 @@ export const copilotRequest = z.object({
   title: z.string().max(120).optional(),
   summary: z.string().max(600).optional(),
   // `cards`: what happened to the cards an answer prepared (lib/ember-thread.ts), so Torch knows.
-  history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(MAX_TURN), cards: z.array(cardOutcome).max(MAX_CARDS).optional(), choice: offeredChoice.optional(), follow: z.boolean().optional() })).max(12).optional(),
+  history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(MAX_TURN), cards: z.array(cardOutcome).max(MAX_CARDS).optional(), choice: offeredChoice.optional(), follow: z.boolean().optional() })).max(HISTORY_TURNS + 4).optional(),
   // Torch carrying on by itself after a yes: free, up to 3 after each ask (supabase/ember-follow.sql).
   follow: z.boolean().optional(),
   // The page can show Torch's answers as buttons (offer_choices). The Ask Torch bar and Torch's page

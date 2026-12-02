@@ -72,7 +72,8 @@ export type Choice = { id: string; options: string[] };
 
 // Tools that hand the turn to the member: they aren't announced as a lookup ("Checking…"), and once one
 // has worked the answer ends there instead of spending another round on a closing sentence.
-export const ASKS_MEMBER = ["offer_choices"];
+// suggest_next (BRA-66) is the follow-up line, made by code instead of typed by the model.
+export const ASKS_MEMBER = ["offer_choices", "suggest_next"];
 
 export type AgentEvent = { type: "text"; text: string } | { type: "tool"; name: string };
 
@@ -89,12 +90,22 @@ export function emberSystem(rules: string, rest: string): Anthropic.TextBlockPar
   return rest.trim() ? [fixed, { type: "text", text: rest }] : [fixed];
 }
 
-// Rounds of tools in one answer: enough to read GitHub, read the record and prepare a card or two.
-export const MAX_ROUNDS = 6;
+// Rounds of tools in one answer: enough to read GitHub, read the record, prepare a few cards and offer
+// the follow-ups (BRA-66: 8, was 6).
+export const MAX_ROUNDS = 8;
 // What the member reads when an answer is cut off. Said out loud: the loop used to return without a
 // word, so an answer cut off mid-card would read as a card that never came.
 export const OUT_OF_ROOM = "[Torch ran out of room on that one. Ask for it in smaller pieces.]";
 export const OUT_OF_ROUNDS = "[Torch reached its lookup limit for one answer. Try a narrower question.]";
+// A request the model's safety checks declined, with no answer from the fallback either.
+export const REFUSED = "[Torch can't help with that one. Try asking another way.]";
+
+// How hard the model thinks (output_config.effort). Thinking counts toward max_tokens, so callers size
+// max_tokens for thinking plus the reply. Medium for Torch's answers with tools; low for short writing.
+export type Effort = "low" | "medium" | "high";
+
+// One round's stream, read the same way whichever endpoint it came from.
+type RoundStream = AsyncIterable<{ type: string; delta?: { type: string; text?: string } }> & { finalMessage: () => Promise<{ stop_reason: string | null; content: Anthropic.ContentBlock[] }> };
 
 export async function runAgent(opts: {
   client: Anthropic;
@@ -108,8 +119,11 @@ export async function runAgent(opts: {
   maxTokens?: number;
   signal?: AbortSignal;
   endsTurn?: string[];
+  effort?: Effort;
+  /** Server-side refusal fallback (direct to Anthropic only; the gateway may not pass the beta). */
+  fallbacks?: boolean;
 }) {
-  const { client, model, system, tools, exec, emit, maxRounds = MAX_ROUNDS, maxTokens = 1000, signal, endsTurn = ASKS_MEMBER } = opts;
+  const { client, model, system, tools, exec, emit, maxRounds = MAX_ROUNDS, maxTokens = 1000, signal, endsTurn = ASKS_MEMBER, effort, fallbacks = false } = opts;
   const messages = [...opts.messages];
   // What Claude writes before a tool and after it are separate thoughts, but they arrive as one run
   // of text ("…on the card.I've put together…"). The first text after a tool starts a new paragraph,
@@ -129,17 +143,24 @@ export async function runAgent(opts: {
   for (let round = 0; round < maxRounds; round++) {
     // Top-level cache_control: each round also caches the conversation so far, so the next tool
     // round reads it back instead of paying for it again (on top of the rules' own marker).
-    const stream = client.messages.stream({ model, max_tokens: maxTokens, system, messages, tools, cache_control: { type: "ephemeral" } }, { signal });
+    const params = { model, max_tokens: maxTokens, system, messages, tools, cache_control: { type: "ephemeral" as const }, ...(effort ? { output_config: { effort } } : {}) };
+    // A refusal on the newest models is re-run on the fallback model in the same call (BRA-66).
+    const stream = (fallbacks
+      ? client.beta.messages.stream({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } as Parameters<typeof client.beta.messages.stream>[0], { signal })
+      : client.messages.stream(params, { signal })) as unknown as RoundStream;
+    let wrote = false;
     for await (const ev of stream) {
-      if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") say(ev.delta.text);
+      if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" && ev.delta.text) { wrote = true; say(ev.delta.text); }
     }
     const final = await stream.finalMessage();
     // Out of tokens mid-answer or mid-card: a half-written card can't be shown, so say what happened.
     if (final.stop_reason === "max_tokens") { emit({ type: "text", text: `\n\n${OUT_OF_ROOM}` }); return; }
+    if (final.stop_reason === "refusal") { emit({ type: "text", text: `${wrote || tail ? "\n\n" : ""}${REFUSED}` }); return; }
     if (final.stop_reason !== "tool_use") return;
     afterTool = true;
     const uses = final.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
-    messages.push({ role: "assistant", content: final.content });
+    // The whole turn goes back unchanged: thinking blocks included, which the newest models check.
+    messages.push({ role: "assistant", content: final.content as Anthropic.ContentBlockParam[] });
     const results: Anthropic.ToolResultBlockParam[] = [];
     let handedOver = false;
     for (const u of uses) {
@@ -155,7 +176,9 @@ export async function runAgent(opts: {
       // A refused offer (bad answers) goes back to Torch like any error, and it carries on.
       if (asks && !(out && typeof out === "object" && "error" in out)) handedOver = true;
     }
-    if (handedOver) return;
+    // The turn ends with the hand-over only when nothing else in the round needs Torch to read a result
+    // (cards are already on screen); a lookup alongside it still gets its answer.
+    if (handedOver && uses.every((u) => endsTurn.includes(u.name) || u.name.startsWith("propose_"))) return;
     messages.push({ role: "user", content: results });
   }
   emit({ type: "text", text: `\n\n${OUT_OF_ROUNDS}` });

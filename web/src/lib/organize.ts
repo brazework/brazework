@@ -30,7 +30,9 @@ export async function organizeProject(projectId: string): Promise<Suggestion> {
   try {
     const res = await (await claudeClient()).messages.create({
       model: COPILOT_MODEL,
-      max_tokens: 300,
+      // Room for Sonnet 5.5's thinking as well as the JSON (BRA-66); a quick pick, so low effort.
+      max_tokens: 2000,
+      output_config: { effort: "low" },
       system: `You organize student projects on Brazework. From the project text, pick the tools it was built with and its topics. Only name tools the text says or clearly implies were used. Prefer names from this catalog: ${catalog}. Topics must come from: ${ALL_TOPICS.join(", ")}. Reply with JSON only: {"tools": [up to 12 strings], "topics": [up to 3 strings]}.`,
       messages: [{ role: "user", content: text }],
     });

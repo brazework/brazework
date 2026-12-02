@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Proposal, Segment } from "@/lib/copilot-agent";
 import { ProposalCard } from "@/components/copilot/proposal-card";
 import Link from "next/link";
-import { splitNext } from "@/lib/copilot-text";
+import { richBlocks, splitNext, type Inline } from "@/lib/copilot-text";
 
 // Torch's answer as it streams (redesign 2026-11). Three things keep it smooth:
 // - Order: text and cards render in the order they arrived, so a card never gets pushed down by
@@ -86,11 +86,30 @@ export function EmberReply({ text, proposals = [], segments, live, inline = fals
   );
 }
 
-// Links Copilot gives (/c/…, /events/…, /u/…) become real links; everything else stays text.
+// Torch's answer as text (BRA-66): paragraphs, lists and **bold** from its light formatting, links to
+// clubs, events, people, projects and posts on Brazework, and https links that open in a new tab.
+// Everything else stays text. Parsing is lib/copilot-text.ts richBlocks (unit-tested).
+function Inlines({ parts }: { parts: Inline[] }) {
+  return <>{parts.map((p, i) => p.t === "bold" ? <strong key={i} className="font-semibold text-text">{p.v}</strong>
+    : p.t === "link" ? (p.external
+      ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow" className="font-medium break-all text-text underline underline-offset-4">{p.label}</a>
+      : <Link key={i} href={p.href} className="font-medium text-accent underline underline-offset-4">{p.label} →</Link>)
+    : <span key={i}>{p.v}</span>)}</>;
+}
+
 export function Rich({ text: raw }: { text: string }) {
-  const text = splitNext(raw).text;
-  const parts = text.split(/(\/(?:c|events|u)\/[A-Za-z0-9-]+)/g);
-  return <>{parts.map((p, i) => (/^\/(c|events|u)\//.test(p) ? <Link key={i} href={p} className="font-medium text-accent underline underline-offset-4">{p.startsWith("/c/") ? "Open club" : p.startsWith("/events/") ? "Open event" : "Open profile"} →</Link> : <span key={i}>{p}</span>))}</>;
+  const blocks = richBlocks(splitNext(raw).text);
+  return (
+    <div className="whitespace-normal [&>*+*]:mt-3">
+      {blocks.map((b, i) => b.t === "p" ? (
+        <p key={i}>{b.lines.map((l, j) => <span key={j}>{j > 0 && <br />}<Inlines parts={l} /></span>)}</p>
+      ) : b.t === "ul" ? (
+        <ul key={i} className="list-disc space-y-1 pl-5 marker:text-faint">{b.items.map((it, j) => <li key={j}><Inlines parts={it} /></li>)}</ul>
+      ) : (
+        <ol key={i} start={b.start} className="list-decimal space-y-1 pl-5 marker:text-muted">{b.items.map((it, j) => <li key={j}><Inlines parts={it} /></li>)}</ol>
+      ))}
+    </div>
+  );
 }
 
 // Waiting for the first word: three dots, one line tall, so the first word takes their place exactly.
