@@ -610,7 +610,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 /* Signed work in a chart (charts.tsx, BRA-44): green lit from the top, not a flat fill. */
 .bar-ok {
-  background: linear-gradient(180deg, color-mix(in oklab, var(--ok) 72%, white), var(--ok));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ok) 86%, white), color-mix(in oklab, var(--ok) 92%, black));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 4px 12px -6px color-mix(in oklab, var(--ok) 60%, transparent);
 }
 /* The streak's count on the This week card: copper, lit from the top. */
@@ -644,6 +644,22 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 .nav-tile-on .icon-duo { fill: color-mix(in oklab, currentColor 26%, transparent); }
 /* The selected sidebar tab: a soft tint in the theme's colour (no edge bar). */
 /* The current page's row: a faint wash (its glowing icon tile carries the emphasis). */
+/* The sidebar (sidebar.tsx, BRA-44): a faint sheet of its own; each place's icon on a lit tile, the
+   current page's tile in ink with light on it. */
+.sidebar-sheet { background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 55%, transparent), color-mix(in oklab, var(--surface) 25%, transparent)); }
+.nav-gem {
+  background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.1);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.group:hover .nav-gem { border-color: var(--border-strong); }
+.nav-gem-on {
+  color: var(--on-accent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 82%, var(--on-accent)), var(--accent));
+  border: 1px solid color-mix(in oklab, var(--accent) 80%, var(--bg));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px -8px rgb(0 0 0 / 0.5);
+}
 .nav-pill {
   background: color-mix(in oklab, var(--surface) 70%, transparent);
   box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent);
