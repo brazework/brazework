@@ -26,6 +26,11 @@ MAIN="$(cd "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 for f in .env.local "$MAIN/web/.env.local"; do
   [ -f "$f" ] && PROD="$(grep -E '^NEXT_PUBLIC_SUPABASE_URL=' "$f" | cut -d= -f2- | tr -d '"' || true)" && [ -n "$PROD" ] && break
 done
+# Production's project ref, ruled out everywhere (db-migrate.yml). The nightly reset runs in CI, which has
+# no web/.env.local, so there this is how production is ruled out.
+PROD_REF=uwiwkjoonculpxjmzsfj
+case "$URL ${DEMO_DB_URL:-}" in *"$PROD_REF"*) echo "Refusing: that's the production project. Use a separate demo project." >&2; exit 1;; esac
+if [ -n "${DEMO_URL:-}" ] && [ -z "$PROD" ] && [ -n "${CI:-}" ]; then PROD="https://$PROD_REF.supabase.co"; fi
 if [ -n "${DEMO_URL:-}" ] && [ -z "$PROD" ]; then echo "Refusing: couldn't find production's URL in web/.env.local to rule it out." >&2; exit 1; fi
 if [ -n "$PROD" ] && [ "${URL%/}" = "${PROD%/}" ]; then echo "Refusing: that's the production project. Use a separate demo project." >&2; exit 1; fi
 if [ -z "$ANON" ]; then echo "No anon key: start the local stack (e2e/local-supabase.sh up) or set DEMO_ANON." >&2; exit 1; fi

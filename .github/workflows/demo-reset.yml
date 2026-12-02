@@ -1,0 +1,49 @@
+name: Demo University (hosted)
+# Keeps the hosted demo school (docs/demo-university.md, Linear BRA-31) ready for sales calls: every
+# night, and from Run workflow before a call, it brings the demo Supabase project up to date with the
+# database steps (db-steps.yml, as staging and production) and rebuilds Demo University
+# (web/e2e/demo-university.sh), so every call starts from the same state.
+#
+# Never production: the demo is its own Supabase project, and demo-university.sh refuses production's
+# ref. Until the demo project exists, both jobs are skipped.
+#
+# Needs, besides SUPABASE_ACCESS_TOKEN (shared with db-migrate.yml):
+#   variable DEMO_PROJECT_REF     the demo project's ref
+#   variable DEMO_DOMAIN          the demo school's domain (demo.example.edu)
+#   secret   DEMO_URL             https://<ref>.supabase.co
+#   secret   DEMO_ANON            the demo project's anon key
+#   secret   DEMO_DB_URL          the demo database's connection string
+#   secret   DEMO_PASSWORD        the demo people's password (also in the founders' password manager)
+on:
+  schedule:
+    - cron: "40 8 * * *"
+  workflow_dispatch:
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  steps:
+    if: vars.DEMO_PROJECT_REF != ''
+    uses: ./.github/workflows/db-steps.yml
+    with:
+      name: demo
+      project_ref: ${{ vars.DEMO_PROJECT_REF }}
+    secrets: inherit
+  seed:
+    name: Rebuild Demo University
+    needs: steps
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rebuild the demo school
+        working-directory: web
+        env:
+          DEMO_URL: ${{ secrets.DEMO_URL }}
+          DEMO_ANON: ${{ secrets.DEMO_ANON }}
+          DEMO_DB_URL: ${{ secrets.DEMO_DB_URL }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+          DEMO_DOMAIN: ${{ vars.DEMO_DOMAIN || 'demo.example.edu' }}
+        run: bash e2e/demo-university.sh

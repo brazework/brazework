@@ -49,25 +49,33 @@ http://localhost:3000. The domain is `demo.example.edu` (`example.edu` is reserv
 inbox is ever on it) and the password is the local test one. Emails go to the local outbox at
 http://localhost:3000/dev/outbox. Running it again rebuilds the colleges, class, clubs and requests.
 
-## Host it for sales calls (when we have the domain)
+## Host it for sales calls (Linear BRA-31)
 
 Never production. A demo school lives in its own Supabase project, so nothing in it can reach real
-students or real grades.
+students. `.github/workflows/demo-reset.yml` keeps it ready: every night (and from Run workflow before a
+call) it applies any new database steps to the demo project and rebuilds Demo University, so every call
+starts from the same state. Until the demo project exists, the workflow skips itself.
 
-1. **Domain.** Pick the demo domain (for example `demo.brazework.com`) and point a Vercel project at
-   it (a second project, not `forge-app`).
-2. **A demo Supabase project.** New project in the Brazework org, named `brazework-demo`. Apply every
-   step in `supabase/order.txt` in order (the same way CI builds a fresh database).
-3. **Seed it**, from `web/` (the script refuses the production project in `web/.env.local`):
+1. **A demo Supabase project.** In the Brazework org, named `brazework-demo` ($10 a month). Note its
+   ref, anon key and database connection string.
+2. **GitHub settings** (Settings → Secrets and variables → Actions):
+   - variables `DEMO_PROJECT_REF` (the ref) and `DEMO_DOMAIN` (`demo.example.edu`)
+   - secrets `DEMO_URL` (`https://<ref>.supabase.co`), `DEMO_ANON`, `DEMO_DB_URL` and `DEMO_PASSWORD`
+     (a new password for the demo people)
+3. **Run "Demo University (hosted)"** from the Actions tab: it applies every step in
+   `supabase/order.txt`, then seeds the school.
+4. **The demo site.** A second Vercel project (not `forge-app`) on main, with its Supabase variables set to
+   the demo project's and no email key, so nothing is ever sent. Point the demo domain (for example
+   `demo.brazework.com`) at it.
+5. **Before a call**, run the workflow again if the demo was used since last night.
 
-   ```bash
-   DEMO_URL=https://<demo-ref>.supabase.co DEMO_ANON=<demo anon key> \
-   DEMO_DB_URL=<demo database connection string> DEMO_DOMAIN=demo.example.edu \
-   DEMO_PASSWORD=<a new password> e2e/demo-university.sh
-   ```
+To seed it by hand instead, from `web/` (the script refuses production, by `web/.env.local` and by its
+project ref):
 
-4. **The demo site.** Set the Vercel project's Supabase variables to the demo project's, deploy main.
-5. **Before each call**, run step 3 again: it rebuilds the colleges, class, clubs and requests, so every
-   demo starts from the same state.
+```bash
+DEMO_URL=https://<demo-ref>.supabase.co DEMO_ANON=<demo anon key> \
+DEMO_DB_URL=<demo database connection string> DEMO_DOMAIN=demo.example.edu \
+DEMO_PASSWORD=<the demo password> e2e/demo-university.sh
+```
 
 Keep the demo password in the founders' password manager, never in the repo or a doc.
