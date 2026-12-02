@@ -245,6 +245,20 @@ async function go(page, path) {
     await go(page, "/");
   }, page);
 
+  // A dean's request is saved and thanked (BRA-52: the founders also get an email, tests/sales-alert.test.ts).
+  await step("a school asks for a pilot from /schools and is thanked by name", async () => {
+    await go(page, "/schools#pilot");
+    const form = page.locator("#pilot");
+    await form.getByLabel("School and department").fill("E2E University, Mechanical Engineering");
+    await form.getByLabel("Your name").fill("Dana Ruiz");
+    await form.getByLabel("School email").fill(`dana.${Date.now()}@e2e-university.edu`);
+    await form.getByLabel("Your role").fill("Capstone professor");
+    await form.getByRole("button", { name: "Request a pilot" }).click();
+    await form.getByRole("heading", { name: "Thanks, Dana." }).waitFor({ timeout: 15000 });
+    await form.getByText(/E2E University, Mechanical Engineering's interest/).waitFor();
+    await go(page, "/");
+  }, page);
+
   await step("plain answers: someone who already works finds theirs, and the answers open and close", async () => {
     const sec = page.locator("#faq");
     const q = sec.getByText("I already have a job. Is this for me?", { exact: true });

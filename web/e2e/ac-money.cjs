@@ -21,7 +21,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await go(guest, "/pricing");
     for (const label of ["Start a pilot", "Book a call", "Start your record", "Bring your club", "Book a pilot", "Sponsor a chapter"]) await guest.getByRole("link", { name: label }).first().waitFor({ timeout: 10000 });
     if ((await guest.getByRole("link", { name: "Book a pilot" }).first().getAttribute("href")) !== "/book?kind=talent") throw new Error("Book a pilot goes to the wrong place");
-    if ((await guest.getByRole("link", { name: "Start a pilot" }).first().getAttribute("href")) !== "/book?kind=school") throw new Error("Start a pilot goes to the wrong place");
+    if ((await guest.getByRole("link", { name: "Start a pilot" }).first().getAttribute("href")) !== "/schools#pilot") throw new Error("Start a pilot goes to the wrong place");
   }, guest);
 
   await step("/book signed out asks to log in, and the link comes back to the same request", async () => {
