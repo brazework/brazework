@@ -13,7 +13,7 @@ engineering drawing: a calm sheet with a faint grid, the work drawn in ink, and 
 it, who signed it and what's still waiting.
 
 - **Work first.** The thing someone made is the biggest thing on its page. Chrome stays quiet.
-- **Ember on every page.** The Ask Ember bar sits at the top of the main column. Its answers and
+- **Torch on every page.** The Ask Torch bar sits at the top of the main column. Its answers and
   approve cards open in the page, never on another screen.
 - **One obvious next action per page.** A page shows at most one `NextStrip` and one primary
   button. Everything else is a plain link or a quiet button.
@@ -22,7 +22,7 @@ it, who signed it and what's still waiting.
   counts on a record, its timeline, each entry): green (`--ok`) for signed by a person, blue
   (`--info`) for backed by GitHub, dashed amber (`--wait`) for waiting to be signed. Waiting is
   always dashed, so it never reads as the solid gold Pro seal. The one brand colour, brazed copper
-  (`--brand`), belongs to Ember and the landing page only, never to a status.
+  (`--brand`), belongs to Torch and the landing page only, never to a status.
 - **Depth, not flatness** (premium pass, December 2026). Icons sit on lit tiles (`Gem`,
   `components/app/gem.tsx`): a tinted face lit from the top, a bright top edge and a soft shadow in
   the tile's own colour, the glyph in two tones. A tile takes a proof colour only when it is proof
@@ -66,7 +66,7 @@ it, who signed it and what's still waiting.
 | `TitleBlock` | `title-block.tsx` | Where something stands, as a drawing's title block: a few labelled cells (Club, Signed, Waiting, Started). Replaces rows of "big number, small label" tiles. |
 | `Timeline`, `TimelineRow` | `timeline.tsx` | Anything that happened in order: milestones, a build log, a club's term. Each row's `state` sets its marker: signed (green seal), waiting (dashed), logged, draft, declined. |
 | `VerifiedStamp`, `VouchStamp`, `ProStamp`, `WaitingStamp` | `verified-seal.tsx` | Who signed it, and their role; or who it's waiting for (dashed, never green). |
-| `ApproveCard` | `approve-card.tsx` | Something Ember or a member's tool drafted, waiting for their OK, in the page: a short summary, then **Confirm-style button that says what happens** ("Log and send to club"), **Edit**, **Not now**. Shows done at once (optimistic) and rolls back with the reason. |
+| `ApproveCard` | `approve-card.tsx` | Something Torch or a member's tool drafted, waiting for their OK, in the page: a short summary, then **Confirm-style button that says what happens** ("Log and send to club"), **Edit**, **Not now**. Shows done at once (optimistic) and rolls back with the reason. |
 | `EmptyState` | `page-ui.tsx` | An empty list. Says what goes here and offers the first action; never just "Nothing here". |
 | `List`, `ListRow` | `list.tsx` | Dense lists (people, clubs, events, requests): one row each, leading picture, title, one meta line, one trailing action. |
 | `Panel`, `Tabs`, `Skeleton` | `page-ui.tsx` | A bordered section; link tabs that live in the URL; placeholders the same size as what they stand for. |

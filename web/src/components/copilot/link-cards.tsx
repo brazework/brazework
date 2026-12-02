@@ -45,7 +45,7 @@ function Entity({ kind, id }: { kind: "c" | "u"; id: string }) {
           <CommunityBadge id={p.id} name={p.name} size={40} logo={p.logo} accent={p.accent} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{p.name}</span>
-            <span className="mt-0.5 flex items-center gap-1 text-[11px] text-faint"><Users className="size-3" /> {p.members} {p.members === 1 ? "member" : "members"}{p.privacy === "approval" && <><Lock className="ml-1 size-3" /> Approval</>}</span>
+            <span className="mt-0.5 flex items-center gap-1 text-xs text-faint"><Users className="size-3" /> {p.members} {p.members === 1 ? "member" : "members"}{p.privacy === "approval" && <><Lock className="ml-1 size-3" /> Approval</>}</span>
             {p.about && <span className="mt-0.5 line-clamp-1 block text-xs text-muted">{p.about}</span>}
           </span>
         </>

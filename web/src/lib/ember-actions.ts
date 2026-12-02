@@ -3,10 +3,19 @@
 // with `finish` starts the sentence and waits for the member to add the rest; the others ask at once.
 // Worded for who's asking: a student's work is verified by their club, someone who works asks a
 // person who saw it. Pure, so the wording is unit-tested (tests/ember-actions.test.ts).
+// BRA-65: a few that fit, not all eight. With work on the record, the ones that get it signed and use
+// it; with nothing yet, the ones that start a record (asking to verify or for résumé bullets from an
+// empty record could only fail).
 
 export type EmberAction = { id: "log" | "post" | "github" | "sign" | "review" | "story" | "event" | "people"; label: string; text: string; finish?: string };
 
-export function emberActions({ field, student }: { field?: string | null; student: boolean }): EmberAction[] {
+export function emberActions({ field, student, hasWork = true }: { field?: string | null; student: boolean; hasWork?: boolean }): EmberAction[] {
+  const all = allActions(field, student);
+  const pick = (ids: EmberAction["id"][]) => ids.map((id) => all.find((a) => a.id === id)!);
+  return hasWork ? pick(["log", "sign", "review", "github", "story"]) : pick(["log", "github", "post", "people"]);
+}
+
+function allActions(field: string | null | undefined, student: boolean): EmberAction[] {
   const f = field?.trim();
   return [
     { id: "log", label: "Log what I did", text: "Today I ", finish: "Say what you finished, with a number if you have one. Torch turns it into a milestone for you to check." },

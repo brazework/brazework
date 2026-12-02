@@ -1,4 +1,5 @@
 "use client";
+import { Gem } from "@/components/app/gem";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, BadgeCheck, CalendarCheck, CalendarPlus, Check, ExternalLink, Flag, Loader2, Megaphone, MessageSquare, PenLine, PencilLine, Sparkles, Target, Bookmark, UserPlus, Users, X } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +29,8 @@ import { rememberThis } from "@/lib/ember-memory";
 import { GOAL_KINDS } from "@/lib/goals";
 import { RELATIONSHIPS } from "@/lib/vouch-email";
 
-const field = "w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-line-strong";
+// Fields sit recessed in the raised card (docs/design/app.md: field-well inside panel-raised; BRA-65).
+const field = "field-well w-full rounded-xl px-3 py-2 text-sm outline-none";
 const HEAD = {
   memory: { icon: Bookmark, title: "Remember this", done: "Remembered", href: "/settings#ember", go: "See what Torch remembers" },
   goal: { icon: Target, title: "Set your goal", done: "Goal set", href: "/feed", go: "See your path on Home" },
@@ -49,7 +51,7 @@ const HEAD = {
   invite: { icon: Users, title: "Accept a club invite", done: "You're in", href: "", go: "Open the club" },
 } as const;
 // Shown under a field a card changes: what's there now.
-const was = (v: string) => <span className="block text-[11px] text-faint">Now: {v ? (v.length > 140 ? `${v.slice(0, 140)}…` : v) : "empty"}</span>;
+const was = (v: string) => <span className="block text-xs text-faint">Now: {v ? (v.length > 140 ? `${v.slice(0, 140)}…` : v) : "empty"}</span>;
 
 // ISO time <-> the value a datetime-local input wants (the member's own timezone).
 const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -180,12 +182,12 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
 
   if (state === "dismissed") return <p className="mt-2 text-xs text-faint">Dismissed. Nothing was saved.</p>;
   return (
-    <motion.div layout role="group" aria-label={`${h.title}${fromTool ? ` from ${fromTool.via}` : ""}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("relative mt-3 rounded-2xl border p-4 text-sm whitespace-normal", state === "done" ? "border-[color-mix(in_oklab,var(--ok)_40%,transparent)] bg-[color-mix(in_oklab,var(--ok)_8%,transparent)]" : "grad-edge")}>
+    <motion.div layout role="group" aria-label={`${h.title}${fromTool ? ` from ${fromTool.via}` : ""}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("relative mt-3 rounded-2xl border p-4 text-sm whitespace-normal", state === "done" ? "border-[color-mix(in_oklab,var(--ok)_40%,transparent)] bg-[color-mix(in_oklab,var(--ok)_8%,transparent)]" : "panel-raised")}>
       {state === "done" && <Celebrate />}
       <div className="flex items-center gap-2">
-        <span className={cn("grid size-7 place-items-center rounded-lg", state === "done" ? "bg-ok text-white" : "bg-accent-grad text-on-accent")}>{state === "done" ? <Check className="size-4" /> : <h.icon className="size-4" />}</span>
+        <Gem size="sm">{state === "done" ? <Check /> : <h.icon />}</Gem>
         <span className="font-semibold text-text">{p.kind === "rsvp" && p.cancel ? (state === "done" ? "You're not going" : "Take back your RSVP") : state === "done" ? (held ? "Sent for review" : h.done) : h.title}</span>
-        {state === "open" && <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-faint"><Sparkles className="size-3" /> Drafted by {fromTool ? fromTool.via : "Torch"} · not saved yet</span>}
+        {state === "open" && <span className="ml-auto inline-flex items-center gap-1 text-xs text-faint"><Sparkles className="size-3.5" /> Drafted by {fromTool ? fromTool.via : "Torch"} · not saved yet</span>}
       </div>
 
       {state === "done" ? (
@@ -240,8 +242,8 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
                 <label className="text-xs text-muted">Their email<input aria-label="Their email" type="email" value={p.email} onChange={(e) => set({ email: e.target.value })} maxLength={254} autoComplete="off" placeholder="name@company.com" className={cn(field, "mt-1")} /></label>
                 <label className="text-xs text-muted">They&apos;re<select aria-label="They're" value={p.relationship} onChange={(e) => set({ relationship: e.target.value })} className={cn(field, "mt-1")}>{Object.entries(RELATIONSHIPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
               </div>
-              <p className="text-[11px] text-faint">A work or university address carries the most weight; a personal one works too, and the signature says which kind it came from.</p>
-              {askLinkedin && <label className="text-xs text-muted">Your LinkedIn profile<input aria-label="Your LinkedIn profile" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} maxLength={300} autoComplete="off" placeholder={LINKEDIN_PLACEHOLDER} className={cn(field, "mt-1")} /><span className="mt-1 block text-[11px] text-faint">{LINKEDIN_WHY} {LINKEDIN_PRIVATE}</span></label>}
+              <p className="text-xs text-faint">A work or university address carries the most weight; a personal one works too, and the signature says which kind it came from.</p>
+              {askLinkedin && <label className="text-xs text-muted">Your LinkedIn profile<input aria-label="Your LinkedIn profile" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} maxLength={300} autoComplete="off" placeholder={LINKEDIN_PLACEHOLDER} className={cn(field, "mt-1")} /><span className="mt-1 block text-xs text-faint">{LINKEDIN_WHY} {LINKEDIN_PRIVATE}</span></label>}
             </>
           )}
           {p.kind === "project" && (
@@ -297,7 +299,7 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
                 ))}
               </div>
               <div className="flex flex-wrap gap-1.5 text-xs text-muted"><span className="rounded-full bg-surface-2 px-2 py-0.5">{p.field}</span>{p.topics.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2 py-0.5">#{t}</span>)}</div>
-              <p className="text-[11px] text-faint">You&apos;ll own it. Rules, a cover, invites and the rest are in Manage once it&apos;s made.</p>
+              <p className="text-xs text-faint">You&apos;ll own it. Rules, a cover, invites and the rest are in Manage once it&apos;s made.</p>
             </>
           )}
           {p.kind === "join" && <p className="text-text-2"><b className="font-medium">{p.club_name}</b> · {p.privacy === "public" ? "open to join" : "the club approves new members, so this sends a request"}</p>}
@@ -365,7 +367,7 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
           {/* What Torch does once this is confirmed (the spec's part 3): it carries on by itself. */}
           {p.then && <p className="text-xs text-muted"><span className="font-medium text-text-2">Then:</span> {p.then}</p>}
           <div className="flex items-center gap-2">
-            <button type="button" onClick={confirm} disabled={pending} className="bg-accent-grad inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-medium text-on-accent transition active:scale-95 disabled:opacity-50">
+            <button type="button" onClick={confirm} disabled={pending} className="btn-ink inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-medium">
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} {labels.confirm}
             </button>
             {labels.edit && short && <button type="button" onClick={() => setEditing(true)} disabled={pending} className="inline-flex h-9 items-center gap-1 rounded-lg border border-line px-3 text-sm text-text-2 transition hover:bg-hover hover:text-text"><PencilLine className="size-4" /> {labels.edit}</button>}
