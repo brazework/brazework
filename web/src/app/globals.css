@@ -405,10 +405,12 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
    blur would change nothing you can see and would cost a repaint on every scroll frame. */
 @utility glass-card {
   /* Sleek pass (2026-11-30, Linear/Mercury-like): a flat panel, a 1px edge and the faintest lift.
-     The name stays so markup needn't change. */
-  background: var(--surface);
+     The name stays so markup needn't change.
+     Premium pass (2026-12-01, BRA-44): every card is the raised panel Home uses (panel-raised): a lit
+     top edge and a two-step shadow. Defined below with panel-raised's tokens. */
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, var(--surface)), var(--surface) 55%);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
   transition: border-color 0.15s ease, box-shadow 0.2s ease;
   &:hover, &:focus-within { border-color: var(--border-strong); }
 }
@@ -416,8 +418,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
    two-step shadow so posts read as objects on the sheet; a little more lift and a firmer edge on hover.
    Dark has no light to cast a shadow on, so a faint bright top edge does the lifting there. */
 :root {
-  --feed-shadow: 0 1px 2px rgb(15 16 18 / 0.04), 0 8px 20px -12px rgb(15 16 18 / 0.14);
-  --feed-shadow-hover: 0 1px 2px rgb(15 16 18 / 0.05), 0 14px 32px -14px rgb(15 16 18 / 0.22);
+  --feed-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(15 16 18 / 0.04), 0 8px 20px -12px rgb(15 16 18 / 0.14);
+  --feed-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(15 16 18 / 0.05), 0 14px 32px -14px rgb(15 16 18 / 0.22);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -459,10 +461,10 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* Home's top panel (2026-11-26): the clearest glass in the app. It sits still at the top of the page,
    so a real backdrop blur costs nothing on scroll; the app's soft lights glow through it. */
 .home-glass {
-  /* Sleek pass (2026-11-30): the same flat panel as every card. */
-  background: var(--surface);
+  /* Sleek pass (2026-11-30): the same flat panel as every card. Premium pass (BRA-44): raised. */
+  background: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, var(--surface)), var(--surface) 55%);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
 }
 /* The default banner on a profile, a club and a project: a smooth graphite surface in both themes, with
    a soft white light from the top right (2026-11-26: no copper or blue, like the page ground). A club
@@ -500,9 +502,10 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* (2026-11-26) Icons with depth: each sits on a small glass tile, drawn in two tones (the stroke,
    and a faint fill of the same colour). The current page's tile is filled ink and lifts. */
 .nav-icon {
-  /* Sleek pass (2026-11-30): a flat tile, no gloss. */
-  background: var(--surface-2);
+  /* Sleek pass (2026-11-30): a flat tile, no gloss. Premium pass (BRA-44): a neutral lit tile, like .gem. */
+  background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
   border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.1);
 }
 .icon-duo { fill: color-mix(in oklab, currentColor 16%, transparent); }
 
@@ -515,6 +518,26 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
    - .btn-ink: the primary button, ink with a light falling on it; disabled reads as a quiet well, not grey fog. */
 /* In the components layer, so a utility on a tile (hidden, a size) still wins. */
 @layer components {
+/* Premium pass (BRA-44): a card drawn inline (a rounded bg-surface box with a line border, about 90
+   of them across the app) gets panel-raised's lit top edge and two-step shadow, without editing each.
+   Form fields aren't matched (the element list), and a card with its own shadow utility keeps it. */
+:is(div, section, article, aside, ul, ol, dl, li, a, form, header, details).bg-surface.border-line:is(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, transparent), transparent 55%);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
+}
+/* Premium pass (BRA-44): a small icon tile drawn inline (a grid, centred, rounded, on surface-2, with
+   an icon in it) becomes a neutral lit tile like Gem, wherever it is. */
+.grid.place-items-center.bg-surface-2:is(.rounded-md, .rounded-lg, .rounded-xl):has(> svg) {
+  background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.1);
+}
+/* Premium pass (BRA-44): every ink button in the app (bg-text or bg-accent with the matching text
+   colour) gets the light btn-ink has, without touching each button's markup. */
+:is(a, button, label, span).bg-text:is(.text-surface, .text-bg), :is(a, button, label, span).bg-accent.text-on-accent {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.18), 0 6px 14px -8px rgb(0 0 0 / 0.4);
+}
 .gem {
   --gem: var(--text-2);
   position: relative;
@@ -532,7 +555,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
     0 1px 2px rgb(0 0 0 / 0.12),
     0 6px 14px -8px color-mix(in oklab, var(--gem) 55%, transparent);
 }
-.gem svg { fill: color-mix(in oklab, currentColor 20%, transparent); stroke-width: 1.9; }
+.gem svg { stroke-width: 1.9; }
 .gem[data-dashed] { border-style: dashed; border-color: color-mix(in oklab, var(--gem) 60%, transparent); }
 .gem-ok { --gem: var(--ok); }
 .gem-wait { --gem: var(--wait); }
@@ -580,6 +603,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 10px -6px color-mix(in oklab, var(--brand) 70%, transparent);
 }
 .week-off { background: var(--surface-2); border: 1px solid var(--border); box-shadow: var(--well); }
+/* Initials where there's no photo (ui.tsx Avatar, BRA-44): a lit disc, not a flat grey circle. */
+.avatar-initials {
+  background: radial-gradient(110% 90% at 30% 0%, color-mix(in oklab, var(--text) 12%, transparent), transparent 70%), linear-gradient(180deg, var(--raised), color-mix(in oklab, var(--raised) 80%, var(--bg)));
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.15);
+}
+/* Signed work in a chart (charts.tsx, BRA-44): green lit from the top, not a flat fill. */
+.bar-ok {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ok) 72%, white), var(--ok));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 4px 12px -6px color-mix(in oklab, var(--ok) 60%, transparent);
+}
 /* The streak's count on the This week card: copper, lit from the top. */
 .streak-badge {
   color: var(--brand);

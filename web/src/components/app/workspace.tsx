@@ -1,4 +1,5 @@
-import { BadgeCheck, ChevronRight, FolderGit2, GraduationCap, House, MessageCircle, Users } from "lucide-react";
+import { BadgeCheck, ChevronRight, FolderGit2, GitBranch, GraduationCap, Hourglass, House, MessageCircle, Users } from "lucide-react";
+import { Gem } from "@/components/app/gem";
 import Link from "next/link";
 import { Ember } from "@/components/ember/ember";
 import { cn } from "@/lib/forge";
@@ -14,7 +15,7 @@ export const PLACE_ICON: Record<PlaceId, typeof House> = { home: House, school: 
 
 // Small buttons for a bar or a section head: quiet by default, ink for the one primary action.
 export const btnCls = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:bg-hover hover:text-text active:scale-[0.98] [&_svg]:size-3.5";
-export const btnPrimaryCls = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-text px-3 text-[13px] font-medium text-surface transition hover:opacity-90 active:scale-[0.98] [&_svg]:size-3.5";
+export const btnPrimaryCls = "btn-ink inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium [&_svg]:size-3.5";
 
 type Crumb = { label: string; href?: string };
 type BarTab = { id: string; label: string; href: string; count?: number };
@@ -29,9 +30,7 @@ export function PlaceBar({ place, label, crumbs = [], tabs, active, actions, cla
   return (
     <div className={cn("mb-6 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-3", className)}>
       <nav aria-label="You are here" className="flex min-w-0 items-center gap-1.5 text-[13px]">
-        <span className="grid size-6 shrink-0 place-items-center rounded-md border border-line bg-surface text-text-2">
-          {Icon ? <Icon className="size-3.5" strokeWidth={2} /> : <Ember size={18} />}
-        </span>
+        {Icon ? <Gem size="sm" className="size-6 rounded-md [&_svg]:size-3.5"><Icon strokeWidth={2} /></Gem> : <span className="grid size-6 shrink-0 place-items-center"><Ember size={18} /></span>}
         <Label className="text-[13px] font-medium text-text">{label}</Label>
         {crumbs.map((c, i) => (
           <span key={i} className="flex min-w-0 items-center gap-1.5">
@@ -67,12 +66,13 @@ export type LedgerCell = { label: string; value: React.ReactNode; href?: string;
 
 export function Ledger({ label, cells, className }: { label: string; cells: LedgerCell[]; className?: string }) {
   return (
-    <dl aria-label={label} className={cn("grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] sm:flex [&>*:last-child:nth-child(odd)]:col-span-2", className)}>
+    <dl aria-label={label} className={cn("panel-raised grid grid-cols-2 overflow-hidden rounded-xl sm:flex [&>*:last-child:nth-child(odd)]:col-span-2", className)}>
       {cells.map((c) => {
         const body = (
           <>
             <dt className="flex items-center gap-1.5 text-[12px] text-muted">
-              {c.tone && <span aria-hidden="true" className={cn("block", c.tone === "ok" && "size-1.5 rounded-full bg-ok", c.tone === "info" && "size-1.5 rotate-45 rounded-[1px] bg-info", c.tone === "wait" && "size-2 rounded-full border-[1.5px] border-dashed border-wait")} />}
+              {/* Premium pass (BRA-44): proof's colour on a lit tile, not a flat dot. */}
+              {c.tone && <Gem tone={c.tone} size="xs">{c.tone === "ok" ? <BadgeCheck /> : c.tone === "info" ? <GitBranch /> : <Hourglass />}</Gem>}
               {c.label}
             </dt>
             <dd className={cn("mt-1 text-[22px] leading-none font-semibold tracking-[-0.02em] tabular-nums", c.tone === "ok" ? "text-ok" : c.tone === "info" ? "text-info" : c.tone === "wait" ? "text-wait" : "text-text")}>{c.value}</dd>
@@ -103,7 +103,7 @@ export function SectionHead({ id, title, count, note, action, icon }: { id?: str
 
 // A box of dense rows, separated by hairlines (Linear's issue list). Use with <Row>.
 export function Rows({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-  return <ul aria-label={label} className={cn("divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]", className)}>{children}</ul>;
+  return <ul aria-label={label} className={cn("panel-raised divide-y divide-line overflow-hidden rounded-xl", className)}>{children}</ul>;
 }
 
 // One row: leading mark, a title with a one-line meta under it, and right-hand columns. The whole
@@ -132,7 +132,7 @@ export function Row({ href, leading, title, meta, columns, trailing, className }
 // A quiet property list for a page's side column (Linear's issue properties): label on the left,
 // value on the right, hairlines between groups. Replaces the stack of side cards.
 export function Properties({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
-  return <aside aria-label={label} className={cn("divide-y divide-line rounded-xl border border-line bg-surface shadow-[var(--shadow)]", className)}>{children}</aside>;
+  return <aside aria-label={label} className={cn("panel-raised divide-y divide-line rounded-xl", className)}>{children}</aside>;
 }
 
 export function PropertyGroup({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {

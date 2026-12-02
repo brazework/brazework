@@ -48,7 +48,7 @@ export function Avatar({ first, last, size = 40, className, src }: { first: stri
     );
   return (
     <span
-      className={cn("inline-grid shrink-0 place-items-center rounded-full border border-line-strong bg-raised font-semibold text-text", className)}
+      className={cn("avatar-initials inline-grid shrink-0 place-items-center rounded-full border border-line-strong bg-raised font-semibold text-text", className)}
       style={{ width: size, height: size, fontSize: size * 0.36 }}
       aria-hidden="true"
     >
