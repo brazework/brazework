@@ -58,7 +58,9 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
   return (
     <>
     <section className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
-      {v.relationship === "sponsor"
+      {v.class
+        ? <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "A student"}</b> asked you, as the professor of {v.class}, to sign the result of their class project. Sign it if you saw it.</p>
+        : v.relationship === "sponsor"
         ? <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "The team"}</b> logged this on the capstone project you sponsor. If you saw it, sign it off.</p>
         : <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "Someone"}</b> listed you as {SIGNER_ROLES[v.relationship] ?? SIGNER_ROLES.other} who saw this happen.</p>}
       <p className="mt-1 text-xs text-faint">About 30 seconds. No account needed: this link is how we know it&apos;s you.</p>

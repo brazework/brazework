@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Notifications" };
 
 type N = {
   id: number; actor_id: string | null; actor_first: string; actor_last: string;
-  kind: "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "school_club_waiting" | "school_club_decided" | "sponsor_message";
+  kind: "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "school_club_waiting" | "school_club_decided" | "sponsor_message" | "plan_signed" | "plan_declined";
   post_id: string | null; community_id: string | null; milestone_id?: string | null; project_id?: string | null; community_name: string; snippet: string; read: boolean; created_at: string;
 };
 
@@ -73,6 +73,10 @@ function describe(items: N[]) {
     // A capstone sponsor wrote to the team (capstone-sponsors.sql, BRA-32): the sponsor's name in
     // actor_first, the company in community_name. The team and the class's faculty get it.
     case "sponsor_message": return { icon: Building2, href: n.project_id ? `/projects/${n.project_id}#sponsor` : "/notifications", text: <>{who} from <strong className="font-medium text-text">{n.community_name || "your sponsor"}</strong> wrote to the team</>, quote: n.snippet, cta: "Read and reply" };
+    // A class project's professor answered the team's plan by link (class-signoffs.sql, BRA-9): their name
+    // in actor_first ("Your professor" on a decline), the class in community_name.
+    case "plan_signed": return { icon: GraduationCap, href: n.project_id ? `/projects/${n.project_id}#class-signoffs` : "/notifications", text: <>{who} signed your team&apos;s plan{where}</>, quote: n.snippet, cta: "See it" };
+    case "plan_declined": return { icon: GraduationCap, href: n.project_id ? `/projects/${n.project_id}#class-signoffs` : "/notifications", text: <>{who} didn&apos;t sign your team&apos;s plan{where}. Talk it over, then ask again</>, quote: n.snippet };
     case "community_approved": return { icon: Users, href: `/c/${n.community_id}`, text: <>You&apos;re in: your request to join <strong className="font-medium text-text">{n.community_name}</strong> was approved</> };
     // A verified company looked at your profile (who-looked.sql): named by company, never by person.
     case "company_view": return { icon: Building2, href: "/dashboard", text: <><strong className="font-medium text-text">{n.community_name}</strong> looked at your profile</>, cta: "See who looked" };

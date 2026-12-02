@@ -1,5 +1,6 @@
 import { emberCreditCost } from "@/lib/ember-credits";
 import { ProjectSignoff } from "./signoff";
+import { ClassSignoffs, type ClassSignoffData } from "./class-signoffs";
 import { SponsorPanel, type SponsorView } from "./sponsor-panel";
 import { SponsorThread } from "./sponsor-thread";
 import type { SponsorMessage } from "@/lib/sponsors";
@@ -135,6 +136,18 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const [sponsorRes, canSponsorRes, threadRes] = f.capstoneSponsors && p.community_id
     ? await Promise.all([supabase.rpc("project_sponsor", { p_project: id }), supabase.rpc("can_set_sponsor", { p_project: id }), supabase.rpc("sponsor_thread", { p_project: id })])
     : [{ data: null }, { data: false }, { data: null }];
+  // A class project, signed by its professor at the start (the plan) and the end (the result)
+  // (supabase/class-signoffs.sql, BRA-9). Null for a project outside a class, or one this reader can't read.
+  const [classRes, classMine] = f.classSignoffs && p.community_id
+    ? await Promise.all([
+      supabase.rpc("class_signoffs", { p_project: id }),
+      supabase.from("milestones").select("id, title, evidence, evidence_items").eq("project_id", id).eq("owner_id", user.id).eq("community_id", p.community_id).in("status", ["draft", "pending"]).order("achieved_on", { ascending: false }).limit(20),
+    ])
+    : [{ data: null }, { data: [] }];
+  const classSignoffs = (classRes.data ?? null) as ClassSignoffData | null;
+  // Your results on it the professor could sign at the end: logged on the class, waiting, with evidence.
+  const classResults = ((classMine.data ?? []) as { id: string; title: string; evidence: string; evidence_items?: unknown[] | null }[])
+    .filter((m) => m.evidence || (m.evidence_items ?? []).length > 0).map((m) => ({ id: m.id, title: m.title }));
   const sponsor = (sponsorRes.data ?? null) as SponsorView | null;
   const canSponsor = canSponsorRes.data === true;
   // Talk to this team: what the sponsor and the team wrote, for the team and the class's faculty (null for anyone else).
@@ -227,6 +240,9 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
         {/* A sign-off: several of its results, one person, one email (signoff.tsx). For the owner, once
             there are at least two results nobody has been asked about and no club has. */}
         {own && signoffResults.length >= 2 && <ProjectSignoff projectId={p.id} results={signoffResults} done={p.status === "completed"} />}
+
+        {/* A class project: the professor's signatures at the start and the end, with who and when (class-signoffs.tsx). */}
+        {classSignoffs && <ClassSignoffs projectId={p.id} data={classSignoffs} summary={p.summary} results={classResults} />}
 
         {/* Milestones: what was signed, by whom, and what's waiting; drafts for it right here. */}
         {(milestones.length > 0 || builder) && (
