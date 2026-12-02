@@ -24,7 +24,8 @@ export function Seal({ size = 20, className, tone = "club" }: { size?: number; c
 }
 
 // Vouched for instead of club-verified (supabase/vouches.sql): "Name, Role · domain", when.
-export function VouchStamp({ by, when, className }: { by: string; when?: string | null; className?: string }) {
+// `note` replaces "Saw the work" when the signer has a known part in it ("Capstone sponsor").
+export function VouchStamp({ by, when, note, className }: { by: string; when?: string | null; note?: string; className?: string }) {
   // Block-level and capped at its container, so a long "Name, Role · domain" truncates on a phone
   // instead of widening the page (an inline-flex grows to fit its text).
   return (
@@ -32,7 +33,7 @@ export function VouchStamp({ by, when, className }: { by: string; when?: string 
       <Seal size={18} />
       <span className="min-w-0 leading-tight">
         <span className="block truncate text-xs font-semibold text-text" title={`Signed by ${by}`}>Signed by {by}</span>
-        {when && <span suppressHydrationWarning className="block truncate text-[11px] text-faint">Saw the work · {when}</span>}
+        {(when || note) && <span suppressHydrationWarning className="block truncate text-[11px] text-faint">{note ?? "Saw the work"}{when ? ` · ${when}` : ""}</span>}
       </span>
     </span>
   );
