@@ -1,6 +1,8 @@
 "use client";
 import { BadgeCheck, Building2, Check, Download, FileText, FolderKanban, Globe, Users } from "lucide-react";
 import { useState } from "react";
+import { H2 } from "./sections";
+import { useScrollRun } from "./use-scroll-run";
 import { Seal } from "@/components/app/verified-seal";
 import { cn } from "@/lib/forge";
 
@@ -11,6 +13,12 @@ import { cn } from "@/lib/forge";
 // sign-off, the evidence and the club's numbers change with it. Ticking outcomes at verification is
 // being built with pilot schools (the Evidence room says so). A guide at the top walks the three
 // moves. Example school, people, companies and numbers; nothing here is saved.
+//
+// A journey since 2026-12-01 (PortalTour): the section locks and scrolling plays a tour through it.
+// Team Atlas's milestone opens, Prof. Ruiz verifies it, and it turns up in the showcase, with the
+// sponsor, in the dean's evidence and in student life's view. Click anything and the portal is yours
+// from there; scroll on to the next stop and the tour picks up again. Where nothing locks (a short
+// screen, reduced motion) it's the portal to try, as before.
 
 type Sub = { id: string; team: string; members: string; title: string; file: string; club?: string; sponsor?: string; verified: boolean; outcomes: number[] };
 const OUTCOMES = ["Solving complex problems", "Engineering design", "Communication", "Ethics", "Teamwork", "Experimentation", "Learning"];
@@ -31,13 +39,47 @@ const ROOMS = [
   { id: "clubs", label: "Clubs", who: "Student life", icon: Users },
 ] as const;
 type Room = (typeof ROOMS)[number]["id"];
+type View = { room: Room; subs: Sub[]; open: string | null; fresh: number[]; exported: boolean };
 
-export function Portal() {
-  const [room, setRoom] = useState<Room>("projects");
-  const [subs, setSubs] = useState(START);
-  const [open, setOpen] = useState<string | null>(null);
-  const [fresh, setFresh] = useState<number[]>([]);
-  const [exported, setExported] = useState(false);
+// The tour, one stop per stretch of scrolling: what the portal shows there, and what it says.
+const FIRST: View = { room: "projects", subs: START, open: null, fresh: [], exported: false };
+const ATLAS = START.map((s) => (s.id === "a" ? { ...s, verified: true } : s));
+const TOUR: { say: string; view: View }[] = [
+  { say: "Your class's teams log what they built", view: FIRST },
+  { say: "Open Team Atlas's milestone and check the evidence", view: { ...FIRST, open: "a" } },
+  { say: "Verified: it's on each teammate's record", view: { ...FIRST, subs: ATLAS, open: "a", fresh: START[0].outcomes } },
+  { say: "Admissions shows it on the public showcase", view: { ...FIRST, room: "showcase", subs: ATLAS, fresh: START[0].outcomes } },
+  { say: "Its sponsor gets results to sign off", view: { ...FIRST, room: "sponsors", subs: ATLAS, fresh: START[0].outcomes } },
+  { say: "It counts in the dean's evidence", view: { ...FIRST, room: "evidence", subs: ATLAS, fresh: START[0].outcomes } },
+  { say: "Student life sees what every club builds", view: { ...FIRST, room: "clubs", subs: ATLAS, fresh: START[0].outcomes } },
+];
+
+// /schools' portal section: it locks on a phone or a laptop and the scroll plays the tour.
+export function PortalTour() {
+  const { run, pinned, at } = useScrollRun(TOUR.length, { phone: true });
+  return (
+    <section id="portal" ref={run} aria-labelledby="portal-h" data-pinned={pinned || undefined} style={{ "--tour-len": `${TOUR.length * 46 + 100}svh` } as React.CSSProperties} className="tour-run scroll-mt-20 pb-16 md:pb-24">
+      <div className="tour-pin">
+        <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
+          <h2 id="portal-h" className={H2}>Try the portal</h2>
+          <p className="tour-lead mt-4 max-w-[40rem] text-lg leading-relaxed text-muted">A class&apos;s projects the way your faculty verify them, and the views your offices get. Verify a team&apos;s milestone, then see where it counts.</p>
+          <div className="mt-6 md:mt-8"><Portal tour={pinned ? at : null} /></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Portal({ tour = null }: { tour?: number | null }) {
+  // While the tour plays, the portal shows its stop; once you act, it's yours until the tour moves on.
+  const [own, setOwn] = useState<View>(FIRST);
+  const [mineAt, setMineAt] = useState<number | null>(null);
+  const touring = tour !== null && mineAt !== tour;
+  const view = touring ? TOUR[tour].view : own;
+  const act = (f: (v: View) => View) => { setOwn(f(view)); setMineAt(tour); };
+  const { room, subs, open, fresh, exported } = view;
+  const setOpen = (id: string | null) => act((v) => ({ ...v, open: id }));
+  const setExported = (x: boolean) => act((v) => ({ ...v, exported: x }));
   const sub = subs.find((s) => s.id === open);
   const mine = subs.filter((s) => s.verified && s.id !== "c");
   const done = mine.length;
@@ -47,15 +89,21 @@ export function Portal() {
   const clubs = CLUBS.map((c) => ({ ...c, builds: c.builds + mine.filter((s) => s.club === c.name).length }));
   const verifiedTeam = (id: string | null) => !!id && subs.some((s) => s.id === id && s.verified);
 
-  const tick = (i: number) => setSubs((all) => all.map((s) => s.id === open ? { ...s, outcomes: s.outcomes.includes(i) ? s.outcomes.filter((x) => x !== i) : [...s.outcomes, i].sort() } : s));
-  const verify = () => {
-    setSubs((all) => all.map((s) => (s.id === open ? { ...s, verified: true } : s)));
-    setFresh(sub ? sub.outcomes : []);
-  };
-  const go = (r: Room) => { setRoom(r); if (r !== "projects") setOpen(null); };
+  const tick = (i: number) => act((v) => ({ ...v, subs: v.subs.map((s) => s.id === v.open ? { ...s, outcomes: s.outcomes.includes(i) ? s.outcomes.filter((x) => x !== i) : [...s.outcomes, i].sort() } : s) }));
+  const verify = () => act((v) => ({ ...v, subs: v.subs.map((s) => (s.id === v.open ? { ...s, verified: true } : s)), fresh: sub ? sub.outcomes : [] }));
+  const go = (r: Room) => act((v) => ({ ...v, room: r, open: r !== "projects" ? null : v.open }));
 
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-line bg-surface story-device">
+    <div className="panel-raised overflow-hidden rounded-[1.5rem] story-device">
+      {tour !== null && (
+        <div className="border-b border-line px-4 pt-3 pb-2.5 sm:px-5">
+          <p className="flex items-baseline justify-between gap-3 text-[13px]">
+            <span key={tour} className="hero-rise min-w-0 truncate font-medium">{TOUR[tour].say}</span>
+            <span className="shrink-0 font-mono text-[11px] text-faint tabular-nums">{touring ? `${tour + 1} of ${TOUR.length}` : "Yours: scroll to go on"}</span>
+          </p>
+          <div aria-hidden="true" className="seam mt-2.5" style={{ "--seam": (tour + 1) / TOUR.length } as React.CSSProperties}><span className="seam-fill" /><span className="seam-head" /></div>
+        </div>
+      )}
       {/* The guide: three moves, ticked as they're done. */}
       <ol aria-label="Try it" className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface-2/50 px-4 py-3 text-[13px] sm:px-5">
         {["Open a team's milestone", "Verify it", "See it in Showcase, Sponsors or Evidence"].map((t, i) => (
@@ -79,7 +127,7 @@ export function Portal() {
           ))}
         </div>
 
-        <div role="tabpanel" aria-label={ROOMS.find((r) => r.id === room)!.label} className="min-h-[26rem] p-4 sm:p-5">
+        <div role="tabpanel" aria-label={ROOMS.find((r) => r.id === room)!.label} className={cn("p-4 sm:p-5", tour !== null ? "min-h-[22.5rem]" : "min-h-[26rem]")}>
           {room === "projects" && !sub && (
             <div key="list" className="hero-rise">
               <p className="text-[12px] text-faint">ME 482 Robotics, Fall 2026</p>
@@ -120,7 +168,7 @@ export function Portal() {
               </ul>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 {sub.verified ? (
-                  <p role="status" className="inline-flex items-start gap-2 text-[13px]"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />Verified by Prof. Dana Ruiz, on each teammate&apos;s record{sub.sponsor ? `, and sent to ${sub.sponsor} to sign off` : ""}.</p>
+                  <p role="status" className="inline-flex items-start gap-2 text-[13px]"><span className="seal-stamp mt-px shrink-0"><Seal size={18} /></span>Verified by Prof. Dana Ruiz, on each teammate&apos;s record{sub.sponsor ? `, and sent to ${sub.sponsor} to sign off` : ""}.</p>
                 ) : (
                   <button type="button" onClick={verify} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-[14px] font-semibold text-on-accent transition active:scale-95"><BadgeCheck className="size-4" aria-hidden="true" />Verify</button>
                 )}
@@ -163,11 +211,11 @@ export function Portal() {
           {room === "evidence" && (
             <div key="ev" className="hero-rise">
               <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">Evidence by ABET outcome <span className="rounded-full border border-line px-1.5 py-px font-mono text-[10px] leading-4 font-normal whitespace-nowrap text-faint">With pilot schools</span></h3>
-              <p className="mt-1 text-[13px] text-muted">Verified work across the department, Fall 2026, counted by the outcomes faculty ticked. Being built with pilot schools.</p>
+              <p className="mt-1 text-[13px] text-muted">Verified work across the department, Fall 2026, counted by the ABET student outcomes (SO 1 to 7) faculty ticked. Being built with pilot schools.</p>
               <ul className="mt-4 flex flex-col gap-2">
                 {evidence.map((n, i) => (
                   <li key={OUTCOMES[i]} className="grid grid-cols-[3rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-[13px] sm:grid-cols-[11rem_minmax(0,1fr)_2.5rem]">
-                    <span className="truncate text-text-2"><span className="sm:hidden">SO {i + 1}</span><span className="max-sm:hidden">SO {i + 1} {OUTCOMES[i]}</span></span>
+                    <span title={`SO ${i + 1}: ${OUTCOMES[i]}`} className="truncate text-text-2"><span className="sm:hidden">SO {i + 1}</span><span className="max-sm:hidden">SO {i + 1} {OUTCOMES[i]}</span></span>
                     <span className="h-2 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-[linear-gradient(90deg,var(--brand),var(--heat-amber))] transition-[width] duration-700" style={{ width: `${(n / 60) * 100}%` }} /></span>
                     <span className={cn("text-right tabular-nums transition-colors", fresh.includes(i) && done > 0 ? "font-semibold text-ok" : "text-muted")}>{n}</span>
                   </li>

@@ -1413,3 +1413,24 @@ select option { background-color: var(--surface); color: var(--text); }
 @keyframes deck-back { to { scale: 0.93; opacity: 0.35; } }
 @keyframes faq-in { from { opacity: 0; translate: 48px 0; } }
 @keyframes point-in { from { opacity: 0; translate: -16px 0; } }
+
+/* ── The /schools journey (portal.tsx PortalTour, schools-interactive.tsx OfficesTour) ───────────────
+   A tour pins on a phone or a laptop (useScrollRun's phone option: tall enough, motion allowed) and
+   the scroll walks it, one stop per stretch; --tour-len is set on the section for its stops. Clear of
+   the floating nav. Unpinned, it's the plain section. */
+.tour-run[data-pinned] { height: var(--tour-len, 400svh); padding-top: 0; padding-bottom: 0; }
+.tour-run[data-pinned] > .tour-pin {
+  position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center;
+  padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; overflow: clip;
+}
+@media (max-width: 1023px) {
+  .tour-run[data-pinned] .tour-lead { display: none; }
+  /* How it works at your school (scroll-story.tsx), pinned on a phone: clear of the nav. */
+  .story-run[data-pinned] .story-pin { padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; }
+}
+/* What Brazework adds beside the LMS: each row arrives as you scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .adds-row { animation: faq-in linear both; animation-timeline: view(); animation-range: entry 5% entry 70%; }
+  }
+}

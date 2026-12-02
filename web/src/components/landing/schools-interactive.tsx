@@ -2,10 +2,13 @@
 import { BadgeCheck, Mail } from "lucide-react";
 import { useId, useState } from "react";
 import { cn } from "@/lib/forge";
-import { SCHOOL_OUTCOMES } from "./sections";
+import { H2, SCHOOL_OUTCOMES } from "./sections";
+import { useScrollRun } from "./use-scroll-run";
 
 // /schools, interactive parts (premium landing, 2026-11-27). Offices: pick an office and see the
-// report it gets (examples, marked). The portal to try is portal.tsx.
+// report it gets (examples, marked). The portal to try is portal.tsx. Since 2026-12-01 the section
+// locks and the scroll walks through the four offices (OfficesTour); click one and it's yours until
+// you scroll on to the next.
 
 
 // One preview per office, in SCHOOL_OUTCOMES's order (sections.tsx): admissions, career center, corporate
@@ -56,28 +59,45 @@ function Preview({ office }: { office: string }) {
   );
 }
 
-export function Offices() {
-  const [k, setK] = useState(0);
+export function OfficesTour() {
+  const { run, pinned, at } = useScrollRun(SCHOOL_OUTCOMES.length, { phone: true });
+  return (
+    <section ref={run} aria-labelledby="offices-h" data-pinned={pinned || undefined} style={{ "--tour-len": `${SCHOOL_OUTCOMES.length * 50 + 100}svh` } as React.CSSProperties} className="tour-run py-14 md:py-24">
+      <div className="tour-pin">
+        <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
+          <h2 id="offices-h" className={H2}>What each office gets</h2>
+          <Offices tour={pinned ? at : null} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Offices({ tour = null }: { tour?: number | null }) {
+  const [own, setOwn] = useState(0);
+  const [mineAt, setMineAt] = useState<number | null>(null);
+  const k = tour !== null && mineAt !== tour ? tour : own;
+  const setK = (n: number) => { setOwn(n); setMineAt(tour); };
   const id = useId();
   const o = SCHOOL_OUTCOMES[k];
   return (
     <div className="mt-8 grid grid-cols-1 gap-4 md:mt-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-6">
-      <div role="tablist" aria-label="Offices" aria-orientation="vertical" className="flex flex-col gap-2">
+      <div role="tablist" aria-label="Offices" aria-orientation="vertical" className={cn("flex flex-col gap-2", tour !== null && "max-lg:grid max-lg:grid-cols-2")}>
         {SCHOOL_OUTCOMES.map((x, i) => (
           <button key={x.title} type="button" role="tab" id={`${id}-t${i}`} aria-selected={k === i} aria-controls={`${id}-p`} onClick={() => setK(i)}
             onKeyDown={(e) => { const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (!d) return; e.preventDefault(); const n = (k + d + 4) % 4; setK(n); document.getElementById(`${id}-t${n}`)?.focus(); }}
             tabIndex={k === i ? 0 : -1}
-            className={cn("flex items-start gap-4 rounded-2xl border p-5 text-left transition", k === i ? "border-brand/50 bg-surface shadow-[var(--shadow-float)]" : "border-line bg-surface/50 hover:border-line-strong")}>
-            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl transition-colors", k === i ? "bg-brand text-bg" : "bg-surface-2 text-text-2")}><x.icon className="size-5" aria-hidden="true" /></span>
+            className={cn("flex items-start gap-4 rounded-2xl border p-4 text-left transition sm:p-5", tour !== null && "max-lg:items-center max-lg:gap-2.5 max-lg:p-2.5", k === i ? "panel-raised border-brand/50" : "border-line bg-surface/50 hover:border-line-strong")}>
+            <span aria-hidden="true" className={cn("gem size-10 rounded-xl transition-colors [&_svg]:size-5", tour !== null && "max-lg:size-8 max-lg:rounded-[10px] max-lg:[&_svg]:size-4", k === i && "gem-brand")}><x.icon /></span>
             <span className="min-w-0">
-              <span className="block text-xs text-faint">{x.office}</span>
-              <span className="mt-0.5 flex flex-wrap items-center gap-2"><span className="text-lg font-semibold tracking-tight">{x.title}</span>{x.soon && <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">Building with pilot schools</span>}</span>
-              <span className={cn("mt-1 block text-[15px] leading-relaxed text-muted", k !== i && "max-lg:hidden lg:line-clamp-1")}>{x.body}</span>
+              <span className={cn("block text-xs text-faint", tour !== null && "max-lg:hidden")}>{x.office}</span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-2"><span className={cn("text-lg font-semibold tracking-tight", tour !== null && "max-lg:text-[14px] max-lg:leading-tight")}>{x.title}</span>{x.soon && <span className={cn("rounded-full border border-line px-2 py-0.5 text-[11px] text-muted", tour !== null && "max-lg:hidden")}>Building with pilot schools</span>}</span>
+              <span className={cn("mt-1 block text-[15px] leading-relaxed text-muted", (k !== i || tour !== null) && "max-lg:hidden", k !== i && "lg:line-clamp-1")}>{x.body}</span>
             </span>
           </button>
         ))}
       </div>
-      <div id={`${id}-p`} role="tabpanel" aria-labelledby={`${id}-t${k}`} className="hero-window relative min-h-[20rem] rounded-2xl border border-line bg-surface p-6">
+      <div id={`${id}-p`} role="tabpanel" aria-labelledby={`${id}-t${k}`} className="hero-window panel-raised relative min-h-[18rem] rounded-2xl p-5 sm:p-6 lg:min-h-[20rem]">
         <div key={k} className="hero-rise">
           <p className="mb-5 text-xs text-faint">What the {o.office.toLowerCase()} sees, with example data</p>
           <Preview office={o.office} />

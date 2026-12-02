@@ -166,8 +166,21 @@ async function go(page, path) {
     if (/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i.test(await page.locator("main:visible").innerText())) throw new Error("/schools still sells a learning platform");
     if ((await page.locator("#top").getByRole("link", { name: "Talk to us" }).getAttribute("href")) !== "#pilot") throw new Error("Talk to us doesn't lead to the form on the page");
     await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
-    // Try the portal: verify Team Atlas, and the showcase, its sponsor and the evidence change with it.
+    // The portal is a tour the scroll plays (portal.tsx PortalTour, 2026-12-01): it locks, and partway
+    // through, scrolling alone has opened Team Atlas's milestone, verified it and moved to the evidence.
     const portal = page.locator("#portal");
+    const stop = async (k) => {
+      await portal.evaluate((el, k) => scrollTo(0, el.offsetTop + ((el.offsetHeight - innerHeight) * (k + 0.5)) / 7), k);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    };
+    if (!(await portal.getAttribute("data-pinned"))) throw new Error("the portal doesn't lock on a laptop");
+    await stop(2);
+    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz/ }).waitFor({ timeout: 5000 });
+    await stop(5);
+    await portal.getByRole("tab", { name: /Evidence/, selected: true }).waitFor({ timeout: 5000 });
+    await portal.getByText("29", { exact: true }).waitFor();
+    // Then try it by hand from the first stop: a click makes the portal yours.
+    await stop(0);
     await portal.getByRole("button", { name: /Team Atlas/ }).click();
     await portal.getByRole("list", { name: "Outcomes" }).getByRole("button", { name: /SO 2 Engineering design/ }).waitFor();
     await portal.getByRole("button", { name: "Verify", exact: true }).click();
