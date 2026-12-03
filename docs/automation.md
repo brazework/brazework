@@ -12,9 +12,9 @@ Brazework has two kinds of automation:
 | What | State | Fix (who) |
 |---|---|---|
 | **Linear sync** | Failing on every push to `main` since 2 Dec: the `LINEAR_API_KEY` secret belongs to the old Forge workspace ("Authentication required"). The scripts now point at team Brazework (BRA). | Josh: a new personal API key from the Brazework Linear workspace → repo secret `LINEAR_API_KEY`. Database watch and Infra drift file their issues with the same key. |
-| **Ship Bot** | Off: its GitHub App secrets were never added. | Josh: set it up ([ship-bot.md](ship-bot.md), 5 minutes), or leave it off and keep opening pull requests with `/ship`. |
+| **Ship Bot** | Off on purpose (decided 3 Dec): its GitHub App was never set up, and `/ship` plus the Review gate already open and guard every pull request. | Nothing for now. Turn it on later with [ship-bot.md](ship-bot.md) (5 minutes) if pushing a branch should open its PR by itself. |
 | **Review gate** | Built (BRA-74), not yet required. | Josh: add it to `main`'s required checks once it has run on a pull request. |
-| **Business agents' schedule** | Not installed: they run only when started by hand. | Josh: `scripts/schedule-mac.sh --install` in `brazework-ops` on one Mac, or move them to cloud scheduled tasks so they run with laptops closed. |
+| **Business agents' schedule** | Installed 3 Dec on Josh's Mac (launchd): sales-desk (weekdays 7:39am), proof (Tue 5:37pm), pilot-coach (Fri 4:43pm), renewals (1st and 15th, 9:13am). **Held:** prospect, ops-review and funding. Older versions of those three already run elsewhere (claude.ai), and running both would double every draft. Runs only while the Mac is awake; logs in `~/Library/Logs/brazework-ops/`. | Josh: turn off the old Prospect scout, Sunday ops review and Funding scout where they run, then move the three held files from `~/Library/LaunchAgents/brazework-ops-held/` back and run `scripts/schedule-mac.sh --install`. Later, move everything to cloud scheduled tasks so it runs with laptops closed. |
 
 ## Runs by itself today ✅
 
