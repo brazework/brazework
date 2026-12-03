@@ -3,6 +3,7 @@
   "private": true,
   "description": "Forge, the professional network for STEM. Static site on Vercel with Supabase.",
   "scripts": {
+    "setup": "bash scripts/setup.sh",
     "build": "node scripts/build-config.mjs"
   }
 }

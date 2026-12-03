@@ -1,6 +1,6 @@
 ---
 name: linear-issue-to-pr
-description: Turn one Linear issue on team Forge (key FIX) into one agent pull request. Branches from main, runs verify, and leaves auto-merge off until Temper approves. After that, auto-merge only a safe pull request with green CI. Database, auth or row-level security, workflow, or pricing changes also wait for Josh's yes. Use when asked to implement a FIX issue or open its pull request.
+description: Turn one Linear issue on team Brazework (key BRA) into one agent pull request. Branches from main, runs verify, and leaves auto-merge off until Temper approves. After that, auto-merge only a safe pull request with green CI. Database, auth or row-level security, workflow, or pricing changes also wait for Josh's yes. Use when asked to implement a BRA issue or open its pull request.
 ---
 
 # Linear issue to pull request
@@ -9,7 +9,7 @@ One issue, one pull request. Read `AGENTS.md` and `docs/team-playbook.md` first.
 
 ## 1. Read the issue
 
-- Team **Forge**, key `FIX`. Read the description, the comments, and the "Done when" line.
+- Team **Brazework**, key `BRA`. Claim it first: assign it to yourself and move it to In Progress; never take one assigned to someone else. Read the description, the comments, and the "Done when" line.
 - A `Source: Feedback` issue still in Backlog waits for a founder. Use `bug-triage-from-feedback`. Don't build it yet.
 - If Rivet already has two issues in progress or two open pull requests, don't start a third. A red check on an open pull request comes first (`fix-failing-ci`).
 
@@ -18,7 +18,7 @@ One issue, one pull request. Read `AGENTS.md` and `docs/team-playbook.md` first.
 From the latest `main`:
 
 ```sh
-git switch main && git pull --rebase origin main && git switch -c fix-<id>-short-topic
+git switch main && git pull --rebase origin main && git switch -c <the issue's Linear branch name: <name>/bra-<number>-<slug>>
 ```
 
 Never commit on `main`. Never push to `main`. Never force-push.
@@ -35,15 +35,15 @@ Run the `verify` skill. Stop if it fails.
 
 ## 5. Commit and open the pull request
 
-- Subject: `FIX-<id>: what changed, in plain words`.
-- Body: why, and `Fixes FIX-<id>` on its own line only when this commit finishes the issue.
+- Subject: `BRA-<id>: what changed, in plain words`, with the trailer `Agent: <your name>` in the body.
+- Body: why, and `Fixes BRA-<id>` on its own line only when this commit finishes the issue.
 - Push the branch: `git push -u origin HEAD`.
-- Title: `FIX-<id>: …`
+- Title: `BRA-<id>: …`
 - Body, in this order: what changes for a member (or that members see no change); how it was done; what `verify` ran and what it did not run. Fill in `.github/pull_request_template.md`.
 
 ## 6. Merge
 
-Leave auto-merge off when you open the pull request. Never enable it before Temper approves, and don't merge it yourself.
+Open it with the `agent` label (`gh pr create --label agent`) and auto-merge off. At most 4 open agent pull requests per person. Never enable it before Temper approves, and don't merge it yourself.
 
 After Temper approves, leave auto-merge off when the diff touches any of these until Josh says yes:
 

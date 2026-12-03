@@ -44,7 +44,13 @@ People post what they build. Someone who saw the work happen verifies it: a club
 
 ### Run it locally
 
-You need Node 22 and Docker (OrbStack or Docker Desktop). No keys, no `.env.local`.
+New engineer? Follow [docs/onboarding.md](docs/onboarding.md): from a fresh clone to a passing pull request in an hour. You need Node 22 and Docker (OrbStack or Docker Desktop). No keys, no `.env.local`.
+
+```sh
+npm run setup                  # one command: checks tools, installs, local database + test members, runs the app
+```
+
+Or step by step:
 
 ```sh
 cd web
@@ -79,9 +85,11 @@ ios/                    The iPhone app (SwiftUI; paused)
 public/                 The original app, kept until production is confirmed on web/
 docs/                   Everything else: start at docs/README.md
 .github/workflows/      CI, CodeQL, preview deploy, Linear sync, load test
-.claude/skills/         /next, /ship, /standup: working from the Linear board in Claude Code
-AGENTS.md               How agents work in this repo, and the hard rules
-.cursor/                Rules and skills for the AI engineering team (docs/team-playbook.md)
+.claude/                Shared Claude Code setup: settings + guard hook, agents (Rivet, Temper), /next /ship /temper /standup
+.devcontainer/          Codespaces / dev container (same setup as a laptop)
+scripts/setup.sh        npm run setup: fresh clone to the app running locally
+AGENTS.md               The rule book for every person and AI tool (CLAUDE.md points here)
+.cursor/                Cursor: rules point to AGENTS.md; task skills
 ```
 
 ### Database
@@ -90,4 +98,4 @@ The SQL files are additive and run in the order in [`supabase/order.txt`](supaba
 
 ### How we work
 
-Two founders, small commits straight to `main`, with CI as the gate: a red check is fixed before anything else. Commits start with their Linear issue ID (`FIX-30: …`), and the Linear sync keeps the board current. The full guide, including the switch to pull requests when the team grows, is in [CONTRIBUTING.md](CONTRIBUTING.md). What runs automatically: [docs/automation.md](docs/automation.md). Agent-authored pull requests follow [docs/team-playbook.md](docs/team-playbook.md).
+Every change is a pull request from a Linear-named branch (`<name>/bra-30-…`), merged on green CI once the Review gate is met; a red check is fixed before anything else. Commits start with their Linear issue ID (`BRA-30: …`), and the Linear sync keeps the board current. The rules for people and agents: [AGENTS.md](AGENTS.md). Who approves what: [docs/team-playbook.md](docs/team-playbook.md). Day to day: [CONTRIBUTING.md](CONTRIBUTING.md). What runs automatically: [docs/automation.md](docs/automation.md).

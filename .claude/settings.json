@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run setup*)",
+      "Bash(npm run dev*)",
+      "Bash(npm run lint*)",
+      "Bash(npm run typecheck*)",
+      "Bash(npm run e2e*)",
+      "Bash(npm run quality*)",
+      "Bash(npm test*)",
+      "Bash(npm ci*)",
+      "Bash(npx tsc --noEmit*)",
+      "Bash(npx next typegen*)",
+      "Bash(npx tsx --test*)",
+      "Bash(e2e/local-supabase.sh*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git branch*)",
+      "Bash(git switch*)",
+      "Bash(git fetch*)",
+      "Bash(git rebase origin/main*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push -u origin HEAD*)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr list*)",
+      "Bash(gh pr diff*)",
+      "Bash(gh pr checks*)",
+      "Bash(gh pr create*)",
+      "Bash(gh pr comment*)",
+      "Bash(gh pr review * --comment*)",
+      "Bash(gh run list*)",
+      "Bash(gh run view*)"
+    ],
+    "ask": [
+      "Bash(gh pr merge*)",
+      "Bash(gh pr ready*)",
+      "Bash(gh pr close*)",
+      "Bash(git reset --hard*)",
+      "Bash(docker rm*)",
+      "Bash(rm -rf*)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/.env*.local)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Read(web/.env.local)",
+      "Edit(web/.env.local)",
+      "Read(**/*.pem)",
+      "Read(**/.vercel/**)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push * main)",
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh pr review * --approve*)",
+      "Bash(vercel env*)",
+      "Bash(supabase db push*)",
+      "Bash(supabase link*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"" }
+        ]
+      }
+    ]
+  }
+}

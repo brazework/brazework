@@ -1,6 +1,6 @@
 // Keeps Linear in step with main, for every commit, including work done without a Linear issue.
-//   - A commit that names an issue (FIX-12; old FOR- IDs work too) gets a "Shipped in <commit>" comment on it.
-//   - "Fixes FIX-12" (or Closes / Resolves) also moves that issue to Done.
+//   - A commit that names an issue (BRA-12) gets a "Shipped in <commit>" comment on it.
+//   - "Fixes BRA-12" (or Closes / Resolves) also moves that issue to Done.
 //   - A commit that names no issue is logged as a comment on that week's "Shipped without an issue"
 //     issue (labelled Commit, Done), so Linear shows everything that shipped, not only what was planned,
 //     for one issue a week. (It used to be one new issue per commit, which filled the Free plan's
@@ -11,8 +11,8 @@
 import { execFileSync } from "node:child_process";
 
 const KEY = process.env.LINEAR_API_KEY;
-// The team by its permanent ID: its key (FIX today, was FOR) can be renamed in Linear at any time.
-const TEAM_ID = process.env.LINEAR_TEAM_ID || "e9a4549f-0bad-4ef4-a105-e907d69ab2ca";
+// Team Brazework by its permanent ID (key BRA). Set LINEAR_TEAM_ID to point it elsewhere.
+const TEAM_ID = process.env.LINEAR_TEAM_ID || "d22e7cfe-8330-4644-8f67-fe8234484287";
 const LINK_COMMITS = process.env.LINK_COMMITS !== "off"; // "off" once Linear's own GitHub integration posts links
 // A push sends its commits; a manual run with SINCE (YYYY-MM-DD) logs main's commits since then instead,
 // to catch up after a gap. Commits already logged or linked are skipped, so overlapping is fine.
@@ -46,7 +46,7 @@ const { team } = await gql(`query($id: String!) { team(id: $id) { id key states 
 if (!team) throw new Error(`no Linear team ${TEAM_ID}`);
 const TEAM = team.key;
 // Issue IDs in commit messages: the current key, plus old keys Linear still redirects (FOR before FIX).
-const KEYS = [...new Set([TEAM, ...(process.env.LINEAR_OLD_KEYS || "FOR").split(",").map((k) => k.trim()).filter(Boolean)])].join("|");
+const KEYS = [...new Set([TEAM, ...(process.env.LINEAR_OLD_KEYS || "").split(",").map((k) => k.trim()).filter(Boolean)])].join("|");
 const done = team.states.nodes.find((s) => s.type === "completed").id;
 const { issueLabels } = await gql(`query { issueLabels(first: 250) { nodes { id name team { id } } } }`);
 const label = (name) => issueLabels.nodes.find((l) => l.name === name && (!l.team || l.team.id === team.id))?.id;
