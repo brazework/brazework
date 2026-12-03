@@ -69,18 +69,21 @@ running() { curl -sf -o /dev/null "$LOCAL/rest/v1/" -H "apikey: $(cat e2e/.anon-
 if [ "$FRESH" = 0 ] && running; then
   ok "already running on $LOCAL (npm run setup -- --fresh starts it over)"
 else
-  echo "  Starting it (a minute or two the first time, while Docker pulls the images)…"
+  echo "  Starting it (a minute or two the first time, while Docker pulls the images). Lines starting NOTICE are normal."
   e2e/local-supabase.sh up
   ok "running on $LOCAL with the test members"
 fi
 
 if [ "$RUN" = 0 ]; then
+  # A named stack (E2E_STACK=…) needs the same settings for the commands below.
+  ENVS=""
+  for v in E2E_STACK E2E_GATEWAY_PORT E2E_AUTH_PORT E2E_REST_PORT PORT; do [ -n "${!v:-}" ] && ENVS+="$v=${!v} "; done
   step "4/4  Skipped (--no-run)"
   cat <<EOF
-  Run the app:   cd web && npm run dev      → http://localhost:${PORT:-3000}
+  Run the app:   cd web && ${ENVS}npm run dev      → http://localhost:${PORT:-3000}
   Sign in as:    maya@forge.test (or josh@, ben@, cara@), password forge-test-pass-1
-  Stop the db:   cd web && e2e/local-supabase.sh down
-  Next:          docs/onboarding.md, "Your first pull request"
+  Stop the db:   cd web && ${ENVS}e2e/local-supabase.sh down
+  Next:          docs/onboarding.md, "Pick and build your issue"
 EOF
   exit 0
 fi
