@@ -3,17 +3,18 @@ name: Review gate
 # Has this pull request the approvals it needs? (Linear BRA-74.) Protected paths need Josh, agent pull
 # requests need Temper, and newer engineers need a person's review as well. The rules are in
 # .github/review-rules.json and docs/team-playbook.md#roles-and-approvals. Read-only: it never
-# approves or merges. It counts once it is a required check on main (a manual step, in the playbook).
+# approves or merges. "Review gate" is a required check on main.
+#
+# Only runs from pull_request events count for the required check. GitHub keeps a run started by a
+# review in a check suite of its own, so a failed pull_request run went on blocking the merge even
+# after a review run passed (#378). So a review (Temper's verdict, a person's approval) doesn't
+# decide anything itself: it re-runs the latest pull_request run for the head commit, which reads
+# the reviews again and updates the one check that counts.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
-  # Temper posts its verdict as a review, so a review re-runs the gate.
   pull_request_review:
     types: [submitted, edited, dismissed]
-
-concurrency:
-  group: review-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -23,8 +24,12 @@ permissions:
 jobs:
   gate:
     name: Review gate
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: review-gate-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       # The rules and the script come from main, never from the pull request, so a pull request
       # can't loosen its own gate.
@@ -45,3 +50,27 @@ jobs:
             exit 0
           fi
           node .github/scripts/review-gate.mjs
+
+  recheck:
+    name: Review gate (re-check after a review)
+    if: github.event_name == 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run the gate for the head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          id=$(gh run list -R "$REPO" --workflow review-gate.yml --event pull_request --commit "$HEAD_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$id" ]; then
+            echo "::notice::No gate run for $HEAD_SHA yet; the next push or label change runs it."
+            exit 0
+          fi
+          # A run still going read the reviews before this one landed: let it finish, then run it again.
+          gh run watch "$id" -R "$REPO" >/dev/null 2>&1 || true
+          gh run rerun "$id" -R "$REPO"
+          echo "Re-ran the Review gate (run $id) for $HEAD_SHA."
