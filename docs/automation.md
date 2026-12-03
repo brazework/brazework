@@ -1,6 +1,20 @@
 # Automation
 
-What runs by itself, what still needs a person, and what to add next. The goal: two founders ship fast without breaking things, and the board always matches reality. Status as of 2026-11-18; Linear IDs track what's open. Reliability targets and error budgets are in [slo.md](slo.md).
+What runs by itself, what still needs a person, and what to add next. The goal: the team ships fast without breaking things, and the board always matches reality. Updated 2026-12-03. Reliability targets and error budgets are in [slo.md](slo.md).
+
+Brazework has two kinds of automation:
+
+- **The product pipeline** (this repo): CI, deploys, database steps, watches, and the engineering agents Rivet and Temper. This page.
+- **The business agents** (the private `brazework/brazework-ops` repo): prospecting, the sales desk, the pilot coach, proof posts, renewals, the Sunday ops review and funding. They write drafts and Linear Sales cards only; founders send. Their schedule, rules and setup are in that repo's README.
+
+## Needs attention now ⚠️
+
+| What | State | Fix (who) |
+|---|---|---|
+| **Linear sync** | Failing on every push to `main` since 2 Dec: the `LINEAR_API_KEY` secret belongs to the old Forge workspace ("Authentication required"). The scripts now point at team Brazework (BRA). | Josh: a new personal API key from the Brazework Linear workspace → repo secret `LINEAR_API_KEY`. Database watch and Infra drift file their issues with the same key. |
+| **Ship Bot** | Off: its GitHub App secrets were never added. | Josh: set it up ([ship-bot.md](ship-bot.md), 5 minutes), or leave it off and keep opening pull requests with `/ship`. |
+| **Review gate** | Built (BRA-74), not yet required. | Josh: add it to `main`'s required checks once it has run on a pull request. |
+| **Business agents' schedule** | Not installed: they run only when started by hand. | Josh: `scripts/schedule-mac.sh --install` in `brazework-ops` on one Mac, or move them to cloud scheduled tasks so they run with laptops closed. |
 
 ## Runs by itself today ✅
 
@@ -13,14 +27,15 @@ What runs by itself, what still needs a person, and what to add next. The goal: 
 | **Dependency audit and secret scan** (npm audit, gitleaks over all history). Required to merge | Same | web.yml → security |
 | **Code security analysis** (CodeQL, fails on severity ≥ 7) | Every PR, weekly and on demand | `.github/workflows/codeql.yml` |
 | **No preview deployments** (for speed): Vercel builds `main` only (`web/vercel.json` → `ignoreCommand`): it skips a build only when it knows it is a preview or another branch, and builds whenever it can't tell (`web/tests/vercel-ignore.test.ts`). Every pull request is tested by CI on a throwaway database instead | Every pull request | `web/vercel.json` |
-| **Pull requests merge themselves** once the required checks pass. `main` is protected (branches must be up to date), and merged branches are deleted. That is how the founders ship. Agent-authored pull requests follow [team-playbook.md](team-playbook.md) | Every PR with auto-merge on | GitHub branch protection; how we ship: [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| **Pull requests merge themselves** once the required checks pass (and, when it's required, the Review gate). `main` is protected, and merged branches are deleted. Who approves what: [team-playbook.md](team-playbook.md#roles-and-approvals) | Every PR with auto-merge on | GitHub branch protection; how we ship: [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | **Dependency updates** as grouped PRs; risky major upgrades pinned on purpose | Weekly (Mondays) | `.github/dependabot.yml` |
 | **Production deploy** of `main` | Every push to `main` | Vercel's GitHub app |
 | **Preview guard:** a preview build whose Supabase URL is production's stops with an explanation, so untested code never touches members' records. Until previews get their own database (FIX-83), every preview stops here on purpose; the "Vercel" check on a PR is red but not required | Every Vercel build | `web/src/lib/preview-guard.ts`, called from `web/next.config.ts` |
 | **Database steps, staging first:** after a merge that touches `supabase/`, applies the missing steps to staging, then to production only if staging took them cleanly. Each asks the project which steps it has, applies the missing ones in `supabase/order.txt` order, stops at the first error, then checks again. One run at a time. Never paste SQL into production by hand. Nightly, staging alone is woken if paused (only in a free organization: waking it in a paid one costs money) and brought up to date | Every merge to `main` touching `supabase/`, nightly at 07:20 UTC (staging only), and Actions → Database steps (production) → Run workflow | `.github/workflows/db-migrate.yml` → `db-steps.yml`, `.github/scripts/supabase-wake.mjs` |
 | **Verify after deploy:** after every Web run for a push to `main` (the full check of that commit), a green commit is marked `production/verified`; a red one takes production back to the newest verified commit (or cancels its deployment if it's still building), opens a revert PR labelled `hold`, files a Linear issue and fails so GitHub emails us. Needs `VERCEL_TOKEN` to touch production ([verify-after-deploy.md](verify-after-deploy.md)) | After every Web run on `main` | `.github/workflows/verify.yml`, `.github/scripts/verify-deploy.mjs` |
-| **Ship Bot:** push a branch and it opens the pull request with auto-merge on. Skips `wip/…`, Dependabot and agent branches, drafts, the `hold` label, and changes to `.github/` or `infra/` (a person merges those). Off until its GitHub App secrets are set ([ship-bot.md](ship-bot.md)) | Every push to a branch | `.github/workflows/ship-bot.yml`, `.github/scripts/ship-bot.mjs` |
-| **Linear sync:** every commit on `main` linked to its issue, `Fixes FIX-n` closes it, untracked commits logged as Done issues | Every push to `main` | `.github/workflows/linear-sync.yml` |
+| **Ship Bot:** push a branch and it opens the pull request with auto-merge on. Skips `wip/…`, Dependabot and agent branches, drafts, the `hold` label, changes to `.github/` or `infra/` (a person merges those), and an agent's work (`Agent:` trailer or `agent` label), which waits for Temper. Off until its GitHub App secrets are set ([ship-bot.md](ship-bot.md)) | Every push to a branch | `.github/workflows/ship-bot.yml`, `.github/scripts/ship-bot.mjs` |
+| **Review gate:** fails until a pull request has its approvals: Josh for protected paths, Temper for agents and engineers, a person for an engineer's first 10. Read-only; runs main's copy of the rules | Every pull request change and review | `.github/workflows/review-gate.yml`, `.github/review-rules.json` |
+| **Linear sync:** every commit on `main` linked to its BRA issue, `Fixes BRA-n` closes it, commits with no issue logged on that week's "Shipped without an issue" issue. **Failing until the key is replaced (above)** | Every push to `main` | `.github/workflows/linear-sync.yml` |
 | **Member feedback → Linear:** themes, grades, a weekly review issue | As feedback arrives | In the database (pg_cron), `supabase/feedback*.sql` |
 | **The app adapts to the database:** features whose step hasn't run stay hidden instead of breaking | Every request | `web/src/lib/db-features.ts` |
 | **Weekly digest email** ("Your week") to every member who hasn't turned it off; never twice in a week (`digest_sends`). Check a run: Vercel → forge-app → Cron Jobs → logs, and Resend → Emails | Mondays 14:00 UTC | `web/vercel.json` → `/api/cron/digest` (needs `CRON_SECRET`, Linear FIX-86) |
@@ -50,11 +65,7 @@ What runs by itself, what still needs a person, and what to add next. The goal: 
 
 ## Working with Claude Code
 
-In this repo, Claude works from the Linear board (`.mcp.json` connects Linear; see `CLAUDE.md`):
-
-- **`/next`:** picks the next open step (title order, blockers done), builds it, tests it, ships it with the issue ID, and closes it.
-- **`/ship`:** the safe path to `main`: checks, a commit with the issue ID on a branch, a pull request with auto-merge, watch CI until it merges, report. That is the founders' path. An agent follows [team-playbook.md](team-playbook.md) and `.claude/skills/ship/SKILL.md`.
-- **`/standup`:** what shipped, what's in progress, what's next, what's blocked, and the state of CI. `/standup post` also writes each project's weekly update.
+The shared setup is in `.claude/` ([AGENTS.md](../AGENTS.md#ai-tools)): `/next` claims and builds your next BRA issue as **Rivet**, `/ship` runs the checks and opens the pull request, `/temper <n>` has **Temper** review one, and `/standup` reports per person and per agent. A guard hook blocks pushes to `main`, force-pushes, `.env` reads and production database commands in every session.
 
 ## What to add next
 
