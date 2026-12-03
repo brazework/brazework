@@ -1,0 +1,36 @@
+name: Review gate re-check
+
+# After a review (Temper's verdict, a person's approval), re-run the Review gate's latest
+# pull_request run for the head commit. That run reads the reviews again and updates the required
+# "Review gate" check. This workflow only starts the re-run; it decides nothing itself and posts no
+# check named "Review gate" (review-gate.yml, #378, #379).
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+
+jobs:
+  recheck:
+    name: Review gate (re-check after a review)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run the gate for the head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          id=$(gh run list -R "$REPO" --workflow review-gate.yml --event pull_request --commit "$HEAD_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$id" ]; then
+            echo "::notice::No gate run for $HEAD_SHA yet; the next push or label change runs it."
+            exit 0
+          fi
+          # A run still going read the reviews before this one landed: let it finish, then run it again.
+          gh run watch "$id" -R "$REPO" >/dev/null 2>&1 || true
+          gh run rerun "$id" -R "$REPO"
+          echo "Re-ran the Review gate (run $id) for $HEAD_SHA."
