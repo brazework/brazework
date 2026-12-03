@@ -41,8 +41,8 @@ command -v git >/dev/null || die "git is missing. Install it (macOS: xcode-selec
 ok "git $(git --version | awk '{print $3}')"
 command -v node >/dev/null || die "Node is missing. Install Node 22 (https://nodejs.org, or: brew install node@22, or nvm install 22)."
 NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
-[ "$NODE_MAJOR" = 22 ] || die "Node 22 is needed (web/package.json engines); you have $(node -v). With nvm: nvm install 22 && nvm use 22."
-ok "node $(node -v)"
+[ "$NODE_MAJOR" -ge 22 ] || die "Node 22 is needed (web/package.json engines); you have $(node -v). With nvm: nvm install 22 && nvm use 22."
+if [ "$NODE_MAJOR" = 22 ]; then ok "node $(node -v)"; else warn "node $(node -v): newer than CI and Vercel (22). It works; if something behaves differently from CI, try Node 22."; fi
 command -v docker >/dev/null || die "Docker is missing. Install OrbStack (macOS) or Docker Desktop, start it, and run this again."
 docker info >/dev/null 2>&1 || die "Docker is installed but not running. Start OrbStack or Docker Desktop, then run this again."
 ok "docker is running"
