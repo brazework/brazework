@@ -1,0 +1,10 @@
+# All work starts in Linear, not GitHub Issues (AGENTS.md, "Work starts in Linear"): a BRA issue
+# with one Type label (Feature, Bug, Improvement or Chore), an owner and a "Done when" line.
+blank_issues_enabled: false
+contact_links:
+  - name: Start work in Linear (team Brazework, BRA)
+    url: https://linear.app/brazework/team/BRA/active
+    about: "New work, bugs and ideas go in Linear as a BRA issue: one Type label, an owner and a \"Done when\" line. The pull request then links itself from its branch name (<name>/bra-<number>-<slug>)."
+  - name: Security issue
+    url: https://brazework.com/privacy
+    about: Please don't file security problems publicly. Email the founders (the address is on the privacy page).

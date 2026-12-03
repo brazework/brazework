@@ -4,21 +4,7 @@ How we ship today (two people, moving fast) and what changes when the team grows
 
 ## Your first day
 
-**What an owner gives you** (each is an invite to your email; nobody shares a password or a key):
-- **GitHub:** a member of the `brazework` organization, so you can push branches and open pull requests.
-- **Linear:** a member of team Forge, where the work is.
-- **Supabase:** the free **Brazework Staging** organization with the **Developer** role, so you can look at staging's data and logs. Production stays with the founders; you don't need it to build or ship.
-- **Vercel:** a member of the team, to read a preview's build log when one fails.
-
-**What you install:** Node 22, Docker (OrbStack or Docker Desktop), the GitHub CLI (`gh auth login`), and optionally Claude Code.
-
-**Then:**
-```sh
-git clone https://github.com/brazework/brazework && cd brazework/web
-npm install
-npm run dev        # http://localhost:3000, on a private database with test members
-```
-No keys and no `.env.local`. Sign in as `maya@forge.test` (or josh@, ben@, cara@), password `forge-test-pass-1`.
+Follow **[docs/onboarding.md](docs/onboarding.md)**: accounts, `npm run setup` (one command from a fresh clone to the app running on a local database with test members), your first Linear issue with `/next`, and a passing pull request, in about an hour. The rules every person and agent follows are [AGENTS.md](AGENTS.md); who approves what is [docs/team-playbook.md](docs/team-playbook.md#roles-and-approvals).
 
 ## Where your code runs
 
@@ -30,20 +16,18 @@ No keys and no `.env.local`. Sign in as `maya@forge.test` (or josh@, ben@, cara@
 
 Two guards keep untested code off production's database, whatever anyone's settings say: a **preview** build pointed at it stops (if previews are ever switched back on), and a **dev server** pointed at it refuses to start (`web/src/lib/preview-guard.ts`). You never need production's keys to work on Brazework.
 
-## Today: a pull request for every change, merged by CI
+## A pull request for every change
 
-`main` is protected: every change goes in through a pull request, and it merges itself once the required checks pass. Nobody waits on anyone (two people; CI is the gate). Josh and Ian work the same way.
+`main` is protected: every change goes in through a pull request, and it merges itself once the required checks pass and the **Review gate** is met. A founder's own work on safe paths needs only CI; an agent's needs Temper; an engineer's needs Temper, plus a person until their 10th merged pull request; protected paths need Josh ([docs/team-playbook.md](docs/team-playbook.md#roles-and-approvals)). The steps below are the same for everyone.
 
-Agent-authored pull requests (Forge, Rivet, and other cloud agents) follow [docs/team-playbook.md](docs/team-playbook.md). The steps below are how Josh and Ian ship.
-
-1. Start from the latest main on a branch: `git switch main && git pull --rebase origin main && git switch -c fix-30-short-topic` (the Linear issue's ID and a few words).
+1. Claim the Linear issue (assign yourself, In Progress), then branch from the latest main with its Linear branch name: `git fetch origin && git switch -c <name>/bra-30-short-topic origin/main` (Linear → the issue → "Copy git branch name"; the pull request then links itself to the issue).
 2. Make the change. Run the checks locally before you push:
    ```sh
    cd web
    npx tsc --noEmit && npm run lint && npm test   # types, lint, unit tests (~30 s)
    npm run e2e                                    # the full suite: database rules + browser journeys (~8 min, needs Docker and Chrome)
    ```
-3. Push the branch. **Ship Bot** opens the pull request with auto-merge on ([docs/ship-bot.md](docs/ship-bot.md)); name it `wip/…` to push without shipping, or add the `hold` label to stop one. Until the bot is set up, open it yourself:
+3. Push the branch. **Ship Bot** opens the pull request with auto-merge on ([docs/ship-bot.md](docs/ship-bot.md)), except for an agent's (an `Agent:` commit trailer or the `agent` label), which waits for Temper; name a branch `wip/…` to push without shipping, or add the `hold` label to stop one. Fill in the template either way. Until the bot is set up, open it yourself:
    ```sh
    git push -u origin HEAD
    gh pr create --fill && gh pr merge --auto --squash
@@ -58,17 +42,17 @@ Agent-authored pull requests (Forge, Rivet, and other cloud agents) follow [docs
    - **quality**: Lighthouse budgets on public and logged-in pages (accessibility ≥ 90, best practices ≥ 90, no layout shift; speed is reported) and an OWASP ZAP scan of the running app that fails on any High-risk finding. Run it locally with `npm run quality` before a change to layout, scripts or headers.
    - **CodeQL**: code security analysis, results in the Security tab; it fails on a new high or critical alert. Swift (`ios/`) is analyzed only when it changes, and weekly.
 4. Green: it squash-merges into `main`, Vercel deploys production, and any new database step is applied to production (below). Red: fixing it comes before anything else; push the fix to the same branch and it merges once green. Failure screenshots are attached to the run.
-5. Want the other person's eyes on something risky? Request their review on the pull request. It isn't required.
+5. Want someone's eyes on something risky? Request their review on the pull request (`CODEOWNERS` suggests who). The Review gate's summary says which reviews are required.
 
 Also on hand:
 - `npm run load`: a k6 load test (200 members browsing at once, plus a sign-up burst) against the local stack. On GitHub: Actions → **Load test** → Run workflow.
-- **Working with Claude Code:** `/next` works the next Linear issue end to end, `/ship` runs the checks and opens a pull request (an agent leaves auto-merge off until Temper approves; see `.claude/skills/ship/SKILL.md` and [docs/team-playbook.md](docs/team-playbook.md)), and `/standup` reports where things are (see `CLAUDE.md`). The Linear connection is in `.mcp.json`. The numbered steps above stay how Josh and Ian ship.
+- **Working with Claude Code:** `/next` claims and builds your next Linear issue as Rivet, `/ship` runs the checks and opens the pull request, `/temper <n>` has Temper review one, and `/standup` reports per person and per agent. The shared config is `.claude/` ([AGENTS.md](AGENTS.md#ai-tools)); the Linear connection is in `.mcp.json`.
 
 Small, focused commits with plain messages ("Events: week strip and host menu"), one feature each.
 
 ## Tracking work (Linear)
 
-Everything lives in the Linear team **Forge**. Its key, `FIX` (it was `FOR`; old IDs still redirect), is the prefix on every issue: `FIX-30` is issue 30.
+Everything lives in the Linear team **Brazework**. Its key, `BRA`, is the prefix on every issue: `BRA-30` is issue 30. (Older commits and docs say `FIX-…`, from the earlier team Forge.) Every issue has one Type label, an owner, and a "Done when" line. GitHub Issues aren't used for work.
 
 - **Projects** are the big goals: *Launch* (switching production on), *Brand & growth* (the rename and the landing page), *Quality* (speed and security in CI) and *Product* (features and member feedback). Each project has numbered milestones, so reading top to bottom gives the order of work.
 - **Labels** come in groups:
@@ -76,7 +60,7 @@ Everything lives in the Linear team **Forge**. Its key, `FIX` (it was `FOR`; old
   - **Area**: where a member would notice it. Clubs, Projects, Profiles, Feed & Events, Messages, Notifications, Companies, AI, iPhone.
   - **Focus**: cross-cutting work. Ops, Security, Performance, Docs, Growth.
   - **Source**: Feedback or Roadmap. The in-app feedback sync sets Feedback itself.
-- **Commits mention the issue.** Write `FIX-30: Lighthouse budget in CI` to link the commit. Add `Fixes FIX-30` on its own line to close the issue when the commit lands on `main`.
+- **Commits mention the issue.** Write `BRA-30: Lighthouse budget in CI` to link the commit. Add `Fixes BRA-30` on its own line to close the issue when the commit lands on `main`.
 - **Nothing ships untracked.** On every push to `main`, `.github/workflows/linear-sync.yml` updates Linear. A commit that names an issue gets a "shipped in" comment on it, and `Fixes` closes it. A commit that names no issue is logged as a **Done** issue (Source: Commit) in the project its files point to. That way Linear shows everything that shipped, including work done in Claude Code without an issue first. It needs the `LINEAR_API_KEY` repository secret (a Linear personal API key); until that's set, the job passes and does nothing. Add `[skip linear]` to a commit message to leave it out.
 - **Statuses:** Backlog (not yet decided), Todo (decided, has an owner), In Progress, Done or Canceled. Canceled always gets a one-line reason in a comment.
 
@@ -91,15 +75,13 @@ Everything lives in the Linear team **Forge**. Its key, `FIX` (it was `FOR`; old
 
 ## Secrets
 
-Never commit keys. Server keys live in Vercel's environment variables; local ones in untracked files. The CI secret scan fails the build if one slips into a commit.
+Never commit keys. Server keys live in Vercel's environment variables. Local development needs none; when an integration needs one, it comes from `vercel env pull` (Development environment only) or the team password manager ([docs/onboarding.md#secrets](docs/onboarding.md#secrets)). The CI secret scan fails the build if one slips into a commit.
 
-## When a third person joins: add reviews
+## As the team grows
 
-1. GitHub → Settings → Branches → `main`: require 1 approving review (pull requests and the required checks are already on).
-2. Add `.github/CODEOWNERS` so changes to `supabase/` and billing code request the right reviewer.
-3. Branch names stay `fix-30-short-topic`; Vercel posts a preview link on each pull request.
+Reviews, ownership and limits scale with the team: `CODEOWNERS` (an area line per engineer), the Review gate (`.github/review-rules.json`), and the steps for adding an engineer are in [docs/team-playbook.md](docs/team-playbook.md#adding-an-engineer).
 
 ## Where things are
 
 - Plan and status: `docs/plan.md`. Production setup: `docs/launch.md`. Migration steps: `docs/next-migration.md`.
-- Work tracking: Linear, team Forge (see "Tracking work" above).
+- Work tracking: Linear, team Brazework (see "Tracking work" above). Onboarding: `docs/onboarding.md`.

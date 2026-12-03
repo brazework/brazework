@@ -9,7 +9,7 @@ Find out whether the report is real, and write that down. Don't start the fix wh
 
 ## 1. Take the report
 
-- Linear: team **Forge**, key `FIX`, label `Feedback`, or a bug issue a founder already moved to Todo.
+- Linear: team **Brazework**, key `BRA`, label `Feedback`, or a bug issue a founder already moved to Todo.
 - Or a message in the Forge chat. If there is no issue yet and the board accepts one, open a Bug issue. If it came from a member, leave the approve-or-deny decision to the founders. If the issue cap refuses the create, write the triage in the chat and stop. Don't invent an id.
 
 ## 2. Keep student data inside the product

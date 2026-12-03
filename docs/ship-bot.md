@@ -19,6 +19,7 @@ git push origin fix-30-short-topic
 | Draft pull request | Auto-merge stays off | Mark it ready for review |
 | `hold` label | Auto-merge turned off, now or whenever the label is added | Remove the label |
 | Changes `.github/` or `infra/` | Opens the PR, leaves auto-merge off and says why on the PR, once | `gh pr merge <n> --auto --squash` after a look |
+| An agent's work: an `Agent: <name>` commit trailer, or the `agent` label (BRA-74) | Opens the PR, labels it `agent`, never turns auto-merge on, and leaves it alone if a person turns it on after Temper's review | After Temper approves: `gh pr merge <n> --auto --squash` ([team-playbook.md](team-playbook.md#roles-and-approvals)) |
 | The branch's last PR was closed without merging | Nothing: someone closed it on purpose | Reopen it |
 
 Change the skipped branches with the repository variable `SHIP_BOT_SKIP` (space-separated globs; replaces the default `wip/* dependabot/* cursor/* codex/*`).

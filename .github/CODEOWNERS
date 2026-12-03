@@ -1,0 +1,58 @@
+# Who reviews what. GitHub asks these people to review a pull request that touches their area.
+# The last matching line wins, so the protected paths come last.
+#
+# Who may APPROVE and when a pull request may merge is decided by the Review gate check
+# (.github/review-rules.json), in words in docs/team-playbook.md#roles-and-approvals.
+# Keep the protected list below and "protected" in review-rules.json the same
+# (web/tests/review-gate.test.ts checks it).
+#
+# Adding an engineer: put their @handle on the line of each area they own, after the founders,
+# e.g.  /web/src/app/   @jmenzies722 @ixcoleman123 @new-engineer
+# Never on a protected line: those stay Josh's.
+
+# ── Everything else ────────────────────────────────────────────────────────────────────────────
+*                               @jmenzies722 @ixcoleman123
+
+# ── Areas (add an engineer here) ───────────────────────────────────────────────────────────────
+# The app: pages, components, server logic, tests
+/web/                           @jmenzies722 @ixcoleman123
+/web/src/app/                   @jmenzies722 @ixcoleman123
+/web/src/components/            @jmenzies722 @ixcoleman123
+/web/src/lib/                   @jmenzies722 @ixcoleman123
+/web/tests/                     @jmenzies722 @ixcoleman123
+/web/e2e/                       @jmenzies722 @ixcoleman123
+# The iPhone app
+/ios/                           @jmenzies722 @ixcoleman123
+# Docs (the shipping rules among them are protected, below)
+/docs/                          @jmenzies722 @ixcoleman123
+# Local setup
+/scripts/                       @jmenzies722 @ixcoleman123
+/.devcontainer/                 @jmenzies722 @ixcoleman123
+
+# ── Protected: always Josh (database, auth and RLS, pipeline, pricing and payments, shipping rules) ──
+/supabase/                      @jmenzies722
+/.github/                       @jmenzies722
+/infra/                         @jmenzies722
+/AGENTS.md                      @jmenzies722
+/CLAUDE.md                      @jmenzies722
+/CONTRIBUTING.md                @jmenzies722
+/docs/team-playbook.md          @jmenzies722
+/.claude/                       @jmenzies722
+/.cursor/                       @jmenzies722
+/web/src/proxy.ts               @jmenzies722
+/web/src/app/auth/              @jmenzies722
+/web/src/app/(auth)/            @jmenzies722
+/web/src/app/oauth/             @jmenzies722
+/web/src/app/api/oauth-authorization-server/  @jmenzies722
+/web/src/app/api/oauth-protected-resource/    @jmenzies722
+/web/src/app/api/billing/       @jmenzies722
+/web/src/app/pricing/           @jmenzies722
+/web/src/components/auth/       @jmenzies722
+/web/src/components/landing/pricing*  @jmenzies722
+/web/src/lib/supabase/          @jmenzies722
+/web/src/lib/oauth.ts           @jmenzies722
+/web/src/lib/mcp-oauth.ts       @jmenzies722
+/web/src/lib/auth-providers.ts  @jmenzies722
+/web/src/lib/pricing.ts         @jmenzies722
+/web/src/lib/billing.ts         @jmenzies722
+/web/src/lib/stripe-webhook.ts  @jmenzies722
