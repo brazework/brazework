@@ -12,10 +12,10 @@ import { IPhone, type Island } from "./iphone";
 export type StoryStep = { title: string; body: React.ReactNode; screen?: React.ReactNode; island?: Island | null };
 
 export function StickyStory({ steps, label, heading }: { steps: StoryStep[]; label: string; heading?: React.ReactNode }) {
-  const { ref, pinned, step: at, go } = usePin(steps.length);
+  const { ref, playing, step: at, go } = usePin(steps.length);
   const island = steps[at]?.island ?? null;
   return (
-    <div ref={ref as React.RefObject<HTMLDivElement>} className="bw-story pin" style={{ "--steps": steps.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={at}>
+    <div ref={ref as React.RefObject<HTMLDivElement>} className="bw-story pin" data-playing={playing || undefined} data-step={at}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-4 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
           <div className="min-w-0">

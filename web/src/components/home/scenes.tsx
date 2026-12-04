@@ -21,9 +21,9 @@ const DEPTS = [
 ];
 
 export function SchoolsScene() {
-  const { ref, pinned, step, go } = usePin(OUTCOMES.length);
+  const { ref, playing, step, go } = usePin(OUTCOMES.length);
   return (
-    <section id="schools" data-tone="ink" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="schools-h" className="pin bw-ink" style={{ "--steps": OUTCOMES.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={step}>
+    <section id="schools" data-tone="ink" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="schools-h" className="pin bw-ink" data-playing={playing || undefined} data-step={step}>
       <div className="pin-stage relative isolate flex items-center overflow-hidden">
         <div aria-hidden="true" className="bw-campus" />
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
@@ -106,18 +106,17 @@ const COLS = [
 ];
 
 export function CompareScene() {
-  const { ref, pinned, step } = usePin(COLS.length);
   return (
-    <section id="compare" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="compare-h" className="pin bw-paper" style={{ "--steps": COLS.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={step}>
+    <section id="compare" aria-labelledby="compare-h" className="pin bw-paper">
       <div className="pin-stage flex items-center">
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
           <h2 id="compare-h" className="bw-h2 max-w-[20ch]">The proof behind your LinkedIn.</h2>
           <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Anyone can write a great résumé now. A name standing behind your work is much harder to fake.</p>
           <div className="mt-9 grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
-            {COLS.map((c, k) => {
+            {COLS.map((c) => {
               const us = c.id === "brazework";
               return (
-                <div key={c.id} data-on={!pinned || k <= step || undefined} className={cn("bw-col", us && "bw-col-us")}>
+                <div key={c.id} data-on className={cn("bw-col", us && "bw-col-us")}>
                   <h3 className="flex items-center gap-2 text-[17px] font-medium tracking-[-0.01em]">{us && <Seal size={20} />}{c.name}</h3>
                   <dl className="mt-4 flex flex-col gap-3">
                     {c.cells.map((x, i) => (

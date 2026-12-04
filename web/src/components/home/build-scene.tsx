@@ -5,7 +5,6 @@ import { CadStage, type Mode } from "@/components/landing/cad-stage";
 import { EXAMPLES, type Example } from "@/components/landing/journey-data";
 import { cn } from "@/lib/forge";
 import { Seal } from "./braid";
-import { PIN_QUERY, usePin } from "./use-pin";
 
 // The work itself (redesign 2026-12), scroll-locked: the 3D simulation from the first landing page
 // as a clean viewer. The section locks once, and while it's held the scroll turns the build (BRA-80:
@@ -44,9 +43,8 @@ const READ: Record<string, Read> = {
 };
 
 export function BuildScene() {
-  // Scrolling through the lock turns the build half a turn, read by the 3D stage each frame.
+  // The build turns by itself (and by dragging); the scroll no longer drives it (BRA-83).
   const turn = useRef(0);
-  const { ref, pinned } = usePin(1, PIN_QUERY, (p) => { turn.current = (p - 0.5) * 1.8; });
   const [step, setStep] = useState(0);
   const go = setStep;
   const [pick, setPick] = useState<Example["id"]>("arm");
@@ -75,12 +73,12 @@ export function BuildScene() {
   const peak = l ? l.peak * load : 0;
 
   return (
-    <section id="build" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="build-h" className="pin bw-paper bw-paper-2" style={{ "--steps": 1 } as React.CSSProperties} data-pinned={pinned || undefined} data-step={step}>
+    <section id="build" aria-labelledby="build-h" className="pin bw-paper bw-paper-2" data-step={step}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-12">
           <div className="min-w-0">
             <h2 id="build-h" className="bw-h2">Show the work, not a bullet point.</h2>
-            <p className="mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Every piece keeps its proof: the model, the code, the test data. Pick a build and a view, then scroll to turn it.</p>
+            <p className="mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Every piece keeps its proof: the model, the code, the test data. Pick a build and a view, and drag to turn it.</p>
             <div role="group" aria-label="Example builds" className="bw-chips mt-4 lg:mt-7">
               {PICKS.map((id) => {
                 const e = EXAMPLES.find((x) => x.id === id)!;
