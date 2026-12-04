@@ -18,8 +18,12 @@ export function Hero() {
   return (
     <section id="top" aria-labelledby="top-h" className="bw-hero relative isolate">
       <div className="bw-hero-glow" aria-hidden="true" />
+      {/* Soft lights of brazing heat behind the glass: copper, amber, a cool steel. */}
+      <div className="bw-orbs" aria-hidden="true"><span /><span /><span /><span /></div>
       <Frost />
       <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-36 text-center sm:px-6 md:pt-44">
+        {/* Phones: no product panes. The headline sits on one sheet of frosted glass over the lights. */}
+        <div className="bw-glass" aria-hidden="true" />
         <h1 id="top-h" className="bw-display bw-rise text-[clamp(3rem,7.4vw,6.25rem)]">Build it. Prove it.<br />Own it.</h1>
         <p className="bw-rise mt-7 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[var(--bw-muted)]" style={{ "--i": 1 } as React.CSSProperties}>
           Log what you build, and the professor, sponsor or manager who saw it signs it with their name. A record of your real work, and it&apos;s yours for good.
