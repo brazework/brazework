@@ -19,7 +19,7 @@ export function StartChecklist({ steps }: { steps: GuideStep[] }) {
   return (
     // Premium pass (2026-12-01): a raised panel; progress as a copper ring sunk into a lit disc; the
     // ink button; each step on a tile (done green, next copper, the rest a quiet well).
-    <section aria-label="Get started" className="panel-raised rounded-2xl p-4 sm:p-5">
+    <section aria-label="Get started" className="panel-raised rounded-3xl p-5 sm:p-6">
       <div className="flex items-center gap-3.5">
         <div className="checklist-ring relative grid size-12 shrink-0 place-items-center rounded-full" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label={`${done} of ${steps.length} done`}>
           <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden="true">

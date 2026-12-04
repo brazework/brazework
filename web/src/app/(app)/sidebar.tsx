@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Bell, CalendarDays, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Settings, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { BadgeCheck, Bell, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -186,16 +186,17 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
         </div>
       )}
       </div>
-      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} />
+      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} school={school} />
       </div>
     </motion.aside>
   );
 }
 
-// You, at the foot of the sidebar: one button (photo, name, online status) that opens a small menu
-// with your profile, settings, appearance, what's new and log out. They used to be spread over the
-// sidebar's top row, the More drawer and a lone log-out icon.
-function YouMenu({ first, last, userId, avatar, collapsed, path }: { first: string; last: string; userId: string; avatar?: string | null; collapsed: boolean; path: string }) {
+// You, at the foot of the sidebar (BRA-81, as Mercury's): your photo, name and where you are, with an
+// up-down chevron that says it opens. The menu rises from it: a header card with you and your online
+// status, then your profile, what you've signed and settings, appearance, what's new and the tour,
+// and log out at the foot.
+function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { first: string; last: string; userId: string; avatar?: string | null; collapsed: boolean; path: string; school?: string | null }) {
   const [open, setOpen] = useState(false);
   const [updates, setUpdates] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -210,34 +211,53 @@ function YouMenu({ first, last, userId, avatar, collapsed, path }: { first: stri
     window.addEventListener("pointerdown", onDown);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
   }, [open]);
+  const name = `${first} ${last}`.trim();
+  const item = cn(menuItemCls, "rounded-lg py-2");
   return (
-    <div ref={box} className="relative mt-2 shrink-0">
+    <div ref={box} className="relative mt-2 shrink-0 border-t border-line/70 pt-2">
       {/* The updates dialog lives outside the menu, so it stays open after the menu closes. */}
       <UpdatesDialog open={updates} onClose={() => setUpdates(false)} />
-      <div data-tour="updates" className={cn("flex items-center gap-2.5 rounded-xl transition hover:bg-hover/60", !collapsed && "panel-raised", open && "bg-hover/60", collapsed ? "justify-center p-1.5" : "p-2")}>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="you-menu" aria-label={`${first} ${last}: profile, settings and log out`} title={collapsed ? `${first} ${last}` : undefined} className="shrink-0 rounded-full">
-          <WithPresence id={userId} dot="size-2.5"><Avatar first={first} last={last} size={collapsed ? 28 : 32} src={avatar} /></WithPresence>
-        </button>
+      <button type="button" data-tour="updates" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="you-menu" aria-label={`${name}: profile, settings and log out`} title={collapsed ? name : undefined}
+        className={cn("group flex w-full items-center gap-2.5 rounded-xl text-left transition", open ? "nav-pill" : "hover:bg-hover/60", collapsed ? "justify-center p-1.5" : "p-2")}>
+        <WithPresence id={userId} dot="size-2.5"><Avatar first={first} last={last} size={collapsed ? 28 : 34} src={avatar} /></WithPresence>
         {!collapsed && (
-          <div className="min-w-0 flex-1">
-            <button type="button" onClick={() => setOpen(!open)} tabIndex={-1} aria-hidden="true" className="block w-full truncate text-left text-sm font-medium">{first} {last}</button>
-            <MyStatus />
-          </div>
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-text">{name}</span>
+              <span className="block truncate text-xs text-faint">{school || "Your account"}</span>
+            </span>
+            <ChevronsUpDown className="size-4 shrink-0 text-faint transition group-hover:text-text" aria-hidden="true" />
+          </>
         )}
-      </div>
+      </button>
       {/* After the button in the page, so Tab moves from it straight into the list. */}
       <AnimatePresence>
         {open && (
-          <motion.div id="you-menu" aria-label="You" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.15 }}
-            className={cn(menuCls, "absolute bottom-[calc(100%+6px)] left-0 z-50 w-56")}>
-            <Link href="/profile" onClick={() => setOpen(false)} className={menuItemCls}><UserRound className="size-4" /> View profile</Link>
-            <Link href="/signed" onClick={() => setOpen(false)} className={menuItemCls}><BadgeCheck className="size-4" /> What you&apos;ve signed</Link>
-            <Link href="/settings" onClick={() => setOpen(false)} className={menuItemCls}><Settings className="size-4" /> Settings</Link>
-            <div className="flex items-center justify-between px-2.5 py-1 text-sm text-text-2">Appearance <ThemeToggle className={TOP_BTN} /></div>
-            <button type="button" onClick={() => { setOpen(false); setUpdates(true); }} className={menuItemCls}><Sparkles className="size-4" /> What&apos;s new</button>
-            <button type="button" onClick={() => { setOpen(false); startTour(); }} className={menuItemCls}><Compass className="size-4" /> Take the tour</button>
-            <form action="/auth/signout" method="post" className="mt-1 border-t border-line pt-1">
-              <button className={menuItemCls}><LogOut className="size-4" /> Log out</button>
+          <motion.div id="you-menu" aria-label="You" initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.97 }} transition={{ type: "spring", stiffness: 520, damping: 36 }}
+            className={cn(menuCls, "you-menu absolute bottom-[calc(100%+8px)] left-0 z-50 origin-bottom-left rounded-2xl p-1.5", collapsed ? "w-64" : "right-0")}>
+            {/* You: a small card at the head, as on the landing page's signed cards. */}
+            <Link href="/profile" onClick={() => setOpen(false)} className="you-card group flex items-center gap-3 rounded-xl p-2.5 transition">
+              <Avatar first={first} last={last} size={40} src={avatar} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14.5px] font-medium text-text">{name}</span>
+                <span className="block truncate text-xs text-muted">View your profile</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" aria-hidden="true" />
+            </Link>
+            <div className="px-2.5 pt-1.5 pb-1"><MyStatus /></div>
+            <div className="my-1 border-t border-line/70" />
+            <Link href="/profile#proof" onClick={() => setOpen(false)} className={item}><UserRound className="size-4" /> Your record</Link>
+            <Link href="/signed" onClick={() => setOpen(false)} className={item}><BadgeCheck className="size-4" /> What you&apos;ve signed</Link>
+            <Link href="/settings" onClick={() => setOpen(false)} className={item}><Settings className="size-4" /> Settings</Link>
+            <div className="flex items-center justify-between rounded-lg py-1 pr-1 pl-2.5 text-sm text-text-2">
+              <span className="flex items-center gap-2.5"><SunMoon className="size-4" aria-hidden="true" /> Appearance</span>
+              <ThemeToggle className={cn(TOP_BTN, "size-8")} />
+            </div>
+            <div className="my-1 border-t border-line/70" />
+            <button type="button" onClick={() => { setOpen(false); setUpdates(true); }} className={item}><Sparkles className="size-4" /> What&apos;s new</button>
+            <button type="button" onClick={() => { setOpen(false); startTour(); }} className={item}><Compass className="size-4" /> Take the tour</button>
+            <form action="/auth/signout" method="post" className="mt-1 border-t border-line/70 pt-1">
+              <button className={item}><LogOut className="size-4" /> Log out</button>
             </form>
           </motion.div>
         )}

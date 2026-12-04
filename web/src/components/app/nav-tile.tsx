@@ -15,11 +15,12 @@ export function NavTile({ icon: Icon, active = false, ember = false, letter, ima
   // A club with a logo (or, failing that, a cover photo) shows it, cropped square; else its letter.
   if (image) return <span className={cn(TILE, "overflow-hidden border border-line", active && "ring-2 ring-text ring-offset-2 ring-offset-surface")}><Image src={mediaUrl(image)} alt="" fill sizes="28px" className="object-cover" /></span>;
   return (
-    // Premium pass (BRA-44): each place's icon on a small lit tile; the current page's tile is ink.
+    // BRA-81, as Mercury's sidebar: plain glyphs in two tones; the current page's sits on its raised
+    // row (globals.css .nav-pill) in brazed copper, the one touch of the brand colour in the sidebar.
     <span className={cn(TILE, active ? "text-text" : "text-text-2 group-hover:text-text")}>
       {letter
         ? <span className={cn("grid size-5 place-items-center rounded-full text-[10px] font-semibold", active ? "nav-gem-on" : "avatar-initials border border-line")}>{letter.slice(0, 1).toUpperCase()}</span>
-        : Icon && <span className={cn("grid size-[26px] place-items-center rounded-[8px]", active ? "nav-gem-on" : "nav-gem")}><Icon className="size-[15px]" strokeWidth={active ? 2.1 : 1.9} /></span>}
+        : Icon && <Icon className={cn("icon-duo size-[17px] transition-colors", active && "nav-icon-on")} strokeWidth={active ? 2.1 : 1.8} />}
     </span>
   );
 }
