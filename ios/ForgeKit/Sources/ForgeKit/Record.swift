@@ -150,6 +150,20 @@ enum RecordLogic {
     return Dictionary(grouping: shown, by: \.year).map { (year: $0.key, items: $0.value.sorted { $0.achievedOn > $1.achievedOn }) }.sorted { $0.year > $1.year }
   }
 
+  /// Who stood behind your record (Record's ring, BRA-87): a club's officers, a person who signed it
+  /// themselves (a professor, a coworker, a mentor), or GitHub's own record.
+  static func signers(_ items: [RecordItem]) -> (clubs: Int, people: Int, github: Int) {
+    var c = (clubs: 0, people: 0, github: 0)
+    for m in items {
+      switch m.kind {
+      case .signed: if let v = m.vouchedBy, !v.isEmpty { c.people += 1 } else { c.clubs += 1 }
+      case .backed: c.github += 1
+      default: break
+      }
+    }
+    return c
+  }
+
   static func counts(_ items: [RecordItem]) -> (signed: Int, backed: Int, waiting: Int) {
     (items.filter { $0.kind == .signed }.count, items.filter { $0.kind == .backed }.count, items.filter { $0.kind == .waiting }.count)
   }
