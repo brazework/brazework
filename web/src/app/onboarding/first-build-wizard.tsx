@@ -1,6 +1,6 @@
 "use client";
 import { ProofPicker } from "@/components/projects/proof-picker";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Building2, Camera, Check, ChevronDown, Clock, Link2, Loader2, Mail, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
@@ -59,12 +59,25 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
   const [pending, start] = useTransition();
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const moving = useRef(false);
+  const reduceMotion = useReducedMotion();
   const set = (patch: Partial<State>) => setS((p) => ({ ...p, ...patch }));
 
   useEffect(() => { if (ready) try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch {} }, [s, ready]);
 
   const setText = (text: string) => setS((p) => ({ ...p, text, field: p.fieldTouched ? p.field : guessField(text) ?? p.field }));
-  const go = (step: Step) => { setError(""); set({ step }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const go = (step: Step) => {
+    moving.current = true;
+    setError("");
+    set({ step });
+  };
+  const focusStep = () => {
+    if (!moving.current) return;
+    moving.current = false;
+    stepHeading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
 
   const evidence = s.proof === "link" ? s.link.trim() : s.proof === "photo" ? s.photo : "";
   const hasProof = s.proof !== "later" && isLink(evidence);
@@ -102,17 +115,19 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
   const errorBox = error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{error}</p>;
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-7">
-      <SignupSteps at={s.step} />
+    <div data-first-build className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-x-9">
+      <SignupSteps at={s.step} className="lg:col-span-2" />
+      <RecordPreview text={s.text} hasProof={hasProof} />
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={s.step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }} className="flex flex-col gap-7">
+        <motion.div key={s.step} initial="entering" animate="entered" exit="leaving"
+          variants={{ entering: { opacity: reduceMotion ? 1 : 0, x: reduceMotion ? 0 : 18 }, entered: { opacity: 1, x: 0 }, leaving: { opacity: reduceMotion ? 1 : 0, x: reduceMotion ? 0 : -18 } }}
+          transition={{ duration: reduceMotion ? 0 : 0.2 }} onAnimationComplete={(phase) => { if (phase === "entered") focusStep(); }} className="min-w-0 lg:col-start-1 lg:row-start-2">
           {s.step === "build" && (
-            <form onSubmit={(e) => { e.preventDefault(); if (cleanBuild(s.text).length >= 3) go("proof"); }} className="flex flex-col gap-7">
+            <form onSubmit={(e) => { e.preventDefault(); if (cleanBuild(s.text).length >= 3) go("proof"); }} className="flex flex-col gap-5 sm:gap-7">
               <div>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{firstName ? `, ${firstName}` : ""}. <span className="text-shine">What did you build?</span></h1>
+                <h1 ref={stepHeading} tabIndex={-1} className="text-3xl font-semibold tracking-tight sm:text-4xl">Welcome{firstName ? `, ${firstName}` : ""}. <span className="text-shine">What did you build?</span></h1>
                 <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">Start with one thing you made, ran, wrote, or shipped. A class project counts. You can add evidence and ask someone to sign when you’re ready.</p>
               </div>
-              <Link href="/onboarding?path=profile" className="w-fit rounded-xl border border-line px-3.5 py-2 text-sm font-medium text-text-2 transition hover:bg-hover">Set up your profile instead</Link>
               <Field label="What you built" count={s.text.length} max={300}>
                 <textarea id="first-build-text" value={s.text} onChange={(e) => setText(e.target.value)} maxLength={300} rows={2}
                   placeholder={student ? "e.g. A line-following robot that won our club's fall expo" : "e.g. Shipped the onboarding flow that cut sign-up time in half"}
@@ -142,8 +157,9 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
                 </div>
               </details>
               {errorBox}
-              <div className="flex flex-col border-t border-line pt-4 sm:items-end">
+              <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row-reverse sm:items-center sm:justify-between">
                 <Button type="submit" size="lg" disabled={cleanBuild(s.text).length < 3}>Next: proof <ArrowRight className="size-4" /></Button>
+                <Link href="/onboarding?path=profile" className="inline-flex min-h-11 items-center justify-center text-sm font-medium text-text-2 underline-offset-4 hover:underline">Set up your profile instead</Link>
               </div>
             </form>
           )}
@@ -151,7 +167,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
           {s.step === "proof" && (
             <form onSubmit={(e) => { e.preventDefault(); if (s.proof === "later" || hasProof) go("signer"); else setError(s.proof === "photo" ? "Add a photo, or pick another kind of proof." : "Paste a link that starts with https://"); }} className="flex flex-col gap-7">
               <div>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Show it.</h1>
+                <h1 ref={stepHeading} tabIndex={-1} className="text-3xl font-semibold tracking-tight sm:text-4xl">Show it.</h1>
                 <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">The person who signs looks at this first. A repo, a video, a doc, slides, a photo of it working: whatever shows <span className="text-text">&ldquo;{s.text.length > 80 ? `${s.text.slice(0, 77)}…` : s.text}&rdquo;</span> is real.</p>
               </div>
               <div role="radiogroup" aria-label="Kind of proof" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -165,7 +181,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
                 ))}
               </div>
               {s.proof === "link" && (
-                <ProofPicker field={s.field} label="Link to your proof" name="proofLink" max={1} autoFocus initial={s.link ? [s.link] : []} onLinks={(links) => set({ link: links[0] ?? "" })}
+                <ProofPicker field={s.field} label="Link to your proof" name="proofLink" max={1} initial={s.link ? [s.link] : []} onLinks={(links) => set({ link: links[0] ?? "" })}
                   hint="Pick where it is for how to share it, then paste the link. Make sure the person signing can open it." />
               )}
               {s.proof === "photo" && (
@@ -198,7 +214,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
           {s.step === "signer" && (
             <form onSubmit={(e) => { e.preventDefault(); finish(); }} className="flex flex-col gap-7">
               <div>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Who saw it?</h1>
+                <h1 ref={stepHeading} tabIndex={-1} className="text-3xl font-semibold tracking-tight sm:text-4xl">Who saw it?</h1>
                 <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{hasProof
                   ? "A signature from someone who saw it is what makes it count. They get one email with your proof, and sign in a minute. No account needed."
                   : "A signature needs proof to look at, so this one waits as a draft. Add proof from your profile, then ask."}</p>
@@ -261,5 +277,18 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
         </motion.div>
       </AnimatePresence>
     </div>
+  );
+}
+
+function RecordPreview({ text, hasProof }: { text: string; hasProof: boolean }) {
+  return (
+    <aside aria-label="Record preview" className="forge-band forge-calm relative isolate overflow-hidden rounded-2xl px-4 pt-4 pb-5 lg:col-start-2 lg:row-start-2 lg:px-5 lg:pt-5 lg:pb-6">
+      <div aria-hidden="true" className="forge-heat" />
+      <div className="relative">
+        <p className="text-xs font-medium text-[#f3c9a8]">Record preview</p>
+        <p className="mt-2 line-clamp-2 text-base font-medium break-words text-[#fff8f1] lg:line-clamp-none lg:text-xl">{cleanBuild(text) || "Your first result goes here"}</p>
+        <p className="mt-2 text-xs text-[#fff1e4]">{hasProof ? "Proof attached · Unsigned" : "Unsaved draft"}</p>
+      </div>
+    </aside>
   );
 }

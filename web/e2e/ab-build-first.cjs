@@ -50,6 +50,9 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await newcomer(page, email, "Eli");
     await page.getByRole("heading", { name: /What did you build/ }).waitFor();
     if ((await page.locator("#first-build-text").inputValue()) !== BUILD) throw new Error("the landing page's build isn't waiting");
+    const preview = page.getByRole("complementary", { name: "Record preview" });
+    await preview.getByText(BUILD, { exact: true }).waitFor();
+    await preview.getByText("Unsaved draft", { exact: true }).waitFor();
     const fields = page.locator('summary[aria-label="Edit field and date"]');
     await fields.getByText("Engineering", { exact: true }).waitFor();
     await fields.click();
@@ -59,6 +62,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, page);
   await step("proof: a link", async () => {
     await page.getByText("Step 4 of 5").waitFor({ timeout: 10000 });
+    await page.waitForFunction(() => document.activeElement?.textContent === "Show it.");
     await page.getByRole("radio", { name: /A link/ }).click();
     // Engineering's own tools lead (lib/proof-tools.ts); picking one shows what its link looks like.
     const where = page.getByRole("group", { name: "Where your proof is" });
@@ -69,6 +73,9 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await page.getByLabel("Link to your proof").fill(`https://github.com/eli/robot-${n}`);
     await page.getByRole("button", { name: /Next: who saw it/ }).click();
     await page.getByText("Step 5 of 5").waitFor({ timeout: 10000 });
+    const preview = page.getByRole("complementary", { name: "Record preview" });
+    await preview.getByText("Proof attached · Unsigned", { exact: true }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.textContent === "Who saw it?");
   }, page);
   await step("asking a professor says why it didn't go (email is off here); nothing is half-saved", async () => {
     await page.getByRole("radio", { name: /A professor or mentor/ }).click();
