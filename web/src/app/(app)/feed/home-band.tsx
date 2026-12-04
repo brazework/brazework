@@ -57,7 +57,7 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
             {working && <p className="mt-2 text-sm text-[#e8c3a6]">Working toward <span className="text-[#fff1e4]">{working.charAt(0).toLowerCase() + working.slice(1)}</span></p>}
           </div>
           {streak.weeks > 0 && (
-            <span className="forge-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#fff3e6]">
+            <span className="forge-chip inline-flex h-8 xl:hidden items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#fff3e6]">
               <Flame className="size-3.5 text-[#ffb36b]" aria-hidden="true" /> {streak.weeks}-week streak
             </span>
           )}

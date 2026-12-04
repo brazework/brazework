@@ -1544,7 +1544,7 @@ select option { background-color: var(--surface); color: var(--text); }
   box-shadow: 0 0 12px 1px rgb(255 150 70 / 0.55);
 }
 .forge-spark {
-  position: absolute; bottom: -4px; size: 3px; border-radius: 999px; pointer-events: none; z-index: 0;
+  position: absolute; bottom: -4px; width: 3px; height: 3px; border-radius: 999px; pointer-events: none; z-index: 0;
   background: #ffd9a6; box-shadow: 0 0 6px 2px rgb(255 140 50 / 0.7);
   opacity: 0; animation: forge-spark 5s linear infinite;
 }
