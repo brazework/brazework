@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import Link from "next/link";
+import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
 import { H2 } from "@/components/landing/sections";
@@ -19,16 +20,15 @@ export const metadata: Metadata = { title: "Plus", description: "Your signed wor
 export default function PlusPage({ searchParams }: PageProps<"/plus">) {
   return (
     <BwSite>
-      <main className="pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-24 sm:pt-36">
-        <section aria-labelledby="plus-h" className="mx-auto grid max-w-6xl items-start gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-16">
-          <div className="lg:pt-6">
-            <h1 id="plus-h" className={H2}>{PLUS.name}</h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">Your signed work, ready for your next review or promotion, and every company that looked. Plus also includes {EMBER_DAILY_LIMIT.plus} Torch credits a day.</p>
+      <main className="pb-24">
+        <PageHero hid="plus-h" kicker="For professionals" title={PLUS.name}
+          lead={<>Your signed work, ready for your next review or promotion, and every company that looked. Plus also includes {EMBER_DAILY_LIMIT.plus} Torch credits a day.</>}>
+          <div className="relative mx-auto -mt-4 w-full max-w-[28rem] px-5 pb-20 sm:px-0 md:-mt-8">
+            <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
+              <Plus searchParams={searchParams} />
+            </Suspense>
           </div>
-          <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
-            <Plus searchParams={searchParams} />
-          </Suspense>
-        </section>
+        </PageHero>
         <Shows />
         <FreeStaysFree />
       </main>

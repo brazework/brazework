@@ -76,6 +76,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const signed = sec.getByRole("status").filter({ hasText: /Approved and signed/ });
     await signed.waitFor({ timeout: 8000 });
     await signed.getByText("Dana Ruiz", { exact: true }).first().waitFor();
+    // The signature writes itself in and nudges the line under it by a pixel; clicking mid-animation
+    // made Playwright retry with the page scrolled past the scene (2026-12-03). Let it finish first.
+    await signed.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))).catch(() => {});
     await sec.getByRole("button", { name: "Try your own name" }).click();
     await sec.locator("#sign-name").fill("Sam Rivera");
     await sec.getByRole("button", { name: "Approve and sign" }).click();
@@ -140,7 +143,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await portal.getByText("29", { exact: true }).waitFor();
     // Then try it by hand from the first stop: a click makes the portal yours.
     await stop(0);
-    await portal.getByRole("button", { name: /Team Atlas/ }).click();
+    await portal.getByRole("tabpanel").getByRole("button", { name: /Team Atlas/ }).click();
     await portal.getByRole("list", { name: "Outcomes" }).getByRole("button", { name: /SO 2 Engineering design/ }).waitFor();
     await portal.getByRole("button", { name: "Verify", exact: true }).click();
     await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz.*sent to Northbridge Automation to sign off/ }).waitFor();
@@ -171,7 +174,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const yes = torch.getByRole("button", { name: "Yes, save it" });
     const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
     for (let i = 0; i < 5 && !(await answered.isVisible()); i++) {
-      await torch.locator("li[data-k='3']").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      // Torch is a scene that locks (torch.tsx, 2026-12-03): its fourth step's button scrolls there.
+      await torch.getByRole("button", { name: "Nothing is saved until you say yes" }).click();
+      await page.waitForFunction(() => document.getElementById("torch")?.getAttribute("data-step") === "3", null, { timeout: 5000 }).catch(() => {});
       if (!(await yes.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
       await yes.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
       await yes.click({ force: true, timeout: 3000 }).catch(() => {});
@@ -233,14 +238,14 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   }, page);
 
 
-  // Five scenes lock to the scroll on a laptop (the 3D build, how it works, every kind of work, the
-  // band for schools and the comparison) and Torch's story scrolls past its iPhone, so the page runs
-  // longer than it reads: the cap is twenty screens.
+  // Six scenes lock to the scroll on a laptop (the 3D build, how it works, every kind of work, Torch
+  // on its iPhone, the band for schools and the comparison), so the page runs longer than it reads:
+  // the cap is twenty screens.
   await step("the page stays within twenty laptop screens, and each scene locks in place to its end", async () => {
     await go(page, "/");
     const h = await page.evaluate(() => document.documentElement.scrollHeight);
     if (h > 950 * 20) throw new Error(`the page is ${h}px tall, more than twenty screens`);
-    for (const id of ["build", "how", "work", "schools", "compare"]) {
+    for (const id of ["build", "how", "work", "torch", "schools", "compare"]) {
       if (!(await page.locator(`#${id}[data-pinned]`).waitFor({ state: "attached", timeout: 5000 }).then(() => true, () => false))) throw new Error(`#${id} doesn't pin on a laptop`);
       await within(page, id, 0.999);
       const end = await page.evaluate((id) => { const st = document.querySelector(`#${id} .pin-stage`); return { pin: getComputedStyle(st).position, top: Math.round(st.getBoundingClientRect().top) }; }, id);
@@ -263,7 +268,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       const steps = page.locator("li[data-k]");
       const n = await steps.count();
       if (n < 4) throw new Error(`${path}: ${n} steps in the story`);
-      await steps.nth(n - 1).evaluate((el) => el.scrollIntoView({ block: "center" }));
+      // The story is a scene that locks (sticky-story.tsx, 2026-12-03): the last step's button goes there.
+      await steps.nth(n - 1).getByRole("button").click();
       await page.waitForFunction(() => document.querySelectorAll("figure > div:not([inert])").length === 1, null, { timeout: 5000 });
       if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error(`${path} shows a price`);
       await open("/");
@@ -271,19 +277,19 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
   }, page);
 
-  await step("phone: /for/clubs keeps its screen under the nav while the steps scroll, with nothing sideways", async () => {
+  await step("phone: /for/clubs locks its iPhone under the nav while the scroll walks the steps, with nothing sideways", async () => {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
     await go(p, "/for/clubs");
-    // On a phone the step being read is the one whose words sit just under the iPhone (sticky-story.tsx).
-    await p.locator("li[data-k='2']").evaluate((el) => {
-      const st = document.querySelector(".story-stage");
-      for (let i = 0; i < 3; i++) scrollTo(0, scrollY + el.getBoundingClientRect().top - (parseFloat(getComputedStyle(st).top) + st.offsetHeight) + 40);
-    });
-    // The iPhone rises into place on a scroll-driven animation (globals.css .iphone-arrive), which the
-    // browser samples on its next frame: measure after two, or a jump can read where it came from.
+    // The story locks on a phone too (sticky-story.tsx, 2026-12-03): scroll to the middle of its third
+    // step's stretch, and that step's screen is the one on the iPhone, held clear of the nav.
+    const story = p.locator("#story .pin");
+    await story.waitFor();
+    if (!(await story.getAttribute("data-pinned"))) throw new Error("/for/clubs' story doesn't lock on a phone");
+    await story.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY + ((el.offsetHeight - innerHeight) * 2.5) / el.querySelectorAll("li[data-k]").length));
+    await p.waitForFunction(() => document.querySelector("#story .pin")?.getAttribute("data-step") === "2", null, { timeout: 5000 });
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const fig = await p.locator("figure").boundingBox();
-    if (!fig || fig.y < 60 || fig.y > 120) throw new Error(`the screen isn't held under the nav (top at ${fig && Math.round(fig.y)}px)`);
+    if (!fig || fig.y < 60 || fig.y + fig.height > 844) throw new Error(`the iPhone isn't held on screen under the nav (top at ${fig && Math.round(fig.y)}px)`);
     await p.locator("figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("/for/clubs scrolls sideways on a phone");
     await p.context().close();

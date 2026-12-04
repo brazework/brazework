@@ -1,6 +1,7 @@
 import { ArrowRight, Check, ChevronDown, PenLine, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { Gem } from "@/components/app/gem";
 import { ConnectSlot } from "@/components/connect/connect-live";
@@ -35,20 +36,15 @@ export default function AiGuidePage() {
       <OpenOnHash />
 
       <main>
-        {/* The promise, and the loop in three raised steps beside it. */}
-        <section aria-labelledby="ai-h" className="relative isolate overflow-hidden">
-          <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0 -z-10" />
-          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-5 pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-14 sm:px-6 sm:pt-36 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14 lg:pb-20">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1 text-xs text-text-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-brand" /> Works with Claude, ChatGPT, Cursor and more</p>
-              <h1 id="ai-h" className="mt-6 text-[clamp(2.5rem,7.5vw,4.25rem)] leading-[0.98] font-semibold tracking-[-0.05em] text-balance">Your AI fills in your record. <span className="text-brand">People who saw it sign it.</span></h1>
-              <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted">Ask in plain words, like &ldquo;put the analysis I finished on my record&rdquo;. Your assistant drafts it with the proof from your tools, you approve it, and someone who saw the work signs it.</p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <a href="#setup" className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent px-6 text-[16px] font-medium text-on-accent transition hover:opacity-90 active:scale-[0.98]">Set it up <ArrowRight className="size-4" aria-hidden="true" /></a>
-                <Link href="/signup" className="inline-flex h-12 items-center justify-center rounded-xl border border-line-strong px-6 text-[16px] transition hover:bg-hover active:scale-[0.98]">Sign up free</Link>
-              </div>
-            </div>
-            <ol aria-label="How it works" className="reveal flex flex-col gap-3">
+        {/* The promise, and the loop in three raised steps under it. */}
+        <PageHero hid="ai-h" kicker="Works with Claude, ChatGPT, Cursor and more" title={<>Your AI fills in your record. People who saw it sign it.</>}
+          lead={<>Ask in plain words, like &ldquo;put the analysis I finished on my record&rdquo;. Your assistant drafts it with the proof from your tools, you approve it, and someone who saw the work signs it.</>}
+          actions={<>
+            <a href="#setup" className="bw-btn">Set it up <ArrowRight className="size-4" aria-hidden="true" /></a>
+            <Link href="/signup" className="bw-btn bw-btn-ghost">Sign up free</Link>
+          </>}>
+          <div className="relative mx-auto w-full max-w-6xl px-5 pb-20 sm:px-6">
+            <ol aria-label="How it works" className="reveal grid grid-cols-1 gap-3 text-left md:grid-cols-3">
               {FLOW.map((f, i) => {
                 const Icon = STEP_ICONS[i];
                 return (
@@ -64,9 +60,9 @@ export default function AiGuidePage() {
               })}
             </ol>
           </div>
-        </section>
+        </PageHero>
 
-        <div className="mx-auto flex max-w-6xl flex-col gap-16 px-5 pb-20 sm:px-6 md:gap-20 md:pb-24">
+        <div className="mx-auto flex max-w-6xl flex-col gap-16 px-5 pt-16 pb-20 sm:px-6 md:gap-20 md:pt-24 md:pb-24">
           {/* Setup: the connect card (shared with Settings → Your tools), and the token path beside it. */}
           <section id="setup" aria-labelledby="setup-h" className="reveal grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
             <div>

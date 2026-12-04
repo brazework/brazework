@@ -4,18 +4,18 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Seal } from "@/components/app/verified-seal";
 import { Ember } from "@/components/ember/ember";
+import { usePin } from "@/components/home/use-pin";
 import { cn } from "@/lib/forge";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import type { Island } from "./iphone";
-import { H2 } from "./sections";
+import { IPhone, type Island } from "./iphone";
 import { Bubble, Chat, Face } from "./screens";
-import { StickyStory } from "./sticky-story";
 
-// Torch, the AI built in (landing, 2026-11-27): try it by scrolling. Pick a class project, a club
-// build or something from work, then scroll: one sentence in, a write-up out, who should sign it,
-// and nothing saved until you say yes (the last message's buttons answer). Since 2026-12-01 it's one
-// conversation on a real iPhone (iphone.tsx) that grows as you scroll, Torch typing before each
-// reply, while the Dynamic Island shows what it's doing and springs open when something is saved.
+// Torch, the AI built in (landing, 2026-11-27; a scene since 2026-12-03): one conversation on a
+// real iPhone (iphone.tsx). The section locks like the scenes around it, and scrolling plays the
+// story: one sentence in, a write-up out, who should sign it, and nothing saved until you say yes
+// (the last message's buttons answer). Torch types before each reply, and the Dynamic Island shows
+// what it's doing and springs open when something is saved. The steps sit beside the iPhone on a
+// laptop and under it on a phone; each is a button, so it reads the same with reduced motion.
 // Scripted examples: nothing on this page calls the AI or saves anything. Torch never signs and
 // never acts on its own.
 
@@ -52,7 +52,7 @@ export function Torch() {
   const c = CASES[pick];
   const choose = (k: Case) => { setPick(k); setAnswer(""); };
 
-  const island = (k: number): Island | null => {
+  const islandAt = (k: number): Island | null => {
     if (k === 1) return { lead: ember, trail: dots };
     if (k === 2) return { lead: ember, trail: "1 match" };
     if (k === 3 && answer === "yes") return { lead: <Seal size={20} />, title: "Saved to your record", sub: `${c.signer} was asked to sign`, trail: "Sent" };
@@ -61,31 +61,59 @@ export function Torch() {
     return null;
   };
   const steps = [
-    { title: "Tell it in one sentence", body: "However you'd say it to a friend. If something's missing, Torch asks.", island: island(0) },
-    { title: "It writes it up", body: "A clear milestone with the proof attached, filed under the right class, club or job.", island: island(1) },
-    { title: "It finds who should sign", body: "Someone who saw it happen. Torch suggests them and says why; you choose.", island: island(2) },
-    { title: "Nothing is saved until you say yes", body: "Torch never signs anything and never posts on its own. Try it: the buttons answer.", island: island(3) },
+    { title: "Tell it in one sentence", body: "However you'd say it to a friend. If something's missing, Torch asks.", island: islandAt(0) },
+    { title: "It writes it up", body: "A clear milestone with the proof attached, filed under the right class, club or job.", island: islandAt(1) },
+    { title: "It finds who should sign", body: "Someone who saw it happen. Torch suggests them and says why; you choose.", island: islandAt(2) },
+    { title: "Nothing is saved until you say yes", body: "Torch never signs anything and never posts on its own. Try it: the buttons answer.", island: islandAt(3) },
   ];
 
+  const { ref, pinned, step: at, go } = usePin(steps.length);
+  const island = steps[at].island;
+
   return (
-    <section id="torch" aria-labelledby="torch-h" className="scroll-mt-20 border-y border-line py-16 md:py-24">
-      <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <div className="flex items-center gap-3"><Ember mood="happy" size={40} label="Torch" /><span className="text-sm text-muted">Torch, the AI built in</span></div>
-        <h2 id="torch-h" className={cn(H2, "mt-5 max-w-[20ch]")}>Torch does the busywork. You say yes.</h2>
-        <p className="mt-4 max-w-[40rem] text-lg leading-relaxed text-muted">Tell it what you did and it writes it up, finds who should sign and waits for your yes. It also plans your week and can start a club or study group for you.</p>
-        <div role="group" aria-label="Try it with" className="mt-7 flex flex-wrap gap-2">
-          {(Object.keys(CASES) as Case[]).map((k) => (
-            <button key={k} type="button" aria-pressed={pick === k} onClick={() => choose(k)}
-              className={cn("h-10 rounded-lg border px-4 text-[14px] transition active:scale-95", pick === k ? "border-transparent bg-accent text-on-accent" : "border-line-strong text-text-2 hover:bg-hover")}>
-              {CASES[k].chip}
-            </button>
-          ))}
+    <section id="torch" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="torch-h" className="pin bw-paper bw-paper-2" style={{ "--steps": steps.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={at}>
+      <div className="pin-stage flex items-center">
+        <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-4 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2.5 text-[14px] text-[var(--bw-muted)]"><Ember mood="happy" size={28} label="Torch" />Torch, the AI built in</p>
+            <h2 id="torch-h" className="bw-h2 mt-3 max-w-[18ch] lg:mt-5">Torch does the busywork. You say yes.</h2>
+            <p className="mt-4 max-w-[28rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Tell it what you did and it writes it up, finds who should sign and waits for your yes. It also plans your week and can start a club or study group for you.</p>
+            <div role="group" aria-label="Try it with" className="bw-chips mt-4 lg:mt-7">
+              {(Object.keys(CASES) as Case[]).map((k) => (
+                <button key={k} type="button" aria-pressed={pick === k} onClick={() => choose(k)} className="bw-chip">{CASES[k].chip}</button>
+              ))}
+            </div>
+            {/* The four steps: all of them on a laptop, the one being read under the iPhone on a phone. */}
+            <ol className="bw-view-steps mt-8 flex flex-col gap-1 max-lg:hidden" aria-label="From one sentence to a yes">
+              {steps.map((s, k) => (
+                <li key={s.title} data-k={k} data-state={k === at ? "now" : k < at ? "done" : "ahead"}>
+                  <h3 className="text-[17px] tracking-[-0.01em]">
+                    <button type="button" onClick={() => go(k)} className="flex w-full items-center gap-3 text-left"><span aria-hidden="true" className="bw-step-n">{k + 1}</span>{s.title}</button>
+                  </h3>
+                  <div className="bw-view-body pl-9"><div className="overflow-hidden"><p className="pt-1 text-[14.5px] leading-relaxed text-[var(--bw-muted)]">{s.body}</p></div></div>
+                </li>
+              ))}
+            </ol>
+            <Link href="/ai" className="bw-link mt-6 inline-flex items-center gap-1.5 text-[15px] font-medium max-lg:hidden">Use it from Claude or ChatGPT <ArrowRight className="size-4" aria-hidden="true" /></Link>
+          </div>
+
+          <div className="bw-torch-stage relative flex min-w-0 flex-col items-center">
+            <span aria-hidden="true" className="bw-torch-halo" />
+            <IPhone label={`Torch, from one sentence to a saved milestone: ${c.chip.toLowerCase()} (example)`} island={island} islandKey={`${at}:${island?.title ?? ""}`} className="bw-torch-phone">
+              <div className="iphone-page is-on"><Thread key={pick} c={c} at={at} ready={still ? 3 : ready} onTyped={setReady} answer={answer} setAnswer={setAnswer} /></div>
+            </IPhone>
+            <span aria-hidden="true" className="bw-torch-floor" />
+            {/* On a phone: the step being read, under the iPhone, with a dot per step. */}
+            <div className="mt-4 w-full max-w-[22rem] text-center lg:hidden" aria-live="polite">
+              <p className="text-[17px] leading-snug tracking-[-0.01em]">{steps[at].title}</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-[var(--bw-muted)]">{steps[at].body}</p>
+              <div className="mt-3 flex justify-center gap-1.5">
+                {steps.map((s, k) => <button key={s.title} type="button" aria-label={`Step ${k + 1}: ${s.title}`} aria-current={k === at ? "step" : undefined} onClick={() => go(k)} className={cn("h-1.5 rounded-full transition-all duration-500", k === at ? "w-6 bg-[var(--bw-text)]" : "w-1.5 bg-[var(--bw-hair)]")} />)}
+              </div>
+              <Link href="/ai" className="bw-link mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium">Use it from Claude or ChatGPT <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            </div>
+          </div>
         </div>
-        <div className="mt-6 lg:mt-2">
-          <StickyStory label={`Torch, from one sentence to a saved milestone: ${c.chip.toLowerCase()} (example)`} steps={steps}
-            screen={(at) => <Thread key={pick} c={c} at={at} ready={still ? 3 : ready} onTyped={setReady} answer={answer} setAnswer={setAnswer} />} />
-        </div>
-        <Link href="/ai" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-text underline-offset-4 hover:underline">Use it from Claude or ChatGPT <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </div>
     </section>
   );

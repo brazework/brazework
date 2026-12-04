@@ -465,22 +465,17 @@
 .bw-cad-record { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.8rem 1.1rem; border-top: 1px solid var(--bw-hair); background: var(--bw-wash); }
 @media (max-width: 639px) { .bw-cad-record { flex-direction: column; align-items: flex-start; } .bw-cad-record > p:first-child { max-width: 100%; } }
 
-/* Torch (components/landing/torch.tsx, its iPhone story kept as it was): only its heading takes the
-   page's calmer type. */
-.bw #torch { background: var(--bw-paper); }
-.bw #torch-h { font-size: clamp(2rem, 4.2vw, 3.3rem); font-weight: 380; letter-spacing: -0.038em; line-height: 1.05; }
-
 /* The pages around the landing page (components/home/site.tsx): their own sections, in the landing
    page's manner. Light display type instead of bold, pill buttons with the lit ink, the raised card
    in place of a flat border, and the hero's copper warmth. */
-.bw-site :is(h1, h2, h3).font-semibold { font-weight: 400; }
-.bw-site h1.font-semibold { font-weight: 370; letter-spacing: -0.045em; }
-.bw-site :is(a, button).bg-accent {
+.bw :is(h1, h2, h3).font-semibold { font-weight: 400; }
+.bw h1.font-semibold { font-weight: 370; letter-spacing: -0.045em; }
+.bw :is(a, button).bg-accent {
   border-radius: 999px; color: var(--bw-paper);
   background: var(--bw-text) linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 60%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.18), 0 6px 14px -8px rgb(0 0 0 / 0.4);
 }
-.bw-site :is(a, button).rounded-xl:is(.border-line-strong, .border-line) { border-radius: 999px; }
+.bw :is(a, button):is(.rounded-xl, .rounded-lg):is(.border-line-strong, .border-line, .bg-accent) { border-radius: 999px; }
 .bw-site :is(.rounded-2xl, .rounded-3xl).border:is(.bg-surface, .bg-surface-2) {
   border-color: transparent;
   background-image: linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, transparent), transparent 55%);
@@ -494,3 +489,67 @@
   mask-image: radial-gradient(90% 90% at 50% 30%, #000 35%, transparent 85%);
   -webkit-mask-image: radial-gradient(90% 90% at 50% 30%, #000 35%, transparent 85%);
 }
+
+/* Torch's iPhone in dark: the app's two surfaces are a shade apart, so inside the phone Torch's
+   bubbles, its cards and the message field get a lifted grey of their own and read as bubbles. */
+:root[data-theme="dark"] .iphone-screen { --surface: #17181c; --surface-2: #2a2b31; --border: #303138; }
+/* The scroll stories (Torch here; /for/* and /schools): steps in the page's lighter type. */
+.bw .story-step h3 { font-weight: 420; letter-spacing: -0.03em; }
+
+/* Torch as a scene (components/landing/torch.tsx, 2026-12-03): the iPhone stands on a warm pool of
+   light, its numbered steps beside it. The phone is sized to the screen so it never runs under the
+   nav: on a phone it leaves room for the heading above and the step below. */
+#torch { --step-h: 34svh; }
+.bw-step-n { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--bw-hair); transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
+[data-state="now"] > h3 .bw-step-n { color: var(--bw-paper); background: var(--bw-text); box-shadow: none; }
+[data-state="done"] > h3 .bw-step-n { color: var(--accent-bw); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-bw) 45%, transparent); }
+.bw-torch-stage { --iphone-w: clamp(9.5rem, calc((100svh - 25rem) * 0.4796), 15.5rem); }
+@media (min-width: 1024px) { .bw-torch-stage { --iphone-w: clamp(13rem, calc((100svh - 9rem) * 0.4796), 19.5rem); } }
+.bw-torch-halo { position: absolute; z-index: 0; left: 50%; top: 52%; width: calc(var(--iphone-w) * 2.6); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-bw) 22%, transparent), color-mix(in oklab, #ffc06a 10%, transparent) 55%, transparent); filter: blur(6px); }
+:root[data-theme="dark"] .bw-torch-halo { background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-bw) 30%, transparent), color-mix(in oklab, #ffc06a 8%, transparent) 55%, transparent); }
+.bw-torch-phone { position: relative; z-index: 1; }
+.bw-torch-floor { position: relative; z-index: 0; width: calc(var(--iphone-w) * 1.1); height: 1.4rem; margin-top: -0.9rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(15 16 18 / 0.28), transparent); pointer-events: none; }
+:root[data-theme="dark"] .bw-torch-floor { background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent); }
+@media (max-width: 1023px) { #torch .pin-stage { padding-top: 5.25rem; } }
+
+/* The /schools portal (components/landing/portal.tsx, 2026-12-03): a real app window, the way the
+   3D viewer is one. The app's bar on top, the tour's line under it, the rooms in a sidebar with
+   their own tiles, and the room on the card. */
+.bw-portal { overflow: hidden; border-radius: 1.4rem; background: var(--bw-card); box-shadow: var(--bw-shadow), 0 40px 80px -48px rgb(15 16 18 / 0.45); }
+.bw-portal-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.9rem 0.6rem 1rem; border-bottom: 1px solid var(--bw-hair); background: var(--bw-wash); }
+.bw-portal-mark { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 0.4rem; font-size: 11px; font-weight: 700; color: #fff; background: linear-gradient(160deg, #2f4a7a, #1b2c4d); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); }
+.bw-portal-say { padding: 0.7rem 1rem 0.75rem; border-bottom: 1px solid var(--bw-hair); }
+.bw-portal-guide { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--bw-hair); font-size: 12.5px; }
+.bw-portal-rooms { background: color-mix(in oklab, var(--bw-wash) 60%, transparent); }
+.bw-portal-room { display: flex; flex-shrink: 0; align-items: center; gap: 0.6rem; padding: 0.4rem 0.7rem 0.4rem 0.4rem; border-radius: 0.75rem; text-align: left; font-size: 14px; color: var(--bw-muted); transition: background 0.25s, color 0.25s, box-shadow 0.25s; }
+.bw-portal-room:hover { color: var(--bw-text); }
+.bw-portal-room[aria-selected="true"] { color: var(--bw-text); font-weight: 500; background: var(--bw-card); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--bw-hair), 0 1px 3px rgb(15 16 18 / 0.08); }
+.bw-portal-icon { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; background: var(--bw-wash); box-shadow: inset 0 0 0 1px var(--bw-hair); transition: background 0.25s, color 0.25s; }
+.bw-portal-room[aria-selected="true"] .bw-portal-icon { color: #fff; background: var(--bw-text) linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent 60%); box-shadow: none; }
+:root[data-theme="dark"] .bw-portal-room[aria-selected="true"] .bw-portal-icon { color: var(--bw-paper); }
+.bw-portal-room-view h3 { font-weight: 450; letter-spacing: -0.02em; }
+#portal .tour-pin { padding-block: 0; }
+#portal[data-pinned] .tour-pin { padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; }
+#portal[data-pinned] { padding-block: 0; }
+#portal .bw-view-steps li { padding-block: 0.35rem; }
+@media (max-width: 767px) {
+  /* On a phone the window's own line says where the tour is, so the three-move guide steps aside
+     and the portal starts just under the heading instead of centring past the nav. */
+  #portal[data-pinned] .tour-pin { justify-content: flex-start; }
+  #portal[data-pinned] .bw-portal-guide { display: none; }
+  #portal[data-pinned] .bw-portal-room-view { min-height: 0; }
+  #portal .bw-h2 { font-size: 1.85rem; }
+}
+
+/* The pages around the landing page open and flow the way it does (page-hero.tsx, 2026-12-03): the
+   centred hero, then sections that take turns on the two papers, with ink kept for the footer. */
+.bw-btn-ghost { background: transparent; color: var(--bw-text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bw-text) 22%, transparent); }
+.bw-btn-ghost:hover { background: var(--bw-wash); opacity: 1; }
+.bw-page-hero .bw-hero-glow { background:
+    radial-gradient(40% 34% at 50% 92%, color-mix(in oklab, var(--accent-bw) 20%, transparent), transparent 70%),
+    radial-gradient(70% 50% at 50% 100%, color-mix(in oklab, #ffc06a 14%, transparent), transparent 75%),
+    linear-gradient(color-mix(in oklab, var(--text) 4%, transparent) 1px, transparent 1px) 0 0 / 100% 44px; }
+.bw .story-run { background: var(--bw-paper-2); border-color: transparent; }
+.bw-story { --step-h: 30svh; }
+@media (max-width: 1023px) { .bw-story .pin-stage { padding-top: 5.25rem; } .bw-story .bw-h2 { font-size: 1.85rem; } }
