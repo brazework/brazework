@@ -62,6 +62,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, page);
   await step("proof: a link", async () => {
     await page.getByText("Step 4 of 5").waitFor({ timeout: 10000 });
+    await page.waitForFunction(() => document.activeElement?.textContent === "Show it.");
     await page.getByRole("radio", { name: /A link/ }).click();
     // Engineering's own tools lead (lib/proof-tools.ts); picking one shows what its link looks like.
     const where = page.getByRole("group", { name: "Where your proof is" });

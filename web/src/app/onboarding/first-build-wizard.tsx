@@ -181,7 +181,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
                 ))}
               </div>
               {s.proof === "link" && (
-                <ProofPicker field={s.field} label="Link to your proof" name="proofLink" max={1} autoFocus initial={s.link ? [s.link] : []} onLinks={(links) => set({ link: links[0] ?? "" })}
+                <ProofPicker field={s.field} label="Link to your proof" name="proofLink" max={1} initial={s.link ? [s.link] : []} onLinks={(links) => set({ link: links[0] ?? "" })}
                   hint="Pick where it is for how to share it, then paste the link. Make sure the person signing can open it." />
               )}
               {s.proof === "photo" && (
