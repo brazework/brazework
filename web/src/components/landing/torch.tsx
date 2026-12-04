@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Ember } from "@/components/ember/ember";
 import { DESKTOP_MOTION, usePin } from "@/components/home/use-pin";
+import { AppHome } from "./app-home";
 import { IPhone } from "./iphone";
-import { Screen } from "./screens";
 
 // The native Torch flow with example data. On mobile, only the reader advances the demo.
 const CASES = {
@@ -85,21 +85,15 @@ function Thread({ c, at, answer, setAnswer }: { c: (typeof CASES)[Case]; at: num
     focusTarget.current?.focus({ preventScroll: true });
   }, [answer]);
 
+  // Once it's signed: the real app's Home, with the result on your record (app-home.tsx).
   if (at === 3 && answer === "signed") {
     return (
-      <Screen title="Record" sub="Example data" className="flex flex-col gap-3">
-        <div className="forge-band forge-calm relative isolate overflow-hidden rounded-2xl p-4">
-          <div aria-hidden="true" className="forge-heat" />
-          <p className="relative text-[12px] text-[#f3c9a8]">Signed results</p>
-          <p className="relative mt-1 text-3xl tabular-nums text-white">1</p>
+      <AppHome result={c}>
+        <div className="mt-2 flex items-center justify-between gap-2 px-1">
+          <p className="text-[10px] leading-snug text-muted">Your record, as the iPhone app shows it. This is an example.</p>
+          <button type="button" ref={rememberFocusTarget} onClick={() => respond("yes")} className="min-h-11 shrink-0 rounded-xl border border-line bg-surface px-3 text-[11px] font-medium">Return to Torch</button>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-3 text-[13px]">
-          <p className="font-semibold">{c.title}</p>
-          <p className="mt-2 text-ok">Signed by {c.signer}</p>
-          <p className="mt-2 text-[11px] text-muted">A public signed result can be shared from Record. This is an example.</p>
-        </div>
-        <button type="button" ref={rememberFocusTarget} onClick={() => respond("yes")} className="min-h-11 self-start rounded-xl border border-line px-3 text-[13px]">Return to Torch</button>
-      </Screen>
+      </AppHome>
     );
   }
   if (at === 3 && answer === "review") {
