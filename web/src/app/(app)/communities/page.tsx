@@ -77,7 +77,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
   const now = requestTime();
   const mineIds = joined.map((j) => j.c.id), officerIds = joined.filter((j) => rank(j.role) >= 3).map((j) => j.c.id);
   const [evRows, msRows] = await Promise.all([
-    f.clubEvents && mineIds.length ? supabase.from("events").select("id, title, starts_at, community_id").in("community_id", mineIds).eq("status", "published").gt("starts_at", new Date(now).toISOString()).order("starts_at", { ascending: true }).limit(60) : Promise.resolve({ data: [] }),
+    f.clubEvents && mineIds.length ? supabase.from("events").select("id, title, starts_at, community_id", { count: "exact" }).in("community_id", mineIds).eq("status", "published").gt("starts_at", new Date(now).toISOString()).order("starts_at", { ascending: true }).limit(60) : Promise.resolve({ data: [], count: 0 }),
     f.milestones && officerIds.length ? supabase.from("milestones").select("community_id").in("community_id", officerIds).eq("status", "pending").neq("owner_id", user.id).limit(500) : Promise.resolve({ data: [] }),
   ]);
   for (const e of (evRows.data ?? []) as { id: string; title: string; starts_at: string; community_id: string }[]) {
@@ -93,7 +93,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
   // results waiting on you as an officer; a few of the people in them as faces.
   const mineP = joined.map((j) => pulse[j.c.id]).filter(Boolean);
   const weekPosts = mineP.reduce((n, p) => n + p.week, 0);
-  const upcoming = mineP.filter((p) => p.next).length;
+  const upcoming = evRows.count ?? 0;
   const toSign = mineP.reduce((n, p) => n + (p.verify ?? 0), 0);
   const faces = [...new Map(mineP.flatMap((p) => p.faces).filter((m) => m.uid !== user.id).map((m) => [m.uid, m])).values()].slice(0, 5);
 

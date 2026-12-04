@@ -5,13 +5,13 @@ import { ReportLink } from "@/components/report/report-dialog";
 import { BarChart3, Briefcase, ClipboardList, Eye, FileText, FolderGit2, Lock, MapPin, MessageSquare, Trophy } from "lucide-react";
 import { MoreMenu } from "@/components/app/more-menu";
 import { RecordCard } from "@/components/profile/record-card";
-import { buildTimeline } from "@/lib/record-timeline";
+import { buildTimeline, signedRecordMilestones } from "@/lib/record-timeline";
 import { buildYears } from "@/lib/record-years";
 import { goalTitle } from "@/lib/goals";
 import { CommunityBadge } from "../../communities/_components/badge";
 import { requestTime } from "@/lib/forge";
 import { RecordCurve } from "@/components/app/record-curve";
-import { weekly } from "@/lib/school-analytics";
+import { weeklySigned } from "@/lib/school-analytics";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -155,7 +155,8 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   const { data: classRows } = signedIn.length && f.schoolPortal ? await supabase.from("communities").select("id, term").eq("type", "class").in("id", signedIn) : { data: [] };
   const termOf = new Map(((classRows ?? []) as { id: string; term: string }[]).filter((c) => c.term).map((c) => [c.id, c.term]));
   const where = (m: { community_id: string | null; community_name: string }) => (m.community_id && termOf.has(m.community_id) ? `${m.community_name} · ${termOf.get(m.community_id)}` : m.community_name);
-  const proofBase: ProofItem[] = ms.filter((m) => m.status === "verified" && titles.has(m.project_id)).map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
+  const signedForRecord = signedRecordMilestones(ms, titles);
+  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
   // Pro sign-offs (supabase/pro-verification.sql): an engineer's name, title, employer and note. Work
   // they signed comes first: Pro-verified, then club-verified (Linear FIX-72).
   type ProRow = { milestone_id: string; reviewer_name: string; reviewer_title: string; employer_name: string; note: string; created_at: string };
@@ -303,7 +304,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           what's signed in large light type, twelve weeks of it as a line you can scrub, what waits, and
           the rest of the record (projects, posts, GitHub) as quiet pills that open their place. */}
       {msOn ? (
-        <RecordCurve className="mt-7" weeks={weekly(ms.map((m) => ({ status: m.status, created_at: `${m.achieved_on}T12:00:00Z`, reviewed_at: (m as { reviewed_at?: string | null }).reviewed_at ?? null })), requestTime(), 12)}
+        <RecordCurve className="mt-7" weeks={weeklySigned(signedForRecord.map((m) => m.reviewed_at), requestTime())}
           total={proof.length + led.length} waiting={mine ? waiting : 0}
           label={mine ? "Signed results on your record" : "Signed results"}
           note={signerNames.length ? `Signed by ${signerNames.join(", ")}` : mine ? (waiting ? `${waiting} waiting to be signed` : "Ask someone who saw your work to sign it") : undefined}

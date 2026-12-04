@@ -31,6 +31,14 @@ const fmt = (ms: number, o: Intl.DateTimeFormatOptions) => new Date(ms).toLocale
 // A date-only value ("2026-11-13") read at noon UTC, so it's the same day everywhere.
 const dayMs = (d: string) => Date.parse(d.length === 10 ? `${d}T12:00:00Z` : d);
 
+/** The proof list and its weekly curve use the same visible signed results. */
+export function signedRecordMilestones<T extends { project_id: string; status: string }>(
+  milestones: readonly T[],
+  projectTitles: ReadonlyMap<string, string>,
+): T[] {
+  return milestones.filter((milestone) => milestone.status === "verified" && projectTitles.has(milestone.project_id));
+}
+
 export function buildTimeline({ now, own, projects, milestones, posts }: In): RecordTimeline | null {
   const titles = new Map(projects.map((p) => [p.id, p]));
   const oldest = now - MAX_SPAN;
