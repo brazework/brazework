@@ -14,8 +14,14 @@ const W = 640;
 const H = 168;
 const PAD_TOP = 18;
 
-export function RecordCurve({ weeks, total, waiting, label = "Signed results on your record", actions, className }: {
-  weeks: CurveWeek[]; total: number; waiting: number; label?: string; actions?: React.ReactNode; className?: string;
+export function RecordCurve({ weeks, total, waiting, label = "Signed results on your record", actions, note, compact, flush, className }: {
+  weeks: CurveWeek[]; total: number; waiting: number; label?: string; actions?: React.ReactNode;
+  /** Replaces the "N waiting" line under the number. */
+  note?: React.ReactNode;
+  /** A shorter line, for a page where the card isn't the whole point (Home). */
+  compact?: boolean;
+  /** Drawn inside another card (Home's hero): no edge, corners or fill of its own. */
+  flush?: boolean; className?: string;
 }) {
   const id = useId();
   const [at, setAt] = useState<number | null>(null);
@@ -35,6 +41,8 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
   const line = `${smooth(points.map((v, i) => [x(i), y(v)] as const))} L${W},${y(points[n - 1] ?? 0)}`;
   const area = `${line} L${W},${H} L0,${H} Z`;
   const gained = n ? points[n - 1] - (points[0] - weeks[0].signed) : 0;
+  // Nothing signed yet: no line along the floor, just the number and what to do first.
+  const empty = !n || (points[n - 1] ?? 0) === 0;
 
   const shown = at ?? n - 1;
   const week = weeks[shown];
@@ -42,7 +50,7 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
   const scrub = (clientX: number, box: DOMRect) => setAt(Math.max(0, Math.min(n - 1, Math.round(((clientX - box.left) / box.width) * (n - 1)))));
 
   return (
-    <section aria-labelledby={`${id}-h`} className={cn("record-balance relative overflow-hidden rounded-3xl border border-line bg-surface", className)}>
+    <section aria-labelledby={`${id}-h`} className={cn("relative overflow-hidden", flush ? "record-flush" : "record-balance rounded-3xl border border-line bg-surface", className)}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 pt-6 sm:px-8 sm:pt-7">
         <div className="min-w-0">
           <h2 id={`${id}-h`} className="text-[13px] text-muted">{label}</h2>
@@ -51,52 +59,56 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
               {at === null ? <CountUp to={points[n - 1] ?? total} /> : points[at]}
             </span>
             <span aria-live="polite" className="text-[13px] text-muted">
-              {at === null
+              {empty ? null : at === null
                 ? gained > 0 ? <><b className="font-medium text-ok">+{gained}</b> in {n} weeks</> : `Nothing new in ${n} weeks`
                 : <>by the week of {fmt(week.start)}{week.signed ? <>, <b className="font-medium text-ok">+{week.signed}</b> that week</> : ""}</>}
             </span>
           </p>
-          <p className="mt-2 text-[13px] text-faint">{waiting ? `${waiting} waiting to be signed` : "Nothing waiting to be signed"}</p>
+          <p className="mt-2 text-[13px] text-faint">{note ?? (waiting ? `${waiting} waiting to be signed` : "Nothing waiting to be signed")}</p>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
 
-      {/* The line. A focusable group: arrows move week by week, Escape lets go. */}
-      <div
-        role="group"
-        tabIndex={0}
-        aria-label={`Your record over the last ${n} weeks. Use the arrow keys to read week by week.`}
-        onPointerMove={(e) => scrub(e.clientX, e.currentTarget.getBoundingClientRect())}
-        onPointerDown={(e) => scrub(e.clientX, e.currentTarget.getBoundingClientRect())}
-        onPointerLeave={() => setAt(null)}
-        onBlur={() => setAt(null)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") { e.preventDefault(); setAt((a) => Math.max(0, (a ?? n - 1) - 1)); }
-          else if (e.key === "ArrowRight") { e.preventDefault(); setAt((a) => Math.min(n - 1, (a ?? n - 1) + 1)); }
-          else if (e.key === "Escape") setAt(null);
-        }}
-        className="relative mt-4 touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset"
-      >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="curve-svg block h-[9.5rem] w-full sm:h-[10.5rem]" aria-hidden="true">
-          <defs>
-            <linearGradient id={`${id}-fill`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--ok)" stopOpacity="0.22" />
-              <stop offset="1" stopColor="var(--ok)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={area} fill={`url(#${id}-fill)`} />
-          <path d={line} fill="none" stroke="var(--ok)" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {/* The reading: a hairline and a dot on the week, drawn in HTML so they keep their shape. */}
-        <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 w-px bg-line-strong transition-opacity duration-150", at === null && "opacity-0")} style={{ left: `${(x(shown) / W) * 100}%` }} />
-        <span aria-hidden="true" className="curve-dot pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ok shadow-[0_0_0_4px_color-mix(in_oklab,var(--ok)_18%,transparent)] transition-[left,top] duration-150 ease-out"
-          style={{ left: `${(x(shown) / W) * 100}%`, top: `${(y(points[shown] ?? 0) / H) * 100}%` }} />
-      </div>
-      <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 font-mono text-[11px] text-faint sm:px-8">
-        <span>{weeks[0] ? fmt(weeks[0].start) : ""}</span>
-        <span>{weeks[Math.floor(n / 2)] ? fmt(weeks[Math.floor(n / 2)].start) : ""}</span>
-        <span>This week</span>
-      </div>
+      {empty ? <div className="pb-6 sm:pb-7" /> : (
+        <>
+        {/* The line. A focusable group: arrows move week by week, Escape lets go. */}
+        <div
+          role="group"
+          tabIndex={0}
+          aria-label={`Your record over the last ${n} weeks. Use the arrow keys to read week by week.`}
+          onPointerMove={(e) => scrub(e.clientX, e.currentTarget.getBoundingClientRect())}
+          onPointerDown={(e) => scrub(e.clientX, e.currentTarget.getBoundingClientRect())}
+          onPointerLeave={() => setAt(null)}
+          onBlur={() => setAt(null)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") { e.preventDefault(); setAt((a) => Math.max(0, (a ?? n - 1) - 1)); }
+            else if (e.key === "ArrowRight") { e.preventDefault(); setAt((a) => Math.min(n - 1, (a ?? n - 1) + 1)); }
+            else if (e.key === "Escape") setAt(null);
+          }}
+          className="relative mt-4 touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset"
+        >
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn("curve-svg block w-full", compact ? "h-[6.5rem] sm:h-[7.5rem]" : "h-[9.5rem] sm:h-[10.5rem]")} aria-hidden="true">
+            <defs>
+              <linearGradient id={`${id}-fill`} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor="var(--ok)" stopOpacity="0.22" />
+                <stop offset="1" stopColor="var(--ok)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={area} fill={`url(#${id}-fill)`} />
+            <path d={line} fill="none" stroke="var(--ok)" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {/* The reading: a hairline and a dot on the week, drawn in HTML so they keep their shape. */}
+          <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 w-px bg-line-strong transition-opacity duration-150", at === null && "opacity-0")} style={{ left: `${(x(shown) / W) * 100}%` }} />
+          <span aria-hidden="true" className="curve-dot pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ok shadow-[0_0_0_4px_color-mix(in_oklab,var(--ok)_18%,transparent)] transition-[left,top] duration-150 ease-out"
+            style={{ left: `${(x(shown) / W) * 100}%`, top: `${(y(points[shown] ?? 0) / H) * 100}%` }} />
+        </div>
+        <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 font-mono text-[11px] text-faint sm:px-8">
+          <span>{weeks[0] ? fmt(weeks[0].start) : ""}</span>
+          <span>{weeks[Math.floor(n / 2)] ? fmt(weeks[Math.floor(n / 2)].start) : ""}</span>
+          <span>This week</span>
+        </div>
+        </>
+      )}
     </section>
   );
 }

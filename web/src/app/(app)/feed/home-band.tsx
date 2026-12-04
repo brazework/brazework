@@ -1,64 +1,82 @@
 import Link from "next/link";
+import { Flame, PenLine, Send, UserRound } from "lucide-react";
+import { RecordCurve } from "@/components/app/record-curve";
 import { dbFeatures } from "@/lib/db-features";
-import { requestTime, cn } from "@/lib/forge";
+import { requestTime } from "@/lib/forge";
 import { loadGoal } from "@/lib/goal-load";
 import { goalTitle } from "@/lib/goals";
+import { weekly, type Mark } from "@/lib/school-analytics";
 import { getViewer } from "@/lib/supabase/server";
 import { loadLoop } from "@/lib/week-load";
-import { pageTitleCls } from "@/components/app/page-ui";
-import { Gem } from "@/components/app/gem";
-import { BadgeCheck, Flame, Hourglass } from "lucide-react";
 
-// The top of Home, as a desk (redesign 2026-11-30, Linear/Mercury restraint): no card, just who you
-// are and where your record stands, in one sentence. The log box sits right under it, so there's no
-// button here to repeat it. Your goal, once set, is part of the sentence (it was its own card).
-// The streak also lives in the rail's This week card on wide screens, so the sentence carries it
-// only where the rail doesn't show.
+// The top of Home, as a bank's home (BRA-81): one filled card. Its top is the forge, where the greeting
+// sits: dark in both themes, lit from below by the fire, sparks rising and a bright weld seam along its
+// foot (globals.css .forge-band). Under the seam is your record as a balance, the signed total in large
+// light type with the last 12 weeks as a line you can scrub (components/app/record-curve.tsx, as on a
+// student's school portal), and the few things you do from Home as buttons. Your goal, once set, is a
+// line under the greeting, and your streak a chip in the fire. Sparks and the fire's flicker are still
+// with reduced motion.
+
 export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
   const { supabase, user, profile } = await getViewer();
   if (!user) return null;
   const now = requestTime();
   const f = await dbFeatures();
   const professional = profile?.account_type === "professional";
-  const [loop, waiting, school, goal] = await Promise.all([
+  // Your milestones, newest first: when each was asked and signed draws the line, and the newest
+  // one's project is where "Ask for a signature" goes.
+  const [loop, mine, school, goal] = await Promise.all([
     loadLoop(supabase, user.id, now, professional),
-    f.milestones ? supabase.from("milestones").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("status", "pending") : Promise.resolve({ count: 0 }),
+    f.milestones
+      ? supabase.from("milestones").select("status, created_at, reviewed_at, project_id").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).limit(500)
+      : Promise.resolve({ data: [] }),
     supabase.rpc("my_school"),
     f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
   ]);
+  const ms = (mine.data ?? []) as (Mark & { project_id: string })[];
   const s = school.data as { domain?: string; school?: string } | null;
   const schoolName = s?.domain ? s.school || s.domain : "";
-  const nWaiting = waiting.count ?? 0;
+  const nWaiting = ms.filter((m) => m.status === "pending").length;
   const { streak, verified } = loop;
   const working = goal && goal.status === "active" ? goalTitle(goal) : "";
+  const fresh = verified === 0 && ms.length === 0;
+  // Each spark's place, drift, speed and start, fixed so the server and the browser agree.
+  const sparks = [[8, 14, 5.2, 0], [19, -10, 6.4, 1.8], [31, 18, 4.8, 3.1], [46, -14, 5.8, 0.9], [58, 12, 6.8, 2.6], [69, -8, 5.0, 4.0], [81, 16, 6.0, 1.2], [92, -12, 5.4, 3.5]];
 
   return (
-    // Home redesign (2026-12-01): a real page head. Premium pass (same day, Josh): a larger greeting
-    // under a quiet line, and your record as one raised strip of stats (signed, waiting, the streak),
-    // each with its icon on a lit tile in proof's colour, instead of flat dots in pills.
-    <section aria-label="Where you stand" className="pt-1">
-      <p className="text-[13px] font-medium text-muted">{schoolName || (professional ? "Your record" : "Your work")}</p>
-      <h1 className={cn(pageTitleCls, "mt-1.5 text-[1.875rem] leading-[1.1] tracking-[-0.035em] sm:text-[2.375rem]")}>Welcome back, {first}</h1>
-      {working && <p className="mt-2 text-sm text-muted">Working toward <span className="text-text-2">{working.charAt(0).toLowerCase() + working.slice(1)}</span></p>}
-      <div className="panel-raised mt-5 grid w-full grid-cols-2 divide-x divide-line overflow-hidden rounded-2xl sm:inline-grid sm:w-auto sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
-        <Stat href="/profile#projects" gem={<Gem tone="ok" size="sm"><BadgeCheck /></Gem>} n={verified} label="signed" />
-        <Stat href="/profile#projects" className="max-sm:!border-r-0" gem={<Gem tone="wait" size="sm"><Hourglass /></Gem>} n={nWaiting} label="waiting" />
-        {streak.weeks > 0 && <Stat className="col-span-2 border-t border-line sm:col-span-1 sm:border-t-0 xl:hidden" gem={<Gem tone="brand" size="sm"><Flame /></Gem>} n={streak.weeks} label="week streak" tone="brand" />}
+    <section aria-label="Where you stand" className="home-hero overflow-hidden rounded-3xl border border-line bg-surface">
+      <div className="forge-band relative isolate overflow-hidden px-6 pt-6 pb-8 sm:px-8 sm:pt-7 sm:pb-9">
+        <div aria-hidden="true" className="forge-heat" />
+        {sparks.map(([x, dx, d, delay], i) => (
+          <span key={i} aria-hidden="true" className="forge-spark" style={{ left: `${x}%`, "--dx": `${dx}px`, animationDuration: `${d}s`, animationDelay: `${delay}s` } as React.CSSProperties} />
+        ))}
+        <div className="relative flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-[#f3c9a8]">{schoolName || (professional ? "Your record" : "Your work")}</p>
+            <h1 className="mt-1.5 text-[1.875rem] leading-[1.08] font-[380] tracking-[-0.035em] text-balance text-[#fff8f1] sm:text-[2.5rem]">Welcome back, {first}</h1>
+            {working && <p className="mt-2 text-sm text-[#e8c3a6]">Working toward <span className="text-[#fff1e4]">{working.charAt(0).toLowerCase() + working.slice(1)}</span></p>}
+          </div>
+          {streak.weeks > 0 && (
+            <span className="forge-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#fff3e6]">
+              <Flame className="size-3.5 text-[#ffb36b]" aria-hidden="true" /> {streak.weeks}-week streak
+            </span>
+          )}
+        </div>
       </div>
+      <RecordCurve flush compact weeks={weekly(ms, now, 12)} total={verified} waiting={nWaiting}
+        label={fresh ? "Your record starts here" : "Signed results on your record"}
+        note={fresh
+          ? "Log what you build, then ask someone who saw it to sign. Each signature adds one here."
+          : nWaiting ? `${nWaiting} waiting to be signed` : "Nothing waiting to be signed"}
+        actions={
+          <>
+            <Link href="/feed#composer" className="btn-ink inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium sm:h-10 sm:px-4 sm:text-sm"><PenLine className="size-4" aria-hidden="true" /> Log work</Link>
+            {ms[0] && <Link href={`/projects/${ms[0].project_id}#log`} className={pillCls}><Send className="size-4" aria-hidden="true" /> <span className="sm:hidden">Ask to sign</span><span className="max-sm:hidden">Ask for a signature</span></Link>}
+            <Link href="/profile#proof" className={pillCls}><UserRound className="size-4" aria-hidden="true" /> Your record</Link>
+          </>
+        } />
     </section>
   );
 }
 
-function Stat({ href, gem, n, label, tone, className }: { href?: string; gem: React.ReactNode; n: number; label: string; tone?: "brand"; className?: string }) {
-  const body = (
-    <>
-      {gem}
-      <span className="flex items-baseline gap-1.5">
-        <b className={cn("text-[1.25rem] leading-none font-semibold tracking-[-0.02em] tabular-nums", tone === "brand" ? "text-[var(--brand)]" : "text-text")}>{n}</b>
-        <span className="text-[13px] text-muted">{label}</span>
-      </span>
-    </>
-  );
-  const cls = cn("flex items-center gap-3 px-4 py-3 sm:min-w-[9.5rem] sm:pr-6", href && "transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none", className);
-  return href ? <Link href={href} className={cls}>{body}</Link> : <span className={cls}>{body}</span>;
-}
+const pillCls = "inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13.5px] font-medium sm:h-10 sm:px-4 sm:text-sm text-text transition hover:border-line-strong hover:bg-hover/60";

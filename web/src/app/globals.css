@@ -634,7 +634,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* The current page's row: a faint wash (its glowing icon tile carries the emphasis). */
 /* The sidebar (sidebar.tsx, BRA-44): a faint sheet of its own; each place's icon on a lit tile, the
    current page's tile in ink with light on it. */
-.sidebar-sheet { background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 55%, transparent), color-mix(in oklab, var(--surface) 25%, transparent)); }
+.sidebar-sheet { background: linear-gradient(180deg, color-mix(in oklab, var(--surface-2) 70%, var(--bg)), color-mix(in oklab, var(--surface-2) 45%, var(--bg))); }
 .nav-gem {
   background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
   border: 1px solid var(--border);
@@ -648,10 +648,13 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   border: 1px solid color-mix(in oklab, var(--accent) 80%, var(--bg));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px -8px rgb(0 0 0 / 0.5);
 }
+/* The current page's row (BRA-81, as Mercury's): a raised sheet of paper on the sidebar's tint, with a
+   lit top edge and a soft two-step shadow; its icon is brazed copper. */
 .nav-pill {
-  background: color-mix(in oklab, var(--surface) 70%, transparent);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 85%, transparent), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px -6px rgb(0 0 0 / 0.14);
 }
+.nav-icon-on { color: var(--brand); }
 
 /* ---------- Torch, Brazework's AI (components/ember/ember.tsx) ----------
    A glowing glass orb with light swirling inside. --ember-a is its bright tone, --ember-b its deep
@@ -1516,3 +1519,50 @@ select option { background-color: var(--surface); color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   .page-rise, .curve-svg, .curve-dot, .rise-card { animation: none; }
 }
+
+/* ---------- Home's hero (feed/home-band.tsx, BRA-81) ----------
+   The forge: dark in both themes, lit from below by the fire, with sparks rising and a bright weld seam
+   along its foot, where the record (the balance) begins. Brazed copper, the brand's own colour. */
+.forge-band {
+  background:
+    radial-gradient(55% 95% at 82% 118%, rgb(255 132 44 / 0.9), transparent 70%),
+    radial-gradient(48% 85% at 22% 125%, rgb(214 72 22 / 0.8), transparent 70%),
+    radial-gradient(26% 55% at 56% 110%, rgb(255 216 156 / 0.75), transparent 72%),
+    linear-gradient(180deg, #100a07 0%, #1c110b 50%, #3b1a0b 100%);
+}
+/* The fire's breath: a warm glow along the bottom that swells and settles. */
+.forge-heat {
+  position: absolute; inset: auto -10% -40% -10%; height: 90%; z-index: -1; pointer-events: none;
+  background: radial-gradient(50% 60% at 50% 100%, rgb(255 150 70 / 0.5), transparent 70%);
+  animation: forge-breathe 5.5s ease-in-out infinite;
+}
+@keyframes forge-breathe { 50% { opacity: 0.55; scale: 1.06 0.92; } }
+/* The weld seam: a bright line where the fire meets the record. */
+.forge-band::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 176 104 / 0.55) 20%, #ffd7a8 55%, rgb(255 176 104 / 0.55) 85%, transparent);
+  box-shadow: 0 0 12px 1px rgb(255 150 70 / 0.55);
+}
+.forge-spark {
+  position: absolute; bottom: -4px; size: 3px; border-radius: 999px; pointer-events: none; z-index: 0;
+  background: #ffd9a6; box-shadow: 0 0 6px 2px rgb(255 140 50 / 0.7);
+  opacity: 0; animation: forge-spark 5s linear infinite;
+}
+@keyframes forge-spark {
+  0% { translate: 0 0; opacity: 0; }
+  12% { opacity: 1; }
+  70% { opacity: 0.7; }
+  100% { translate: var(--dx, 0) -8.5rem; opacity: 0; scale: 0.4; }
+}
+.forge-chip {
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 1px rgb(255 170 110 / 0.28);
+  backdrop-filter: blur(6px);
+}
+/* Under the seam, the record keeps a trace of the fire's warmth, then turns to paper. */
+.record-flush { background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 7%, var(--surface)), var(--surface) 46%); }
+.home-hero { box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow); }
+@media (prefers-reduced-motion: reduce) { .forge-heat, .forge-spark { animation: none; } .forge-spark { display: none; } }
+/* The menu on your photo (sidebar.tsx YouMenu, BRA-81): its head is a small raised card. */
+.you-card { background: color-mix(in oklab, var(--surface-2) 60%, var(--surface)); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 70%, transparent); }
+.you-card:hover { background: var(--hover); }
