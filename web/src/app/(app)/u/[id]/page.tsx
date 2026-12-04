@@ -10,6 +10,8 @@ import { buildYears } from "@/lib/record-years";
 import { goalTitle } from "@/lib/goals";
 import { CommunityBadge } from "../../communities/_components/badge";
 import { requestTime } from "@/lib/forge";
+import { RecordCurve } from "@/components/app/record-curve";
+import { weekly } from "@/lib/school-analytics";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -19,7 +21,7 @@ import { signersFor, type MemberRow } from "@/lib/signers";
 import { GoalCard, GoalLine } from "@/components/app/goal-card";
 import { loadGoal, loadRecord } from "@/lib/goal-load";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
-import { Ledger, PlaceBar, Properties, PropertyGroup, btnCls, btnPrimaryCls } from "@/components/app/workspace";
+import { PlaceBar, Properties, PropertyGroup, btnCls, btnPrimaryCls } from "@/components/app/workspace";
 import { Ember } from "@/components/ember/ember";
 import { MemberFaces } from "@/components/network/member-faces";
 import { classOf, openToLabel, type ProfileLink } from "@/lib/profile-meta";
@@ -297,16 +299,21 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
         {!own && !preview && rel && <div className="shrink-0"><ConnectButtons personId={p.id} firstName={p.first_name} relationship={rel} /></div>}
       </header>
 
-      {/* The record as a ledger: what's signed leads, in the seal's green. Each figure opens the
-          place that explains it (the proof below, your projects, Progress). */}
-      <Ledger label="Record" className="mt-6" cells={[
-        ...(msOn ? [{ label: "Signed results", value: proof.length + led.length, href: "#proof", tone: (proof.length + led.length ? "ok" : undefined) as "ok" | undefined, hint: signerNames.length ? `by ${signerNames.join(", ")}` : mine ? "Ask someone who saw it" : undefined }] : []),
-        ...(mine && msOn ? [{ label: "Waiting to be signed", value: waiting, href: "/projects", tone: (waiting ? "wait" : undefined) as "wait" | undefined, hint: waiting ? "On your projects" : "Nothing waiting" }] : []),
-        ...(backedCount > 0 ? [{ label: "Backed by GitHub", value: backedCount, href: "#projects", tone: "info" as const }] : []),
-        { label: projects.length === 1 ? "Project" : "Projects", value: projects.length, href: mine ? "/projects" : "#projects", hint: projects.filter((x) => x.status !== "completed").length ? `${projects.filter((x) => x.status !== "completed").length} in progress` : undefined },
-        { label: posts.length === 1 ? "Post" : "Posts", value: posts.length, href: "#posts" },
-        ...(mine && record ? [{ label: "Looked this month", value: record.looked ?? 0, href: "/dashboard", hint: "Progress" }] : []),
-      ]} />
+      {/* BRA-84: the record as a balance, the same card as Home's (components/app/record-curve.tsx):
+          what's signed in large light type, twelve weeks of it as a line you can scrub, what waits, and
+          the rest of the record (projects, posts, GitHub) as quiet pills that open their place. */}
+      {msOn ? (
+        <RecordCurve className="mt-7" weeks={weekly(ms.map((m) => ({ status: m.status, created_at: `${m.achieved_on}T12:00:00Z`, reviewed_at: (m as { reviewed_at?: string | null }).reviewed_at ?? null })), requestTime(), 12)}
+          total={proof.length + led.length} waiting={mine ? waiting : 0}
+          label={mine ? "Signed results on your record" : "Signed results"}
+          note={signerNames.length ? `Signed by ${signerNames.join(", ")}` : mine ? (waiting ? `${waiting} waiting to be signed` : "Ask someone who saw your work to sign it") : undefined}
+          actions={<>
+            <Link href={mine ? "/projects" : "#projects"} className={recordPill}><FolderGit2 className="size-4" /> {projects.length} project{projects.length === 1 ? "" : "s"}</Link>
+            <Link href="#posts" className={recordPill}>{posts.length} post{posts.length === 1 ? "" : "s"}</Link>
+            {backedCount > 0 && <Link href="#projects" className={recordPill}>{backedCount} backed by GitHub</Link>}
+            {mine && record && <Link href="/dashboard" className={recordPill}>{record.looked ?? 0} looked this month</Link>}
+          </>} />
+      ) : null}
       {wins.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Challenge wins">
           {wins.slice(0, 3).map((w) => (
@@ -450,3 +457,5 @@ function LinkedinMark() {
     </svg>
   );
 }
+
+const recordPill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-medium text-text-2 tabular-nums transition hover:border-line-strong hover:bg-hover/60 hover:text-text";
