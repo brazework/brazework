@@ -234,20 +234,24 @@ struct AddMilestoneView: View {
         if draft.milestoneId.isEmpty, projects.count > 1 {
           Picker("Project", selection: $draft.projectId) { ForEach(projects) { Text($0.title).tag($0.id) } }
         }
-        Section {
-          TextField("What you did, with a number: \"Static fire at 1.2 kN\"", text: $draft.title, axis: .vertical).lineLimit(1...3)
-          TextField("Evidence link (commit, video, photo, doc)", text: $draft.evidence).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-          DatePicker("Day", selection: $draft.achievedOn, in: ...Date.now, displayedComponents: .date)
-          TextField("Detail (optional)", text: $draft.detail, axis: .vertical).lineLimit(2...5)
-        } footer: { Text("No evidence, no request: whoever signs looks at it first.") }
-        .disabled(!draft.milestoneId.isEmpty)
         if draft.milestoneId.isEmpty {
+          Section {
+            TextField("What you did, with a number: \"Static fire at 1.2 kN\"", text: $draft.title, axis: .vertical).lineLimit(1...3)
+            TextField("Evidence link (commit, video, photo, doc)", text: $draft.evidence).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            DatePicker("Day", selection: $draft.achievedOn, in: ...Date.now, displayedComponents: .date)
+            TextField("Detail (optional)", text: $draft.detail, axis: .vertical).lineLimit(2...5)
+          } footer: { Text("No evidence, no request: whoever signs looks at it first.") }
           Section("Who saw it") {
             Picker("Signs it", selection: Binding(get: { draft.byPerson ? "person" : draft.clubId }, set: { v in withAnimation(.snappy) { draft.byPerson = v == "person"; if !draft.byPerson { draft.clubId = v } } })) {
               ForEach(clubs) { Text($0.name).tag($0.id) }
               Text("A person who saw it").tag("person")
             }
             .pickerStyle(.inline).labelsHidden()
+          }
+        } else {
+          Section("Saved milestone") {
+            Text(draft.title)
+            if !draft.evidence.isEmpty { Text(draft.evidence).font(.footnote).foregroundStyle(p.muted) }
           }
         }
         if draft.byPerson {
@@ -263,7 +267,8 @@ struct AddMilestoneView: View {
         if let error { Section { Label(error, icon: "exclamationmark.circle").foregroundStyle(p.danger) } }
       }
       .scrollContentBackground(.hidden).background(p.bg)
-      .navigationTitle("Add a milestone").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle(draft.milestoneId.isEmpty ? "Add a milestone" : "Request a signature")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {

@@ -205,16 +205,19 @@ enum RecordLogic {
   /// What's wrong with a milestone before it's sent (milestones.sql and backed.sql checks), or nil.
   /// Evidence is required: "no evidence, no request".
   static func problem(_ m: MilestoneDraft, now: Date = .now) -> String? {
-    let title = m.title.trimmingCharacters(in: .whitespacesAndNewlines), evidence = m.evidence.trimmingCharacters(in: .whitespaces)
-    if m.projectId.isEmpty { return "Pick the project it's part of." }
-    if title.isEmpty { return "Say what you did, with a number if you have one." }
-    if title.count > 120 { return "Keep it under 120 characters." }
-    if m.detail.count > 600 { return "Keep the detail under 600 characters." }
-    if evidence.isEmpty { return "Add evidence first: a link to the commit, video, photo or doc." }
-    if !isHTTPS(evidence) { return "The evidence link needs to start with https://" }
-    if evidence.count > 300 { return "That link is too long (300 characters at most)." }
-    let d = dayString(m.achievedOn)
-    if d < "2000-01-01" || d > dayString(now.addingTimeInterval(86_400)) { return "Pick the day you did it." }
+    // The signature endpoint checks saved results, including evidence stored as attachments.
+    if m.milestoneId.isEmpty || !m.byPerson {
+      let title = m.title.trimmingCharacters(in: .whitespacesAndNewlines), evidence = m.evidence.trimmingCharacters(in: .whitespaces)
+      if m.projectId.isEmpty { return "Pick the project it's part of." }
+      if title.isEmpty { return "Say what you did, with a number if you have one." }
+      if title.count > 120 { return "Keep it under 120 characters." }
+      if m.detail.count > 600 { return "Keep the detail under 600 characters." }
+      if evidence.isEmpty { return "Add evidence first: a link to the commit, video, photo or doc." }
+      if !isHTTPS(evidence) { return "The evidence link needs to start with https://" }
+      if evidence.count > 300 { return "That link is too long (300 characters at most)." }
+      let d = dayString(m.achievedOn)
+      if d < "2000-01-01" || d > dayString(now.addingTimeInterval(86_400)) { return "Pick the day you did it." }
+    }
     if m.byPerson {
       let e = m.signerEmail.trimmingCharacters(in: .whitespaces)
       if e.isEmpty { return "Enter the email of the person who saw it." }

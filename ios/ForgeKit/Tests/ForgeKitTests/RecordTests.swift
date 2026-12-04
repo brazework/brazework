@@ -94,6 +94,14 @@ final class RecordTests: XCTestCase {
     XCTAssertEqual(Signers.relationships.map(\.id), ["professor", "ta", "pi", "manager", "mentor", "other"], "the web's RELATIONSHIPS")
   }
 
+  func testRequestingASignatureForAnExistingResultWithAttachments() {
+    var draft = MilestoneDraft(milestoneId: "saved-result", projectId: "p1", title: "Static fire", byPerson: true,
+                               signerEmail: "dana@example.com", relationship: "mentor")
+    XCTAssertNil(RecordLogic.problem(draft))
+    draft.signerEmail = ""
+    XCTAssertEqual(RecordLogic.problem(draft), "Enter the email of the person who saw it.")
+  }
+
   // Record's ring (BRA-87): a club's officers, a person who signed it, or GitHub; waiting isn't counted.
   func testSignersSplitClubsPeopleAndGitHub() {
     let items = [
