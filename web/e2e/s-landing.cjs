@@ -1,10 +1,10 @@
 // The landing page (redesign 2026-12): Brazework's own line told as a journey, engineering-led for
 // the first schools. Signed out, on a laptop and a phone: what you type in the hero goes with you to
-// sign-up; Build it, the 3D build with its proof, turns through its views as you scroll; Prove it, the
-// person who saw it approves it by typing their name and it becomes their signature; Own it, every
-// kind of work on one record; Torch on the iPhone; who it's for; the band for schools and /schools;
-// why it counts; the pilot form; the page stays within twenty screens; light first; with reduced
-// motion, nothing pins or waits on an animation.
+// sign-up; Build it, the 3D build with its views and proof; Prove it, the person who saw it approves
+// it by typing their name and it becomes their signature; Own it, every kind of work on one record;
+// Torch on the iPhone; who it's for; the band for schools and /schools; why it counts; the pilot
+// form; the scenes stack as cards and play by themselves (BRA-83); the page stays within fourteen
+// screens; light first; with reduced motion, nothing plays by itself or waits on an animation.
 const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
 // The page keeps loading (the 3D stage, the iPhone), so lib.cjs's go() (which waits for network
 // idle) timed out on CI now and then (2026-11-30). Here, wait for the page's load event, then for
@@ -13,10 +13,29 @@ async function go(page, path) {
   await page.goto(BASE + path, { waitUntil: "load" });
   await page.waitForFunction(() => { const el = document.querySelector("main input, main textarea, main button"); return !el || Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 15000 }).catch(() => {});
 }
-// Scroll a scroll-locked scene to a point in its run (0 to 1) and let it settle.
+// Scroll to a scene (to a point in it, 0 to 1, for one taller than the screen) and let it settle.
+// The landing scenes stack as sticky cards (BRA-83), so a stuck card's box says nothing about where
+// it sits in the page: its place is the stack's top plus the cards before it.
 async function within(page, id, p) {
-  await page.evaluate(([id, p]) => { const s = document.getElementById(id); scrollTo(0, s.getBoundingClientRect().top + scrollY + (s.offsetHeight - innerHeight) * p); }, [id, p]);
+  await page.evaluate(([id, p]) => {
+    const s = document.getElementById(id);
+    let top = s.getBoundingClientRect().top + scrollY;
+    if (s.parentElement?.classList.contains("bw-stack")) {
+      top = s.parentElement.getBoundingClientRect().top + scrollY;
+      for (let c = s.parentElement.firstElementChild; c && c !== s; c = c.nextElementSibling) top += c.offsetHeight;
+    }
+    scrollTo(0, top + Math.max(0, s.offsetHeight - innerHeight) * p);
+  }, [id, p]);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+// Click a control in a stacked scene the way a person does: bring its card into place, then click
+// where it is. Playwright's own scroll-into-view miscounts an element inside a stuck card and scrolls
+// the next card over it (BRA-83); keyboard focus and a real mouse don't.
+async function tap(page, id, loc) {
+  await within(page, id, 0);
+  const b = await loc.boundingBox();
+  if (!b) throw new Error(`#${id}: nothing to click`);
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
 }
 const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i;
 
@@ -42,11 +61,12 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("the page runs Build it, Prove it, Own it, then Torch, who it's for, schools, why it counts, questions, the pilot and the end", async () => {
     await go(page, "/");
-    const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
+    // The scenes from Build it to Torch sit in the stack of cards (scene-stack.tsx, BRA-83).
+    const order = await page.locator("main > section, main > .bw-stack > section").evaluateAll((els) => els.map((el) => el.id));
     if (order.join(",") !== "top,build,how,work,torch,for,schools,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
   }, page);
 
-  await step("Build it: the 3D build draws, the section locks once while the scroll turns it, the views change only when picked, and each example carries its proof and who signed it", async () => {
+  await step("Build it: the 3D build draws, the views change only when picked, and each example carries its proof and who signed it", async () => {
     const sec = page.locator("#build");
     await sec.getByRole("heading", { name: "Show the work, not a bullet point." }).waitFor();
     await within(page, "build", 0.1);
@@ -55,34 +75,31 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const builds = sec.getByRole("group", { name: "Example builds" });
     if ((await builds.getByRole("button").count()) !== 7) throw new Error("expected seven example builds");
     const views = sec.getByRole("radiogroup", { name: "View", exact: true });
-    // One clean lock (BRA-80): through the whole held stretch the build stays on screen and the view
-    // stays the one picked; scrolling turns the model, it doesn't step through the views.
-    for (const p of [0.05, 0.5, 0.95]) {
-      await within(page, "build", p);
-      await views.getByRole("radio", { name: "Render", checked: true }).waitFor({ timeout: 5000 });
-      const box = await page.locator("#cad-stage").boundingBox();
-      if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error(`the build left the screen while locked (at ${p})`);
-    }
+    // The card is on screen whole, and the view stays the one picked (no scroll lock since BRA-83).
+    await within(page, "build", 0);
+    await views.getByRole("radio", { name: "Render", checked: true }).waitFor({ timeout: 5000 });
+    const box = await page.locator("#cad-stage").boundingBox();
+    if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error("the build isn't on screen");
     // Every build draws in every view (the engine's section plane and stress field changed in BRA-77),
     // with no page errors; each view's control moves the model once.
     for (const chip of await builds.getByRole("button").all()) {
-      await chip.click();
+      await tap(page, "build", chip);
       for (const radio of await views.getByRole("radio").all()) {
-        await radio.click();
+        await tap(page, "build", radio);
         await page.waitForFunction((r) => r.getAttribute("aria-checked") === "true", await radio.elementHandle(), { timeout: 5000 });
       }
     }
-    await builds.getByRole("button").first().click();
-    await views.getByRole("radio", { name: "Section" }).click();
+    await tap(page, "build", builds.getByRole("button").first());
+    await tap(page, "build", views.getByRole("radio", { name: "Section" }));
     await sec.getByRole("slider", { name: "Move the section plane" }).fill("0.3");
-    await views.getByRole("radio", { name: "Stress" }).click();
+    await tap(page, "build", views.getByRole("radio", { name: "Stress" }));
     await sec.getByRole("slider", { name: "Change the load" }).fill("1.4");
     if (page.errs.length) throw new Error(page.errs[0]);
-    await builds.getByRole("button", { name: "Drone", exact: true }).click();
+    await tap(page, "build", builds.getByRole("button", { name: "Drone", exact: true }));
     await page.locator("#build-card").getByText(/Signed by A\. Novak, president, Aerial Robotics Club/).waitFor();
     // Software names its own views, and its proof is the code.
-    await builds.getByRole("button", { name: "Rover autonomy", exact: true }).click();
-    await views.getByRole("radio", { name: "Inside" }).click();
+    await tap(page, "build", builds.getByRole("button", { name: "Rover autonomy", exact: true }));
+    await tap(page, "build", views.getByRole("radio", { name: "Inside" }));
     await page.waitForFunction(() => document.getElementById("build")?.dataset.step === "1", null, { timeout: 5000 });
     await page.locator("#build-card").getByText("GitHub repo").waitFor();
     if (page.errs.length) throw new Error(page.errs[0]);
@@ -91,7 +108,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("Prove it: the professor approves it by typing their name, and it becomes their signature; a visitor can sign with their own", async () => {
     const sec = page.locator("#how");
     for (const h of ["Log what you did", "They approve it with their name", "It's yours for good"]) await sec.getByRole("heading", { name: h }).waitFor();
-    await within(page, "how", 0.5);
+    await within(page, "how", 0);
+    await sec.getByRole("button", { name: "They approve it with their name" }).click();
     const signed = sec.getByRole("status").filter({ hasText: /Approved and signed/ });
     await signed.waitFor({ timeout: 8000 });
     await signed.getByText("Dana Ruiz", { exact: true }).first().waitFor();
@@ -193,7 +211,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const yes = torch.getByRole("button", { name: "Yes, save it" });
     const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
     for (let i = 0; i < 5 && !(await answered.isVisible()); i++) {
-      // Torch is a scene that locks (torch.tsx, 2026-12-03): its fourth step's button scrolls there.
+      // Picking the fourth step holds it there (use-pin.ts, BRA-83).
       await torch.getByRole("button", { name: "Nothing is saved until you say yes" }).click();
       await page.waitForFunction(() => document.getElementById("torch")?.getAttribute("data-step") === "3", null, { timeout: 5000 }).catch(() => {});
       if (!(await yes.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
@@ -257,21 +275,28 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   }, page);
 
 
-  // Six scenes lock to the scroll on a laptop (the 3D build, how it works, every kind of work, Torch
-  // on its iPhone, the band for schools and the comparison), so the page runs longer than it reads:
-  // the cap is twenty screens.
-  await step("the page stays within twenty laptop screens, and each scene locks in place to its end", async () => {
+  // BRA-83: nothing locks to the scroll. The scenes are screen-tall cards that stack (each sticks and
+  // the next slides over it), play their steps by themselves while on screen, and hold a step once
+  // the visitor picks it. With no tall locked stretches the page reads in about a dozen screens.
+  await step("the page stays within fourteen laptop screens; the scenes stack as cards, play by themselves, and hold a picked step", async () => {
     await go(page, "/");
     const h = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (h > 950 * 20) throw new Error(`the page is ${h}px tall, more than twenty screens`);
-    for (const id of ["build", "how", "work", "torch", "schools", "compare"]) {
-      if (!(await page.locator(`#${id}[data-pinned]`).waitFor({ state: "attached", timeout: 5000 }).then(() => true, () => false))) throw new Error(`#${id} doesn't pin on a laptop`);
-      await within(page, id, 0.999);
-      const end = await page.evaluate((id) => { const st = document.querySelector(`#${id} .pin-stage`); return { pin: getComputedStyle(st).position, top: Math.round(st.getBoundingClientRect().top) }; }, id);
-      if (end.pin !== "sticky" || Math.abs(end.top) > 2) throw new Error(`#${id} doesn't lock in place (${JSON.stringify(end)})`);
+    if (h > 950 * 14) throw new Error(`the page is ${h}px tall, more than fourteen screens`);
+    for (const id of ["build", "how", "work", "torch"]) {
+      const card = await page.evaluate((id) => { const s = document.getElementById(id); return { stack: s.parentElement.classList.contains("bw-stack"), pos: getComputedStyle(s).position, tall: s.offsetHeight / innerHeight }; }, id);
+      if (!card.stack || card.pos !== "sticky") throw new Error(`#${id} isn't a card in the stack (${JSON.stringify(card)})`);
+      if (card.tall > 1.5) throw new Error(`#${id} is ${card.tall.toFixed(1)} screens tall: a scroll lock is back`);
     }
+    await page.mouse.move(2, 2);
+    await within(page, "how", 0);
+    const at = () => page.evaluate(() => document.getElementById("how").getAttribute("data-step"));
+    const was = await at();
+    await page.waitForFunction((was) => document.getElementById("how").getAttribute("data-step") !== was, was, { timeout: 9000 });
     await page.locator("#how").getByRole("button", { name: /It's yours for good/ }).click();
     await page.waitForFunction(() => document.getElementById("how")?.getAttribute("data-step") === "2", null, { timeout: 5000 });
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(6500);
+    if ((await at()) !== "2") throw new Error("a picked step didn't hold");
   }, page);
 
   await step("a page for each: students, professionals and clubs, each told as a scroll story, linked from who it's for", async () => {
@@ -287,7 +312,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       const steps = page.locator("li[data-k]");
       const n = await steps.count();
       if (n < 4) throw new Error(`${path}: ${n} steps in the story`);
-      // The story is a scene that locks (sticky-story.tsx, 2026-12-03): the last step's button goes there.
+      // The last step's button shows its screen (sticky-story.tsx).
       await steps.nth(n - 1).getByRole("button").click();
       await page.waitForFunction(() => document.querySelectorAll("figure > div:not([inert])").length === 1, null, { timeout: 5000 });
       if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error(`${path} shows a price`);
@@ -296,16 +321,16 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
   }, page);
 
-  await step("phone: /for/clubs locks its iPhone under the nav while the scroll walks the steps, with nothing sideways", async () => {
+  await step("phone: /for/clubs shows its iPhone under the nav, a dot picks a step, and nothing scrolls sideways", async () => {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
     await go(p, "/for/clubs");
-    // The story locks on a phone too (sticky-story.tsx, 2026-12-03): scroll to the middle of its third
-    // step's stretch, and that step's screen is the one on the iPhone, held clear of the nav.
+    // The story plays by itself on screen and a dot picks a step (sticky-story.tsx; no lock since BRA-83).
     const story = p.locator("#story .pin");
     await story.waitFor();
-    if (!(await story.getAttribute("data-pinned"))) throw new Error("/for/clubs' story doesn't lock on a phone");
-    await story.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY + ((el.offsetHeight - innerHeight) * 2.5) / el.querySelectorAll("li[data-k]").length));
+    await p.locator("figure").scrollIntoViewIfNeeded();
+    await p.getByRole("button", { name: /^Step 3:/ }).click();
     await p.waitForFunction(() => document.querySelector("#story .pin")?.getAttribute("data-step") === "2", null, { timeout: 5000 });
+    await p.locator("figure").evaluate((f) => f.scrollIntoView({ block: "center" }));
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const fig = await p.locator("figure").boundingBox();
     if (!fig || fig.y < 60 || fig.y + fig.height > 844) throw new Error(`the iPhone isn't held on screen under the nav (top at ${fig && Math.round(fig.y)}px)`);
@@ -342,10 +367,10 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("the page raised no errors", async () => { if (page.errs.length) throw new Error(page.errs[0]); }, page);
 
 
-  // A phone: the box is full size, every locked scene fits between the nav and the bottom of the
-  // screen, and nothing scrolls sideways.
+  // A phone: the box is full size, every scene's card starts under the nav and holds all of its
+  // content, and nothing scrolls sideways.
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
-  await step("phone: the build box is a full-size field, each locked scene fits under the nav, and nothing scrolls sideways", async () => {
+  await step("phone: the build box is a full-size field, each scene fits its card under the nav, and nothing scrolls sideways", async () => {
     await go(phone, "/");
     const box = await phone.locator("#hero-build").boundingBox();
     if (!box || box.height < 44) throw new Error(`the build box is ${box && Math.round(box.height)}px tall`);
@@ -359,17 +384,17 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
           if (!b.height || k.closest("[aria-hidden=true], [inert]") || getComputedStyle(k).display === "none") continue;
           lo = Math.min(lo, b.top - t); hi = Math.max(hi, b.bottom - t);
         }
-        return { pin: getComputedStyle(st).position, lo: Math.round(lo), hi: Math.round(hi), h: st.offsetHeight };
+        return { lo: Math.round(lo), hi: Math.round(hi), h: st.offsetHeight };
       }, id);
-      if (r.pin !== "sticky" || r.lo < 60 || r.hi > r.h) throw new Error(`#${id} doesn't fit on a phone (${JSON.stringify(r)})`);
+      if (r.lo < 60 || r.hi > r.h) throw new Error(`#${id} doesn't fit on a phone (${JSON.stringify(r)})`);
     }
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the landing page scrolls sideways on a phone");
   }, phone);
 
   // An iPhone with a Dynamic Island (BRA-80): with its safe areas (59 pt at the top, 34 at the home
-  // indicator) every locked scene's heading still starts below the bar, Torch's included, and the strip
+  // indicator) every scene's heading still starts below the bar, Torch's included, and the strip
   // behind the island takes the ink of a dark section under the bar.
-  await step("iPhone with a notch: every locked scene clears the bar, and the strip behind the island matches the section under it", async () => {
+  await step("iPhone with a notch: every scene clears the bar, and the strip behind the island matches the section under it", async () => {
     const cdp = await phone.context().newCDPSession(phone);
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34, left: 0, right: 0 } });
     try {
