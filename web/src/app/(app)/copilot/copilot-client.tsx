@@ -340,6 +340,18 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
             {/* A new chat: the greeting and the box, a little above the middle of the page. */}
             <div className="flex flex-1 flex-col justify-center pb-[8vh]">
               <Hero title={emberGreeting(first)} sub="Say what you did or what you need. Torch looks it up on Brazework and prepares each step as a card you approve." mood={busy ? "thinking" : "idle"} />
+              <div role="group" aria-label="Start with Torch" className="mb-4 grid gap-2 sm:grid-cols-2">
+                {[
+                  { title: "I’ve built something", hint: "Turn a link or rough note into a result.", prompt: "Help me turn this into a milestone. Here’s what I built: " },
+                  { title: "Help me get started", hint: "Pick one small project and a first task.", prompt: "Suggest one small project, a first task, and what evidence to save. I want to learn or prove: " },
+                ].map(({ title, hint, prompt }) => (
+                  <button key={title} type="button" className="rounded-2xl border border-line bg-surface px-4 py-3 text-left transition hover:border-line-strong hover:bg-hover"
+                    onClick={() => { setInput(prompt); document.getElementById("copilot-input")?.focus(); }}>
+                    <span className="block text-sm font-medium">{title}</span>
+                    <span className="mt-1 block text-xs text-muted">{hint}</span>
+                  </button>
+                ))}
+              </div>
               {composer}
               {steps.length > 0 && <NextSteps steps={steps} busy={busy} onAsk={(s) => {
                 // A step that starts a sentence waits in the box for the member to finish it.
