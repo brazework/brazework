@@ -5,6 +5,21 @@ import XCTest
 // (lib/record-years.ts, record-timeline.ts), who stood behind it, and the form checks the
 // database enforces (supabase/projects.sql, milestones.sql, backed.sql).
 final class RecordTests: XCTestCase {
+  func testOnlyPublicSignedResultsHaveShareLinks() {
+    var item = RecordItem(id: "result", title: "Tested the stand", achievedOn: "2026-12-04", status: "verified")
+    XCTAssertFalse(item.canShareVerification)
+    item.private = false
+    item.project = .init(title: "Test stand", private: true)
+    XCTAssertFalse(item.canShareVerification)
+    item.project = .init(title: "Test stand", private: false)
+    XCTAssertTrue(item.canShareVerification)
+    item.private = true
+    XCTAssertFalse(item.canShareVerification)
+    item.private = false
+    item.status = "pending"
+    XCTAssertFalse(item.canShareVerification)
+  }
+
   func testKindsFollowTheWeb() {
     XCTAssertEqual(RecordLogic.kind(status: "verified", backed: false), .signed)
     XCTAssertEqual(RecordLogic.kind(status: "logged", backed: true), .backed)

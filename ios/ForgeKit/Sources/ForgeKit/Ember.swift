@@ -51,7 +51,21 @@ struct EmberCard: Identifiable, Hashable, Sendable {
 
   /// Cards the iPhone can carry out itself; the rest finish on the web (verifying, signatures and
   /// projects come to iPhone with the record).
-  var native: Bool { ["post", "join", "follow", "rsvp", "message"].contains(kind) }
+  var native: Bool { ["post", "join", "follow", "rsvp", "message", "project", "milestone", "signature"].contains(kind) }
+
+  var projectDraft: ProjectDraft {
+    ProjectDraft(title: self["title"], summary: self["summary"], details: self["details"], link: self["link"],
+                 completed: self["status"] == "completed", year: self["year"], isPrivate: true)
+  }
+
+  var milestoneDraft: MilestoneDraft {
+    let relationship = self["relationship"]
+    return MilestoneDraft(milestoneId: self["milestone_id"], projectId: self["project_id"], clubId: self["club_id"],
+                          title: self["title"], detail: self["detail"], evidence: self["evidence"],
+                          achievedOn: RecordLogic.date(self["achieved_on"]) ?? .now, showOnProfile: false,
+                          byPerson: kind == "signature", signerEmail: self["email"],
+                          relationship: Signers.relationships.contains { $0.id == relationship } ? relationship : "mentor")
+  }
 
   /// Where a web-only card is finished.
   var webPath: String {
@@ -64,6 +78,8 @@ struct EmberCard: Identifiable, Hashable, Sendable {
 
   var confirmLabel: String {
     switch kind {
+    case "project": "Review project"
+    case "milestone", "signature": "Review result"
     case "post": "Post it"
     case "join": "Join"
     case "follow": "Follow"

@@ -13,7 +13,7 @@ import Supabase
 enum ProofKind: String, Sendable { case signed, backed, waiting, draft, refused, other }
 
 struct RecordItem: Identifiable, Hashable, Sendable, Decodable {
-  struct ProjectRef: Decodable, Hashable, Sendable { var title: String }
+  struct ProjectRef: Decodable, Hashable, Sendable { var title: String; var `private`: Bool? }
   struct Backing: Decodable, Hashable, Sendable { var kind: String?; var repoFullName: String?; var url: String?; var approvers: [String]? }
   let id: String
   var projectId: String
@@ -58,6 +58,8 @@ struct RecordItem: Identifiable, Hashable, Sendable, Decodable {
     self.achievedOn = achievedOn; self.status = status; self.reviewerName = reviewerName; self.reviewerRole = reviewerRole; self.vouchedBy = vouchedBy; self.backing = backing
   }
 
+  var canShareVerification: Bool { kind == .signed && `private` == false && project?.private == false }
+
   var kind: ProofKind { RecordLogic.kind(status: status, backed: backing != nil) }
   /// Who stood behind it, in the web's words.
   var by: String { RecordLogic.by(self) }
@@ -90,6 +92,7 @@ struct ProjectDraft: Sendable {
 }
 
 struct MilestoneDraft: Sendable {
+  var milestoneId = ""
   var projectId = ""
   /// The club asked to verify it.
   var clubId = ""
@@ -156,6 +159,7 @@ enum RecordLogic {
 
   private static let day: DateFormatter = { let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd"; return f }()
   static func dayString(_ d: Date) -> String { day.string(from: d) }
+  static func date(_ s: String) -> Date? { day.date(from: s) }
 
   /// "Nov 21" this year, "Mar 3, 2025" before it (the day a milestone was achieved, "2026-11-21").
   static func shortDay(_ s: String, now: Date = .now) -> String {
@@ -213,14 +217,14 @@ extension API {
   /// Everything on your record, newest first (the web's milestoneCols, minus what iPhone doesn't show).
   static func record(of owner: UUID) async throws -> [RecordItem] {
     try await supabase.from("milestones")
-      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, project:projects(title), milestone_backings(kind, repo_full_name, url, approvers)")
+      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, project:projects(title, private), milestone_backings(kind, repo_full_name, url, approvers)")
       .eq("owner_id", value: owner).order("achieved_on", ascending: false).limit(300).execute().value
   }
 
   /// A project's milestones, newest first.
   static func milestones(project: String) async throws -> [RecordItem] {
     try await supabase.from("milestones")
-      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, milestone_backings(kind, repo_full_name, url, approvers)")
+      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, project:projects(title, private), milestone_backings(kind, repo_full_name, url, approvers)")
       .eq("project_id", value: project).order("achieved_on", ascending: false).limit(100).execute().value
   }
 
@@ -259,11 +263,13 @@ extension API {
     req.httpMethod = "POST"
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     req.setValue("Bearer \(try await supabase.auth.session.accessToken)", forHTTPHeaderField: "Authorization")
-    var body: [String: Any] = [
-      "email": m.signerEmail.trimmingCharacters(in: .whitespaces), "relationship": m.relationship,
-      "milestone": ["project_id": m.projectId, "title": m.title.trimmingCharacters(in: .whitespacesAndNewlines), "detail": m.detail.trimmingCharacters(in: .whitespacesAndNewlines),
-                    "evidence": m.evidence.trimmingCharacters(in: .whitespaces), "achieved_on": RecordLogic.dayString(m.achievedOn), "show_on_profile": m.showOnProfile],
-    ]
+    var body: [String: Any] = ["email": m.signerEmail.trimmingCharacters(in: .whitespaces), "relationship": m.relationship]
+    if m.milestoneId.isEmpty {
+      body["milestone"] = ["project_id": m.projectId, "title": m.title.trimmingCharacters(in: .whitespacesAndNewlines), "detail": m.detail.trimmingCharacters(in: .whitespacesAndNewlines),
+                            "evidence": m.evidence.trimmingCharacters(in: .whitespaces), "achieved_on": RecordLogic.dayString(m.achievedOn), "show_on_profile": m.showOnProfile]
+    } else {
+      body["milestone_id"] = m.milestoneId
+    }
     if !m.linkedin.isEmpty { body["linkedin"] = m.linkedin.trimmingCharacters(in: .whitespaces) }
     req.httpBody = try JSONSerialization.data(withJSONObject: body)
     let (data, response) = try await URLSession.shared.data(for: req)

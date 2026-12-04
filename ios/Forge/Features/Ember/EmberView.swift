@@ -6,7 +6,9 @@ import SwiftUI
 // here; the rest open the page on the web that finishes them.
 struct EmberView: View {
   var initial = ""
+  var initialDraft = ""
   @Environment(Session.self) private var session
+  @Environment(AppNav.self) private var nav
   @Environment(\.palette) private var p
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
@@ -16,6 +18,8 @@ struct EmberView: View {
   @State private var left: Int?
   @State private var done: [String: String] = [:]
   @State private var working: String?
+  @State private var proposal: EmberCard?
+  @State private var proposalProjects: [Build] = []
   @FocusState private var focused: Bool
 
   struct Turn: Identifiable, Equatable {
@@ -44,7 +48,7 @@ struct EmberView: View {
       }
       .background(p.bg)
       .safeAreaInset(edge: .bottom) { composer }
-      .navigationTitle("Ember").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle("Torch").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) { Button("Close", icon: "xmark") { dismiss() } }
         if !turns.isEmpty {
@@ -54,8 +58,22 @@ struct EmberView: View {
         }
       }
     }
+    .sheet(item: $proposal) { card in
+      if card.kind == "project" {
+        NewProjectView(draft: card.projectDraft) { _ in done[card.id] = "Project saved" }
+      } else {
+        AddMilestoneView(projects: proposalProjects, start: card["project_id"], draft: card.milestoneDraft) { result in
+          done[card.id] = result
+        }
+      }
+    }
     .task {
-      if !initial.isEmpty, turns.isEmpty { input = initial; await send() }
+      if !initial.isEmpty, turns.isEmpty {
+        input = initial
+        await send()
+      } else if input.isEmpty {
+        input = initialDraft
+      }
     }
   }
 
@@ -63,16 +81,23 @@ struct EmberView: View {
 
   private var hero: some View {
     VStack(alignment: .leading, spacing: 20) {
-      VStack(alignment: .leading, spacing: 12) {
-        EmberMark(size: 72, thinking: busy)
-        Text(EmberLogic.greeting(session.profile?.firstName ?? "")).font(.title2.weight(.semibold)).foregroundStyle(p.text)
-          .fixedSize(horizontal: false, vertical: true)
-        Text("Say what you did or what you need. Ember looks it up on Brazework and prepares each step as a card you approve.")
-          .font(.subheadline).foregroundStyle(p.muted).fixedSize(horizontal: false, vertical: true)
+      ForgeHero(
+        title: EmberLogic.greeting(session.profile?.firstName ?? ""),
+        sub: "Start with something you built, or get help choosing what to build next."
+      ) {
+        EmberMark(size: 42, thinking: busy)
+      } content: {
+        EmptyView()
       }
-      .padding(.top, 24)
+      .padding(.top, 12)
       VStack(alignment: .leading, spacing: 8) {
-        Text("Things Ember does").font(.caption.weight(.semibold)).foregroundStyle(p.faint).textCase(.uppercase).kerning(0.5)
+        startCard("I’ve built something", detail: "Turn a link or rough note into a result.",
+          icon: "square.and.pencil", id: "torch-start-result", prompt: "Help me turn this into a milestone. Here’s what I built: ")
+        startCard("Help me get started", detail: "Pick one small project and a first task.",
+          icon: "sparkles", id: "torch-start-project", prompt: "Suggest one small project, a first task, and what evidence to save. I want to learn or prove: ")
+      }
+      VStack(alignment: .leading, spacing: 8) {
+        Text("More ways to use Torch").font(.caption.weight(.semibold)).foregroundStyle(p.faint).textCase(.uppercase).kerning(0.5)
         FlowLayout(spacing: 8) {
           ForEach(EmberLogic.actions(field: session.profile?.field ?? "", student: student)) { a in
             Button { tap(a) } label: {
@@ -86,6 +111,28 @@ struct EmberView: View {
         }
       }
     }
+  }
+
+  private func startCard(_ title: String, detail: String, icon: String, id: String, prompt: String) -> some View {
+    Button {
+      input = prompt
+      focused = true
+    } label: {
+      HStack(alignment: .top, spacing: 12) {
+        Image(systemName: icon).foregroundStyle(p.text).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(p.text)
+          Text(detail).font(.footnote).foregroundStyle(p.muted)
+        }
+        Spacer(minLength: 0)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(14)
+      .background(p.surface, in: RoundedRectangle(cornerRadius: 16))
+      .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(p.border, lineWidth: 0.5))
+    }
+    .buttonStyle(PressStyle())
+    .accessibilityIdentifier(id)
   }
 
   private func tap(_ a: EmberAction) {
@@ -139,6 +186,10 @@ struct EmberView: View {
       if let state = done[card.id] {
         Label(state, icon: state == "Not now" ? "xmark" : "checkmark.circle.fill")
           .font(.footnote.weight(.semibold)).foregroundStyle(state == "Not now" ? p.faint : p.ok)
+        if state != "Not now", card.kind == "signature" || card.kind == "milestone" {
+          Button("View Record") { nav.tab = .me; dismiss() }
+            .buttonStyle(QuietButtonStyle())
+        }
       } else {
         HStack(spacing: 8) {
           Button { Task { await confirm(card) } } label: {
@@ -171,6 +222,11 @@ struct EmberView: View {
     defer { working = nil }
     do {
       switch card.kind {
+      case "project":
+        proposal = card
+      case "milestone", "signature":
+        proposalProjects = card["milestone_id"].isEmpty ? try await API.myBuilds(me: me) : []
+        proposal = card
       case "post":
         try await API.createPost(body: card["body"], kind: card["postKind"].isEmpty ? "update" : card["postKind"])
         done[card.id] = "Posted"
@@ -204,7 +260,8 @@ struct EmberView: View {
   private var composer: some View {
     VStack(spacing: 6) {
       HStack(alignment: .bottom, spacing: 10) {
-        TextField("Ask Ember, or tell it what you did…", text: $input, axis: .vertical)
+        TextField("Ask Torch, or tell it what you did…", text: $input, axis: .vertical)
+          .accessibilityIdentifier("torch-composer")
           .lineLimit(1...6).focused($focused)
           .padding(.horizontal, 16).padding(.vertical, 12)
           .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -217,7 +274,7 @@ struct EmberView: View {
         .disabled(busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .accessibilityLabel("Send")
       }
-      Text(left.map { "1 credit per message · \($0) credits left today." } ?? "1 credit per message. Ember prepares, you approve.")
+      Text(left.map { "1 credit per message · \($0) credits left today." } ?? "1 credit per message. Torch prepares, you approve.")
         .font(.caption2).foregroundStyle(p.faint)
     }
     .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 8)
@@ -261,7 +318,7 @@ struct AskEmberBar: View {
     Button(action: open) {
       HStack(spacing: 10) {
         EmberMark(size: 26)
-        Text("Ask Ember, or tell it what you did…").font(.subheadline).foregroundStyle(p.faint)
+        Text("Ask Torch, or tell it what you did…").font(.subheadline).foregroundStyle(p.faint)
         Spacer(minLength: 0)
       }
       .padding(.horizontal, 10).padding(.vertical, 9)
@@ -269,6 +326,6 @@ struct AskEmberBar: View {
       .overlay(Capsule().strokeBorder(p.border, lineWidth: 0.5))
     }
     .buttonStyle(PressStyle())
-    .accessibilityLabel("Ask Ember")
+    .accessibilityLabel("Ask Torch")
   }
 }

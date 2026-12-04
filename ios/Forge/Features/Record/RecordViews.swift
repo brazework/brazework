@@ -73,12 +73,18 @@ struct RecordRow: View {
         .font(.caption).foregroundStyle(p.faint)
       }
       Spacer(minLength: 0)
+      if item.canShareVerification {
+        ShareLink(item: Env.web("v/\(item.id)")) {
+          Image(systemName: "square.and.arrow.up").frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain).foregroundStyle(p.muted).accessibilityLabel("Share signed result")
+      }
       if let e = item.evidence, let url = URL(string: e), !e.isEmpty {
         Button { openURL(url) } label: { Icon("link").font(.footnote).foregroundStyle(p.muted).frame(width: 30, height: 30).background(p.surface2, in: Circle()) }
           .buttonStyle(.plain).accessibilityLabel("Open the evidence")
       }
     }
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .contain)
   }
 
   private func color(_ k: ProofKind) -> Color {
@@ -103,7 +109,12 @@ struct NewProjectView: View {
   var made: (String) -> Void
   @Environment(\.palette) private var p
   @Environment(\.dismiss) private var dismiss
-  @State private var draft = ProjectDraft()
+  @State private var draft: ProjectDraft
+
+  init(draft: ProjectDraft = ProjectDraft(), made: @escaping (String) -> Void) {
+    self.made = made
+    _draft = State(initialValue: draft)
+  }
   @State private var saving = false
   @State private var error: String?
 
@@ -149,6 +160,7 @@ struct ProjectDetailView: View {
   @Environment(\.openURL) private var openURL
   @State private var items: [RecordItem]?
   @State private var adding = false
+  @State private var askingTorch = false
 
   var body: some View {
     ScrollView {
@@ -158,6 +170,8 @@ struct ProjectDetailView: View {
           if !build.summary.isEmpty { Text(build.summary).font(.subheadline).foregroundStyle(p.text2) }
         }
         Button { adding = true } label: { Label("Add a milestone", icon: "checkmark.shield") }.buttonStyle(PrimaryButtonStyle())
+        Button("Draft a milestone with Torch", icon: "sparkles") { askingTorch = true }
+          .buttonStyle(QuietButtonStyle())
         Card {
           VStack(alignment: .leading, spacing: 14) {
             Text("Milestones").font(.headline).foregroundStyle(p.text)
@@ -180,6 +194,9 @@ struct ProjectDetailView: View {
     .task { await load() }
     .refreshable { await load() }
     .sheet(isPresented: $adding, onDismiss: { Task { await load() } }) { AddMilestoneView(projects: [build], start: build.id) }
+    .fullScreenCover(isPresented: $askingTorch, onDismiss: { Task { await load() } }) {
+      EmberView(initialDraft: "Help me draft a milestone for \(build.title). Here’s what I did: ")
+    }
   }
 
   private func load() async { items = (try? await API.milestones(project: build.id)) ?? items ?? [] }
@@ -196,7 +213,15 @@ struct AddMilestoneView: View {
   @Environment(\.palette) private var p
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
-  @State private var draft = MilestoneDraft()
+  var sentResult: ((String) -> Void)?
+  @State private var draft: MilestoneDraft
+
+  init(projects: [Build], start: String = "", draft: MilestoneDraft = MilestoneDraft(), sentResult: ((String) -> Void)? = nil) {
+    self.projects = projects
+    self.start = start
+    self.sentResult = sentResult
+    _draft = State(initialValue: draft)
+  }
   @State private var clubs: [Club] = []
   @State private var needsLinkedin = false
   @State private var saving = false
@@ -206,7 +231,7 @@ struct AddMilestoneView: View {
   var body: some View {
     NavigationStack {
       Form {
-        if projects.count > 1 {
+        if draft.milestoneId.isEmpty, projects.count > 1 {
           Picker("Project", selection: $draft.projectId) { ForEach(projects) { Text($0.title).tag($0.id) } }
         }
         Section {
@@ -215,12 +240,15 @@ struct AddMilestoneView: View {
           DatePicker("Day", selection: $draft.achievedOn, in: ...Date.now, displayedComponents: .date)
           TextField("Detail (optional)", text: $draft.detail, axis: .vertical).lineLimit(2...5)
         } footer: { Text("No evidence, no request: whoever signs looks at it first.") }
-        Section("Who saw it") {
-          Picker("Signs it", selection: Binding(get: { draft.byPerson ? "person" : draft.clubId }, set: { v in withAnimation(.snappy) { draft.byPerson = v == "person"; if !draft.byPerson { draft.clubId = v } } })) {
-            ForEach(clubs) { Text($0.name).tag($0.id) }
-            Text("A person who saw it").tag("person")
+        .disabled(!draft.milestoneId.isEmpty)
+        if draft.milestoneId.isEmpty {
+          Section("Who saw it") {
+            Picker("Signs it", selection: Binding(get: { draft.byPerson ? "person" : draft.clubId }, set: { v in withAnimation(.snappy) { draft.byPerson = v == "person"; if !draft.byPerson { draft.clubId = v } } })) {
+              ForEach(clubs) { Text($0.name).tag($0.id) }
+              Text("A person who saw it").tag("person")
+            }
+            .pickerStyle(.inline).labelsHidden()
           }
-          .pickerStyle(.inline).labelsHidden()
         }
         if draft.byPerson {
           Section {
@@ -231,7 +259,7 @@ struct AddMilestoneView: View {
             }
           } footer: { Text("We email them a private link to sign. You never see it, so nobody can sign their own work.") }
         }
-        Section { Toggle("Show on my profile once it's signed", isOn: $draft.showOnProfile) }
+        if draft.milestoneId.isEmpty { Section { Toggle("Show on my profile once it's signed", isOn: $draft.showOnProfile) } }
         if let error { Section { Label(error, icon: "exclamationmark.circle").foregroundStyle(p.danger) } }
       }
       .scrollContentBackground(.hidden).background(p.bg)
@@ -247,7 +275,7 @@ struct AddMilestoneView: View {
       .task {
         if draft.projectId.isEmpty { draft.projectId = start.isEmpty ? (projects.first?.id ?? "") : start }
         if let me = session.userId { clubs = (try? await API.myClubs(me: me)) ?? [] }
-        if draft.clubId.isEmpty { if let first = clubs.first { draft.clubId = first.id } else { draft.byPerson = true } }
+        if !draft.byPerson, draft.clubId.isEmpty { if let first = clubs.first { draft.clubId = first.id } else { draft.byPerson = true } }
       }
     }
   }
@@ -270,6 +298,7 @@ struct AddMilestoneView: View {
     do {
       if draft.byPerson { try await API.askPerson(draft) } else { try await API.askClub(draft) }
       UINotificationFeedbackGenerator().notificationOccurred(.success)
+      sentResult?(draft.byPerson ? "Signature requested" : "Verification requested")
       withAnimation(.snappy) { sent = true }
     } catch SignatureError.needsLinkedin(let message) {
       withAnimation(.snappy) { needsLinkedin = true }

@@ -33,12 +33,26 @@ final class EmberTests: XCTestCase {
     XCTAssertEqual(post.detail, "Hit 2 kN")
   }
 
-  func testMilestonesSignaturesAndReviewsFinishOnTheWebForNow() {
+  func testTorchOpensNativeReviewWithDraftFields() {
     let m = EmberLogic.card(["id": "m", "kind": "milestone", "club_id": "rkt", "club_name": "Rocketry Club", "title": "Measured lift"])!
-    XCTAssertFalse(m.native)
+    XCTAssertTrue(m.native)
+    XCTAssertEqual(m.confirmLabel, "Review result")
+    XCTAssertEqual(m.milestoneDraft.clubId, "rkt")
+    XCTAssertFalse(m.milestoneDraft.showOnProfile)
+    let signature = EmberLogic.card(["id": "s", "kind": "signature", "milestone_id": "existing", "email": "mentor@example.com", "relationship": "mentor"])!
+    XCTAssertTrue(signature.native)
+    XCTAssertTrue(signature.milestoneDraft.byPerson)
+    XCTAssertEqual(signature.milestoneDraft.milestoneId, "existing")
+    XCTAssertEqual(signature.milestoneDraft.signerEmail, "mentor@example.com")
+    let project = EmberLogic.card(["id": "p", "kind": "project", "title": "Static fire stand", "summary": "Build and test it", "status": "completed", "year": "2026"])!
+    XCTAssertTrue(project.native)
+    XCTAssertEqual(project.projectDraft.title, "Static fire stand")
+    XCTAssertTrue(project.projectDraft.completed)
+    XCTAssertTrue(project.projectDraft.isPrivate)
     XCTAssertEqual(m.title, "Ask Rocketry Club to verify")
     XCTAssertEqual(m.webPath, "/projects")
     let review = EmberLogic.card(["id": "r", "kind": "review", "club_id": "rkt", "member": "Josh", "verify": false])!
+    XCTAssertFalse(review.native)
     XCTAssertEqual(review.title, "Decline Josh's milestone")
     XCTAssertEqual(review.webPath, "/c/rkt/manage?tab=verify")
   }
