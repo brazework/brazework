@@ -505,13 +505,18 @@
 [data-state="done"] > h3 .bw-step-n { color: var(--accent-bw); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-bw) 45%, transparent); }
 .bw-torch-stage { --iphone-w: clamp(9.5rem, calc((100svh - 25rem) * 0.4796), 15.5rem); }
 @media (min-width: 1024px) { .bw-torch-stage { --iphone-w: clamp(13rem, calc((100svh - 9rem) * 0.4796), 19.5rem); } }
-.bw-torch-halo { position: absolute; z-index: 0; left: 50%; top: 52%; width: calc(var(--iphone-w) * 2.6); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+.bw-torch-halo { position: absolute; z-index: 0; left: 50%; top: 52%; width: min(calc(var(--iphone-w) * 2.6), 100%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-bw) 22%, transparent), color-mix(in oklab, #ffc06a 10%, transparent) 55%, transparent); filter: blur(6px); }
 :root[data-theme="dark"] .bw-torch-halo { background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-bw) 30%, transparent), color-mix(in oklab, #ffc06a 8%, transparent) 55%, transparent); }
 .bw-torch-phone { position: relative; z-index: 1; }
 .bw-torch-floor { position: relative; z-index: 0; width: calc(var(--iphone-w) * 1.1); height: 1.4rem; margin-top: -0.9rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(15 16 18 / 0.28), transparent); pointer-events: none; }
 :root[data-theme="dark"] .bw-torch-floor { background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent); }
 @media (max-width: 1023px) { #torch .pin-stage { padding-top: 5.25rem; } }
+/* Match Torch's pin query. Short mobile screens need room for the phone and its controls. */
+@media (width < 1024px) and (height < 700px) {
+  #torch { height: auto; }
+  #torch .pin-stage { position: static; height: auto; padding-bottom: 5rem; overflow: visible; }
+}
 
 /* The /schools portal (components/landing/portal.tsx, 2026-12-03): a real app window, the way the
    3D viewer is one. The app's bar on top, the tour's line under it, the rooms in a sidebar with

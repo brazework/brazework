@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Seal } from "@/components/app/verified-seal";
 import { Ember } from "@/components/ember/ember";
-import { usePin } from "@/components/home/use-pin";
+import { PIN_QUERY, usePin } from "@/components/home/use-pin";
 import { cn } from "@/lib/forge";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { IPhone, type Island } from "./iphone";
@@ -67,7 +67,7 @@ export function Torch() {
     { title: "Nothing is saved until you say yes", body: "Torch never signs anything and never posts on its own. Try it: the buttons answer.", island: islandAt(3) },
   ];
 
-  const { ref, pinned, step: at, go } = usePin(steps.length);
+  const { ref, pinned, step: at, go } = usePin(steps.length, `${PIN_QUERY} and ((min-width: 1024px) or (min-height: 700px))`);
   const island = steps[at].island;
 
   return (

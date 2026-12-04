@@ -15,9 +15,9 @@ export function useMedia(q: string) {
   );
 }
 
-export function usePin(steps: number) {
+export function usePin(steps: number, query = PIN_QUERY) {
   const ref = useRef<HTMLElement>(null);
-  const pinned = useMedia(PIN_QUERY);
+  const pinned = useMedia(query);
   const [step, setStep] = useState(0);
   // A step the visitor clicked holds until they scroll by hand: a smooth scroll can stop short.
   const chosen = useRef(false);
