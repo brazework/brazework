@@ -8,7 +8,12 @@
 -- email in the email provider's log (Resend → Emails, to that address, near asked_at) wasn't sent by
 -- Brazework. Check the flagged rows there.
 --
---   psql "$DB_URL" -f supabase/maintenance/self-signed-check.sql
+-- A founder pastes this into Supabase → SQL Editor and runs it, as with the other maintenance checks.
+-- Run it once when step 120 lands, and again 14 days later: asks still open when it ran were armed
+-- (they had been emailed), so one a member made with a link of their own stays signable until it
+-- expires, 14 days after it was asked.
+-- The result names members and the people who signed for them (FERPA): send it to Josh directly.
+-- Never paste it into an issue, a pull request, a commit, a chat or a file.
 begin transaction read only;
 
 select v.id as ask,
