@@ -121,8 +121,9 @@ struct GroupThreadView: View {
       HStack(alignment: .bottom, spacing: 8) {
         TextField(announce ? "Announce to the club" : "Message \(route.title)", text: $draft, axis: .vertical)
           .lineLimit(1...6)
-          .padding(.horizontal, 14).padding(.vertical, 10)
-          .background(p.surface2, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+          .padding(.horizontal, 16).padding(.vertical, 10)
+          .background(p.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.border, lineWidth: 1))
         Button { Task { await send() } } label: {
           Icon(announce ? "megaphone.fill" : "arrow.up").font(.body.weight(.bold)).foregroundStyle(p.onAccent).frame(width: 40, height: 40).background(p.accent, in: Circle())
         }

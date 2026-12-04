@@ -4,10 +4,9 @@ struct MeView: View {
   @Environment(Session.self) private var session
   @Environment(\.palette) private var p
   @Environment(\.openURL) private var openURL
-  @AppStorage("forge-skin") private var skin = Skin.forge.rawValue
-  @AppStorage("forge-appearance") private var appearance = "system"
   @State private var editing = false
   @State private var showSettings = false
+  @State private var showProfile = false
   @State private var testReport: ReportTarget?
   @State private var record: [RecordItem]?
 
@@ -17,7 +16,7 @@ struct MeView: View {
         // The record leads, under the forge (BRA-87): your signed results as the balance, a ring of who
         // signed them, then the work itself by year.
         if let me = session.profile {
-          RecordHero(profile: me, items: record, edit: { editing = true })
+          RecordHero(profile: me, items: record, edit: { editing = true }, settings: { showSettings = true }, openProfile: { showProfile = true })
             .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
           Section {
             NavigationLink("View your profile", value: PersonRoute(id: me.id)).font(.subheadline.weight(.medium))
@@ -26,32 +25,6 @@ struct MeView: View {
         }
         // The record leads: the work someone signed comes before everything else here.
         Section { RecordList(items: record).listRowBackground(p.surface) }
-        Section("Look") {
-          Picker("Appearance", selection: $appearance) {
-            Text("System").tag("system"); Text("Light").tag("light"); Text("Dark").tag("dark")
-          }
-          .pickerStyle(.segmented)
-          .listRowBackground(p.surface)
-          ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 14) {
-              ForEach(Skin.allCases) { s in
-                let sp = Palette.of(s, dark: false)
-                Button { withAnimation(.snappy) { skin = s.rawValue } } label: {
-                  VStack(spacing: 6) {
-                    Circle().fill(sp.gradient).frame(width: 40, height: 40)
-                      .overlay(Circle().strokeBorder(skin == s.rawValue ? p.accent : .clear, lineWidth: 2.5).padding(-4))
-                    Text(s.label).font(.caption).foregroundStyle(skin == s.rawValue ? p.text : p.muted)
-                  }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(s.label) theme")
-                .accessibilityAddTraits(skin == s.rawValue ? .isSelected : [])
-              }
-            }
-            .padding(.vertical, 8).padding(.horizontal, 4)
-          }
-          .listRowBackground(p.surface)
-        }
         Section {
           Button { editing = true } label: { Label("Edit profile", icon: "person.crop.circle").foregroundStyle(p.text) }
           NavigationLink { SavedPostsView() } label: { Label("Saved", icon: "bookmark").foregroundStyle(p.text) }
@@ -79,9 +52,10 @@ struct MeView: View {
         if env["FORGE_TEST_SETTINGS"] != nil { showSettings = true }
         if env["FORGE_TEST_REPORT"] != nil { testReport = ReportTarget(kind: .post, id: "x", title: "Report post") }
       }
-      .navigationDestination(isPresented: $showSettings) { SettingsView() }
       .sheet(item: $testReport) { ReportSheet(kind: $0.kind, targetId: $0.id, title: $0.title) }
       #endif
+      .navigationDestination(isPresented: $showSettings) { SettingsView() }
+      .navigationDestination(isPresented: $showProfile) { if let me = session.profile { ProfileView(id: me.id) } }
       .navigationDestination(for: PersonRoute.self) { ProfileView(id: $0.id) }
       .navigationDestination(for: Post.self) { PostLoader(id: $0.id) }
       .navigationDestination(for: InboxItem.self) { ThreadView(item: $0) }
@@ -106,6 +80,8 @@ struct RecordHero: View {
   let profile: Profile
   let items: [RecordItem]?
   var edit: () -> Void
+  var settings: () -> Void
+  var openProfile: () -> Void
   @Environment(\.palette) private var p
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var drawn: CGFloat = 0
@@ -115,8 +91,15 @@ struct RecordHero: View {
     let total = counts.signed + counts.backed
     let parts: [(n: Int, color: Color, label: String)] = [(signers.clubs, p.brand, "signed by a club"), (signers.people, p.ok, "signed by people"), (signers.github, p.info, "backed on GitHub")]
     ForgeHero(eyebrow: profile.field.isEmpty ? nil : profile.field, title: profile.name, sub: profile.headline.isEmpty ? nil : profile.headline) {
-      Avatar(first: profile.firstName, last: profile.lastName, path: profile.avatarPath, size: 52)
-        .overlay(Circle().strokeBorder(Color(hex: 0xFFBE8C).opacity(0.5), lineWidth: 2))
+      HStack(spacing: 8) {
+        BandButton(icon: "gearshape", label: "Settings", action: settings)
+        Button(action: openProfile) {
+          Avatar(first: profile.firstName, last: profile.lastName, path: profile.avatarPath, size: 44)
+            .overlay(Circle().strokeBorder(Color(hex: 0xFFBE8C).opacity(0.5), lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Your profile")
+      }
     } content: {
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .bottom) {

@@ -10,21 +10,25 @@ struct MessagesView: View {
 
   var body: some View {
     NavigationStack(path: $path) {
-      List {
-        let requests = (store.items ?? []).filter(\.isRequestToMe)
-        if !requests.isEmpty { Section("Requests") { ForEach(requests) { row($0) } } }
-        if !chats.isEmpty { Section("Clubs & events") { ForEach(chats) { chatRow($0) } } }
-        let direct = (store.items ?? []).filter { !$0.isRequestToMe }
-        if !direct.isEmpty { Section(chats.isEmpty ? "" : "Direct") { ForEach(direct) { row($0) } } }
+      // The Inbox under the forge (BRA-91): what's unread as the balance, then requests, club and event
+      // chats, and direct messages, each as a card.
+      ScrollView {
+        VStack(spacing: 14) {
+          let requests = (store.items ?? []).filter(\.isRequestToMe)
+          let direct = (store.items ?? []).filter { !$0.isRequestToMe }
+          InboxHero(unread: (store.items ?? []).filter(\.unread).count + chats.filter(\.unread).count, requests: requests.count, chats: chats.count, people: direct.count)
+          if store.items == nil { ProgressView().padding(.top, 30) }
+          else if store.items?.isEmpty == true && chats.isEmpty { EmptyState(icon: "bubble.left.and.bubble.right", title: "No messages yet", message: "Message someone from their profile. People you don't know land in Requests.") }
+          if !requests.isEmpty { card("Requests", requests.map { AnyView(row($0)) }) }
+          if !chats.isEmpty { card("Clubs and events", chats.map { AnyView(chatRow($0)) }) }
+          if !direct.isEmpty { card("Direct", direct.map { AnyView(row($0)) }) }
+        }
+        .padding(.horizontal, 16).padding(.bottom, 24)
       }
-      .listStyle(.plain)
-      .scrollContentBackground(.hidden)
+      .contentMargins(.top, 8, for: .scrollContent)
       .background(p.bg)
-      .overlay {
-        if store.items == nil { ProgressView() }
-        else if store.items?.isEmpty == true && chats.isEmpty { EmptyState(icon: "bubble.left.and.bubble.right", title: "No messages yet", message: "Message someone from their profile. People you don't know land in Requests.") }
-      }
-      .navigationTitle("Messages")
+      .toolbarVisibility(.hidden, for: .navigationBar)
+      .navigationTitle("Inbox")
       .navigationDestination(for: InboxItem.self) { ThreadView(item: $0) }
       .navigationDestination(for: ChatRoute.self) { GroupThreadView(route: $0) }
       .navigationDestination(for: PersonRoute.self) { ProfileView(id: $0.id) }
@@ -55,28 +59,42 @@ struct MessagesView: View {
     await session.refreshBadges()
   }
 
+  private func card(_ title: String, _ rows: [AnyView]) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(title).font(.footnote.weight(.medium)).foregroundStyle(p.muted).padding(.leading, 4)
+      VStack(spacing: 0) {
+        ForEach(rows.indices, id: \.self) { i in
+          rows[i].padding(.horizontal, 14).padding(.vertical, 8)
+          if i < rows.count - 1 { Divider().overlay(p.border).padding(.leading, 74) }
+        }
+      }
+      .background(p.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
+    }
+  }
+
   private func chatRow(_ c: GroupChat) -> some View {
     NavigationLink(value: ChatRoute(id: c.id, title: c.title, kind: c.kind, communityId: c.communityId)) {
       HStack(spacing: 12) {
-        ZStack {
-          RoundedRectangle(cornerRadius: 14, style: .continuous).fill(p.gradient)
-          Icon(c.kind == "event" ? "calendar" : c.kind == "team" ? "person.2.fill" : "person.3.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(p.onAccent)
-        }
-        .frame(width: 48, height: 48)
-        .accessibilityHidden(true)
+        ClubMark(name: c.title, size: 48)
+          .overlay(alignment: .bottomTrailing) {
+            Icon(c.kind == "event" ? "calendar" : c.kind == "team" ? "person.2.fill" : "person.3.fill").font(.system(size: 9, weight: .semibold)).foregroundStyle(p.text)
+              .frame(width: 20, height: 20).background(p.surface, in: Circle()).overlay(Circle().strokeBorder(p.border, lineWidth: 0.5)).offset(x: 4, y: 4)
+          }
+          .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
           HStack {
-            Text(c.title).font(.body.weight(c.unread ? .bold : .semibold)).foregroundStyle(p.text).lineLimit(1)
+            Text(c.title).font(.body.weight(c.unread ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
             Spacer()
             if let at = c.lastAt { Text(timeAgo(at)).font(.caption).foregroundStyle(p.faint) }
           }
           Text(c.preview).font(.subheadline).foregroundStyle(c.unread ? p.text2 : p.muted).lineLimit(2)
         }
-        if c.unread { Circle().fill(p.accent).frame(width: 9, height: 9).accessibilityLabel("Unread") }
+        if c.unread { Circle().fill(p.brand).frame(width: 9, height: 9).accessibilityLabel("Unread") }
       }
-      .padding(.vertical, 4)
+      .contentShape(Rectangle())
     }
-    .listRowBackground(Color.clear)
+    .buttonStyle(.plain)
   }
 
   private func row(_ i: InboxItem) -> some View {
@@ -85,17 +103,36 @@ struct MessagesView: View {
         Avatar(first: i.name.components(separatedBy: " ").first ?? "", last: i.name.components(separatedBy: " ").dropFirst().first ?? "", size: 48)
         VStack(alignment: .leading, spacing: 3) {
           HStack {
-            Text(i.name.isEmpty ? "Brazework member" : i.name).font(.body.weight(i.unread ? .bold : .semibold)).foregroundStyle(p.text).lineLimit(1)
+            Text(i.name.isEmpty ? "Brazework member" : i.name).font(.body.weight(i.unread ? .semibold : .medium)).foregroundStyle(p.text).lineLimit(1)
             Spacer()
             if let at = i.at { Text(timeAgo(at)).font(.caption).foregroundStyle(p.faint) }
           }
           Text(i.preview.isEmpty ? "No messages yet" : i.preview).font(.subheadline).foregroundStyle(i.unread ? p.text2 : p.muted).lineLimit(2)
         }
-        if i.unread { Circle().fill(p.accent).frame(width: 9, height: 9).accessibilityLabel("Unread") }
+        if i.unread { Circle().fill(p.brand).frame(width: 9, height: 9).accessibilityLabel("Unread") }
       }
-      .padding(.vertical, 4)
+      .contentShape(Rectangle())
     }
-    .listRowBackground(Color.clear)
+    .buttonStyle(.plain)
+  }
+}
+
+/// The top of Inbox: unread as the balance, with requests, chats and people counted under it.
+private struct InboxHero: View {
+  let unread: Int, requests: Int, chats: Int, people: Int
+  @Environment(\.palette) private var p
+  var body: some View {
+    ForgeHero(eyebrow: "Messages and requests", title: "Inbox") { EmptyView() } content: {
+      VStack(alignment: .leading, spacing: 6) {
+        Text("Unread").font(.footnote).foregroundStyle(p.muted)
+        BalanceNumber(value: unread, tone: unread > 0 ? p.text : p.faint)
+        (Text("\(requests)").fontWeight(.medium).foregroundStyle(requests > 0 ? p.wait : p.text) + Text(requests == 1 ? " request · " : " requests · ")
+          + Text("\(chats)").fontWeight(.medium).foregroundStyle(p.text) + Text(chats == 1 ? " club chat · " : " club chats · ")
+          + Text("\(people)").fontWeight(.medium).foregroundStyle(p.text) + Text(people == 1 ? " person" : " people"))
+          .font(.footnote).foregroundStyle(p.muted).padding(.top, 4)
+      }
+      .padding(.horizontal, 20).padding(.vertical, 18)
+    }
   }
 }
 
@@ -133,8 +170,19 @@ struct ThreadView: View {
     .navigationTitle(item.name.isEmpty ? "Message" : item.name)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        NavigationLink(value: PersonRoute(id: item.otherId)) { Icon("person.crop.circle") }.accessibilityLabel("View profile")
+      // Who you're talking to: their face and name, a tap from their profile.
+      ToolbarItem(placement: .principal) {
+        NavigationLink(value: PersonRoute(id: item.otherId)) {
+          HStack(spacing: 8) {
+            Avatar(first: item.name.components(separatedBy: " ").first ?? "", last: item.name.components(separatedBy: " ").dropFirst().first ?? "", size: 30)
+            VStack(alignment: .leading, spacing: 0) {
+              Text(item.name.isEmpty ? "Message" : item.name).font(.subheadline.weight(.semibold)).foregroundStyle(p.text)
+              if !item.headline.isEmpty { Text(item.headline).font(.caption2).foregroundStyle(p.muted).lineLimit(1) }
+            }
+          }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(item.name), view profile")
       }
     }
     .safeAreaInset(edge: .bottom) { footer }
@@ -202,8 +250,9 @@ struct ThreadView: View {
         HStack(alignment: .bottom, spacing: 8) {
           TextField("Message", text: $draft, axis: .vertical)
             .lineLimit(1...6)
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(p.surface2, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.border, lineWidth: 1))
           Button { Task { await send() } } label: {
             Icon("arrow.up").font(.body.weight(.bold)).foregroundStyle(p.onAccent).frame(width: 40, height: 40).background(p.accent, in: Circle())
           }

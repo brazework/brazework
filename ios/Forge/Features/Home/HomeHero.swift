@@ -11,13 +11,27 @@ struct HomeHero: View {
   var search: () -> Void
   var logResult: () -> Void
   var askToSign: () -> Void
+  var me: Profile? = nil
+  var openProfile: () -> Void = {}
+  var editProfile: () -> Void = {}
+  var settings: () -> Void = {}
   @Environment(\.palette) private var p
 
   var body: some View {
     ForgeHero(eyebrow: Self.today(), title: Self.greeting(name), calm: false) {
-      HStack(spacing: 8) {
+      HStack(spacing: 6) {
         BandButton(icon: "magnifyingglass", label: "Search", action: search)
         BandButton(icon: unreadAlerts > 0 ? "bell.badge" : "bell", label: unreadAlerts > 0 ? "Alerts, \(unreadAlerts) new" : "Alerts", dot: unreadAlerts > 0, action: alerts)
+        // You: your profile, editing it, and Settings, one tap from Home (the web's profile menu).
+        Menu {
+          Button(action: openProfile) { Label("View your profile", icon: "person.crop.circle") }
+          Button(action: editProfile) { Label("Edit profile", icon: "pencil") }
+          Button(action: settings) { Label("Settings", icon: "gearshape") }
+        } label: {
+          Avatar(first: me?.firstName ?? "", last: me?.lastName ?? "", path: me?.avatarPath, size: 44)
+            .overlay(Circle().strokeBorder(Color(hex: 0xFFBE8C).opacity(0.5), lineWidth: 2))
+        }
+        .accessibilityLabel("You: profile and settings")
       }
     } content: {
       VStack(alignment: .leading, spacing: 0) {
