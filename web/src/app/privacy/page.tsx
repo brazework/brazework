@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BwSite } from "@/components/home/site";
+import { Logo } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -63,11 +63,11 @@ const SECTIONS: { h: string; items: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <BwSite>
-    <main>
-      <div className="mx-auto max-w-2xl px-5 pt-36 pb-20 sm:px-6">
-        <h1 className="bw-display text-[clamp(2.4rem,6vw,3.6rem)]">How Brazework handles your data</h1>
-        <p className="mt-5 text-[16px] leading-relaxed text-muted">The short version, in plain language. It describes what Brazework does today. The rules for using Brazework are in the <Link href="/terms" className="underline hover:text-text">Terms of Service</Link>.</p>
+    <main className="min-h-dvh bg-bg text-text">
+      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
+        <Link href="/" aria-label="Brazework home"><Logo /></Link>
+        <h1 className="text-grad mt-10 text-3xl font-semibold tracking-tight sm:text-4xl">How Brazework handles your data</h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">The short version, in plain language. It describes what Brazework does today. The rules for using Brazework are in the <Link href="/terms" className="underline hover:text-text">Terms of Service</Link>.</p>
         {SECTIONS.map((s) => (
           <section key={s.h} className="mt-10">
             <h2 className="text-lg font-semibold tracking-tight">{s.h}</h2>
@@ -86,6 +86,5 @@ export default function PrivacyPage() {
         </p>
       </div>
     </main>
-    </BwSite>
   );
 }

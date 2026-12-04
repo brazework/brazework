@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
+import { Footer } from "@/components/landing/closing";
+import { ThemeChrome } from "@/components/theme-chrome";
+import { Logo } from "@/components/ui";
 import { SALES, SALES_KINDS, type SalesKind } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { BookForm } from "./book-form";
@@ -13,13 +15,19 @@ export const metadata: Metadata = { title: "Book a pilot", description: "School 
 // account's email; signed out, it asks to log in and comes back here.
 export default function BookPage({ searchParams }: PageProps<"/book">) {
   return (
-    <BwSite>
-      <main className="mx-auto max-w-xl px-5 pt-32 pb-24 sm:px-6">
+    <div className="landing min-h-dvh">
+      <ThemeChrome landing />
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-6">
+        <Link href="/" aria-label="Brazework home"><Logo /></Link>
+        <Link href="/pricing" className="text-sm text-muted hover:text-text">Pricing</Link>
+      </header>
+      <main className="mx-auto max-w-xl px-5 pt-8 pb-24 sm:px-6">
         <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
           <Book searchParams={searchParams} />
         </Suspense>
       </main>
-    </BwSite>
+      <Footer />
+    </div>
   );
 }
 

@@ -1,8 +1,10 @@
 import { emberCreditCost } from "@/lib/ember-credits";
-import { PageHero } from "@/components/home/page-hero";
-import { BwSite } from "@/components/home/site";
 import type { Metadata } from "next";
+import { Footer } from "@/components/landing/closing";
 import { PricingTour } from "@/components/landing/pricing-tour";
+import { H2 } from "@/components/landing/sections";
+import { Nav } from "@/components/landing/nav";
+import { ThemeChrome } from "@/components/theme-chrome";
 import { AUDIENCES, CAMPUS_BANDS, EMBER_DAILY_LIMIT, EMBER_RESET, FOUNDING, SCHOOL, SPONSORSHIP, TALENT, departmentPrice, perStudent, seatsWhereCampusWins } from "@/lib/pricing";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -29,19 +31,20 @@ const QUESTIONS: [string, string][] = [
 
 export default function PricingPage() {
   return (
-    <BwSite>
-      <main>
-        <PageHero hid="pricing-h" kicker="Pricing" title={<>Schools pay. Students and clubs never do.</>}
-          lead="A school pays for the portal its faculty and offices use: verified student projects, club reports and a showcase of what its students build. Every student and every club is included. Companies pay for their own tools." />
-        <div className="mx-auto max-w-6xl px-5 pb-24 sm:px-6">
+    <div className="landing min-h-dvh">
+      <ThemeChrome landing />
+      <Nav />
+      <main className="mx-auto max-w-6xl px-5 pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-24 sm:px-6 sm:pt-36">
+        <h1 className={H2}>Schools pay.<br className="hidden sm:block" /> Students and clubs never do.</h1>
+        <p className="mt-5 max-w-2xl text-lg text-muted">A school pays for the portal its faculty and offices use: verified student projects, club reports and a showcase of what its students build. Every student and every club is included. Companies pay for their own tools.</p>
         {/* Each audience locks and its plans pass one at a time (pricing-tour.tsx). */}
-        <div className="flex flex-col gap-12">
+        <div className="mt-14 flex flex-col gap-12">
           {AUDIENCES.map((a) => <PricingTour key={a.id} audience={a.id} />)}
         </div>
         {/* The questions don't lock (an answer is reading, not a scene): they slide in as they arrive
             while the heading holds beside them, as on the landing page's questions. */}
         <section aria-labelledby="pricing-questions" className="mt-20 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
-          <h2 id="pricing-questions" className="bw-h2 text-[clamp(1.8rem,3.2vw,2.4rem)] lg:sticky lg:top-28 lg:self-start">Questions</h2>
+          <h2 id="pricing-questions" className="text-2xl font-semibold tracking-tight lg:sticky lg:top-28 lg:self-start">Questions</h2>
           <dl className="faq-list mt-6 max-w-3xl divide-y divide-line border-y border-line lg:mt-0">
             {QUESTIONS.map(([q, a]) => (
               <div key={q} className="faq-row py-5">
@@ -51,8 +54,8 @@ export default function PricingPage() {
             ))}
           </dl>
         </section>
-        </div>
       </main>
-    </BwSite>
+      <Footer />
+    </div>
   );
 }

@@ -1,62 +1,78 @@
 "use client";
-import { usePin } from "@/components/home/use-pin";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
 import { IPhone, type Island } from "./iphone";
 
-// A story told on an iPhone (2026-11-27; a real iPhone since 2026-12-01; a scene since 2026-12-03,
-// like Torch on the landing page): the section locks, and scrolling walks its steps while the
-// iPhone's screen follows. On a laptop the steps are a numbered list beside the iPhone; on a phone
-// the step being read sits under it with a dot per step. Every step is a button, so it reads the
-// same with reduced motion or on a short screen, where nothing locks. Used by the /for/* pages.
+// A story told by scrolling, phone first (2026-11-27; a real iPhone since 2026-12-01): an iPhone
+// stays put while the steps scroll past it, and the step being read decides what its screen shows.
+// On a phone the iPhone sticks under the nav and each step's words arrive just beneath it, so you
+// read one step at a time with nothing empty between them; on a laptop the iPhone sits on the right
+// and the steps scroll on the left, with the braze seam beside them (globals.css .seam-v). Nothing
+// plays by itself, so it reads the same with reduced motion (the screens just swap).
+// Used by the Torch section (one chat that grows, `screen`) and the /for/* pages (a page per step).
 
 export type StoryStep = { title: string; body: React.ReactNode; screen?: React.ReactNode; island?: Island | null };
 
-export function StickyStory({ steps, label, heading }: { steps: StoryStep[]; label: string; heading?: React.ReactNode }) {
-  const { ref, pinned, step: at, go } = usePin(steps.length);
+export function StickyStory({ steps, label, screen }: { steps: StoryStep[]; label: string; screen?: (at: number) => React.ReactNode }) {
+  const [at, setAt] = useState(0);
+  const marks = useRef<(HTMLLIElement | null)[]>([]);
+  const stage = useRef<HTMLDivElement>(null);
+
+  // The step being read: the last one whose top has reached the reading line. On a laptop that's the
+  // middle of the screen; on a phone it's just under the iPhone, so the step in view is the one shown.
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const wide = innerWidth >= 1024;
+      const under = stage.current?.getBoundingClientRect().bottom ?? 0;
+      const line = wide ? innerHeight * 0.5 : under + 24;
+      let k = 0;
+      marks.current.forEach((m, i) => { if (m && m.getBoundingClientRect().top <= line) k = i; });
+      setAt(k);
+    };
+    const on = () => { if (!frame) frame = requestAnimationFrame(read); };
+    read();
+    addEventListener("scroll", on, { passive: true });
+    addEventListener("resize", on);
+    return () => { cancelAnimationFrame(frame); removeEventListener("scroll", on); removeEventListener("resize", on); };
+  }, [steps.length]);
+
   const island = steps[at]?.island ?? null;
   return (
-    <div ref={ref as React.RefObject<HTMLDivElement>} className="bw-story pin" style={{ "--steps": steps.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={at}>
-      <div className="pin-stage flex items-center">
-        <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-4 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
-          <div className="min-w-0">
-            {heading}
-            <ol className="bw-view-steps mt-8 flex flex-col gap-1 max-lg:hidden" aria-label="Step by step">
-              {steps.map((s, k) => (
-                <li key={s.title} data-k={k} data-state={k === at ? "now" : k < at ? "done" : "ahead"}>
-                  <h3 className="text-[17px] tracking-[-0.01em]">
-                    <button type="button" onClick={() => go(k)} className="flex w-full items-center gap-3 text-left"><span aria-hidden="true" className="bw-step-n">{k + 1}</span>{s.title}</button>
-                  </h3>
-                  <div className="bw-view-body pl-9"><div className="overflow-hidden"><div className="pt-1 text-[14.5px] leading-relaxed text-[var(--bw-muted)]">{s.body}</div></div></div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="bw-torch-stage relative flex min-w-0 flex-col items-center">
-            <span aria-hidden="true" className="bw-torch-halo" />
-            <IPhone label={label} island={island} islandKey={`${at}:${island?.title ?? ""}`} className="bw-torch-phone">
-              {steps.map((s, k) => (
-                <div key={s.title} aria-hidden={k !== at} inert={k !== at} data-dir={k < at ? "past" : k > at ? "ahead" : undefined} className={cn("iphone-page", k === at && "is-on")}>
-                  {s.screen}
-                </div>
-              ))}
-            </IPhone>
-            <span aria-hidden="true" className="bw-torch-floor" />
-            {/* On a phone: the step being read, under the iPhone, with a dot per step. */}
-            <div className="mt-4 w-full max-w-[22rem] text-center lg:hidden" aria-live="polite">
-              <p className="text-[17px] leading-snug tracking-[-0.01em]">{steps[at].title}</p>
-              <div className="mt-1 text-[14px] leading-relaxed text-[var(--bw-muted)]">{steps[at].body}</div>
-              <div className="mt-1 flex justify-center">
-                {steps.map((s, k) => (
-                  <button key={s.title} type="button" aria-label={`Step ${k + 1}: ${s.title}`} aria-current={k === at ? "step" : undefined} onClick={() => go(k)} className="grid h-11 min-w-11 place-items-center px-1">
-                    <span aria-hidden="true" className={cn("block h-1.5 rounded-full transition-all duration-500", k === at ? "w-6 bg-[var(--bw-text)]" : "w-1.5 bg-[var(--bw-hair)]")} />
-                  </button>
-                ))}
+    <div className="story relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" style={{ "--seam": (at + 1) / steps.length } as React.CSSProperties}>
+      {/* The iPhone: sticky under the nav on a phone, centred on the right on a laptop. */}
+      <div ref={stage} className="story-stage sticky self-start top-[var(--story-top)] z-10 -mx-5 flex flex-col items-center bg-bg px-5 pt-1 pb-3 sm:-mx-6 sm:px-6 lg:order-2 lg:top-0 lg:mx-0 lg:h-svh lg:justify-center lg:bg-transparent lg:px-0 lg:pb-0">
+        <IPhone label={label} island={island} islandKey={`${at}:${island?.title ?? ""}`} className="iphone-arrive">
+          {screen ? (
+            <div className="iphone-page is-on">{screen(at)}</div>
+          ) : (
+            steps.map((s, k) => (
+              <div key={s.title} aria-hidden={k !== at} inert={k !== at} data-dir={k < at ? "past" : k > at ? "ahead" : undefined}
+                className={cn("iphone-page", k === at && "is-on")}>
+                {s.screen}
               </div>
-            </div>
-          </div>
+            ))
+          )}
+        </IPhone>
+        {/* Where you are, on a phone: a dot per step. */}
+        <div aria-hidden="true" className="mt-3 flex justify-center gap-1.5 lg:hidden">
+          {steps.map((s, k) => <span key={s.title} className={cn("h-1 rounded-full transition-all duration-500", k === at ? "w-6 bg-brand" : "w-1.5 bg-line-strong")} />)}
         </div>
       </div>
+
+      <ol className="relative lg:order-1">
+        <span aria-hidden="true" className="seam-v absolute top-0 bottom-0 left-0 hidden lg:block"><span className="seam-fill" /><span className="seam-head" /></span>
+        {steps.map((s, k) => (
+          <li key={s.title} ref={(el) => { marks.current[k] = el; }} data-k={k} className="story-step pt-3 pb-6 lg:flex lg:min-h-[78svh] lg:items-center lg:py-8 lg:pl-10">
+            <div className={cn("max-w-[30rem] transition-[opacity,translate] duration-500 motion-reduce:transition-none", k === at ? "opacity-100" : "opacity-35 max-lg:translate-y-1")}>
+              <p className="text-[13px] font-medium text-brand tabular-nums">Step {k + 1} of {steps.length}</p>
+              <h3 className="mt-1 text-[1.375rem] leading-tight font-semibold tracking-[-0.03em] text-balance sm:text-3xl">{s.title}</h3>
+              <div className="mt-2 text-[15px] leading-relaxed text-muted sm:text-[17px]">{s.body}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

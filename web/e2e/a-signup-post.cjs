@@ -57,16 +57,17 @@ async function openBox(pg) {
     require("fs").writeFileSync(require("path").join(__dirname, ".results", "school-domain.txt"), schoolDomain);
     await ctx.clearCookies();
   }, page);
-  // The front door: what a visitor types on the landing page rides into sign-up in the link
-  // (lib/front-door.ts), where it says it came along. It's waiting in the
+  // The front door: what a visitor types on the landing page lands on the path card, and rides into
+  // sign-up in the link (lib/front-door.ts), where it says it came along. It's waiting in the
   // first-build box once they're in (below).
   const BUILD = "A line-following robot for the fall expo";
-  await step("landing: what you type in the hero goes into the sign-up link", async () => {
+  await step("landing: typing what you're building puts it on the card and into the sign-up link", async () => {
     await go(page, "/");
     const box = page.locator("#hero-build");
     await hydrated(box);
     await box.fill(BUILD);
-    await page.locator("#top").getByRole("button", { name: "Start your record" }).click();
+    await page.locator("#hero-card").getByText(BUILD).waitFor({ timeout: 10000 });
+    await page.locator("#top").getByRole("link", { name: /Get it verified/ }).click();
     await page.waitForURL((u) => u.pathname === "/signup" && u.searchParams.get("build") === BUILD, { timeout: 20000 });
     await page.getByRole("heading", { name: "Create your account" }).waitFor({ timeout: 15000 });
     await page.getByText("Starting with").waitFor();

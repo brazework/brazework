@@ -1,10 +1,10 @@
 "use client";
 import { BadgeCheck, Building2, Check, Download, FileText, FolderKanban, Globe, Users } from "lucide-react";
 import { useState } from "react";
+import { H2 } from "./sections";
 import { useScrollRun } from "./use-scroll-run";
 import { Seal } from "@/components/app/verified-seal";
 import { cn } from "@/lib/forge";
-import { Face } from "./screens";
 
 // /schools: try the portal (2026-11-27; not a learning platform since 2026-11-29, BRA-8). A working
 // model of a school's Brazework, in five rooms the way faculty and offices use it: the class's
@@ -54,36 +54,23 @@ const TOUR: { say: string; view: View }[] = [
   { say: "Student life sees what every club builds", view: { ...FIRST, room: "clubs", subs: ATLAS, fresh: START[0].outcomes } },
 ];
 
-// /schools' portal section: it locks on a phone or a laptop and the scroll plays the tour. Laid out
-// like the landing page's 3D viewer (2026-12-03): on a laptop the tour's stops are a list beside the
-// portal, each a button; on a phone the portal fills the screen and says where it is itself.
+// /schools' portal section: it locks on a phone or a laptop and the scroll plays the tour.
 export function PortalTour() {
-  const { run, pinned, at, go } = useScrollRun(TOUR.length, { phone: true });
+  const { run, pinned, at } = useScrollRun(TOUR.length, { phone: true });
   return (
-    <section id="portal" ref={run} aria-labelledby="portal-h" data-pinned={pinned || undefined} style={{ "--tour-len": `${TOUR.length * 46 + 100}svh` } as React.CSSProperties} className="tour-run bw-paper bw-paper-2 scroll-mt-20 py-16 md:py-24">
+    <section id="portal" ref={run} aria-labelledby="portal-h" data-pinned={pinned || undefined} style={{ "--tour-len": `${TOUR.length * 46 + 100}svh` } as React.CSSProperties} className="tour-run scroll-mt-20 pb-16 md:pb-24">
       <div className="tour-pin">
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-6 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.62fr)_minmax(0,1.38fr)] lg:gap-12">
-          <div className="min-w-0">
-            <h2 id="portal-h" className="bw-h2">Try the portal</h2>
-            <p className="tour-lead mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">A class&apos;s projects the way your faculty verify them, and the views your offices get. Verify a team&apos;s milestone, then see where it counts.</p>
-            <ol aria-label="The tour" className="bw-view-steps mt-8 flex flex-col max-lg:hidden">
-              {TOUR.map((t, k) => (
-                <li key={t.say} data-state={k === at ? "now" : k < at ? "done" : "ahead"}>
-                  <button type="button" onClick={() => go(k)} className="flex w-full items-center gap-3 py-0.5 text-left text-[15px] leading-snug">
-                    <span aria-hidden="true" className="bw-step-n">{k + 1}</span>{t.say}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="min-w-0"><Portal tour={at} pinned={pinned} /></div>
+        <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
+          <h2 id="portal-h" className={H2}>Try the portal</h2>
+          <p className="tour-lead mt-4 max-w-[40rem] text-lg leading-relaxed text-muted">A class&apos;s projects the way your faculty verify them, and the views your offices get. Verify a team&apos;s milestone, then see where it counts.</p>
+          <div className="mt-6 md:mt-8"><Portal tour={pinned ? at : null} /></div>
         </div>
       </div>
     </section>
   );
 }
 
-export function Portal({ tour = null, pinned = false }: { tour?: number | null; pinned?: boolean }) {
+export function Portal({ tour = null }: { tour?: number | null }) {
   // While the tour plays, the portal shows its stop; once you act, it's yours until the tour moves on.
   const [own, setOwn] = useState<View>(FIRST);
   const [mineAt, setMineAt] = useState<number | null>(null);
@@ -107,28 +94,18 @@ export function Portal({ tour = null, pinned = false }: { tour?: number | null; 
   const go = (r: Room) => act((v) => ({ ...v, room: r, open: r !== "projects" ? null : v.open }));
 
   return (
-    <div className="bw-portal">
-      {/* The app's own bar: whose portal it is, where you are, and who's signed in. */}
-      <div className="bw-portal-bar">
-        <span className="flex min-w-0 items-center gap-2 text-[13px]">
-          <span aria-hidden="true" className="bw-portal-mark">D</span>
-          <span className="truncate font-medium">Demo University</span>
-          <span aria-hidden="true" className="text-[var(--bw-faint)]">/</span>
-          <span className="truncate text-[var(--bw-muted)]">{ROOMS.find((r) => r.id === room)!.label}</span>
-        </span>
-        <span className="flex shrink-0 items-center gap-2 text-[12px] text-[var(--bw-muted)]"><span className="max-sm:hidden">Prof. Dana Ruiz</span><Face name="Dana Ruiz" tone={1} /></span>
-      </div>
+    <div className="panel-raised overflow-hidden rounded-[1.5rem] story-device">
       {tour !== null && (
-        <div className="bw-portal-say">
+        <div className="border-b border-line px-4 pt-3 pb-2.5 sm:px-5">
           <p className="flex items-baseline justify-between gap-3 text-[13px]">
             <span key={tour} className="hero-rise min-w-0 truncate font-medium">{TOUR[tour].say}</span>
-            <span className="shrink-0 text-[12px] text-[var(--bw-faint)] tabular-nums">{touring ? `${tour + 1} of ${TOUR.length}` : pinned ? "Yours: scroll to go on" : "Yours to try"}</span>
+            <span className="shrink-0 font-mono text-[11px] text-faint tabular-nums">{touring ? `${tour + 1} of ${TOUR.length}` : "Yours: scroll to go on"}</span>
           </p>
-          <div aria-hidden="true" className="seam mt-2" style={{ "--seam": (tour + 1) / TOUR.length } as React.CSSProperties}><span className="seam-fill" /><span className="seam-head" /></div>
+          <div aria-hidden="true" className="seam mt-2.5" style={{ "--seam": (tour + 1) / TOUR.length } as React.CSSProperties}><span className="seam-fill" /><span className="seam-head" /></div>
         </div>
       )}
       {/* The guide: three moves, ticked as they're done. */}
-      <ol aria-label="Try it" className="bw-portal-guide">
+      <ol aria-label="Try it" className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface-2/50 px-4 py-3 text-[13px] sm:px-5">
         {["Open a team's milestone", "Verify it", "See it in Showcase, Sponsors or Evidence"].map((t, i) => (
           <li key={t} className={cn("inline-flex items-center gap-2 transition-colors", guide[i] ? "text-text" : "text-muted")}>
             <span aria-hidden="true" className={cn("grid size-5 place-items-center rounded-full text-[11px] font-semibold transition-colors", guide[i] ? "bg-ok text-white dark:text-[#06240f]" : "border border-line-strong")}>{guide[i] ? <Check className="size-3" strokeWidth={3} /> : i + 1}</span>
@@ -139,17 +116,18 @@ export function Portal({ tour = null, pinned = false }: { tour?: number | null; 
 
       <div className="grid grid-cols-1 md:grid-cols-[12rem_minmax(0,1fr)]">
         {/* The rooms: a sidebar on a laptop, a row of tabs on a phone. */}
-        <div role="tablist" aria-label="Portal" className="bw-portal-rooms no-scrollbar flex gap-1 overflow-x-auto border-b border-line p-2 md:flex-col md:border-r md:border-b-0 md:p-3">
+        <div role="tablist" aria-label="Portal" className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line p-2 md:flex-col md:border-r md:border-b-0 md:p-3">
+          <p className="hidden px-2 pt-1 pb-2 text-[12px] font-semibold md:block">Demo University</p>
           {ROOMS.map((r) => (
             <button key={r.id} type="button" role="tab" aria-selected={room === r.id} onClick={() => go(r.id)}
-              className="bw-portal-room">
-              <span aria-hidden="true" className="bw-portal-icon"><r.icon className="size-4" /></span>
+              className={cn("flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] transition active:scale-[0.98]", room === r.id ? "bg-hover font-medium text-text" : "text-muted hover:bg-hover hover:text-text")}>
+              <r.icon className="size-4 shrink-0" aria-hidden="true" />
               <span className="flex flex-col leading-tight">{r.label}<span className="hidden text-[11px] font-normal text-faint md:block">{r.who}</span></span>
             </button>
           ))}
         </div>
 
-        <div role="tabpanel" aria-label={ROOMS.find((r) => r.id === room)!.label} className={cn("bw-portal-room-view p-4 sm:p-6", tour !== null ? "min-h-[23rem]" : "min-h-[26rem]")}>
+        <div role="tabpanel" aria-label={ROOMS.find((r) => r.id === room)!.label} className={cn("p-4 sm:p-5", tour !== null ? "min-h-[22.5rem]" : "min-h-[26rem]")}>
           {room === "projects" && !sub && (
             <div key="list" className="hero-rise">
               <p className="text-[12px] text-faint">ME 482 Robotics, Fall 2026</p>
