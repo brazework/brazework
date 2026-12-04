@@ -1,8 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { Footer } from "@/components/landing/closing";
-import { Nav } from "@/components/landing/nav";
-import { ThemeChrome } from "@/components/theme-chrome";
+import { BwSite } from "@/components/home/site";
 import { cn } from "@/lib/forge";
 import { H2 } from "./sections";
 import { StickyStory, type StoryStep } from "./sticky-story";
@@ -35,9 +33,7 @@ const ALL = [
 
 export function AudiencePage({ a }: { a: Audience }) {
   return (
-    <div className="landing min-h-dvh">
-      <Nav />
-      <ThemeChrome landing />
+    <BwSite>
       <main>
         <section id="top" aria-labelledby="aud-h" className="relative isolate overflow-hidden pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-6 sm:pt-36 md:pb-10">
           <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0 -z-10" />
@@ -93,7 +89,6 @@ export function AudiencePage({ a }: { a: Audience }) {
           </div>
         </section>
       </main>
-      <Footer />
-    </div>
+    </BwSite>
   );
 }

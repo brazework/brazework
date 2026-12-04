@@ -11,7 +11,10 @@ import { buildModel, type BuildId, type Built } from "./models";
 // Loaded on demand (cad-stage.tsx), so pages without the lab never download three.js.
 
 export type Mode = "render" | "section" | "stress";
-export type Lab = { setBuild(id: BuildId): void; setMode(m: Mode): void; setDark(dark: boolean): void; setActive(on: boolean): void; dispose(): void };
+// setCut: where the section plane sits, 0 (cuts it all away) to 1 (cuts nothing), 0.5 the middle.
+// setLoad: the stress view's load as a share of the tested load (1 is the test). setEdges and setSpin:
+// the CAD edge lines, and the slow turn.
+export type Lab = { setBuild(id: BuildId): void; setMode(m: Mode): void; setDark(dark: boolean): void; setActive(on: boolean): void; setCut(t: number): void; setLoad(k: number): void; setEdges(on: boolean): void; setSpin(on: boolean): void; dispose(): void };
 export type Place = (id: string, x: number, y: number, show: boolean, right: boolean) => void;
 
 // Turbo, the perceptual rainbow used in FEA post-processing (Mikhailov, 2019), as a polynomial fit.
@@ -23,7 +26,7 @@ function turbo(t: number, out: THREE.Color) {
   return out.setRGB(Math.min(1, Math.max(0, r)), Math.min(1, Math.max(0, g)), Math.min(1, Math.max(0, b)), THREE.SRGBColorSpace);
 }
 
-export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode; dark: boolean; still: boolean; place: Place; onTime?: (t: number) => void }): Lab {
+export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode; dark: boolean; still: boolean; fit?: number; place: Place; onTime?: (t: number) => void }): Lab {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -70,6 +73,17 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
   // ---- The build on stage ----
   const cut = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
   const stressMats = new Map<THREE.Mesh, THREE.Material>();
+  // Each stressed part's own field values, so a new load recolours it without sampling it again.
+  const fields = new Map<THREE.Mesh, Float32Array>();
+  let load = 1, cutAt = 0.5, edgesOn = true, spin = true, extent = 1;
+  // The section plane, drawn as a faint sheet of glass with a copper rim where it cuts.
+  const sheetMat = new THREE.MeshBasicMaterial({ color: 0xe8946a, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sheetMat);
+  const rimMat = new THREE.LineBasicMaterial({ color: 0xe8946a, transparent: true, opacity: 0.7 });
+  sheet.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), rimMat));
+  sheet.visible = false;
+  sheet.renderOrder = 2;
+  scene.add(sheet);
   let built: Built | null = null;
   let mode: Mode = opts.mode;
   let edgeColor = new THREE.Color(opts.dark ? 0x000000 : 0x0f1012);
@@ -81,17 +95,37 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
 
   function stressMaterial(m: THREE.Mesh, f: (p: THREE.Vector3) => number) {
     const pos = m.geometry.getAttribute("position");
-    const colors = new Float32Array(pos.count * 3);
-    const v = new THREE.Vector3(), c = new THREE.Color();
+    const vals = new Float32Array(pos.count);
+    const v = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
       // Values come from where the vertex sits on the part, in the part's own frame offset by its place.
       v.add(m.position);
-      turbo(f(v), c);
-      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+      vals[i] = f(v);
     }
-    m.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    fields.set(m, vals);
+    m.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
+    paint(m);
     return new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.05, roughness: 0.55 });
+  }
+  // Colour a stressed part for the current load: more load pushes every point up the scale.
+  function paint(m: THREE.Mesh) {
+    const vals = fields.get(m), attr = m.geometry.getAttribute("color") as THREE.BufferAttribute | undefined;
+    if (!vals || !attr) return;
+    const c = new THREE.Color(), out = attr.array as Float32Array;
+    for (let i = 0; i < vals.length; i++) {
+      turbo(vals[i] * load, c);
+      out[i * 3] = c.r; out[i * 3 + 1] = c.g; out[i * 3 + 2] = c.b;
+    }
+    attr.needsUpdate = true;
+  }
+  function placeCut() {
+    // Signed distance n·p + c is kept where it's at least 0: c runs from -extent (all cut) to +extent.
+    cut.constant = (cutAt - 0.5) * 2 * extent;
+    sheet.visible = mode === "section";
+    sheet.scale.setScalar(extent * 2.3);
+    sheet.position.copy(cut.normal).multiplyScalar(-cut.constant).add(new THREE.Vector3(0, target.y, 0).projectOnPlane(cut.normal));
+    sheet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), cut.normal);
   }
 
   function applyMode() {
@@ -117,7 +151,7 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
       }
       const edges = m.children.find((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments | undefined;
       if (edges) {
-        edges.visible = mode !== "stress";
+        edges.visible = mode !== "stress" && edgesOn;
       }
     }
     // Edge lines clip with their shell in the section view; the shared material is per-shell-cloned.
@@ -125,6 +159,7 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
       const e = m.children.find((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments | undefined;
       if (e) (e.material as THREE.LineBasicMaterial).clippingPlanes = mode === "section" ? [cut] : null;
     }
+    placeCut();
     built.onMode?.(mode);
   }
 
@@ -139,6 +174,7 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
     for (const m of stressMats.values()) m.dispose();
     original.clear();
     stressMats.clear();
+    fields.clear();
     built = null;
   }
 
@@ -172,6 +208,9 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
     ground.position.y = 0;
     pivot.position.y = 0;
     target.set(0, (box.max.y - box.min.y) / 2, 0);
+    // How far the section plane travels: the build's reach along the cut's normal.
+    const half = new THREE.Vector3().subVectors(box.max, box.min).multiplyScalar(0.5);
+    extent = Math.abs(cut.normal.x) * half.x + Math.abs(cut.normal.y) * half.y + Math.abs(cut.normal.z) * half.z || radius;
     applyMode();
     frame();
   }
@@ -214,7 +253,7 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
   ro.observe(host);
 
   function frame() {
-    const fit = (radius * 0.95) / Math.sin((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect * 0.95);
+    const fit = (opts.fit ?? 1) * (radius * 0.95) / Math.sin((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect * 0.95);
     camera.position.set(target.x + fit * Math.sin(phi) * Math.sin(theta), target.y + fit * Math.cos(phi), target.z + fit * Math.sin(phi) * Math.cos(theta));
     camera.lookAt(target);
     renderer.render(scene, camera);
@@ -237,7 +276,7 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
       t += dt;
       if (!dragging) {
         vTheta *= 0.92;
-        if (sway) { swayT += dt; theta0 += vTheta; theta = theta0 + 0.45 * Math.sin(swayT * 0.35); } else theta += vTheta + dt * 0.12;
+        if (sway) { if (spin) swayT += dt; theta0 += vTheta; theta = theta0 + 0.45 * Math.sin(swayT * 0.35); } else theta += vTheta + (spin ? dt * 0.12 : 0);
       } else if (sway) theta0 = theta;
       built?.animate(t);
       opts.onTime?.(t);
@@ -258,6 +297,10 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
     setBuild: (id) => { setBuild(id); wake(); },
     setMode: (m) => { mode = m; applyMode(); frame(); wake(); },
     setActive: (on) => { active = on; if (on) wake(); },
+    setCut: (t) => { cutAt = Math.min(1, Math.max(0, t)); placeCut(); frame(); wake(); },
+    setLoad: (k) => { load = Math.max(0, k); for (const m of fields.keys()) paint(m); frame(); wake(); },
+    setEdges: (on) => { edgesOn = on; applyMode(); frame(); wake(); },
+    setSpin: (on) => { spin = on; wake(); },
     setDark: (dark) => { edgeColor = new THREE.Color(dark ? 0x000000 : 0x0f1012); edgeMat.color = edgeColor; frame(); },
     dispose: () => {
       cancelAnimationFrame(raf);
@@ -269,6 +312,7 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
       canvas.removeEventListener("pointercancel", onUp);
       disposeBuilt();
       env.dispose(); pmrem.dispose(); edgeMat.dispose(); neutral.dispose();
+      sheet.geometry.dispose(); sheetMat.dispose(); rimMat.dispose();
       renderer.dispose();
       canvas.remove();
     },

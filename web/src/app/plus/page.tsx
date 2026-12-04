@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import Link from "next/link";
+import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
-import { Footer } from "@/components/landing/closing";
-import { Nav } from "@/components/landing/nav";
 import { H2 } from "@/components/landing/sections";
-import { ThemeChrome } from "@/components/theme-chrome";
 import { plusOnSale, plusYearlyOnSale } from "@/lib/billing";
 import { dbFeatures } from "@/lib/db-features";
 import { EMBER_DAILY_LIMIT, PLUS, PLUS_SOON, PLUS_TIER } from "@/lib/pricing";
@@ -20,9 +18,7 @@ export const metadata: Metadata = { title: "Plus", description: "Your signed wor
 // shows you as a scroll-locked scene (globals.css .scene-plus), then the promise that free stays free.
 export default function PlusPage({ searchParams }: PageProps<"/plus">) {
   return (
-    <div className="landing min-h-dvh">
-      <ThemeChrome landing />
-      <Nav />
+    <BwSite>
       <main className="pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-24 sm:pt-36">
         <section aria-labelledby="plus-h" className="mx-auto grid max-w-6xl items-start gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-16">
           <div className="lg:pt-6">
@@ -36,8 +32,7 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
         <Shows />
         <FreeStaysFree />
       </main>
-      <Footer />
-    </div>
+    </BwSite>
   );
 }
 

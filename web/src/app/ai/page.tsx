@@ -1,12 +1,10 @@
 import { ArrowRight, Check, ChevronDown, PenLine, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BwSite } from "@/components/home/site";
 import { Gem } from "@/components/app/gem";
 import { ConnectSlot } from "@/components/connect/connect-live";
-import { Footer } from "@/components/landing/closing";
-import { Nav } from "@/components/landing/nav";
 import { H2 } from "@/components/landing/sections";
-import { ThemeChrome } from "@/components/theme-chrome";
 import { ASSISTANTS, COMMANDS, FIELDS, FLOW, FOR_EVERYONE, RULES, toolGroups } from "@/lib/ai-guide";
 import { OpenOnHash } from "./open-on-hash";
 
@@ -33,9 +31,7 @@ export default function AiGuidePage() {
   const groups = toolGroups();
   const toolCount = groups.reduce((n, g) => n + g.tools.length, 0);
   return (
-    <div className="landing min-h-dvh">
-      <ThemeChrome landing />
-      <Nav />
+    <BwSite>
       <OpenOnHash />
 
       <main>
@@ -187,7 +183,6 @@ export default function AiGuidePage() {
           </section>
         </div>
       </main>
-      <Footer />
-    </div>
+    </BwSite>
   );
 }

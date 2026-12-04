@@ -1,10 +1,8 @@
 import { emberCreditCost } from "@/lib/ember-credits";
+import { BwSite } from "@/components/home/site";
 import type { Metadata } from "next";
-import { Footer } from "@/components/landing/closing";
 import { PricingTour } from "@/components/landing/pricing-tour";
 import { H2 } from "@/components/landing/sections";
-import { Nav } from "@/components/landing/nav";
-import { ThemeChrome } from "@/components/theme-chrome";
 import { AUDIENCES, CAMPUS_BANDS, EMBER_DAILY_LIMIT, EMBER_RESET, FOUNDING, SCHOOL, SPONSORSHIP, TALENT, departmentPrice, perStudent, seatsWhereCampusWins } from "@/lib/pricing";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -31,9 +29,7 @@ const QUESTIONS: [string, string][] = [
 
 export default function PricingPage() {
   return (
-    <div className="landing min-h-dvh">
-      <ThemeChrome landing />
-      <Nav />
+    <BwSite>
       <main className="mx-auto max-w-6xl px-5 pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-24 sm:px-6 sm:pt-36">
         <h1 className={H2}>Schools pay.<br className="hidden sm:block" /> Students and clubs never do.</h1>
         <p className="mt-5 max-w-2xl text-lg text-muted">A school pays for the portal its faculty and offices use: verified student projects, club reports and a showcase of what its students build. Every student and every club is included. Companies pay for their own tools.</p>
@@ -55,7 +51,6 @@ export default function PricingPage() {
           </dl>
         </section>
       </main>
-      <Footer />
-    </div>
+    </BwSite>
   );
 }

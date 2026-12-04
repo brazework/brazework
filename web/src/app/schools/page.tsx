@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import { ArrowRight, Check, Lock, Minus } from "lucide-react";
 import { Gem } from "@/components/app/gem";
 import Link from "next/link";
-import { Footer } from "@/components/landing/closing";
-import { Nav } from "@/components/landing/nav";
+import { BwSite } from "@/components/home/site";
 import { ScrollStory } from "@/components/landing/scroll-story";
 import { Organizations } from "@/components/landing/organizations";
 import { PortalTour } from "@/components/landing/portal";
 import { OfficesTour } from "@/components/landing/schools-interactive";
 import { H2 } from "@/components/landing/sections";
-import { ThemeChrome } from "@/components/theme-chrome";
 
 export const metadata: Metadata = {
   title: "For schools",
@@ -50,9 +48,7 @@ const ADDS: [string, string, string, boolean][] = [
 
 export default function SchoolsPage() {
   return (
-    <div className="landing min-h-dvh">
-      <Nav />
-      <ThemeChrome landing />
+    <BwSite>
       <main>
         <section id="top" aria-labelledby="schools-h" className="relative isolate overflow-hidden pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-14 sm:pt-36 md:pb-20">
           <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0 -z-10" />
@@ -119,7 +115,6 @@ export default function SchoolsPage() {
 
         <Organizations />
       </main>
-      <Footer />
-    </div>
+    </BwSite>
   );
 }
