@@ -304,7 +304,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           what's signed in large light type, twelve weeks of it as a line you can scrub, what waits, and
           the rest of the record (projects, posts, GitHub) as quiet pills that open their place. */}
       {msOn ? (
-        <RecordCurve className="mt-7" weeks={weeklySigned(signedForRecord.map((m) => m.reviewed_at), requestTime())}
+        <RecordCurve className="mt-7" ghost={mine} weeks={weeklySigned(signedForRecord.map((m) => m.reviewed_at), requestTime())}
           total={proof.length + led.length} waiting={mine ? waiting : 0}
           label={mine ? "Signed results on your record" : "Signed results"}
           note={signerNames.length ? `Signed by ${signerNames.join(", ")}` : mine ? (waiting ? `${waiting} waiting to be signed` : "Ask someone who saw your work to sign it") : undefined}

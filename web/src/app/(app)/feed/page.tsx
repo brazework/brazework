@@ -110,7 +110,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   return (
     <div className="flex flex-col gap-6 sm:gap-7">
       {/* Where your record stands, in one sentence (the page's heading). */}
-      <Suspense fallback={<div className="h-20 shimmer rounded-2xl" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
+      {/* The hero's own height while it loads (forge band + balance + line), so nothing below jumps. */}
+      <Suspense fallback={<div className="h-[33rem] shimmer rounded-3xl sm:h-[31rem]" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
       {/* While the first-session card is up it is the next step, so the checklist waits. */}
       {startOpen && <StartChecklist steps={guide?.loop ?? []} />}
       {/* The one place to log work. */}

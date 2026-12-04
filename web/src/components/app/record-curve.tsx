@@ -14,14 +14,17 @@ const W = 640;
 const H = 168;
 const PAD_TOP = 18;
 
-export function RecordCurve({ weeks, total, waiting, label = "Signed results on your record", actions, note, compact, flush, className }: {
+export function RecordCurve({ weeks, total, waiting, label = "Signed results on your record", actions, note, compact, flush, ghost, className }: {
   weeks: CurveWeek[]; total: number; waiting: number; label?: string; actions?: React.ReactNode;
   /** Replaces the "N waiting" line under the number. */
   note?: React.ReactNode;
   /** A shorter line, for a page where the card isn't the whole point (Home). */
   compact?: boolean;
   /** Drawn inside another card (Home's hero): no edge, corners or fill of its own. */
-  flush?: boolean; className?: string;
+  flush?: boolean;
+  /** With nothing signed, a faint outline of the line to come, addressed to the member. Only on their
+   *  own record: someone else's empty record stays a plain 0. */
+  ghost?: boolean; className?: string;
 }) {
   const id = useId();
   const [at, setAt] = useState<number | null>(null);
@@ -74,7 +77,29 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
 
-      {empty ? <div className="pb-6 sm:pb-7" /> : (
+      {empty && !ghost ? <div className="pb-6 sm:pb-7" /> : empty ? (
+        // Nothing signed yet: the shape a record takes, faint and dashed, so the card shows what's
+        // coming instead of a blank. It isn't data, so it can't be scrubbed and has no dot or reading.
+        <>
+          <div className="relative mt-4">
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cn("curve-ghost block w-full", compact ? "h-[6.5rem] sm:h-[7.5rem]" : "h-[9.5rem] sm:h-[10.5rem]")} aria-hidden="true">
+              <defs>
+                <linearGradient id={`${id}-ghost`} x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" stopColor="var(--faint)" stopOpacity="0" />
+                  <stop offset="0.35" stopColor="var(--faint)" stopOpacity="0.55" />
+                  <stop offset="1" stopColor="var(--faint)" stopOpacity="0.7" />
+                </linearGradient>
+              </defs>
+              <path d={GHOST} fill="none" stroke={`url(#${id}-ghost)`} strokeWidth="1.75" strokeDasharray="5 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <p className="pointer-events-none absolute top-[12%] left-6 max-w-[80%] text-[13px] whitespace-nowrap text-muted sm:left-8">Your first signature starts the line</p>
+          </div>
+          <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 font-mono text-[11px] text-faint sm:px-8">
+            <span>{weeks[0] ? fmt(weeks[0].start) : "12 weeks ago"}</span>
+            <span>This week</span>
+          </div>
+        </>
+      ) : (
         <>
         {/* The line. A focusable group: arrows move week by week, Escape lets go. */}
         <div
@@ -117,6 +142,9 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
     </section>
   );
 }
+
+// The empty record's ghost: a record rising in steps, as signed work usually arrives, ending at this week.
+const GHOST = smooth([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => [(i / 11) * (W - 24), H * (0.82 - [0, 0, 0.06, 0.06, 0.06, 0.2, 0.2, 0.28, 0.28, 0.28, 0.46, 0.58][i])] as const)) + ` L${W},${H * 0.24}`;
 
 // A smooth line through points that never overshoots them (monotone cubic), so a record that only
 // grows is never drawn dipping.

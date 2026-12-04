@@ -17,7 +17,7 @@ export function StudentHome({ weeks, total, waiting, accounts, activity, askHref
 }) {
   return (
     <div className="flex flex-col gap-8">
-      <RecordCurve weeks={weeks} total={total} waiting={waiting}
+      <RecordCurve ghost weeks={weeks} total={total} waiting={waiting}
         actions={
           <>
             <Link href="/feed#composer" className="btn-ink inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-medium"><PenLine className="size-4" aria-hidden="true" /> Log work</Link>

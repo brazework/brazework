@@ -61,7 +61,7 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
           )}
         </div>
       </div>
-      <RecordCurve flush compact weeks={weekly(marks, now, 12)} total={verified} waiting={nWaiting}
+      <RecordCurve flush compact ghost weeks={weekly(marks, now, 12)} total={verified} waiting={nWaiting}
         label={fresh ? "Your record starts here" : "Signed results on your record"}
         note={fresh
           ? "Log what you build, then ask someone who saw it to sign. Each signature adds one here."
