@@ -3,7 +3,7 @@ import { Check, Minus } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/forge";
 import { Seal } from "./braid";
-import { PIN_QUERY, usePin } from "./use-pin";
+import { SceneCount, useScrollScene } from "./scene-stack";
 
 // For schools (redesign 2026-12), scroll-locked on ink: the four offices a school buys Brazework
 // for, one at a time, each with what it would see, across the whole campus. The school pays;
@@ -21,9 +21,9 @@ const DEPTS = [
 ];
 
 export function SchoolsScene() {
-  const { ref, playing, step, go } = usePin(OUTCOMES.length, `${PIN_QUERY} and (min-width: 1024px)`);
+  const { ref, step, go } = useScrollScene(OUTCOMES.length);
   return (
-    <section id="schools" data-tone="ink" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="schools-h" className="pin bw-ink" data-playing={playing || undefined} data-step={step}>
+    <section id="schools" data-tone="ink" ref={ref} aria-labelledby="schools-h" className="pin bw-ink" data-step={step}>
       <div className="pin-stage relative isolate flex items-center overflow-hidden">
         <div aria-hidden="true" className="bw-campus" />
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
@@ -44,11 +44,11 @@ export function SchoolsScene() {
               ))}
             </ul>
             <ol aria-label="What each school office gets" className="bw-school-journey mt-7 lg:hidden">
-              {OUTCOMES.map((o) => (
+              {OUTCOMES.map((o, k) => (
                 <li key={o.title} className="bw-school-stop">
-                  <div className="bw-school-stop-card">
+                  <div className="bw-school-stop-card" data-current={k === step || undefined}>
                     <p className="text-[13px] text-white/65">{o.office}{o.soon && ", with pilot schools"}</p>
-                    <h3 className="mt-1 text-lg font-medium text-white">{o.title}</h3>
+                    <h3 className="mt-1 text-lg font-medium text-white"><button type="button" aria-pressed={k === step} onClick={() => go(k)}>{o.title}</button></h3>
                     <p className="mt-1.5 text-[15px] leading-relaxed text-white/75">{o.body}</p>
                   </div>
                 </li>
@@ -61,12 +61,12 @@ export function SchoolsScene() {
             <p className="mt-4 text-[14px] text-white/55">Priced per school, never per student or club. <Link href="/pricing" className="text-white underline-offset-4 hover:underline">See pricing</Link></p>
           </div>
 
-          <figure aria-hidden="true" className="bw-school-view relative grid max-lg:hidden">
+          <figure aria-hidden="true" className="bw-school-view relative grid">
             <div className="bw-pane" data-show={step === 0 || undefined}>
               <p className="text-[13px] text-white/55">Signed this semester, by department</p>
               <ul className="mt-5 flex flex-col gap-3.5">
                 {DEPTS.map((d, i) => (
-                  <li key={d.name} className="grid grid-cols-[10.5rem_1fr_3rem] items-center gap-3 text-[14px]">
+                  <li key={d.name} className="grid grid-cols-[minmax(0,1fr)_minmax(2rem,1fr)_2.5rem] items-center gap-3 text-[14px] lg:grid-cols-[10.5rem_1fr_3rem]">
                     <span className="truncate text-white/80">{d.name}</span>
                     <span className="bw-meter"><span className="bw-meter-fill" style={{ "--w": d.n / 412, "--i": i } as React.CSSProperties} /></span>
                     <span className="text-right tabular-nums text-white/70">{d.n}</span>
@@ -103,6 +103,7 @@ export function SchoolsScene() {
           </figure>
         </div>
       </div>
+      <SceneCount step={step} total={OUTCOMES.length} go={go} />
     </section>
   );
 }
@@ -117,17 +118,23 @@ const COLS = [
 ];
 
 export function CompareScene() {
+  const { ref, step, go } = useScrollScene(COLS.length);
   return (
-    <section id="compare" aria-labelledby="compare-h" className="pin bw-paper">
+    <section id="compare" ref={ref} data-step={step} aria-labelledby="compare-h" className="pin bw-paper">
       <div className="pin-stage flex items-center">
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
           <h2 id="compare-h" className="bw-h2 max-w-[20ch]">The proof behind your LinkedIn.</h2>
           <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Anyone can write a great résumé now. A name standing behind your work is much harder to fake.</p>
-          <div className="mt-9 grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
-            {COLS.map((c) => {
+          <div className="bw-compare-steps mt-6 flex flex-wrap gap-2" role="group" aria-label="Compare types of proof">
+            {COLS.map((c, k) => (
+              <button key={c.id} type="button" className="bw-chip" aria-pressed={k === step} onClick={() => go(k)}>{c.name}</button>
+            ))}
+          </div>
+          <div className="bw-compare-cards mt-5 grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+            {COLS.map((c, k) => {
               const us = c.id === "brazework";
               return (
-                <div key={c.id} data-on className={cn("bw-col", us && "bw-col-us")}>
+                <div key={c.id} data-on={k === step || undefined} className={cn("bw-col", us && "bw-col-us")}>
                   <h3 className="flex items-center gap-2 text-[17px] font-medium tracking-[-0.01em]">{us && <Seal size={20} />}{c.name}</h3>
                   <dl className="mt-4 flex flex-col gap-3">
                     {c.cells.map((x, i) => (
@@ -146,6 +153,7 @@ export function CompareScene() {
           <p className="mt-6 max-w-[46rem] text-[14px] leading-relaxed text-[var(--bw-muted)]">One click puts a signed piece under Licenses &amp; certifications on LinkedIn, with a link back to who signed it. The same link works on a résumé, Handshake or any application.</p>
         </div>
       </div>
+      <SceneCount step={step} total={COLS.length} go={go} />
     </section>
   );
 }

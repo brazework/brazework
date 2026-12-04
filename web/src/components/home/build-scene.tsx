@@ -5,6 +5,7 @@ import { CadStage, type Mode } from "@/components/landing/cad-stage";
 import { EXAMPLES, type Example } from "@/components/landing/journey-data";
 import { cn } from "@/lib/forge";
 import { Seal } from "./braid";
+import { SceneCount, useScrollScene } from "./scene-stack";
 
 // The work itself (redesign 2026-12), scroll-locked: the 3D simulation from the first landing page
 // as a clean viewer. The section locks once, and while it's held the scroll turns the build (BRA-80:
@@ -43,10 +44,8 @@ const READ: Record<string, Read> = {
 };
 
 export function BuildScene() {
-  // The build turns by itself (and by dragging); the scroll no longer drives it (BRA-83).
   const turn = useRef(0);
-  const [step, setStep] = useState(0);
-  const go = setStep;
+  const { ref, step, go } = useScrollScene(VIEWS.length);
   const [pick, setPick] = useState<Example["id"]>("arm");
   const ex = EXAMPLES.find((e) => e.id === pick)!;
   const read = READ[pick];
@@ -73,7 +72,7 @@ export function BuildScene() {
   const peak = l ? l.peak * load : 0;
 
   return (
-    <section id="build" aria-labelledby="build-h" className="pin bw-paper bw-paper-2" data-step={step}>
+    <section id="build" ref={ref} aria-labelledby="build-h" className="pin bw-paper bw-paper-2" data-step={step}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-12">
           <div className="min-w-0">
@@ -167,6 +166,7 @@ export function BuildScene() {
           </figure>
         </div>
       </div>
+      <SceneCount step={step} total={VIEWS.length} go={go} />
     </section>
   );
 }

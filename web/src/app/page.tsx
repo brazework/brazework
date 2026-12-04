@@ -2,7 +2,7 @@ import { BuildScene } from "@/components/home/build-scene";
 import { BW_FONTS } from "@/components/home/fonts";
 import { Finale, Pilot } from "@/components/home/closing";
 import { Hero } from "@/components/home/hero";
-import { SceneStack } from "@/components/home/scene-stack";
+import { ScrollTrack } from "@/components/home/scene-stack";
 import { HowScene } from "@/components/home/how-scene";
 import { HomeNav } from "@/components/home/nav";
 import { Faq, HomeFooter, People } from "@/components/home/quiet";
@@ -20,7 +20,7 @@ import "@/components/home/home.css";
 // who it's for, schools, why it counts, the questions, the pilot, and the box to start again.
 // Engineering-led for the first schools, never closed to anyone. Brazework's colours (paper, ink,
 // brazed copper) and raised cards, laid out calmly in the manner of a modern fintech site, with the
-// scenes stacking as cards as you scroll (components/home/scene-stack.tsx, BRA-83).
+// visual scenes advancing through their steps as you scroll.
 
 export default function Landing() {
   return (
@@ -31,18 +31,16 @@ export default function Landing() {
       <main>
         <ProductHuntWelcome place="landing" />
         <Hero />
-        <SceneStack>
-          <BuildScene />
-          <HowScene />
-          <WorkScene />
-          <Torch />
-        </SceneStack>
+        <ScrollTrack><BuildScene /></ScrollTrack>
+        <ScrollTrack><HowScene /></ScrollTrack>
+        <ScrollTrack><WorkScene /></ScrollTrack>
+        <ScrollTrack><Torch /></ScrollTrack>
         <People />
-        <SchoolsScene />
-        <CompareScene />
+        <ScrollTrack><SchoolsScene /></ScrollTrack>
+        <ScrollTrack><CompareScene /></ScrollTrack>
         <Faq />
         <Pilot />
-        <Finale />
+        <ScrollTrack><Finale /></ScrollTrack>
       </main>
       <HomeFooter />
     </div>

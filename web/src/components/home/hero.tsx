@@ -1,9 +1,8 @@
 "use client";
 import { Link2, Paperclip } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { cleanBuild, signupHref } from "@/lib/front-door";
-import { cn } from "@/lib/forge";
-import { DESKTOP_MOTION, useMedia } from "./use-pin";
+import { SceneCount, ScrollTrack, useScrollScene } from "./scene-stack";
 import { Seal, Signature } from "./braid";
 
 // The hero (redesign 2026-12): Brazework's own line, said once, calmly, and the box to start. On
@@ -33,7 +32,7 @@ export function Hero() {
           <p className="mt-4 text-[13.5px] text-[var(--bw-faint)]">Free for students and professionals. The person who signs never needs an account.</p>
         </form>
       </div>
-      <Deck />
+      <ScrollTrack><Deck /></ScrollTrack>
     </section>
   );
 }
@@ -54,37 +53,13 @@ const PIECES: Piece[] = [
   { tab: "Competition", where: "Concrete Canoe team, regional finals", work: "Poured a 180 lb concrete canoe that floated, raced and placed second",
     proof: ["mix-design.xlsx", "race-day.mp4"], signer: "M. Diaz", role: "Faculty advisor", date: "Apr 26, 2026", notes: ["On the department showcase", "Viewed by 4 employers"] },
 ];
-const HOLD = 5200;
-
-// The deck: the front card is the one being read; the next two wait behind it. Every few seconds
-// the front card drops away and the next one rises, its signature writing in. It waits while the
-// visitor points at it or it's off screen, and doesn't turn by itself with reduced motion. The tabs
-// under it pick a card; the active tab fills as its time runs. Every card shares one grid cell, so
-// the deck is as tall as its tallest card and none is ever cut off.
+// Scroll brings each signed example to the front. The tabs also select an example directly.
 function Deck() {
-  const autoplay = useMedia(DESKTOP_MOTION);
-  const [now, setNow] = useState(0);
-  const [held, setHeld] = useState(false);
-  const [seen, setSeen] = useState(true);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  const running = autoplay && !held && seen;
-  useEffect(() => {
-    if (!running) return;
-    const t = setTimeout(() => setNow((k) => (k + 1) % PIECES.length), HOLD);
-    return () => clearTimeout(t);
-  }, [running, now]);
+  const { ref, step: now, go } = useScrollScene<HTMLDivElement>(PIECES.length);
   const n = PIECES.length;
 
   return (
-    <div ref={ref} className="bw-showcase relative mx-auto mt-10 w-full max-w-[44rem] px-5 sm:px-6 md:mt-20"
-      onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+    <div ref={ref} className="bw-showcase relative mx-auto mt-10 w-full max-w-[44rem] px-5 sm:px-6 md:mt-20" data-step={now}>
       <figure className="bw-rise relative" style={{ "--i": 3 } as React.CSSProperties}>
         <div className="bw-deck" aria-live="polite">
           {PIECES.map((p, k) => {
@@ -113,14 +88,14 @@ function Deck() {
       </figure>
       <div role="tablist" aria-label="Signed work" className="bw-deck-tabs mt-7">
         {PIECES.map((p, k) => (
-          <button key={p.tab} type="button" role="tab" aria-selected={k === now} onClick={() => setNow(k)} className={cn("bw-deck-tab", k === now && running && "is-running")}
-            style={{ "--hold": `${HOLD}ms` } as React.CSSProperties}>
+          <button key={p.tab} type="button" role="tab" aria-selected={k === now} onClick={() => go(k)} className="bw-deck-tab">
             <span>{p.tab}</span>
             <span aria-hidden="true" className="bw-deck-bar"><span key={k === now ? now : undefined} /></span>
           </button>
         ))}
       </div>
       <p className="mt-4 text-center text-[12px] text-[var(--bw-faint)]">Example work and people</p>
+      <SceneCount step={now} total={n} go={go} />
     </div>
   );
 }
