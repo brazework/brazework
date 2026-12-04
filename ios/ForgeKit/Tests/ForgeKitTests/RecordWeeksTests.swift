@@ -5,7 +5,7 @@ import XCTest
 // signedStreak()): signed in the week it was signed, waiting in the week it was asked.
 final class RecordWeeksTests: XCTestCase {
   private let day: TimeInterval = 86_400
-  // Thursday 4 December 2026, 18:00 UTC; its week starts Monday 1 December.
+  // Friday 4 December 2026, 18:00 UTC; its week starts Monday 30 November.
   private let now = Date(timeIntervalSince1970: 1_796_407_200)
 
   private func signed(_ daysAgo: Double, asked: Double? = nil) -> RecordMark {
