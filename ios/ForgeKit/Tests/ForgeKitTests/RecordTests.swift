@@ -78,4 +78,16 @@ final class RecordTests: XCTestCase {
     m.relationship = "boss"; XCTAssertEqual(RecordLogic.problem(m, now: now), "Pick how they know your work.")
     XCTAssertEqual(Signers.relationships.map(\.id), ["professor", "ta", "pi", "manager", "mentor", "other"], "the web's RELATIONSHIPS")
   }
+
+  // Record's ring (BRA-87): a club's officers, a person who signed it, or GitHub; waiting isn't counted.
+  func testSignersSplitClubsPeopleAndGitHub() {
+    let items = [
+      RecordItem(id: "1", communityId: "rkt", communityName: "Rocketry Club", title: "a", achievedOn: "2026-11-01", status: "verified", reviewerName: "Ben Cho"),
+      RecordItem(id: "2", title: "b", achievedOn: "2026-11-02", status: "verified", vouchedBy: "Dr. Elena Ruiz, Assistant Professor"),
+      RecordItem(id: "3", title: "c", achievedOn: "2026-11-03", status: "logged", backing: .init(kind: "pr", repoFullName: "x/y", url: nil, approvers: [])),
+      RecordItem(id: "4", communityId: "rkt", title: "d", achievedOn: "2026-11-04", status: "pending"),
+    ]
+    let s = RecordLogic.signers(items)
+    XCTAssertEqual(s.clubs, 1); XCTAssertEqual(s.people, 1); XCTAssertEqual(s.github, 1)
+  }
 }

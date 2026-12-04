@@ -2,8 +2,9 @@ import SwiftUI
 
 // Projects: what you're making (the web's Projects place). Each project (a Build here) is a card with where it stands on the
 // way from built to signed and the one thing worth doing next (ForgeKit/Builds.swift, the same rule
-// as the web). Logging an update opens the composer; asking for a signature opens the build on the
-// web for now, where the evidence and the club are picked.
+// as the web). Under the forge band (BRA-87): what's signed across your projects with twelve weekly
+// bars, and on each card the built-then-signed bar. Logging opens the composer; starting a project
+// and asking someone to sign are native sheets.
 struct BuildView: View {
   @Environment(Session.self) private var session
   @Environment(\.palette) private var p
@@ -11,19 +12,21 @@ struct BuildView: View {
   @State private var builds: [Build]?
   @State private var compose = false
   @State private var newProject = false
+  @State private var asking: Build?
+  @State private var balance: RecordBalance?
   @State private var path = NavigationPath()
 
   var body: some View {
     NavigationStack(path: $path) {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 14) {
+          ProjectsHero(builds: builds ?? [], balance: balance, start: { newProject = true }, log: { compose = true })
           if let builds {
             if builds.isEmpty {
               EmptyBuilds { newProject = true }
             } else {
-              BuildRecord(builds: builds)
               ForEach(builds) { b in
-                BuildCard(build: b, log: { compose = true }, open: { path.append(b) })
+                BuildCard(build: b, log: { compose = true }, open: { path.append(b) }, ask: { asking = b })
               }
               Button { newProject = true } label: {
                 Label("Start a new project", icon: "plus")
@@ -41,42 +44,78 @@ struct BuildView: View {
       }
       .background(p.bg)
       .navigationTitle("Projects")
-      .toolbarTitleDisplayMode(.inlineLarge)
+      .toolbarVisibility(.hidden, for: .navigationBar)
       .refreshable { await load() }
       .task { await load() }
       .sheet(isPresented: $compose, onDismiss: { Task { await load() } }) { ComposerView(initialKind: "update") { } }
       .sheet(isPresented: $newProject, onDismiss: { Task { await load() } }) { NewProjectView { _ in } }
+      .sheet(item: $asking, onDismiss: { Task { await load() } }) { b in AddMilestoneView(projects: builds ?? [b], start: b.id) }
       .navigationDestination(for: Build.self) { ProjectDetailView(build: $0) }
     }
   }
 
   private func load() async {
     guard let me = session.userId else { return }
-    builds = (try? await API.myBuilds(me: me)) ?? builds ?? []
+    async let b = try? await API.myBuilds(me: me)
+    async let r = try? await API.recordBalance(of: me)
+    let (bNow, rNow) = await (b, r)
+    withAnimation(.snappy) { builds = bNow ?? builds ?? []; balance = rNow ?? balance ?? .empty }
   }
 }
 
-// The record at a glance: how much of your work someone has signed.
-private struct BuildRecord: View {
+// The top of Projects: the calm forge, and under the seam what's signed across your projects as the
+// balance, with twelve weeks of signing as small bars beside it (the web's WeekBars).
+private struct ProjectsHero: View {
   let builds: [Build]
+  let balance: RecordBalance?
+  var start: () -> Void
+  var log: () -> Void
   @Environment(\.palette) private var p
+
   var body: some View {
     let signed = builds.reduce(0) { $0 + $1.counts.verified }, waiting = builds.reduce(0) { $0 + $1.counts.waiting }
-    HStack(spacing: 10) {
-      stat("\(builds.count)", builds.count == 1 ? "project" : "projects", p.text)
-      stat("\(signed)", signed == 1 ? "signed result" : "signed results", signed > 0 ? p.ok : p.text)
-      if waiting > 0 { stat("\(waiting)", "waiting", p.text) }
+    let updates = builds.reduce(0) { $0 + $1.counts.updates }
+    ForgeHero(eyebrow: "What you're making", title: "Projects") { EmptyView() } content: {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(builds.count == 1 ? "Signed on your project" : "Signed across \(builds.count) projects").font(.footnote).foregroundStyle(p.muted)
+        HStack(alignment: .bottom) {
+          BalanceNumber(value: signed)
+          Spacer(minLength: 12)
+          if let balance, !balance.weeks.isEmpty { WeekBars(weeks: balance.weeks.map(\.signed)) }
+        }
+        .padding(.top, 6)
+        (Text("\(waiting)").fontWeight(.medium).foregroundStyle(waiting > 0 ? p.wait : p.text) + Text(" waiting · ") + Text("\(updates)").fontWeight(.medium).foregroundStyle(p.text) + Text(updates == 1 ? " update" : " updates"))
+          .font(.footnote).foregroundStyle(p.muted).padding(.top, 10)
+        HStack(spacing: 8) {
+          Button("Start a project", action: start).buttonStyle(InkButtonStyle())
+          if !builds.isEmpty { Button("Log an update", action: log).buttonStyle(PillButtonStyle()) }
+        }
+        .padding(.top, 14)
+      }
+      .padding(.horizontal, 20).padding(.vertical, 18)
+      .accessibilityElement(children: .contain)
     }
   }
-  private func stat(_ n: String, _ label: String, _ tint: Color) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(n).font(.title2.weight(.bold)).monospacedDigit().foregroundStyle(tint)
-      Text(label).font(.caption).foregroundStyle(p.muted)
+}
+
+/// Twelve weeks as small bars (web/src/components/app/page-hero.tsx WeekBars): copper where something
+/// was signed, taller and stronger the more was; a hairline stub where nothing was.
+struct WeekBars: View {
+  let weeks: [Int]
+  @Environment(\.palette) private var p
+  var body: some View {
+    let peak = Double(max(1, weeks.max() ?? 1))
+    HStack(alignment: .bottom, spacing: 3) {
+      ForEach(Array(weeks.enumerated()), id: \.offset) { _, n in
+        Capsule().fill(n > 0 ? p.brand : p.border)
+          .frame(width: 5, height: 40 * (n > 0 ? 0.3 + Double(n) / peak * 0.7 : 0.18))
+          .opacity(n > 0 ? 0.55 + Double(n) / peak * 0.45 : 1)
+      }
     }
-    .padding(.horizontal, 14).padding(.vertical, 10)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(p.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
+    .frame(height: 40, alignment: .bottom)
+    .padding(.bottom, 4)
+    .accessibilityElement()
+    .accessibilityLabel("Signed each week, the last \(weeks.count) weeks: " + weeks.map(String.init).joined(separator: ", "))
   }
 }
 
@@ -84,11 +123,12 @@ struct BuildCard: View {
   let build: Build
   var log: () -> Void
   var open: () -> Void
+  var ask: () -> Void = {}
   @Environment(AppNav.self) private var nav
   @Environment(\.palette) private var p
 
   var body: some View {
-    let step = BuildLogic.next(build.counts), path = BuildLogic.path(build.counts)
+    let step = BuildLogic.next(build.counts)
     Card {
       VStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .top, spacing: 10) {
@@ -108,20 +148,15 @@ struct BuildCard: View {
         }
         if !build.summary.isEmpty { Text(build.summary).font(.subheadline).foregroundStyle(p.text2).lineLimit(2) }
 
-        // Where it stands: logged, asked, signed (the same three steps as the web's card).
-        HStack(spacing: 6) {
-          ForEach(path) { s in StageChip(label: s.label, note: s.note, done: s.done, signed: s.id == .signed) }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Where this project stands: " + path.map { "\($0.label), \($0.done ? "done" : "not yet"), \($0.note)" }.joined(separator: "; "))
-
+        // Built, then signed: one bar for how much of this project is signed, waiting and only logged.
+        BuiltSignedBar(counts: build.counts)
         // The one next step, and why.
         VStack(alignment: .leading, spacing: 8) {
           (Text("Next: \(step.label). ").fontWeight(.semibold).foregroundStyle(p.text2) + Text(step.hint).foregroundStyle(p.muted)).font(.footnote)
           HStack(spacing: 8) {
             // The same buttons as the web's card: one primary, from the next step.
             if step.kind == .verify {
-              Button("Get it signed", icon: "checkmark.shield", action: open).buttonStyle(PrimaryButtonStyle())
+              Button("Get it signed", icon: "checkmark.shield", action: ask).buttonStyle(PrimaryButtonStyle())
               Button("Log update", icon: "plus", action: log).buttonStyle(QuietButtonStyle())
             } else {
               Button("Log update", icon: "plus", action: log).buttonStyle(PrimaryButtonStyle())
@@ -135,22 +170,6 @@ struct BuildCard: View {
         }
       }
     }
-  }
-}
-
-private struct StageChip: View {
-  let label: String, note: String, done: Bool
-  var signed = false
-  @Environment(\.palette) private var p
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Label(label, icon: done ? "checkmark" : "circle").font(.caption.weight(.semibold)).foregroundStyle(done ? (signed ? p.ok : p.text) : p.muted)
-      Text(note).font(.caption2).monospacedDigit().foregroundStyle(p.faint).lineLimit(1).minimumScaleFactor(0.85)
-    }
-    .padding(.horizontal, 10).padding(.vertical, 8)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(done ? (signed ? p.ok.opacity(0.12) : p.surface2) : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(done ? Color.clear : p.border, lineWidth: 1))
   }
 }
 
@@ -177,5 +196,40 @@ private struct EmptyBuilds: View {
         Button("Start a project", icon: "plus", action: start).buttonStyle(PrimaryButtonStyle()).padding(.top, 4)
       }
     }
+  }
+}
+
+/// A project's work as one bar: green signed, amber waiting, grey logged (updates not yet asked about).
+struct BuiltSignedBar: View {
+  let counts: BuildCounts
+  @Environment(\.palette) private var p
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var shown = false
+
+  var body: some View {
+    let parts: [(Int, Color, String)] = [(counts.verified, p.ok, "signed"), (counts.waiting, p.wait.opacity(0.75), "waiting"), (counts.updates, p.border, "logged")]
+    let total = max(1, parts.reduce(0) { $0 + $1.0 })
+    VStack(alignment: .leading, spacing: 6) {
+      GeometryReader { g in
+        HStack(spacing: 3) {
+          ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+            if part.0 > 0 {
+              Capsule().fill(part.1).frame(width: max(6, (g.size.width - 6) * CGFloat(part.0) / CGFloat(total) * (shown ? 1 : 0.02)))
+            }
+          }
+          if parts.allSatisfy({ $0.0 == 0 }) { Capsule().fill(p.surface2) }
+        }
+      }
+      .frame(height: 8)
+      HStack(spacing: 14) {
+        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+          (Text("\(part.0)").fontWeight(.semibold).foregroundStyle(part.2 == "signed" ? p.ok : part.2 == "waiting" ? p.wait : p.text) + Text(" \(part.2)"))
+            .font(.caption).foregroundStyle(p.muted)
+        }
+      }
+    }
+    .onAppear { if still { shown = true } else { withAnimation(.smooth(duration: 0.7).delay(0.1)) { shown = true } } }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(counts.verified) signed, \(counts.waiting) waiting, \(counts.updates) logged")
   }
 }
