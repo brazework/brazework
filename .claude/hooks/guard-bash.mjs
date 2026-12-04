@@ -21,7 +21,9 @@ export function refuse(cmd) {
   if (/\bvercel\s+env\b/.test(c)) return "Pulling or listing Vercel environment variables is for a person, in their own terminal (docs/onboarding.md#secrets).";
   if (/\bsupabase\s+(db\s+push|link|db\s+reset\s+--linked|migration\s+repair)\b/.test(c)) return "No database commands against a hosted project: a database change is a new file in supabase/, applied after the merge (AGENTS.md).";
   if (/(supabase\.co|pooler\.supabase\.com)/.test(c) && /\b(psql|pg_dump|pg_restore|curl)\b/.test(c)) return "No SQL or API calls against a hosted Supabase project from a session. Use the local stack (web/e2e/local-supabase.sh).";
-  if (/\bjosh-yes\b/.test(c)) return "Only Josh adds or removes the josh-yes label, by hand (docs/team-playbook.md).";
+  // A command that names the label AND can change labels (any label flag, short or long, gh label, gh api).
+  // Erring to block: text that only mentions it (a commit message, a body passed with --body-file) passes.
+  if (/josh-yes/.test(c) && (/\s(-l|--label|--add-label|--remove-label)(\s|=)/.test(c) || /\bgh\s+(label|api)\b/.test(c))) return "Only Josh adds or removes the josh-yes label, by hand (docs/team-playbook.md).";
   if (/\bgh\s+pr\s+edit\b.*--remove-label\s+["']?agent\b/.test(c)) return "An agent's pull request keeps its agent label (docs/team-playbook.md).";
   if (/\bgh\s+pr\s+merge\b.*--admin\b/.test(c)) return "Never merge past branch protection (--admin).";
   if (/\bgh\s+pr\s+review\b.*--approve\b/.test(c)) return "A session never approves a pull request on GitHub; Temper posts its verdict as a comment review (docs/team-playbook.md).";

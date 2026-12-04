@@ -18,6 +18,16 @@ test("the Claude Code guard blocks what AGENTS.md forbids (BRA-74)", () => {
     "supabase db push",
     "psql postgres://u:p@db.abcd.supabase.co:5432/postgres -c 'select 1'",
     "gh pr edit 12 --add-label josh-yes",
+    "gh pr edit 12 --add-label agent,josh-yes",
+    "gh pr edit 12 --remove-label josh-yes",
+    "gh pr create --label josh-yes --fill",
+    "gh api repos/brazework/brazework/issues/12/labels -f labels[]=josh-yes",
+    "gh label create josh-yes",
+    "gh pr create -l josh-yes --fill",
+    "gh issue create -l agent -l josh-yes -t x -b y",
+    "gh pr edit 12 --add-label \"agent, josh-yes\"",
+    "gh pr edit 12 --add-label=josh-yes",
+    "gh pr create --label agent --title x --body 'and josh-yes'",
     "gh pr edit 12 --remove-label agent",
     "gh pr merge 12 --admin --squash",
     "gh pr review 12 --approve",
@@ -42,6 +52,9 @@ test("everyday commands pass", () => {
     "node -e 'console.log(process.env.HOME)'",
     "docker exec forge-e2e-db psql -U postgres -c 'select 1'",
     "git log --oneline origin/main..HEAD",
+    "git commit -m 'Protected paths need the josh-yes label, added by Josh'",
+    "gh pr create --label agent --title 'x' --body-file /tmp/body.md",
+    "gh pr comment 12 --body 'Waiting on Josh to add josh-yes himself'",
   ]) {
     assert.equal(refuse(cmd), null, cmd);
   }

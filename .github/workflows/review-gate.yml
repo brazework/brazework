@@ -3,17 +3,15 @@ name: Review gate
 # Has this pull request the approvals it needs? (Linear BRA-74.) Protected paths need Josh, agent pull
 # requests need Temper, and newer engineers need a person's review as well. The rules are in
 # .github/review-rules.json and docs/team-playbook.md#roles-and-approvals. Read-only: it never
-# approves or merges. It counts once it is a required check on main (a manual step, in the playbook).
+# approves or merges. "Review gate" is a required check on main.
+#
+# Runs on pull_request events only. A review (Temper's verdict, a person's approval) re-runs this
+# workflow's latest run for the head commit from review-gate-recheck.yml, so this one check stays
+# the only one named "Review gate". GitHub keeps a run started by a review in a check suite of its
+# own, and a failed pull_request run went on blocking #378 after a review run had passed.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
-  # Temper posts its verdict as a review, so a review re-runs the gate.
-  pull_request_review:
-    types: [submitted, edited, dismissed]
-
-concurrency:
-  group: review-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -25,6 +23,9 @@ jobs:
     name: Review gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: review-gate-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       # The rules and the script come from main, never from the pull request, so a pull request
       # can't loosen its own gate.
@@ -45,3 +46,4 @@ jobs:
             exit 0
           fi
           node .github/scripts/review-gate.mjs
+
