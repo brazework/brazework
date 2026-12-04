@@ -18,7 +18,7 @@ export default function OnboardingPage({ searchParams }: PageProps<"/onboarding"
     <div className="relative isolate min-h-dvh">
       <div className="app-backdrop absolute inset-0 -z-10" />
       <ThemeToggle className="absolute top-5 right-5" />
-      <div className="mx-auto max-w-2xl px-4 py-7 sm:px-6 sm:py-12">
+      <div className="mx-auto max-w-2xl px-4 py-7 sm:px-6 sm:py-12 has-[[data-first-build]]:max-w-5xl">
         <Logo />
         <div className="mt-6 rounded-3xl border border-line bg-surface p-5 shadow-sm sm:mt-9 sm:p-8">
           <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
