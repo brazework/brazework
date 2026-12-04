@@ -12,6 +12,56 @@ final class JourneyTests: XCTestCase {
 
   override func setUp() { continueAfterFailure = false }
 
+  @MainActor
+  func testTorchStartsAProjectOrRecordsExistingWorkWithoutSending() {
+    let app = launch("josh@forge.test")
+    let torch = app.buttons["Ask Torch"]
+    if !torch.waitForExistence(timeout: 8) { signInIfNeeded(app, as: "josh@forge.test") }
+    XCTAssertTrue(torch.waitForExistence(timeout: 15), app.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: " · "))
+    torch.tap()
+    let composer = app.descendants(matching: .any).matching(identifier: "torch-composer").firstMatch
+    let project = app.buttons["torch-start-project"]
+    XCTAssertTrue(project.waitForExistence(timeout: 5))
+    let screenshot = XCTAttachment(screenshot: app.screenshot())
+    screenshot.name = "Torch starting paths on iPhone"
+    screenshot.lifetime = .keepAlways
+    add(screenshot)
+    project.tap()
+    XCTAssertTrue((composer.value as? String)?.contains("what evidence to save") == true)
+    app.buttons["torch-start-result"].tap()
+    XCTAssertTrue((composer.value as? String)?.contains("Here’s what I built") == true)
+    XCTAssertTrue(project.exists, "Choosing an entry should fill the composer without sending a message.")
+  }
+
+  @MainActor
+  func testProjectOpensTorchWithAnUnsentMilestoneDraft() {
+    let app = launch("ben@forge.test", tab: "build")
+    let project = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Open ")).firstMatch
+    if !project.waitForExistence(timeout: 8) { signInIfNeeded(app, as: "ben@forge.test") }
+    XCTAssertTrue(project.waitForExistence(timeout: 15))
+    let title = String(project.label.dropFirst("Open ".count))
+    project.tap()
+    let draft = app.buttons["Draft a milestone with Torch"]
+    XCTAssertTrue(draft.waitForExistence(timeout: 5))
+    draft.tap()
+    let composer = app.descendants(matching: .any).matching(identifier: "torch-composer").firstMatch
+    XCTAssertTrue(composer.waitForExistence(timeout: 5))
+    XCTAssertTrue((composer.value as? String)?.contains(title) == true)
+    XCTAssertTrue(app.buttons["torch-start-result"].exists, "Opening a project draft should not send a message.")
+  }
+
+  @MainActor
+  private func signInIfNeeded(_ app: XCUIApplication, as address: String) {
+    let email = app.textFields["Email"]
+    guard email.exists else { return }
+    email.tap()
+    email.typeText(address)
+    let password = app.secureTextFields["Password"]
+    password.tap()
+    password.typeText("forge-test-pass-1")
+    app.buttons["Log in"].tap()
+  }
+
   func testPostLandsFirstThenLikeAndReply() {
     let app = launch("josh@forge.test")
     let stamp = String(Int(Date().timeIntervalSince1970) % 100_000)

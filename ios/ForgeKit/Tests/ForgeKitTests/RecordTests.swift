@@ -5,6 +5,21 @@ import XCTest
 // (lib/record-years.ts, record-timeline.ts), who stood behind it, and the form checks the
 // database enforces (supabase/projects.sql, milestones.sql, backed.sql).
 final class RecordTests: XCTestCase {
+  func testOnlyPublicSignedResultsHaveShareLinks() {
+    var item = RecordItem(id: "result", title: "Tested the stand", achievedOn: "2026-12-04", status: "verified")
+    XCTAssertFalse(item.canShareVerification)
+    item.private = false
+    item.project = .init(title: "Test stand", private: true)
+    XCTAssertFalse(item.canShareVerification)
+    item.project = .init(title: "Test stand", private: false)
+    XCTAssertTrue(item.canShareVerification)
+    item.private = true
+    XCTAssertFalse(item.canShareVerification)
+    item.private = false
+    item.status = "pending"
+    XCTAssertFalse(item.canShareVerification)
+  }
+
   func testKindsFollowTheWeb() {
     XCTAssertEqual(RecordLogic.kind(status: "verified", backed: false), .signed)
     XCTAssertEqual(RecordLogic.kind(status: "logged", backed: true), .backed)
@@ -77,6 +92,14 @@ final class RecordTests: XCTestCase {
     m.signerEmail = "dana@acme.com"; XCTAssertNil(RecordLogic.problem(m, now: now))
     m.relationship = "boss"; XCTAssertEqual(RecordLogic.problem(m, now: now), "Pick how they know your work.")
     XCTAssertEqual(Signers.relationships.map(\.id), ["professor", "ta", "pi", "manager", "mentor", "other"], "the web's RELATIONSHIPS")
+  }
+
+  func testRequestingASignatureForAnExistingResultWithAttachments() {
+    var draft = MilestoneDraft(milestoneId: "saved-result", projectId: "p1", title: "Static fire", byPerson: true,
+                               signerEmail: "dana@example.com", relationship: "mentor")
+    XCTAssertNil(RecordLogic.problem(draft))
+    draft.signerEmail = ""
+    XCTAssertEqual(RecordLogic.problem(draft), "Enter the email of the person who saw it.")
   }
 
   // Record's ring (BRA-87): a club's officers, a person who signed it, or GitHub; waiting isn't counted.
