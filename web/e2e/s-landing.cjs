@@ -144,7 +144,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const band = page.locator("#schools");
     await band.getByRole("heading", { name: /engineering school's best work, signed and shown/ }).waitFor();
     for (const h of ["A public showcase", "Placement data", "Sponsors and placement sites", "Club engagement"]) await band.getByRole("button", { name: new RegExp(h) }).waitFor();
-    if ((await band.getByText(/with pilot schools/).count()) !== 1) throw new Error("the band should mark the one outcome still being built");
+    if ((await band.getByText(/with pilot schools/).filter({ visible: true }).count()) !== 1) throw new Error("the band should mark the one outcome still being built");
     // Prices live on /pricing: the band says how a school is priced and links there.
     await band.getByText(/Priced per school, never per student or club/).waitFor();
     if ((await band.getByRole("link", { name: "See pricing" }).getAttribute("href")) !== "/pricing") throw new Error("the band doesn't link to /pricing");
@@ -391,6 +391,18 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the landing page scrolls sideways on a phone");
   }, phone);
 
+  await step("phone: Schools walks through all four offices before the pilot links", async () => {
+    await go(phone, "/");
+    const band = phone.locator("#schools");
+    const journey = band.getByRole("list", { name: "What each school office gets" });
+    const titles = await journey.getByRole("heading").allTextContents();
+    if (titles.join("|") !== "A public showcase|Placement data|Sponsors and placement sites|Club engagement") throw new Error(`Schools stops are out of order: ${titles.join(", ")}`);
+    if (await band.getByRole("button", { name: /A public showcase/ }).count()) throw new Error("Schools shows desktop tabs on a phone");
+    for (const title of titles) await journey.getByRole("heading", { name: title, exact: true }).scrollIntoViewIfNeeded();
+    await band.getByRole("link", { name: "Start a pilot" }).scrollIntoViewIfNeeded();
+    if (await band.getAttribute("data-playing")) throw new Error("Schools should not autoplay on a phone");
+  }, phone);
+
   // An iPhone with a Dynamic Island (BRA-80): with its safe areas (59 pt at the top, 34 at the home
   // indicator) every scene's heading still starts below the bar, Torch's included, and the strip
   // behind the island takes the ink of a dark section under the bar.
@@ -400,7 +412,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     try {
       await go(phone, "/");
       for (const id of ["build", "how", "work", "torch", "schools"]) {
-        await within(phone, id, 0.5);
+        // Schools is a vertical journey on mobile; check its heading as the scene enters.
+        await within(phone, id, id === "schools" ? 0 : 0.5);
         await phone.waitForTimeout(300);
         const r = await phone.evaluate((id) => {
           const bar = document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom;

@@ -3,7 +3,7 @@ import { Check, Minus } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/forge";
 import { Seal } from "./braid";
-import { usePin } from "./use-pin";
+import { PIN_QUERY, usePin } from "./use-pin";
 
 // For schools (redesign 2026-12), scroll-locked on ink: the four offices a school buys Brazework
 // for, one at a time, each with what it would see, across the whole campus. The school pays;
@@ -21,7 +21,7 @@ const DEPTS = [
 ];
 
 export function SchoolsScene() {
-  const { ref, playing, step, go } = usePin(OUTCOMES.length);
+  const { ref, playing, step, go } = usePin(OUTCOMES.length, `${PIN_QUERY} and (min-width: 1024px)`);
   return (
     <section id="schools" data-tone="ink" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="schools-h" className="pin bw-ink" data-playing={playing || undefined} data-step={step}>
       <div className="pin-stage relative isolate flex items-center overflow-hidden">
@@ -30,7 +30,7 @@ export function SchoolsScene() {
           <div>
             <p className="text-[15px] text-white/60">For schools</p>
             <h2 id="schools-h" className="bw-h2 mt-3 text-white">Your engineering school&apos;s best work, signed and shown.</h2>
-            <ul className="mt-7 flex flex-col gap-1">
+            <ul className="mt-7 hidden flex-col gap-1 lg:flex">
               {OUTCOMES.map((o, k) => (
                 <li key={o.title}>
                   <button type="button" aria-pressed={k === step} onClick={() => go(k)} data-state={k === step ? "now" : "other"} className="bw-office w-full rounded-2xl px-4 py-3 text-left">
@@ -43,6 +43,17 @@ export function SchoolsScene() {
                 </li>
               ))}
             </ul>
+            <ol aria-label="What each school office gets" className="bw-school-journey mt-7 lg:hidden">
+              {OUTCOMES.map((o) => (
+                <li key={o.title} className="bw-school-stop">
+                  <div className="bw-school-stop-card">
+                    <p className="text-[13px] text-white/65">{o.office}{o.soon && ", with pilot schools"}</p>
+                    <h3 className="mt-1 text-lg font-medium text-white">{o.title}</h3>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-white/75">{o.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link href="/schools" className="bw-btn bw-btn-light">See what schools get</Link>
               <a href="#pilot" className="bw-btn bw-btn-ghost-ink">Start a pilot</a>

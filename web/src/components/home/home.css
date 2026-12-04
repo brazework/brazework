@@ -410,6 +410,18 @@
   -webkit-mask-image: radial-gradient(70% 70% at 70% 55%, #000 20%, transparent 80%);
   opacity: 0.55;
 }
+/* On small screens, each office is a stop along the same rail. */
+.bw-school-stop { position: relative; padding: 0 0 1rem 1.5rem; }
+.bw-school-stop:last-child { padding-bottom: 0; }
+.bw-school-stop:not(:last-child)::before { content: ""; position: absolute; top: 1.25rem; bottom: -1.25rem; left: 0.25rem; width: 1px; background: rgb(255 255 255 / 0.2); }
+.bw-school-stop::after { content: ""; position: absolute; top: 1.25rem; left: 0.25rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #ffc06a; translate: -50% -50%; }
+.bw-school-stop-card { border-radius: 1rem; padding: 0.9rem 1rem; background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+@supports (animation-timeline: view()) {
+  @media (width < 1024px) and (prefers-reduced-motion: no-preference) {
+    .bw-school-stop-card { animation: bw-school-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+  }
+}
+@keyframes bw-school-reveal { from { opacity: 0.72; transform: translateY(0.5rem); } }
 /* Every pane shares one grid cell, so the view is as tall as its tallest pane: nothing is cut off. */
 .bw-school-view > .bw-pane, .bw-school-view > figcaption { grid-area: 1 / 1; }
 .bw-school-cap { align-self: end; transform: translateY(calc(100% + 0.75rem)); }
