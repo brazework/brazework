@@ -12,6 +12,7 @@ across every open pull request, and the rest queue.
 | Fast gate | yes | ~3–4 min | every SQL rule test plus the must-not-break journeys, on a throwaway Supabase | `npm run e2e:fast` |
 | End-to-end (database rules + browser journeys) | yes | ~5 min (8 shards in parallel) | the full suite. On a pull request only when `web/e2e/`, `package.json` or `.github/` changed, or with the `full-e2e` label | `npm run e2e` |
 | Dependency audit and secret scan | yes | <1 min | `npm audit` past dated exceptions (`web/audit-exceptions.json`), gitleaks over history | `node web/scripts/audit.mjs` |
+| Review gate | not yet (Josh makes it required) | <1 min | the approvals a pull request needs: Josh for protected paths, Temper for agents and engineers, a person for an engineer's first 10 ([team-playbook.md](team-playbook.md#roles-and-approvals)). Reruns on every review | n/a |
 | Speed, accessibility and security scan | no | ~6 min | Lighthouse budgets and an OWASP ZAP scan (fails on High) | `npm run quality` |
 | CodeQL | no (fails on a new high/critical alert) | ~2 min | code security analysis; Swift only when `ios/` changed | n/a |
 

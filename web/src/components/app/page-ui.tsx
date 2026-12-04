@@ -9,8 +9,8 @@ import { Gem } from "@/components/app/gem";
 
 // A page's main heading, on the landing page's scale (app design pass, 2026-11-27). PageHeader uses
 // it; pages that draw their own top (Home, a club, an event) use it too, so every title matches.
-// Sleek pass (2026-11-30, Linear/Mercury-like): a page title is a heading, not a poster.
-export const pageTitleCls = "text-[1.375rem] leading-tight font-semibold tracking-[-0.02em] text-balance break-words sm:text-2xl";
+// Sleek pass (2026-11-30): a page title is a heading, not a poster. BRA-79: in the landing page's light display weight.
+export const pageTitleCls = "text-[1.625rem] leading-[1.1] font-[440] tracking-[-0.032em] text-balance break-words sm:text-[1.875rem]";
 
 // The top of every page (docs/design/app.md): the title, a one-line subtitle, optional `back` link
 // above and `meta` line below (a status, a count), actions on the right.

@@ -12,6 +12,10 @@
 //   - it changes the pipeline itself (.github/ or infra/): a broken pipeline can't fix or roll back
 //     itself, so a person merges those. The bot says so on the pull request, once.
 //   - the branch's last pull request was closed without merging: someone closed it on purpose
+//   - an agent made it (the "agent" label, or a commit with an "Agent: <name>" trailer, BRA-74): it
+//     waits for Temper's review (docs/team-playbook.md). The bot labels it "agent" and leaves
+//     auto-merge alone: it never turns it on, and it doesn't undo it when a person turns it on after
+//     the review.
 //
 // Uses the Ship Bot GitHub App's token (GH_TOKEN), not the workflow's own token: a pull request opened
 // with the workflow token doesn't start CI, and a merge it enables doesn't start main's workflows.
@@ -20,6 +24,7 @@ import { execFileSync } from "node:child_process";
 export const DEFAULT_SKIP = ["wip/*", "dependabot/*", "cursor/*", "codex/*"];
 export const PIPELINE_PATHS = [".github/", "infra/"];
 export const HOLD_LABEL = "hold";
+export const AGENT_LABEL = "agent";
 const NOTE_MARK = "<!-- ship-bot:pipeline -->";
 
 /** Glob with * only (matches anything, slashes included). */
@@ -35,16 +40,23 @@ export function skipReason(branch, skip = DEFAULT_SKIP) {
   return hit ? `branch matches ${hit}` : null;
 }
 
+/** An agent made this: an "Agent: <name>" trailer line in any commit message. */
+export function agentTrailer(messages = []) {
+  return messages.some((m) => /^Agent:\s*\S+/im.test(m || ""));
+}
+
 /**
  * Whether a pull request should have auto-merge on, and why not when it shouldn't.
- * @param {{ isDraft?: boolean, labels?: string[], files?: string[] }} pr
- * @returns {{ auto: boolean, why?: string, pipeline?: string[] }}
+ * `leave: true` means don't touch it either way (an agent's pull request, after its review).
+ * @param {{ isDraft?: boolean, labels?: string[], files?: string[], agent?: boolean }} pr
+ * @returns {{ auto: boolean, why?: string, pipeline?: string[], leave?: boolean }}
  */
-export function decide({ isDraft, labels = [], files = [] }) {
+export function decide({ isDraft, labels = [], files = [], agent = false }) {
   if (isDraft) return { auto: false, why: "draft" };
   if (labels.includes(HOLD_LABEL)) return { auto: false, why: `"${HOLD_LABEL}" label` };
   const pipeline = files.filter((f) => PIPELINE_PATHS.some((p) => f.startsWith(p)));
   if (pipeline.length) return { auto: false, why: "pipeline", pipeline };
+  if (agent || labels.includes(AGENT_LABEL)) return { auto: false, why: "agent: waits for Temper's review", leave: true };
   return { auto: true };
 }
 
@@ -80,8 +92,17 @@ function openPr(branch) {
 }
 
 function apply(number) {
-  const pr = JSON.parse(gh(["pr", "view", String(number), "-R", repo, "--json", "isDraft,labels,files,autoMergeRequest,comments"]));
-  const d = decide({ isDraft: pr.isDraft, labels: pr.labels.map((l) => l.name), files: pr.files.map((f) => f.path) });
+  const pr = JSON.parse(gh(["pr", "view", String(number), "-R", repo, "--json", "isDraft,labels,files,autoMergeRequest,comments,commits"]));
+  const labels = pr.labels.map((l) => l.name);
+  const agent = labels.includes(AGENT_LABEL) || agentTrailer(pr.commits.map((c) => `${c.messageHeadline}\n${c.messageBody}`));
+  if (agent && !labels.includes(AGENT_LABEL)) {
+    try { gh(["pr", "edit", String(number), "-R", repo, "--add-label", AGENT_LABEL]); } catch { console.log(`#${number}: couldn't add the "${AGENT_LABEL}" label (does it exist?)`); }
+  }
+  const d = decide({ isDraft: pr.isDraft, labels, files: pr.files.map((f) => f.path), agent });
+  if (d.leave) {
+    console.log(`#${number}: auto-merge left ${pr.autoMergeRequest ? "on" : "off"} (${d.why})`);
+    return;
+  }
   if (d.auto) {
     if (!pr.autoMergeRequest) gh(["pr", "merge", String(number), "-R", repo, "--auto", "--squash"]);
     console.log(`#${number}: auto-merge on`);

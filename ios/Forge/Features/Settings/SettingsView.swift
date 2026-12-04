@@ -12,9 +12,19 @@ struct SettingsView: View {
   @State private var saved = false
   @State private var error: String?
   @AppStorage("forge-video-sound") private var videoSound = true
+  @AppStorage("forge-appearance") private var appearance = "system"
 
   var body: some View {
     Form {
+      // One look, the web's; only light or dark is yours to choose (BRA-91).
+      Section("Appearance") {
+        Picker("Appearance", selection: $appearance) {
+          Text("System").tag("system"); Text("Light").tag("light"); Text("Dark").tag("dark")
+        }
+        .pickerStyle(.segmented)
+      }
+      .listRowBackground(p.surface)
+
       Section {
         Toggle("Message requests", isOn: $settings.requestsOn)
         Picker("Who can message you", selection: $settings.whoCanMessage) {

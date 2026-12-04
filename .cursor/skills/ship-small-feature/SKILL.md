@@ -9,7 +9,7 @@ One feature, one pull request. If the request needs more than one feature, split
 
 ## 1. Where the work came from
 
-- A Linear issue on team **Forge** (key `FIX`): use `linear-issue-to-pr` from here on.
+- A Linear issue on team **Brazework** (key `BRA`): use `linear-issue-to-pr` from here on.
 - A message in the Forge chat: if it is bigger than a quick fix, open a Linear issue first (Type, owner, and a milestone when the project has one). If the free-plan cap refuses the issue, stop and say so. Don't invent an id.
 - Member feedback still in Backlog: use `bug-triage-from-feedback`. Don't build it until a founder approves it.
 
@@ -17,7 +17,7 @@ Two in progress at a time. A red check comes first (`fix-failing-ci`).
 
 ## 2. Build
 
-Branch from the latest `main` as `fix-<id>-short-topic`. Keep the diff to that feature.
+Branch from the latest `main` as the issue's Linear branch name (`<name>/bra-<number>-<slug>`). Keep the diff to that feature.
 
 From `web/`, the local app is `npm run dev` on the private database. Sign in as a local test member. Don't open `web/.env.local`.
 

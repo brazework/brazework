@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { BadgeCheck, FolderGit2, GitBranch, Lock, Search, Wrench } from "lucide-react";
+import { BadgeCheck, FolderGit2, Lock, Search, Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
-import { PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
-import { ProjectEditor } from "../u/[id]/profile-client";
+import { PlaceBar, Row, Rows, SectionHead } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { cn } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
@@ -23,7 +22,7 @@ export const metadata: Metadata = { title: "Projects" };
 export default function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   return (
     <div className="mx-auto max-w-3xl xl:max-w-6xl">
-      <Suspense fallback={<><PlaceBar heading place="projects" label="Projects" /><Skeleton className="h-96" /></>}>
+      <Suspense fallback={<><Skeleton className="h-72 rounded-3xl" /><Skeleton className="mt-12 h-96 rounded-3xl" /></>}>
         <Explore searchParams={searchParams} />
       </Suspense>
     </div>
@@ -120,37 +119,32 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
     const s = p.toString();
     return `/projects${s ? `?${s}` : ""}`;
   };
-  const chip = (on: boolean) => cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[12.5px] whitespace-nowrap transition", on ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text");
+  const chip = (on: boolean) => cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] whitespace-nowrap transition", on ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text");
   const filtered = !!(q || topic || tool || status || verifiedOnly || mine);
 
+  const searchForm = (
+    <form action="/projects" role="search" data-tour="projects" className="relative w-full sm:w-64">
+      {topic && <input type="hidden" name="topic" value={topic} />}
+      {tool && <input type="hidden" name="tool" value={tool} />}
+      {status && <input type="hidden" name="status" value={status} />}
+      {verifiedOnly && <input type="hidden" name="verified" value="1" />}
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint" />
+      <label htmlFor="pq" className="sr-only">Search projects</label>
+      <input id="pq" name="q" defaultValue={q} placeholder="Search projects" className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-[13px] outline-none transition placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:ring-[3px] focus:ring-text/8" />
+    </form>
+  );
   return (
     <>
-      {/* Projects redesign (2026-11-30): the same slim bar as Record, Torch and Chats, with the search
-          and the one primary action in it. */}
-      <PlaceBar heading place="projects" label="Projects" crumbs={filtered ? [{ label: "Explore", href: "/projects" }, { label: q ? `“${q}”` : topic ? `#${topic}` : tool || (mine ? "Yours" : verifiedOnly ? "Club-verified" : status === "completed" ? "Completed" : "In progress") }] : []}
-        actions={
-          <>
-            <form action="/projects" role="search" data-tour="projects" className="relative w-full sm:w-64">
-              {topic && <input type="hidden" name="topic" value={topic} />}
-              {tool && <input type="hidden" name="tool" value={tool} />}
-              {status && <input type="hidden" name="status" value={status} />}
-              {verifiedOnly && <input type="hidden" name="verified" value="1" />}
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint" />
-              <label htmlFor="pq" className="sr-only">Search projects</label>
-              <input id="pq" name="q" defaultValue={q} placeholder="Search projects" className="h-8 w-full rounded-md border border-line bg-surface pr-3 pl-8 text-[13px] outline-none transition placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:ring-[3px] focus:ring-text/8" />
-            </form>
-            {copilot && bench.length > 0 && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className={cn(btnCls, "hidden sm:inline-flex")}><GitBranch /> Import</Link>}
-            {bench.length > 0 && <span className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} /></span>}
-          </>
-        } />
-
-      {!filtered && <Workbench projects={bench} interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} filesOn={filesOn} />}
+      {/* BRA-84: unfiltered, the page opens on its hero (Workbench, as Home's); filtered, the slim bar
+          says where you are. Search lives with Explore, the list it searches. */}
+      {filtered && <PlaceBar heading place="projects" label="Projects" crumbs={[{ label: "Explore", href: "/projects" }, { label: q ? `“${q}”` : topic ? `#${topic}` : tool || (mine ? "Yours" : verifiedOnly ? "Club-verified" : status === "completed" ? "Completed" : "In progress") }]} />}
+      {!filtered && <Workbench eyebrow="Your work" projects={bench} interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} filesOn={filesOn} />}
       {!filtered && shared.length > 0 && <SharedWithYou rows={shared} />}
       {/* Spotlight moved here from Today (redesign stage 1): standout builds sit with the rest of Explore. */}
-      {!filtered && <div className="mt-10 empty:hidden"><Suspense fallback={<StripSkeleton w={280} h={250} />}><SpotlightStrip /></Suspense></div>}
+      {!filtered && <div className="mt-14 empty:hidden"><Suspense fallback={<StripSkeleton w={280} h={250} />}><SpotlightStrip /></Suspense></div>}
 
-      <section aria-labelledby="explore-h" className={filtered ? "" : "mt-10"}>
-        <SectionHead id="explore-h" title="Explore" count={list.length} note="What people across Brazework are building" />
+      <section aria-labelledby="explore-h" className={filtered ? "" : "mt-14"}>
+        <SectionHead id="explore-h" title="Explore" count={list.length} note="What people across Brazework are building" action={searchForm} />
         <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
           <Link href={href({ verified: verifiedOnly ? "" : "1" })} className={chip(verifiedOnly)}><BadgeCheck className="size-3.5" /> Club-verified</Link>
           <Link href={href({ status: status === "in_progress" ? "" : "in_progress" })} className={chip(status === "in_progress")}>In progress</Link>
@@ -180,7 +174,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
 const SHARED_ROLE = { admin: "Admin", member: "Teammate", viewer: "Viewer" } as const;
 function SharedWithYou({ rows }: { rows: { role: "admin" | "member" | "viewer"; projects: { id: string; title: string; summary: string; private: boolean; owner_first: { first_name: string; last_name: string } | null } | null }[] }) {
   return (
-    <section aria-labelledby="shared-title" className="mt-8">
+    <section aria-labelledby="shared-title" className="mt-12">
       <SectionHead id="shared-title" title="Shared with you" count={rows.length} />
       <Rows label="Projects shared with you">
         {rows.map(({ role, projects: p }) => p && (

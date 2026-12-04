@@ -1,4 +1,5 @@
 import { goalTitle, isGoalKind } from "@/lib/goals";
+import { cleanNext } from "@/lib/copilot-text";
 import type Anthropic from "@anthropic-ai/sdk";
 import { can, rank } from "@/lib/communities";
 import { EVENT_FORMATS, EVENT_TYPES } from "@/lib/events";
@@ -183,6 +184,14 @@ export const OFFER_CHOICES: Anthropic.Tool = {
   input_schema: { type: "object", properties: { options: { type: "array", items: { type: "string" }, minItems: MIN_OPTIONS, maxItems: MAX_OPTIONS } }, required: ["options"] },
 };
 
+// The follow-ups under an answer (BRA-66). They used to be a line Torch typed in a set format
+// (<<next: a | b>>), which could come out malformed or show mid-stream; now code writes that line.
+export const SUGGEST_NEXT: Anthropic.Tool = {
+  name: "suggest_next",
+  description: "After your answer is complete, offer 1 to 3 short next steps the member might tap, written as they'd ask them (\"Ask my advisor to sign it\"), each one something you can actually do with your tools. It ends your message, so call it last, on its own, with nothing after it. Skip it when you asked the member a question or offered choices.",
+  input_schema: { type: "object", properties: { options: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 3 } }, required: ["options"] },
+};
+
 // What Copilot hears back after a proposal: it's on screen, and the member decides.
 const SHOWN = { shown_to_member: true, note: "The member sees this as a card and will confirm, edit or dismiss it. Don't say it's done; tell them to check the card." };
 const pid = () => Math.random().toString(36).slice(2, 10);
@@ -195,7 +204,7 @@ const clean = (v: unknown, max = 60) => (typeof v === "string" ? v.replace(/[^\p
 const snip = (s: string | null | undefined, n = 140) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 // `carryOn`: the page can carry on after a yes, so a card keeps the next step Torch gave it.
-export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => void = () => {}, onChoice: (c: Choice) => void = () => {}, { carryOn = false }: { carryOn?: boolean } = {}) {
+export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => void = () => {}, onChoice: (c: Choice) => void = () => {}, { carryOn = false, onNext = () => {} }: { carryOn?: boolean; onNext?: (options: string[]) => void } = {}) {
   return async (name: string, input: unknown): Promise<unknown> => {
     const a = (input ?? {}) as Record<string, unknown>;
     const then = carryOn ? cleanThen(a.then) : "";
@@ -588,6 +597,12 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if ("error" in c) return c;
         onChoice({ id: pid(), options: c.options });
         return { shown_to_member: true, note: "The member sees these as buttons and may tap one or type an answer. Your message ends here." };
+      }
+      case "suggest_next": {
+        const options = cleanNext(a.options);
+        if (!options.length) return { error: "Give 1 to 3 short next steps, each under 80 characters." };
+        onNext(options);
+        return { shown_to_member: true, note: "The member sees these as buttons under your answer. Your message ends here." };
       }
       default:
         return { error: `Unknown tool ${name}.` };

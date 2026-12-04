@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import { ArrowRight, Check, Lock, Minus } from "lucide-react";
 import { Gem } from "@/components/app/gem";
 import Link from "next/link";
-import { Footer } from "@/components/landing/closing";
-import { Nav } from "@/components/landing/nav";
+import { PageHero } from "@/components/home/page-hero";
+import { BwSite } from "@/components/home/site";
 import { ScrollStory } from "@/components/landing/scroll-story";
 import { Organizations } from "@/components/landing/organizations";
 import { PortalTour } from "@/components/landing/portal";
 import { OfficesTour } from "@/components/landing/schools-interactive";
-import { H2 } from "@/components/landing/sections";
-import { ThemeChrome } from "@/components/theme-chrome";
 
 export const metadata: Metadata = {
   title: "For schools",
@@ -50,23 +48,15 @@ const ADDS: [string, string, string, boolean][] = [
 
 export default function SchoolsPage() {
   return (
-    <div className="landing min-h-dvh">
-      <Nav />
-      <ThemeChrome landing />
+    <BwSite>
       <main>
-        <section id="top" aria-labelledby="schools-h" className="relative isolate overflow-hidden pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-14 sm:pt-36 md:pb-20">
-          <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0 -z-10" />
-          <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1 text-xs text-text-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-brand" /> Brazework for schools</p>
-            <h1 id="schools-h" className="mt-6 max-w-[17ch] text-[clamp(2.5rem,7.5vw,4.5rem)] leading-[0.98] font-semibold tracking-[-0.045em]">Your students&apos; best work, verified and seen.</h1>
-            <p className="mt-6 max-w-[40rem] text-lg leading-relaxed text-muted">Faculty and club officers verify what your students build. Admissions gets a showcase, the career center gets recruiters looking at real work, capstone sponsors get results they can sign off, student life sees its clubs and your dean gets the evidence. Students and clubs never pay.</p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href="#portal" className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent px-6 text-[16px] font-medium text-on-accent transition hover:opacity-90 active:scale-[0.98]">Try the portal <ArrowRight className="size-4" aria-hidden="true" /></Link>
-              <Link href="#pilot" className="inline-flex h-12 items-center justify-center rounded-xl border border-line-strong px-6 text-[16px] transition hover:bg-hover active:scale-[0.98]">Talk to us</Link>
-            </div>
-            <p className="mt-4 text-sm text-faint">Start with one capstone or one club this semester. It sits beside your LMS, so there&apos;s nothing to switch.</p>
-          </div>
-        </section>
+        <PageHero hid="schools-h" kicker="Brazework for schools" title={<>Your students&apos; best work, verified and seen.</>}
+          lead="Faculty and club officers verify what your students build. Admissions gets a showcase, the career center gets recruiters looking at real work, capstone sponsors get results they can sign off, student life sees its clubs and your dean gets the evidence. Students and clubs never pay."
+          actions={<>
+            <Link href="#portal" className="bw-btn">Try the portal <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <Link href="#pilot" className="bw-btn bw-btn-ghost">Talk to us</Link>
+          </>}
+          note="Start with one capstone or one club this semester. It sits beside your LMS, so there's nothing to switch." />
 
         <PortalTour />
 
@@ -74,9 +64,9 @@ export default function SchoolsPage() {
 
         <ScrollStory steps={HOW} />
 
-        <section aria-labelledby="adds-h" className="py-14 md:py-24">
+        <section aria-labelledby="adds-h" className="bw-paper py-16 md:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <h2 id="adds-h" className={H2}>Beside Blackboard and Canvas, not instead of them</h2>
+            <h2 id="adds-h" className="bw-h2 max-w-[20ch]">Beside Blackboard and Canvas, not instead of them</h2>
             <p className="mt-5 max-w-[42rem] text-lg leading-relaxed text-muted">Keep your LMS for teaching. Brazework is where the work your students build gets verified by the person who saw it, shown off, and seen by the companies that sponsor and hire them. Start with your capstones and club builds.</p>
             {/* A phone: one raised card per row, each arriving as you scroll. */}
             <ul className="mt-8 flex flex-col gap-3 md:hidden">
@@ -105,7 +95,7 @@ export default function SchoolsPage() {
           </div>
         </section>
 
-        <section aria-labelledby="privacy-h" className="pb-10 md:pb-14">
+        <section aria-labelledby="privacy-h" className="bw-paper pb-16 md:pb-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
             <div className="reveal panel-raised flex flex-col gap-4 rounded-2xl p-6 sm:flex-row sm:p-8">
               <Gem tone="ok" size="lg"><Lock /></Gem>
@@ -119,7 +109,6 @@ export default function SchoolsPage() {
 
         <Organizations />
       </main>
-      <Footer />
-    </div>
+    </BwSite>
   );
 }

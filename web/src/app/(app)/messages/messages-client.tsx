@@ -68,11 +68,11 @@ export function ConvList({ convs, requestsOn, groups = null }: { convs: Conv[]; 
       <div className="border-b border-line p-3">
         {/* The place bar names the page on wide screens; a phone shows the title here. */}
         <h1 className="mb-2.5 px-1 text-[15px] font-semibold tracking-[-0.01em] md:sr-only">Chats</h1>
-        <div role="tablist" aria-label="Conversations" className="flex gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5">
+        <div role="tablist" aria-label="Conversations" className="flex gap-0.5 rounded-full border border-line bg-surface-2/60 p-0.5">
           {tabs.map(([id, label, n]) => (
-            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-[13px] transition", tab === id ? "bg-surface font-medium text-text shadow-[var(--shadow)]" : "text-muted hover:text-text")}>
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] transition", tab === id ? "bg-surface font-medium text-text shadow-[inset_0_1px_0_var(--raised-top),0_0_0_1px_var(--border),0_1px_3px_rgb(15_16_18/0.1)]" : "text-muted hover:text-text")}>
               {label}
-              {n > 0 && <span className="rounded bg-text px-1 font-mono text-[10px] leading-4 text-surface tabular-nums">{n}</span>}
+              {n > 0 && <span className="rounded-full bg-text px-1.5 font-mono text-[10px] leading-4 text-surface tabular-nums">{n}</span>}
             </button>
           ))}
         </div>

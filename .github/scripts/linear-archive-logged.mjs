@@ -4,7 +4,7 @@
 // they're searchable and can be restored from the issue's menu. Nothing else is touched.
 // Runs from .github/workflows/linear-archive-logged.yml. ARCHIVE=true archives; anything else only lists.
 const KEY = process.env.LINEAR_API_KEY;
-const TEAM_ID = process.env.LINEAR_TEAM_ID || "e9a4549f-0bad-4ef4-a105-e907d69ab2ca";
+const TEAM_ID = process.env.LINEAR_TEAM_ID || "d22e7cfe-8330-4644-8f67-fe8234484287";
 const ARCHIVE = process.env.ARCHIVE === "true";
 if (!KEY) { console.log("LINEAR_API_KEY isn't set: nothing to do."); process.exit(0); }
 

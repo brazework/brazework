@@ -87,7 +87,7 @@ export function cardSummary(p: Proposal): { title: string; lines: string[]; link
 // happened to each answer's cards (lib/ember-thread.ts).
 
 /** The most turns the bar sends back: the request allows 12 messages, a question and an answer each. */
-export const BAR_TURNS = 6;
+export const BAR_TURNS = 10; // exchanges, so 20 messages (BRA-66: was 6)
 
 /** One exchange in the bar: what the member said, Torch's words (follow-up marker removed), its cards. */
 // `follow`: Torch carried on by itself after a yes; `q` is empty when a confirmed card set it going.

@@ -18,3 +18,9 @@ desktop.ini
 
 # Supabase CLI local state (demo keys for `supabase start`); never commit.
 supabase/.temp/
+
+# Claude Code: personal settings and local worktrees stay on your computer.
+# The shared config (.claude/settings.json, agents, skills, hooks) is committed.
+.claude/settings.local.json
+.claude/worktrees/
+.claude/launch.json

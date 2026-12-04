@@ -16,11 +16,11 @@ type BtnProps = { href?: string; variant?: "primary" | "ghost" | "outline"; size
 
 export function Button({ href, variant = "primary", size = "md", className, children, ...rest }: BtnProps) {
   const cls = cn(
-    // Redesign 2026-11: calm and precise. 8px corners, no glow, no lift; the colour does the work.
+    // Redesign 2026-11: calm and precise. BRA-79: a pill, the primary one lit ink, as on the landing page.
     // Phone first (app design pass, 2026-11-27): a taller target below sm, a short press on tap.
-    "group relative inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 select-none active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-50 disabled:pointer-events-none",
-    size === "lg" ? "h-12 px-6 text-[16px] sm:h-11 sm:px-5 sm:text-[15px]" : "h-10 px-4 text-[15px] sm:h-9 sm:px-3.5 sm:text-sm",
-    variant === "primary" && "bg-accent-grad text-on-accent hover:opacity-90 active:opacity-100",
+    "group relative inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 select-none active:scale-[0.98] motion-reduce:active:scale-100 disabled:opacity-50 disabled:pointer-events-none",
+    size === "lg" ? "h-12 px-6 text-[16px] sm:h-11 sm:px-6 sm:text-[15px]" : "h-10 px-4.5 text-[15px] sm:h-9 sm:px-4 sm:text-sm",
+    variant === "primary" && "btn-ink",
     variant === "outline" && "border border-line bg-surface text-text hover:border-line-strong hover:bg-hover",
     variant === "ghost" && "text-muted hover:bg-hover hover:text-text",
     className,

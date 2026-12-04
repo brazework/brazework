@@ -103,6 +103,29 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
     await page.getByText("Log e2e: waiting for the club").waitFor({ state: "visible" });
   }, page);
 
+  // The guided flow (BRA-82): three parts that tick off as they're filled, beside a live preview of
+  // the card the signer will see. Nothing is sent here; Escape closes it.
+  const owner = await as(b, "ben@forge.test");
+  await step("adding a milestone: the parts tick off and the preview follows what you type", async () => {
+    await go(owner, "/projects/plog");
+    await owner.getByRole("button", { name: "Add milestone" }).first().click();
+    const d = owner.locator("dialog[open]");
+    const preview = d.getByRole("complementary", { name: "Preview" });
+    await preview.getByText("What happened, in one line").waitFor({ timeout: 10000 });
+    const part = (name) => d.getByRole("region", { name, exact: true });
+    if (await part("What happened").getAttribute("data-done")) throw new Error("an empty title is already ticked");
+    await d.locator("input[name=title]").fill("Log e2e: chamber held 40 bar");
+    await preview.getByText("Log e2e: chamber held 40 bar").waitFor({ timeout: 5000 });
+    await owner.waitForFunction(() => document.querySelector('dialog[open] section[aria-label="What happened"]')?.hasAttribute("data-done"), null, { timeout: 5000 });
+    const ev = d.locator("input[placeholder*=Paste]");
+    await ev.fill("https://docs.google.com/document/d/e2e-chamber");
+    await ev.press("Enter");
+    await preview.getByRole("list", { name: "Proof in the preview" }).getByText("docs.google.com").waitFor({ timeout: 5000 });
+    await owner.waitForFunction(() => document.querySelector('dialog[open] section[aria-label="The proof"]')?.hasAttribute("data-done"), null, { timeout: 5000 });
+    await owner.keyboard.press("Escape");
+    await d.waitFor({ state: "detached", timeout: 5000 });
+  }, owner);
+
   psql("alter table public.milestones disable trigger user; delete from public.milestones where id in ('log0', 'log1', 'log2', 'log3'); delete from public.projects where id = 'plog'; alter table public.milestones enable trigger user;");
   await b.close();
   summary();

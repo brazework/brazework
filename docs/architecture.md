@@ -48,7 +48,7 @@ flowchart LR
 | **Styling and motion** | Tailwind CSS 4, `motion`, `lucide-react` icons | Design tokens on `:root` with six themes; light and dark |
 | **Validation** | `zod` | Every server action parses its input before touching the database |
 | **Database and auth** | Supabase: Postgres 17, Auth (GoTrue), PostgREST, Storage, Realtime | One service for accounts, data, files and live updates; RLS lets the database enforce the rules |
-| **AI (Ember)** | Anthropic API (`@anthropic-ai/sdk`, model `COPILOT_MODEL`, default `claude-sonnet-5`) | Tool use with *approve-first* cards: Ember proposes, a member confirms |
+| **AI (Ember)** | Anthropic API (`@anthropic-ai/sdk`, model `COPILOT_MODEL`, default `claude-sonnet-5-5`) | Tool use with *approve-first* cards: Ember proposes, a member confirms |
 | **Payments** | Stripe Checkout over its REST API, with a signed webhook | Off until keyed; challenge sponsorships fall back to free "pilot" requests |
 | **Email** | Resend | The weekly digest (dry run until keyed); sign-up emails go through Supabase Auth's SMTP |
 | **Hosting** | Vercel | Builds `web/` on every push to `main` |

@@ -21,11 +21,11 @@ export function PersonRow({
   const name = `${person.firstName} ${person.lastName}`.trim() || "Brazework member";
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5", className)}>
-      <Link href={`/u/${person.id}`} tabIndex={-1} aria-hidden="true" className="shrink-0">
+      <Link href={`/u/${person.id}`} prefetch={false} tabIndex={-1} aria-hidden="true" className="shrink-0">
         <WithPresence id={person.id}><Avatar first={person.firstName} last={person.lastName} size={44} src={person.avatar ?? null} /></WithPresence>
       </Link>
       <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-1.5"><Link href={`/u/${person.id}`} className="truncate font-medium hover:underline">{name}</Link></span>
+        <span className="flex min-w-0 items-center gap-1.5"><Link href={`/u/${person.id}`} prefetch={false} className="truncate font-medium hover:underline">{name}</Link></span>
         {person.headline && <span className="truncate text-sm text-muted">{person.headline}</span>}
         {sub && <span className="text-xs text-faint">{sub}</span>}
         {note && <p className="mt-1.5 rounded-2xl border border-line bg-surface-2 px-3 py-2 text-sm leading-relaxed text-text-2">&ldquo;{note}&rdquo;</p>}

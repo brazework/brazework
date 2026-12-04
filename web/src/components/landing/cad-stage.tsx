@@ -10,7 +10,14 @@ import type { Lab, Mode } from "./cad/engine";
 // hero works the same. `data-state` (waiting, ready, failed) is what the tests read.
 export type { BuildId, Mode };
 
-export function CadStage({ build, mode, callouts, active = true, className, children }: { build: BuildId; mode: Mode; callouts: Record<string, string>; active?: boolean; className?: string; children?: React.ReactNode }) {
+// The optional controls (the landing page's viewer, components/home/build-scene.tsx): where the section
+// cuts (0 to 1), the stress view's load (1 is the tested load), CAD edges and the slow turn; `fit`
+// stands the camera back a little (more than 1) so callouts above the build stay on the stage.
+// `turn`: an angle (radians) the page sets as it scrolls, read each frame, so scrolling turns the build
+// without re-rendering React.
+type Controls = { cut?: number; load?: number; edges?: boolean; spin?: boolean; fit?: number; turn?: React.RefObject<number> };
+
+export function CadStage({ build, mode, callouts, active = true, className, children, cut = 0.5, load = 1, edges = true, spin = true, fit = 1, turn }: { build: BuildId; mode: Mode; callouts: Record<string, string>; active?: boolean; className?: string; children?: React.ReactNode } & Controls) {
   const [state, setState] = useState<"waiting" | "ready" | "failed">("waiting");
   const host = useRef<HTMLDivElement>(null);
   const lab = useRef<Lab | null>(null);
@@ -26,7 +33,8 @@ export function CadStage({ build, mode, callouts, active = true, className, chil
         const { createLab } = await import("./cad/engine");
         if (gone) return;
         lab.current = createLab(el, {
-          build, mode, still, dark: true,
+          build, mode, still, dark: true, fit,
+          turn: () => turn?.current ?? 0,
           place: (id, x, y, show, right) => {
             const c = tags.current[id];
             if (!c) return;
@@ -65,6 +73,10 @@ export function CadStage({ build, mode, callouts, active = true, className, chil
   }, []);
   useEffect(() => { lab.current?.setBuild(build); }, [build]);
   useEffect(() => { lab.current?.setMode(mode); }, [mode]);
+  useEffect(() => { lab.current?.setCut(cut); }, [cut, state, build]);
+  useEffect(() => { lab.current?.setLoad(load); }, [load, state, build, mode]);
+  useEffect(() => { lab.current?.setEdges(edges); }, [edges, state, build]);
+  useEffect(() => { lab.current?.setSpin(spin); }, [spin, state]);
   // Parked while another view of the hero is showing: no frames drawn for nobody.
   useEffect(() => { lab.current?.setActive(active); }, [active, state]);
 

@@ -106,17 +106,13 @@ struct EmberOrb: View {
   }
 }
 
-/// Ember's colours per theme (globals.css --ember-a/b/c): its bright tone, deep tone and the accent
-/// that swirls through it. Graphite is black glass with white light, at half plasma and fresnel.
+/// Ember's colours (globals.css .island-ember): its bright tone, deep tone and the accent that swirls
+/// through it, the web's copper ember.
 struct EmberColors: Sendable {
   var a: Color, b: Color, c: Color, plasma: Double = 1, fresnel: Double = 1
   static func of(_ skin: Skin) -> EmberColors {
     switch skin {
-    case .forge: .init(a: .white, b: Color(hex: 0x18181B), c: Color(hex: 0x71717A), plasma: 0.5, fresnel: 0.55)
-    case .fire: .init(a: Color(hex: 0xFFD166), b: Color(hex: 0xFF4D4D), c: Color(hex: 0xFF3D7F))
-    case .blueprint: .init(a: Color(hex: 0xA5D8FF), b: Color(hex: 0x2563EB), c: Color(hex: 0x8B5CF6))
-    case .aurora: .init(a: Color(hex: 0x67E8F9), b: Color(hex: 0xC026D3), c: Color(hex: 0x818CF8))
-    case .emerald: .init(a: Color(hex: 0xD9F99D), b: Color(hex: 0x10B981), c: Color(hex: 0x22D3EE))
+    case .forge: .init(a: Color(hex: 0xFFF1D6), b: Color(hex: 0xE0612A), c: Color(hex: 0x8A2E10)) // the web's copper ember
     }
   }
 }

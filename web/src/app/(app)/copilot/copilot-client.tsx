@@ -1,8 +1,7 @@
 "use client";
 import { emberCreditCost } from "@/lib/ember-credits";
-import { AnimatePresence, motion } from "motion/react";
 import type { Preset } from "@/lib/copilot-presets";
-import { ArrowRight, BadgeCheck, CalendarCheck, Check, Compass, Copy, CornerDownRight, FileText, GitBranch, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, Users, Waypoints, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck, Check, CircleSlash, Compass, Copy, CornerDownRight, FileText, FolderKanban, GitBranch, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Waypoints, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCopilot } from "@/components/copilot/use-copilot";
@@ -17,7 +16,7 @@ import { LinkCards } from "@/components/copilot/link-cards";
 import { forgeLinks, splitNext } from "@/lib/copilot-text";
 import { emberActions, emberGreeting, type EmberAction } from "@/lib/ember-actions";
 import type { NextStep } from "@/lib/ember-record";
-import { CARD_LABEL, MAX_TURN, cardsOf, savedCards, type CardOutcome, type OfferedChoice, type ThreadTurn } from "@/lib/ember-thread";
+import { CARD_LABEL, HISTORY_TURNS, MAX_TURN, cardsOf, type CardOutcome, type OfferedChoice, type ThreadTurn } from "@/lib/ember-thread";
 import { carryOnSteps, followsAfter, pickedFrom } from "@/lib/ember-bar";
 import { ChoiceButtons } from "@/components/copilot/choices";
 import { PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
@@ -29,7 +28,8 @@ type Msg = { role: "user" | "assistant"; content: string; tools?: string[]; prop
 type Done = Record<string, CardOutcome>;
 const cardsFor = (m: Msg, done: Done): CardOutcome[] => (m.proposals?.length ? cardsOf(m.proposals, done) : m.outcomes ?? []);
 // The chat so far as Torch gets it: the words of each turn, and what became of each answer's cards.
-const toHistory = (msgs: Msg[], done: Done): ThreadTurn[] => msgs.slice(-10).map((m) => {
+// The last HISTORY_TURNS messages (BRA-66: 20, was 10), so a longer chat keeps its thread.
+const toHistory = (msgs: Msg[], done: Done): ThreadTurn[] => msgs.slice(-HISTORY_TURNS).map((m) => {
   const cards = m.role === "assistant" ? cardsFor(m, done) : [];
   return { role: m.role, content: m.content.slice(0, MAX_TURN), ...(cards.length ? { cards } : {}), ...(m.choice ? { choice: m.choice } : {}), ...(m.follow ? { follow: true } : {}) };
 });
@@ -39,7 +39,7 @@ const openChoice = (m: Msg | undefined) => (m?.role === "assistant" && m.choice 
 // What a card Torch prepared is called once the chat is saved (saved chats keep a label, never a
 // live card that could be confirmed twice).
 // (CARD_LABEL lives in lib/ember-thread.ts, shared with the note Torch reads.)
-const toSaved = (done: Done) => (m: Msg): SavedMsg => ({ role: m.role, content: m.content, tools: m.tools, cards: [...(m.cards ?? []), ...(m.proposals ?? []).map((p) => CARD_LABEL[p.kind])], outcomes: cardsFor(m, done), ...(m.choice ? { choice: m.choice } : {}), ...(m.follow ? { follow: true } : {}) });
+const toSaved = (done: Done) => (m: Msg): SavedMsg => ({ role: m.role, content: m.content, tools: m.tools, cards: [...(m.cards ?? []), ...(m.proposals ?? []).map((p) => CARD_LABEL[p.kind])], outcomes: cardsFor(m, done), ...(m.choice ? { choice: m.choice } : {}), ...(m.follow ? { follow: true } : {}), ...(m.next?.length ? { next: m.next } : {}) });
 const ago = (iso: string) => {
   const d = (Date.now() - new Date(iso).getTime()) / 86400000;
   return d < 1 ? "Today" : d < 2 ? "Yesterday" : d < 7 ? `${Math.floor(d)} days ago` : new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -49,9 +49,8 @@ const ago = (iso: string) => {
 function Hero({ title, sub, mood = "idle" }: { title: string; sub: string; mood?: "idle" | "thinking" | "happy" | "sleepy" }) {
   return (
     <header className="flex flex-col items-center text-center">
-      <motion.div initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
-        <Ember size={52} mood={mood} label="Torch, your Brazework assistant" />
-      </motion.div>
+      {/* No entrance animation (docs/design/app.md: motion only for state changes). */}
+      <Ember size={52} mood={mood} label="Torch, your Brazework assistant" />
       <h1 className="mt-3 text-[1.6rem] leading-tight font-semibold tracking-[-0.025em] text-balance">{title}</h1>
       <p className="mt-1.5 max-w-md text-[14px] text-muted">{sub}</p>
     </header>
@@ -75,7 +74,7 @@ export function CopilotSoon({ drafts = null }: { drafts?: React.ReactNode }) {
         <Rows label="What Torch will do" className="mt-8">
           {CAPS.map((c) => (
             <li key={c.title} className="flex gap-3 px-4 py-3.5">
-              <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-text-2"><c.icon className="size-3.5" /></span>
+              <Gem size="sm"><c.icon /></Gem>
               <span className="min-w-0"><span className="block text-[14px] font-medium">{c.title}</span><span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{c.body}</span></span>
             </li>
           ))}
@@ -84,7 +83,7 @@ export function CopilotSoon({ drafts = null }: { drafts?: React.ReactNode }) {
         <Rows label="Meanwhile">
           {[[BadgeCheck, "Your record", "What you've done, and who signed it", "/profile"], [FileText, "Log work on a project", "Then ask someone who saw it to sign it", "/projects"], [Users, "Find clubs", "Clubs at your school and in your field", "/communities?tab=discover"], [Search, "Search Brazework", "People, projects, clubs and events", "/search"]].map(([Icon, label, hint, href]) => {
             const I = Icon as typeof Search;
-            return <Row key={label as string} href={href as string} leading={<span className="grid size-7 place-items-center rounded-md border border-line text-text-2"><I className="size-3.5" /></span>} title={label as string} meta={hint as string} trailing={<ArrowRight className="size-3.5 text-faint" />} />;
+            return <Row key={label as string} href={href as string} leading={<Gem size="sm"><I /></Gem>} title={label as string} meta={hint as string} trailing={<ArrowRight className="size-3.5 text-faint" />} />;
           })}
         </Rows>
         {drafts}
@@ -102,19 +101,19 @@ function WorkspacePanel({ w }: { w: Workspace }) {
     <Properties label="Your workspace">
       <PropertyGroup title="Record" action={<Link href="/profile" className="text-[12px] text-muted hover:text-text">Open</Link>}>
         <dl className="grid grid-cols-2 gap-2">
-          <Link href="/profile#proof" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><Gem tone="ok" size="xs"><BadgeCheck /></Gem>Signed</dt><dd className="mt-0.5 text-[18px] leading-none font-semibold text-ok tabular-nums">{w.signed}</dd></Link>
-          <Link href="/projects" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[11.5px] text-muted"><Gem tone="wait" size="xs"><Hourglass /></Gem>Waiting</dt><dd className={cn("mt-0.5 text-[18px] leading-none font-semibold tabular-nums", w.waiting ? "text-wait" : "text-text")}>{w.waiting}</dd></Link>
+          <Link href="/profile#proof" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[12px] text-muted"><Gem tone="ok" size="xs"><BadgeCheck /></Gem>Signed</dt><dd className="mt-0.5 text-[18px] leading-none font-semibold text-ok tabular-nums">{w.signed}</dd></Link>
+          <Link href="/projects" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[12px] text-muted"><Gem tone="wait" size="xs"><Hourglass /></Gem>Waiting</dt><dd className={cn("mt-0.5 text-[18px] leading-none font-semibold tabular-nums", w.waiting ? "text-wait" : "text-text")}>{w.waiting}</dd></Link>
         </dl>
       </PropertyGroup>
       <PropertyGroup title="Projects" action={<Link href="/projects" className="text-[12px] text-muted hover:text-text">All</Link>}>
         {w.projects.length ? (
           <ul className="space-y-0.5">
-            {w.projects.map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} className={link}><span className={cn("size-1.5 shrink-0 rounded-full", p.status === "completed" ? "bg-ok" : "bg-text")} aria-hidden="true" /><span className="truncate">{p.title}</span></Link></li>)}
+            {w.projects.map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} className={link}><Gem size="xs"><FolderKanban /></Gem><span className="truncate">{p.title}</span>{p.status === "completed" && <span className="ml-auto shrink-0 text-[12px] text-muted">Done</span>}</Link></li>)}
           </ul>
         ) : <Link href="/projects" className={link}><Plus className="size-3.5" /> Add your first project</Link>}
       </PropertyGroup>
       <PropertyGroup title="Chats">
-        <Link href="/messages" className={link}><MessageCircle className="size-3.5 text-muted" /><span className="flex-1">{w.unread ? `${w.unread} unread` : "No unread messages"}</span>{w.unread > 0 && <span className="size-1.5 rounded-full bg-text" aria-hidden="true" />}</Link>
+        <Link href="/messages" className={link}><Gem size="xs"><MessageCircle /></Gem><span className="flex-1">{w.unread ? `${w.unread} unread` : "No unread messages"}</span></Link>
       </PropertyGroup>
     </Properties>
   );
@@ -132,7 +131,7 @@ export function Lookups({ tools, live }: { tools?: string[]; live: boolean }) {
     <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs whitespace-normal">
       {live ? (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-muted">
-          <motion.span className="size-1.5 rounded-full bg-accent" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity }} />
+          <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           {TOOL_LABEL[last]?.doing ?? "Looking things up"}…
         </span>
       ) : (
@@ -151,7 +150,7 @@ function NextSteps({ steps, busy, onAsk }: { steps: NextStep[]; busy: boolean; o
   return (
     <section aria-labelledby="ember-next" className="mt-7">
       <h2 id="ember-next" className="px-1 text-[12px] font-medium text-muted">Next on your record</h2>
-      <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+      <ul className="panel-raised mt-2 divide-y divide-line overflow-hidden rounded-xl">
         {steps.map((s) => {
           const body = (
             <>
@@ -207,7 +206,9 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
   const thread = useRef<HTMLDivElement>(null);
   const follow = useStickToBottom(thread, msgs.length > 0);
 
-  const actions: ComposerAction[] = emberActions({ field, student }).map((a) => ({ ...a, icon: ACTION_ICON[a.id] }));
+  // An empty record gets starters that build one (BRA-65); without the workspace numbers, assume work.
+  const hasWork = !workspace || workspace.projects.length > 0 || workspace.signed + workspace.waiting > 0;
+  const actions: ComposerAction[] = emberActions({ field, student, hasWork }).map((a) => ({ ...a, icon: ACTION_ICON[a.id] }));
 
   // `tapped`: one of the answers Torch offered, so the message that offered them records which.
   // `carry`: a free follow turn: after a confirmed card (no words) or a tapped answer.
@@ -339,6 +340,18 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
             {/* A new chat: the greeting and the box, a little above the middle of the page. */}
             <div className="flex flex-1 flex-col justify-center pb-[8vh]">
               <Hero title={emberGreeting(first)} sub="Say what you did or what you need. Torch looks it up on Brazework and prepares each step as a card you approve." mood={busy ? "thinking" : "idle"} />
+              <div role="group" aria-label="Start with Torch" className="mb-4 grid gap-2 sm:grid-cols-2">
+                {[
+                  { title: "I’ve built something", hint: "Turn a link or rough note into a result.", prompt: "Help me turn this into a milestone. Here’s what I built: " },
+                  { title: "Help me get started", hint: "Pick one small project and a first task.", prompt: "Suggest one small project, a first task, and what evidence to save. I want to learn or prove: " },
+                ].map(({ title, hint, prompt }) => (
+                  <button key={title} type="button" className="rounded-2xl border border-line bg-surface px-4 py-3 text-left transition hover:border-line-strong hover:bg-hover"
+                    onClick={() => { setInput(prompt); document.getElementById("copilot-input")?.focus(); }}>
+                    <span className="block text-sm font-medium">{title}</span>
+                    <span className="mt-1 block text-xs text-muted">{hint}</span>
+                  </button>
+                ))}
+              </div>
               {composer}
               {steps.length > 0 && <NextSteps steps={steps} busy={busy} onAsk={(s) => {
                 // A step that starts a sentence waits in the box for the member to finish it.
@@ -349,28 +362,27 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
           </>
         ) : null}
         <div ref={thread} className={cn("flex flex-col gap-5", !empty && "mt-6 flex-1")}>
-          <AnimatePresence initial={false}>
-            {msgs.map((m, i) => {
+          {msgs.map((m, i) => {
               const live = busy && i === msgs.length - 1;
               const question = msgs[i - 1]?.role === "user" ? msgs[i - 1].content : "";
               return (
-                <motion.div key={`${chatId ?? "new"}-${i}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+                <div key={`${chatId ?? "new"}-${i}`} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
                   {m.role === "user" && m.follow && !m.content ? (
                     <p className="w-full pl-11 text-xs text-muted">Confirmed. Carrying on…</p>
                   ) : m.role === "user" ? (
-                    <p className="max-w-[85%] rounded-xl rounded-br-sm bg-text px-3.5 py-2 text-[14.5px] whitespace-pre-wrap text-surface">{m.content}</p>
+                    <p className="max-w-[85%] rounded-xl rounded-br-sm bg-text px-3.5 py-2 text-[15px] whitespace-pre-wrap text-surface">{m.content}</p>
                   ) : (
                     <div className="flex w-full min-w-0 gap-3">
                       <Ember size={32} mood={live ? "thinking" : "idle"} className="mt-0.5" />
                       <div className="min-w-0 flex-1">
                         {/* Full width from the first word, so the reply never reflows sideways as it grows. */}
-                        <div className="rounded-xl rounded-tl-sm border border-line bg-surface px-4 py-3 text-[14.5px] leading-relaxed whitespace-pre-wrap text-text-2 shadow-[var(--shadow)]">
+                        <div className="panel-raised rounded-xl rounded-tl-sm px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">
                           <Lookups tools={m.tools} live={live} />
                           {m.content || m.proposals?.length
                             ? <EmberReply text={m.content} proposals={m.proposals} segments={m.segments} live={live} cardProps={{ onOutcome }} />
                             : live && !m.tools?.length ? <Thinking /> : null}
                           {!live && m.content && <LinkCards paths={forgeLinks(m.content)} />}
-                          {!m.proposals?.length && m.cards?.length ? <p className="mt-3 text-xs text-faint">Drafted for you: {m.outcomes?.length ? savedCards(m.outcomes) : m.cards.join(", ")}</p> : null}
+                          {!m.proposals?.length && m.cards?.length ? <SavedCards outcomes={m.outcomes} labels={m.cards} /> : null}
                         </div>
                         {m.content && !live && (
                           <div className="relative mt-1.5 ml-2 flex items-center gap-0.5">
@@ -381,10 +393,9 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
                       </div>
                     </div>
                   )}
-                </motion.div>
+                </div>
               );
             })}
-          </AnimatePresence>
           {/* Torch is waiting on an answer: the ones it offered, as buttons. */}
           {!busy && openChoice(lastAnswer) ? (
             <div className="pl-11"><ChoiceButtons options={openChoice(lastAnswer)!.options} onPick={(o) => void send(o, undefined, o, follows > 0)} typeHint="type your own answer below" cost={follows > 0 ? emberCreditCost("follow") : emberCreditCost("ask")} /></div>
@@ -428,18 +439,41 @@ function ChatRail({ list, current, opening, onOpen, onNew, onDelete, onDeleteAll
           <li key={c.id} className="group relative">
             <button type="button" onClick={() => onOpen(c.id)} aria-current={c.id === current ? "true" : undefined} className={cn("block w-full rounded-md py-1.5 pr-8 pl-2 text-left transition", c.id === current ? "bg-raised text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
               <span className="flex items-center gap-1.5 truncate text-[13px]">{opening === c.id && <Loader2 className="size-3.5 shrink-0 animate-spin" />}<span className="truncate">{c.title || "New chat"}</span></span>
-              <span className="block text-[11px] text-faint">{ago(c.updated_at)}</span>
+              <span className="block text-[12px] text-faint">{ago(c.updated_at)}</span>
             </button>
             <button type="button" onClick={() => onDelete(c.id)} aria-label={`Delete chat: ${c.title}`} className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-text focus-visible:opacity-100"><Trash2 className="size-3.5" /></button>
           </li>
         ))}
         {!list.length && <li className="px-3 py-2 text-xs leading-relaxed text-muted">Your chats with Torch show up here. Only you can see them.</li>}
       </ul>
-      <div className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-faint">
+      <div className="mt-3 border-t border-line pt-3 text-[12px] leading-relaxed text-faint">
         Private to you. Kept 180 days after you last use them.
         {list.length > 0 && <button type="button" onClick={onDeleteAll} className="mt-1 block underline underline-offset-2 hover:text-text">Delete all chats</button>}
       </div>
     </div>
+  );
+}
+
+// A saved chat's cards, as they ended: each on a lit tile with what happened to it (BRA-65). Saved
+// chats never bring back a live card that could be confirmed twice, so these are a record, not buttons.
+const STATE_ICON: Record<CardOutcome["state"], typeof Check> = { confirmed: Check, dismissed: CircleSlash, failed: TriangleAlert, open: Hourglass };
+const STATE_SAID: Record<CardOutcome["state"], string> = { confirmed: "Done", dismissed: "Dismissed", failed: "Didn't go through", open: "Not answered" };
+function SavedCards({ outcomes, labels }: { outcomes?: CardOutcome[]; labels: string[] }) {
+  const cap = (t: string) => t.replace(/^(a|an) /, "").replace(/^./, (c) => c.toUpperCase());
+  const rows = outcomes?.length ? outcomes.map((o) => ({ label: o.label?.trim() || cap(CARD_LABEL[o.kind]), state: o.state })) : labels.map((label) => ({ label: cap(label), state: null }));
+  return (
+    <ul aria-label="Drafted in this chat" className="mt-3 flex flex-col gap-1.5 whitespace-normal">
+      {rows.map((r, i) => {
+        const Icon = r.state ? STATE_ICON[r.state] : FileText;
+        return (
+          <li key={`${r.label}-${i}`} className="flex items-center gap-2 text-[13px] text-text-2">
+            <Gem size="xs"><Icon /></Gem>
+            <span className="min-w-0 truncate">{r.label}</span>
+            {r.state && <span className="ml-auto shrink-0 text-[12px] text-muted">{STATE_SAID[r.state]}</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -463,14 +497,14 @@ function Rate({ question, answer, tools }: { question: string; answer: string; t
       <button type="button" disabled={pending} onClick={() => void send("up")} aria-label="Good answer" className="grid size-7 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-text"><ThumbsUp className="size-3.5" /></button>
       <button type="button" disabled={pending} onClick={() => setState((s) => (s === "down" ? "idle" : "down"))} aria-label="Bad answer" aria-expanded={state === "down"} className={cn("grid size-7 place-items-center rounded-full transition hover:bg-hover hover:text-text", state === "down" ? "text-text" : "text-faint")}><ThumbsDown className="size-3.5" /></button>
       {state === "down" && (
-        <div role="dialog" aria-label="What went wrong?" className="absolute top-full left-0 z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow)]">
+        <div role="dialog" aria-label="What went wrong?" className="absolute top-full left-0 z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-float)]">
           <div className="flex items-center justify-between"><span className="text-sm font-medium">What went wrong?</span><button type="button" onClick={() => setState("idle")} aria-label="Close" className="grid size-7 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-3.5" /></button></div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {REASONS.map((r) => <button key={r} type="button" onClick={() => setReason(r === reason ? "" : r)} aria-pressed={r === reason} className={cn("rounded-full border px-2.5 py-1 text-xs transition", r === reason ? "border-transparent bg-accent-grad text-on-accent" : "border-line text-muted hover:border-line-strong hover:text-text")}>{r}</button>)}
+            {REASONS.map((r) => <button key={r} type="button" onClick={() => setReason(r === reason ? "" : r)} aria-pressed={r === reason} className={cn("rounded-full border px-2.5 py-1 text-xs transition", r === reason ? "border-text bg-text text-surface" : "border-line text-muted hover:border-line-strong hover:text-text")}>{r}</button>)}
           </div>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={2} placeholder="Anything else? (optional)" className="mt-2 w-full resize-none rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-line-strong" />
-          <p className="mt-1 text-[11px] leading-snug text-faint">Sends this question and answer to the Brazework team, nothing else from the chat.</p>
-          <button type="button" disabled={pending || (!reason && !note.trim())} onClick={() => void send("down")} className="bg-accent-grad mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-on-accent disabled:opacity-40">{pending && <Loader2 className="size-3.5 animate-spin" />} Send</button>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={2} placeholder="Anything else? (optional)" className="field-well mt-2 w-full resize-none rounded-xl px-3 py-2 text-sm outline-none" />
+          <p className="mt-1 text-[12px] leading-snug text-faint">Sends this question and answer to the Brazework team, nothing else from the chat.</p>
+          <button type="button" disabled={pending || (!reason && !note.trim())} onClick={() => void send("down")} className="btn-ink mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium">{pending && <Loader2 className="size-3.5 animate-spin" />} Send</button>
         </div>
       )}
     </>
@@ -480,7 +514,7 @@ function Rate({ question, answer, tools }: { question: string; answer: string; t
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button type="button" onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-faint transition hover:bg-hover hover:text-text">
+    <button type="button" onClick={() => { void navigator.clipboard?.writeText(text.replace(/\*\*/g, "")).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }); }} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-faint transition hover:bg-hover hover:text-text">
       {done ? <><Check className="size-3.5" /> Copied</> : <><Copy className="size-3.5" /> Copy</>}
     </button>
   );

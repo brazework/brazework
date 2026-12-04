@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decide, matches, prText, skipReason, DEFAULT_SKIP } from "../../.github/scripts/ship-bot.mjs";
+import { agentTrailer, decide, matches, prText, skipReason, DEFAULT_SKIP } from "../../.github/scripts/ship-bot.mjs";
 
 test("wip, dependency and agent branches are never shipped; feature branches are", () => {
   for (const b of ["wip/try-thing", "dependabot/npm_and_yarn/web/x", "cursor/e2e-parallel-shards-4481", "codex/owner-only"]) {
@@ -38,4 +38,23 @@ test("a new pull request is titled from the branch's first commit", () => {
   assert.match(t.body, /- Tighten the budget/);
   assert.match(t.body, /hold/);
   assert.equal(prText("fix-30", []).title, "fix-30");
+});
+
+test("an agent's pull request is never auto-merged by the bot, and the bot leaves a person's choice alone (BRA-74)", () => {
+  const byLabel = decide({ isDraft: false, labels: ["agent"], files: ["web/src/app/page.tsx"] });
+  assert.equal(byLabel.auto, false);
+  assert.equal(byLabel.leave, true);
+  assert.equal(decide({ isDraft: false, agent: true, files: ["web/a.ts"] }).leave, true);
+  // Draft, hold and pipeline still win: those turn auto-merge off even on an agent's pull request.
+  assert.equal(decide({ isDraft: true, agent: true }).leave, undefined);
+  assert.equal(decide({ isDraft: false, agent: true, labels: ["hold"] }).leave, undefined);
+  assert.equal(decide({ isDraft: false, agent: true, files: [".github/x.yml"] }).why, "pipeline");
+});
+
+test("an Agent: trailer marks a commit as an agent's", () => {
+  assert.ok(agentTrailer(["BRA-7: Fix the feed\n\nWhy it changed.\n\nAgent: Rivet\nCo-Authored-By: Claude <noreply@anthropic.com>"]));
+  assert.ok(agentTrailer(["x", "agent: rivet"]));
+  assert.ok(!agentTrailer(["BRA-7: Fix the feed\n\nCo-Authored-By: Claude <noreply@anthropic.com>"]));
+  assert.ok(!agentTrailer(["The agent: a note in prose mid-line"]));
+  assert.ok(!agentTrailer([]));
 });

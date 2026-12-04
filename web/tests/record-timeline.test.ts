@@ -2,7 +2,7 @@
 // sits on the time axis. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildTimeline } from "../src/lib/record-timeline";
+import { buildTimeline, signedRecordMilestones } from "../src/lib/record-timeline";
 
 const DAY = 864e5;
 const now = Date.parse("2026-11-19T15:00:00Z");
@@ -12,6 +12,18 @@ const projects = [
   { id: "p2", title: "Field app", status: "done" },
 ];
 const ms = (id: string, project_id: string, days: number, status: string, extra = {}) => ({ id, project_id, title: `Result ${id}`, achieved_on: ago(days), status, community_name: "Robotics Society", reviewer_name: "Maya Patel", ...extra });
+
+test("Record proof and its weekly curve use signed work from the same projects", () => {
+  const milestones = [
+    ms("signed", "p1", 1, "verified"),
+    ms("signed-on-another-project", "p2", 1, "verified"),
+    ms("waiting", "p1", 2, "pending"),
+  ];
+  const projectTitles = new Map([["p1", "Crop disease classifier"]]);
+  assert.deepEqual(signedRecordMilestones(milestones, projectTitles).map((m) => m.id), ["signed"]);
+  projectTitles.set("p2", "Field app");
+  assert.deepEqual(signedRecordMilestones(milestones, projectTitles).map((m) => m.id), ["signed", "signed-on-another-project"]);
+});
 
 test("nothing to draw without signed or waiting work", () => {
   assert.equal(buildTimeline({ now, projects, milestones: [], posts: [{ created_at: new Date(now).toISOString(), project_id: "p1" }], own: true }), null);

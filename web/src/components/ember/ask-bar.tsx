@@ -25,8 +25,10 @@ import { CARD_LABEL, cardsOf, type CardOutcome, type OfferedChoice } from "@/lib
 //
 // The bar keeps its thread (docs/superpowers/specs/2026-11-26-ember-follow-through-design.md): a
 // follow-up goes to Torch with the exchange above it and with what happened to each card, until the
-// bar is closed or the member moves to another page. From the second turn the exchange is kept as one
-// of their Torch chats (where chats are kept at all), so "Keep going on Torch's page" opens it there.
+// bar is closed. Since BRA-65 it also stays when the member moves to another page (a card's "Open
+// project" used to wipe the conversation that made it); the next question is asked with the new
+// page's context. From the second turn the exchange is kept as one of their Torch chats (where chats
+// are kept at all), so "Keep going on Torch's page" opens it there.
 
 // `choice`: answers Torch offered as buttons, with the one tapped once the member answers.
 // `follow`: Torch carried on by itself after a yes (`q` is empty when a confirmed card set it going).
@@ -51,11 +53,9 @@ export function AskBar() {
   const doneNow = useRef(done);
   useEffect(() => { doneNow.current = done; }, [done]);
   const turnId = useRef(0);
-  // A new page starts clean (and stops an answer still typing for the old one).
-  const [lastPath, setLastPath] = useState(path);
-  if (path !== lastPath) { setLastPath(path); setTurns([]); setDone({}); setChatId(null); }
+  // Leaving the app's pages entirely (the bar unmounts) stops an answer still typing.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => stop(), [path]);
+  useEffect(() => () => stop(), []);
 
   // Torch carries on after a yes (the spec's part 3), as on its own page: free, up to 3 after each ask.
   // Each confirmed card with a next step, numbered so the effect carries on once per card.
@@ -174,7 +174,7 @@ function AskAnswer({ turns, busy, error, remaining, chatId, follows, carryPaid, 
               const { text, next } = splitNext(t.text);
               const thinking = live && !text && !t.tools.length;
               return (
-                <div key={t.id} className="border-t border-dashed border-line">
+                <div key={t.id} className="border-t border-line first:border-t-0">
                   <p className="truncate px-3 pt-3 pr-12 pb-1 text-sm text-muted sm:px-4 sm:pr-12" title={t.q || undefined}>{t.follow && !t.q ? "Confirmed. Carrying on…" : t.q}</p>
                   <div className="flex gap-3 px-3 pb-4 sm:px-4" aria-live={lastOne ? "polite" : undefined} aria-busy={lastOne ? busy : undefined}>
                     <Ember size={28} mood={thinking ? "thinking" : lastOne && error ? "sleepy" : "idle"} className="mt-0.5" />

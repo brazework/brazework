@@ -76,7 +76,7 @@ export function PostUpdate({ projectId, title, className, autoFocus = false, att
     onDragLeave: attach ? (e: React.DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDrag(false); } : undefined,
     onDrop: attach ? (e: React.DragEvent) => { e.preventDefault(); setDrag(false); add([...e.dataTransfer.files]); } : undefined,
   };
-  const round = "grid size-9 shrink-0 place-items-center rounded-full border border-line text-muted transition hover:bg-hover hover:text-text";
+  const round = compact ? "grid size-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-hover hover:text-text" : "grid size-9 shrink-0 place-items-center rounded-full border border-line text-muted transition hover:bg-hover hover:text-text";
   const attached = (
     <>
       {(files.length > 0 || links.length > 0) && (
@@ -124,7 +124,7 @@ export function PostUpdate({ projectId, title, className, autoFocus = false, att
     </>
   );
   const note = msg && <span role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-xs text-ok" : "text-xs text-danger"}>{msg.text}</span>;
-  const send = (label: string) => <button type="submit" disabled={busy || (!body.trim() && !files.length && !links.length)} className="bg-accent-grad inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-medium text-on-accent disabled:opacity-50">{busy && <Loader2 className="size-4 animate-spin" />} {step || label}</button>;
+  const send = (label: string) => <button type="submit" disabled={busy || (!body.trim() && !files.length && !links.length)} className={cn("inline-flex shrink-0 items-center gap-1.5 text-sm font-medium", compact ? "btn-ink h-10 rounded-full px-5" : "bg-accent-grad h-9 rounded-lg px-4 text-on-accent disabled:opacity-50")}>{busy && <Loader2 className="size-4 animate-spin" />} {step || label}</button>;
 
   if (compact) {
     return (
@@ -133,7 +133,7 @@ export function PostUpdate({ projectId, title, className, autoFocus = false, att
         <div className="flex flex-wrap items-center gap-2">
           <textarea id={id} autoFocus={autoFocus} value={body} onChange={(e) => setBody(e.target.value)} maxLength={3000} rows={1} wrap="off" placeholder="What did you do on this today?"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(); } }}
-            style={{ outline: "none" }} className="no-scrollbar h-10 min-w-0 flex-1 basis-full resize-none overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-surface px-3 py-2 text-[15px] leading-6 placeholder:text-faint focus:border-text sm:basis-48" />
+            style={{ outline: "none" }} className="no-scrollbar h-10 min-w-0 flex-1 basis-full resize-none overflow-x-auto overflow-y-hidden rounded-xl border border-line bg-surface px-3.5 py-2 text-[15px] leading-6 shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] placeholder:text-faint focus:border-line-strong focus:ring-[3px] focus:ring-text/8 sm:basis-48" />
           {tools}
           <span className="ml-auto sm:ml-0">{send("Log")}</span>
         </div>

@@ -4,7 +4,7 @@
 export async function fileOrComment({ prefix, title, body }) {
   const KEY = process.env.LINEAR_API_KEY;
   if (!KEY) return console.log("LINEAR_API_KEY isn't set: not filing in Linear.");
-  const TEAM_ID = process.env.LINEAR_TEAM_ID || "e9a4549f-0bad-4ef4-a105-e907d69ab2ca";
+  const TEAM_ID = process.env.LINEAR_TEAM_ID || "d22e7cfe-8330-4644-8f67-fe8234484287";
   const gql = async (query, variables) => {
     const res = await fetch("https://api.linear.app/graphql", { method: "POST", headers: { "Content-Type": "application/json", Authorization: KEY }, body: JSON.stringify({ query, variables }) });
     const json = await res.json();

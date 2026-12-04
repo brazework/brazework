@@ -67,6 +67,7 @@ export const browser = [
   { file: "e2e/zw-campus-admins.cjs", shard: "b5" },
   { file: "e2e/zs-sponsors.cjs", shard: "b1" },
   { file: "e2e/zx-class-signoffs.cjs", shard: "b3" },
+  { file: "e2e/zy-home-balance.cjs", shard: "b1" },
   // Last in the plan on purpose: its name sorts before h-challenges, and the shard must not follow that sort.
   { file: "e2e/g-account.cjs", shard: "b7" },
   { file: "e2e/zj-milestone-log.cjs", shard: "b3" },

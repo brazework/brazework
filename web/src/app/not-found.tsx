@@ -15,9 +15,9 @@ export default function NotFound() {
           Nothing <span className="text-shine">built here.</span>
         </h1>
         <p className="mt-4 max-w-md text-muted">That page doesn&apos;t exist, or it moved. The work is this way.</p>
-        <div className="mt-8 flex gap-3">
-          <Button href="/">Back to Brazework</Button>
-          <Button href="/feed" variant="outline">Open your feed</Button>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button href="/" className="whitespace-nowrap">Back to Brazework</Button>
+          <Button href="/feed" variant="outline" className="whitespace-nowrap">Open your feed</Button>
         </div>
       </div>
     </main>

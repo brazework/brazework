@@ -1,0 +1,33 @@
+{
+  // Brazework in a container: GitHub Codespaces, or "Reopen in Container" in VS Code.
+  // The same steps as a laptop (docs/onboarding.md): Node 22, Docker for the local database, then
+  // `npm run setup -- --no-run`. No secrets: the app runs on the local database and test members.
+  "name": "Brazework",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  // 4 cores and 16 GB: the local database, the dev server and the end-to-end browser together.
+  "hostRequirements": { "cpus": 4, "memory": "16gb" },
+  "containerEnv": {
+    // No Google Chrome in the container: the end-to-end tests use Playwright's Chromium.
+    "E2E_BROWSER": "chromium"
+  },
+  "postCreateCommand": "npm run setup -- --no-run && cd web && npx playwright-core install --with-deps chromium",
+  // The local database stops with the container; this brings it back when a Codespace resumes.
+  "postStartCommand": "cd web && (curl -sf -o /dev/null http://localhost:54321/rest/v1/ -H \"apikey: $(cat e2e/.anon-key 2>/dev/null)\" || e2e/local-supabase.sh up)",
+  // The browser talks to both the app (3000) and the local database's API (54321) on localhost.
+  // That works when the ports forward to localhost: VS Code desktop connected to the Codespace,
+  // or `gh codespace ports forward 3000:3000 54321:54321`. See docs/onboarding.md.
+  "forwardPorts": [3000, 54321],
+  "portsAttributes": {
+    "3000": { "label": "Brazework", "onAutoForward": "notify" },
+    "54321": { "label": "Local Supabase API", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "bradlc.vscode-tailwindcss", "anthropic.claude-code"]
+    }
+  }
+}

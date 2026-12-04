@@ -1,35 +1,39 @@
 ---
 name: ship
-description: Ship the current changes safely through a pull request. Run the checks, commit with the Linear issue ID on a branch, and open a pull request. Founders turn auto-merge on and watch CI until it merges. An agent (Forge, Rivet, or another cloud agent) leaves auto-merge off until Temper approves, and waits for Josh's yes on database, auth or row-level security, workflow, or pricing changes. Use when asked to "ship", "push to main", "commit this", or "/ship FIX-30".
+description: Ship the current changes safely through a pull request. Run the checks, commit with the Linear BRA issue ID on the issue's branch, and open a pull request. A person shipping their own work may turn auto-merge on; an agent (Rivet, or a cloud agent) labels it "agent", leaves auto-merge off and hands it to Temper. Protected paths wait for Josh. Use when asked to "ship", "commit this", "open a PR", or "/ship BRA-30".
 ---
 
 # /ship: from working tree to green main
 
-Steps 1–5 are the same for everyone. Step 6 depends on who is running this.
+Steps 1–5 are the same for everyone. Step 6 depends on who is shipping. The rules are `AGENTS.md`; who approves what is `docs/team-playbook.md#roles-and-approvals`.
 
-**Founders (Josh and Ian).** `main` is protected: every change is a pull request that merges itself once the required checks (checks, e2e, security) pass. Nobody waits on a review (two people; CI is the gate). See `CONTRIBUTING.md`. Follow **Founders** at step 6.
+- **A person shipping their own work** (they read the diff in this session and chose to ship it): follow **People** at step 6.
+- **An agent** (Rivet via `/next`, or any cloud agent): follow **Agents** at step 6. Never push to `main`, never force-push, never merge, never turn auto-merge on before Temper approves.
 
-**An agent** (Forge, Rivet, or another cloud agent). Follow **Agents** at step 6 and `docs/team-playbook.md`. Auto-merge stays off until Temper approves. Never enable it before that review. After Temper approves, turn auto-merge on only for a safe pull request whose CI is green. Database, auth or row-level security, workflow (`.github/workflows/` or the shipping rules in `AGENTS.md`, `docs/team-playbook.md`, `.cursor/`, `.claude/skills/`), or pricing: leave auto-merge off until Josh says yes. Never push to `main`. Never force-push. Don't merge the pull request yourself.
+1. **Know the issue.** The ID from the arguments, or the one you're working on (`BRA-30`). No issue and more than a quick fix? Create one first in team Brazework: one Type label, an owner, a "Done when" line.
+2. **Look before committing.** `git status` and `git diff --stat`. Never commit `public/js/supabase-config.local.bak`, `scripts/check.mjs`, `.env*` files, or anything under `e2e/.results`, `.lighthouse`, `.zap` or `.load`. Stage files by name.
+3. **Branch.** The issue's Linear branch name, `<name>/bra-<number>-<slug>` (in Linear: the issue → "Copy git branch name"), so the pull request links itself to the issue. On `main`? `git switch -c <that name>` (uncommitted changes come along). Bring it up to date: `git fetch origin && git rebase origin/main`. Conflicts: stop and resolve.
+4. **Checks** (show the output; stop on any failure), from `web/`: `npx next typegen`, then `npx tsc --noEmit && npm run lint && npm test`; then `npm run e2e` if pages, data, auth or the database changed, and `npm run quality` if layout, headers or performance changed.
+5. **Commit.** Subject `BRA-30: what changed, in plain words`. Body: why, `Fixes BRA-30` if it completes the issue, then the trailers: an agent adds `Agent: <its name>` (e.g. `Agent: Rivet`), and the session's co-author line.
 
-1. **Know the issue.** Use the ID from the arguments, or the one you're working on. If there's no issue and the change is more than a quick fix, create one first (`/next` explains where). A commit with no ID is still logged in Linear automatically, but a linked one reads better.
-2. **Look before committing.** Run `git status` and `git diff --stat`. Never commit `public/js/supabase-config.local.bak`, `scripts/check.mjs`, `.env*` files or anything under `e2e/.results`, `.lighthouse`, `.zap` or `.load`. Stage files by name.
-3. **Branch.** If you're on `main`, move the work to a branch: `git switch -c fix-30-short-topic` (uncommitted changes come along). Bring it up to date: `git fetch origin && git rebase origin/main`. If the rebase conflicts, stop and resolve; never force-push `main`. An agent never force-pushes any branch.
-4. **Checks (show the output; stop on any failure):**
-   `cd web && npx tsc --noEmit && npm run lint && npm test`, then `npm run e2e` if pages, data, auth or the database changed, and `npm run quality` if layout, headers or performance changed.
-5. **Commit.** Small, focused commits. Subject: `FIX-30: what changed, in plain words`. Body: why it changed, plus `Fixes FIX-30` if this completes the issue, plus the co-author line from the session's attribution rules.
+## People
 
-## Founders
-
-6. **Pull request, merging itself.** `git push -u origin HEAD`, then `gh pr create --fill` (the template's checklist: fill in how it was checked) and `gh pr merge --auto --squash --delete-branch`.
-7. **Watch CI.** `gh pr checks --watch` until every check finishes, then confirm the merge (`gh pr view --json state,mergeCommit`). If it shows `BEHIND` (something else merged first and `main` requires branches to be up to date), run `gh pr update-branch` and it merges once the checks pass again. Then the push to `main` runs Web, CodeQL and Linear sync, plus **Database steps (production)** if `supabase/` changed: confirm each is green (`gh run list --branch main --json headSha,workflowName,conclusion`). Done means merged and green, not pushed.
-8. **Red CI?** Fixing it comes before anything else. Read the failing job's log and the `e2e-results` or `quality-reports` artifact, fix the cause, and push to the same branch; it merges once green. Never re-run until green without understanding why it failed.
-9. **Report.** Comment on the Linear issue with the pull request, the merge commit, the CI result and how it was verified. The Linear sync workflow also links the commit and closes the issue on `Fixes`.
-10. **Back to main.** `git switch main && git pull --rebase origin main`.
+6. **Pull request.** `git push -u origin HEAD`, then `gh pr create` with `.github/pull_request_template.md` filled in. If Ship Bot already opened it from the push, fill in the body with `gh pr edit`.
+7. **Merge path:**
+   - **Founder, safe paths:** `gh pr merge --auto --squash --delete-branch`. CI is the gate.
+   - **Protected paths** (the Review gate lists them): Josh's yes first. Ian requests Josh's review; Josh's own pull request is his yes.
+   - **Engineer:** `/temper <n>` for Temper's review. Until you have 10 merged pull requests, a person (a CODEOWNER of the area) approves too. Then turn auto-merge on.
+8. **Watch CI:** `gh pr checks --watch`, then confirm the merge (`gh pr view --json state,mergeCommit`). `BEHIND`? `gh pr update-branch`. After the merge, the push to `main` runs Web, CodeQL, Linear sync, and Database steps if `supabase/` changed: confirm each is green (`gh run list --branch main --limit 5`). Done means merged and green, not pushed.
+9. **Red CI?** Fixing it comes before anything else. Read the failing job's log and its artifact, fix the cause, push to the same branch. Never re-run until green without knowing why it failed.
+10. **Report** on the Linear issue: the pull request, the merge commit, the CI result, how it was verified.
 
 ## Agents
 
-6. **Pull request, not merging.** `git push -u origin HEAD`, then `gh pr create` with the template filled in (what changes for a member, how it was done, what was tested and what was not). Do not run `gh pr merge`. Auto-merge stays off.
-7. **CI, then review.** Read the checks. Red: fix the cause and push to the same branch (never force-push, never push `main`, never weaken a check). Green is not a merge. Temper still has to approve. Kiln checks the Vercel preview when the pull request has one.
-8. **After Temper approves.** If CI is green and the diff does not touch the database, auth or row-level security, workflow, or pricing, turn auto-merge on (`gh pr merge --auto --squash --delete-branch`) so it merges when the required checks pass. If the diff touches any of those, leave auto-merge off until Josh says yes. After his yes, with Temper's approval and CI green, the same squash auto-merge is allowed. If the branch is `BEHIND`, run `gh pr update-branch` and wait for the checks again before enabling auto-merge.
-9. **Red CI?** Fixing it comes before anything else. Read the failing job's log and the `e2e-results` or `quality-reports` artifact, fix the cause, and push to the same branch. A new push does not turn auto-merge on. Never re-run until green without understanding why it failed.
-10. **Report.** Comment on the Linear issue with the pull request, the CI result, and how it was verified. Move the issue to Done only when `docs/team-playbook.md` says the change is done. Do not push `main`.
+6. **Pull request, not merging.** At most **4 open agent pull requests per person** (`gh pr list --label agent --author @me --state open`): at 4, stop and report. `git push -u origin HEAD`, then `gh pr create --label agent --body-file <file>` with the template filled in. If Ship Bot opened it already from the push, `gh pr edit <n> --add-label agent --title … --body-file …`. Ship Bot sees the `Agent:` trailer and leaves auto-merge off.
+7. **Review.** Run `/temper <n>`. Fix what it asks on the same branch (a new push needs a new Temper verdict). Read the checks; red is fixed first.
+8. **After Temper approves:**
+   - **Safe paths, CI green:** tell the person it's ready. They turn auto-merge on, or tell you to (`gh pr merge <n> --auto --squash --delete-branch`).
+   - **Protected paths:** leave auto-merge off until Josh says yes (his approving review, or the `josh-yes` label he adds himself). Never add that label.
+   - **An engineer with fewer than 10 merged pull requests:** a person's approving review too.
+9. **Red CI?** Same as People step 9. A new push doesn't turn auto-merge on.
+10. **Report** on the Linear issue: the pull request, the CI result, the Temper verdict, how it was verified, and what it waits on. Move the issue to Done only when it has merged and `main` is green.

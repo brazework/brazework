@@ -13,7 +13,7 @@ import Supabase
 enum ProofKind: String, Sendable { case signed, backed, waiting, draft, refused, other }
 
 struct RecordItem: Identifiable, Hashable, Sendable, Decodable {
-  struct ProjectRef: Decodable, Hashable, Sendable { var title: String }
+  struct ProjectRef: Decodable, Hashable, Sendable { var title: String; var `private`: Bool? }
   struct Backing: Decodable, Hashable, Sendable { var kind: String?; var repoFullName: String?; var url: String?; var approvers: [String]? }
   let id: String
   var projectId: String
@@ -58,6 +58,8 @@ struct RecordItem: Identifiable, Hashable, Sendable, Decodable {
     self.achievedOn = achievedOn; self.status = status; self.reviewerName = reviewerName; self.reviewerRole = reviewerRole; self.vouchedBy = vouchedBy; self.backing = backing
   }
 
+  var canShareVerification: Bool { kind == .signed && `private` == false && project?.private == false }
+
   var kind: ProofKind { RecordLogic.kind(status: status, backed: backing != nil) }
   /// Who stood behind it, in the web's words.
   var by: String { RecordLogic.by(self) }
@@ -90,6 +92,7 @@ struct ProjectDraft: Sendable {
 }
 
 struct MilestoneDraft: Sendable {
+  var milestoneId = ""
   var projectId = ""
   /// The club asked to verify it.
   var clubId = ""
@@ -150,12 +153,27 @@ enum RecordLogic {
     return Dictionary(grouping: shown, by: \.year).map { (year: $0.key, items: $0.value.sorted { $0.achievedOn > $1.achievedOn }) }.sorted { $0.year > $1.year }
   }
 
+  /// Who stood behind your record (Record's ring, BRA-87): a club's officers, a person who signed it
+  /// themselves (a professor, a coworker, a mentor), or GitHub's own record.
+  static func signers(_ items: [RecordItem]) -> (clubs: Int, people: Int, github: Int) {
+    var c = (clubs: 0, people: 0, github: 0)
+    for m in items {
+      switch m.kind {
+      case .signed: if let v = m.vouchedBy, !v.isEmpty { c.people += 1 } else { c.clubs += 1 }
+      case .backed: c.github += 1
+      default: break
+      }
+    }
+    return c
+  }
+
   static func counts(_ items: [RecordItem]) -> (signed: Int, backed: Int, waiting: Int) {
     (items.filter { $0.kind == .signed }.count, items.filter { $0.kind == .backed }.count, items.filter { $0.kind == .waiting }.count)
   }
 
   private static let day: DateFormatter = { let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd"; return f }()
   static func dayString(_ d: Date) -> String { day.string(from: d) }
+  static func date(_ s: String) -> Date? { day.date(from: s) }
 
   /// "Nov 21" this year, "Mar 3, 2025" before it (the day a milestone was achieved, "2026-11-21").
   static func shortDay(_ s: String, now: Date = .now) -> String {
@@ -187,16 +205,19 @@ enum RecordLogic {
   /// What's wrong with a milestone before it's sent (milestones.sql and backed.sql checks), or nil.
   /// Evidence is required: "no evidence, no request".
   static func problem(_ m: MilestoneDraft, now: Date = .now) -> String? {
-    let title = m.title.trimmingCharacters(in: .whitespacesAndNewlines), evidence = m.evidence.trimmingCharacters(in: .whitespaces)
-    if m.projectId.isEmpty { return "Pick the project it's part of." }
-    if title.isEmpty { return "Say what you did, with a number if you have one." }
-    if title.count > 120 { return "Keep it under 120 characters." }
-    if m.detail.count > 600 { return "Keep the detail under 600 characters." }
-    if evidence.isEmpty { return "Add evidence first: a link to the commit, video, photo or doc." }
-    if !isHTTPS(evidence) { return "The evidence link needs to start with https://" }
-    if evidence.count > 300 { return "That link is too long (300 characters at most)." }
-    let d = dayString(m.achievedOn)
-    if d < "2000-01-01" || d > dayString(now.addingTimeInterval(86_400)) { return "Pick the day you did it." }
+    // The signature endpoint checks saved results, including evidence stored as attachments.
+    if m.milestoneId.isEmpty || !m.byPerson {
+      let title = m.title.trimmingCharacters(in: .whitespacesAndNewlines), evidence = m.evidence.trimmingCharacters(in: .whitespaces)
+      if m.projectId.isEmpty { return "Pick the project it's part of." }
+      if title.isEmpty { return "Say what you did, with a number if you have one." }
+      if title.count > 120 { return "Keep it under 120 characters." }
+      if m.detail.count > 600 { return "Keep the detail under 600 characters." }
+      if evidence.isEmpty { return "Add evidence first: a link to the commit, video, photo or doc." }
+      if !isHTTPS(evidence) { return "The evidence link needs to start with https://" }
+      if evidence.count > 300 { return "That link is too long (300 characters at most)." }
+      let d = dayString(m.achievedOn)
+      if d < "2000-01-01" || d > dayString(now.addingTimeInterval(86_400)) { return "Pick the day you did it." }
+    }
     if m.byPerson {
       let e = m.signerEmail.trimmingCharacters(in: .whitespaces)
       if e.isEmpty { return "Enter the email of the person who saw it." }
@@ -213,14 +234,14 @@ extension API {
   /// Everything on your record, newest first (the web's milestoneCols, minus what iPhone doesn't show).
   static func record(of owner: UUID) async throws -> [RecordItem] {
     try await supabase.from("milestones")
-      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, project:projects(title), milestone_backings(kind, repo_full_name, url, approvers)")
+      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, project:projects(title, private), milestone_backings(kind, repo_full_name, url, approvers)")
       .eq("owner_id", value: owner).order("achieved_on", ascending: false).limit(300).execute().value
   }
 
   /// A project's milestones, newest first.
   static func milestones(project: String) async throws -> [RecordItem] {
     try await supabase.from("milestones")
-      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, milestone_backings(kind, repo_full_name, url, approvers)")
+      .select("id, project_id, community_id, community_name, title, detail, evidence, achieved_on, status, reviewer_name, reviewer_role, vouched_by, private, project:projects(title, private), milestone_backings(kind, repo_full_name, url, approvers)")
       .eq("project_id", value: project).order("achieved_on", ascending: false).limit(100).execute().value
   }
 
@@ -259,11 +280,13 @@ extension API {
     req.httpMethod = "POST"
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     req.setValue("Bearer \(try await supabase.auth.session.accessToken)", forHTTPHeaderField: "Authorization")
-    var body: [String: Any] = [
-      "email": m.signerEmail.trimmingCharacters(in: .whitespaces), "relationship": m.relationship,
-      "milestone": ["project_id": m.projectId, "title": m.title.trimmingCharacters(in: .whitespacesAndNewlines), "detail": m.detail.trimmingCharacters(in: .whitespacesAndNewlines),
-                    "evidence": m.evidence.trimmingCharacters(in: .whitespaces), "achieved_on": RecordLogic.dayString(m.achievedOn), "show_on_profile": m.showOnProfile],
-    ]
+    var body: [String: Any] = ["email": m.signerEmail.trimmingCharacters(in: .whitespaces), "relationship": m.relationship]
+    if m.milestoneId.isEmpty {
+      body["milestone"] = ["project_id": m.projectId, "title": m.title.trimmingCharacters(in: .whitespacesAndNewlines), "detail": m.detail.trimmingCharacters(in: .whitespacesAndNewlines),
+                            "evidence": m.evidence.trimmingCharacters(in: .whitespaces), "achieved_on": RecordLogic.dayString(m.achievedOn), "show_on_profile": m.showOnProfile]
+    } else {
+      body["milestone_id"] = m.milestoneId
+    }
     if !m.linkedin.isEmpty { body["linkedin"] = m.linkedin.trimmingCharacters(in: .whitespaces) }
     req.httpBody = try JSONSerialization.data(withJSONObject: body)
     let (data, response) = try await URLSession.shared.data(for: req)

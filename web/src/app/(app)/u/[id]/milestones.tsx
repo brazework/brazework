@@ -2,7 +2,7 @@
 import { proofSource } from "@/lib/proof-source";
 import { ProofPicker } from "@/components/projects/proof-picker";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Plus, Scale, Share2, Trash2, X, XCircle } from "lucide-react";
+import { BadgeCheck, Check, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Plus, Scale, Send, Share2, Trash2, UserRound, Users, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
 import { Celebrate } from "@/components/app/celebrate";
@@ -279,10 +279,17 @@ function ShareProof({ m, onClose, onChange }: { m: Milestone; onClose: () => voi
 
 const initial: MilestoneState = { ok: false, message: "" };
 
-// "Add milestone": what happened, when, a link to the evidence, and the club that saw it.
+// "Add milestone" (BRA-82): a short guided flow in one dialog. Three numbered parts, each ticked off
+// as it's filled: what happened (title, date, details), the proof (links), and who saw it (your club,
+// someone who saw it, or GitHub). Beside them, on wide screens, a live preview of the card the signer
+// will see and that lands on your record, drawn the way the landing page draws signed cards; on a
+// phone it sits above the button. Every part stays on screen (nothing is hidden behind Next), so the
+// form posts exactly the fields it always has to addMilestone (lib/milestones.ts). Once it's sent,
+// the dialog says who was asked and what happens next, then closes.
 // `vouches`: whether the database has vouches (supabase/vouches.sql); until then it's clubs only.
 // `backing`: whether "No one yet: back it with GitHub" is on (supabase/backed.sql run, GitHub App set up).
-export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null }) {
+// `professional`: a working account, so the words are a coworker, client or manager's.
+export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   return (
@@ -291,99 +298,213 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
         {sent && <Celebrate pieces={16} />}
         <Flag className="size-3.5" /> Add milestone
       </button>
-      {open && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} onClose={() => setOpen(false)} onSent={() => setSent(true)} />}
+      {open && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} onClose={() => setOpen(false)} onSent={() => setSent(true)} />}
     </>
   );
 }
 
-function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; onClose: () => void; onSent: () => void }) {
+type By = "club" | "vouch" | "data";
+const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+
+function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; onClose: () => void; onSent: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState(addMilestone, initial);
-  const [by, setBy] = useState<"club" | "vouch" | "data">(clubs.length || !vouches ? "club" : "vouch");
+  const [by, setBy] = useState<By>(clubs.length || !vouches ? "club" : "vouch");
   // Who can sign in the chosen club, said before you ask (not as an error after).
   const [clubId, setClubId] = useState(clubs[0]?.id ?? "");
   const club = clubs.find((c) => c.id === clubId);
   const note = club?.signers ? signerNote(club.name, club.signers) : null;
+  const today = new Date().toISOString().slice(0, 10);
+  // What the preview draws, as it's typed. The inputs themselves stay uncontrolled: the form posts them.
+  const [title, setTitle] = useState("");
+  const [when, setWhen] = useState(today);
+  const [links, setLinks] = useState<string[]>([]);
+  const [email, setEmail] = useState("");
+  const [rel, setRel] = useState<keyof typeof RELATIONSHIPS>(professional ? "manager" : "professor");
   useEffect(() => { ref.current?.showModal(); }, []);
-  useEffect(() => { if (state.ok) { onSent(); onClose(); } }, [state.ok, onSent, onClose]);
+  // Sent: say who was asked, then close on its own (or on Done).
+  useEffect(() => {
+    if (!state.ok) return;
+    onSent();
+    const t = setTimeout(onClose, 2600);
+    return () => clearTimeout(t);
+  }, [state.ok, onSent, onClose]);
   // A working account adds its LinkedIn link before asking a person to sign (Linear FIX-214): when
   // the server says it's missing or wrong, the field shows. Once saved, it isn't asked again.
   const askLinkedin = Boolean(state.linkedin);
-  const today = new Date().toISOString().slice(0, 10);
+  const done = state.ok;
+
+  const who = by === "club" ? club?.name ?? "your club" : by === "vouch" ? (email.trim() || "someone who saw it") : "GitHub";
+  const steps = [title.trim().length > 0, links.length > 0, by === "club" ? !!club : by === "vouch" ? /\S+@\S+\.\S+/.test(email) : links.some((l) => /github\.com\//.test(l))];
+  const ready = steps.filter(Boolean).length;
+  const sendLabel = by === "club" ? "Ask for verification" : by === "vouch" ? "Ask them to vouch" : "Back it with GitHub";
+  const options: [By, string, string][] = [
+    ["club", "Your club", clubs.length ? "Its officers verify it" : "You're not in one yet"],
+    ["vouch", "Someone who saw it", professional ? "A coworker, client or manager" : "A professor, TA, PI or mentor"],
+    ...(backing ? [["data", "No one yet", "Back it with GitHub: your own commit, merged pull request or release"] as [By, string, string]] : []),
+  ];
+
   return (
-    <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose(); }} className="m-auto max-h-[92dvh] w-[min(560px,calc(100vw-24px))] overflow-y-auto rounded-3xl border border-line bg-surface p-0 text-text shadow-[var(--shadow)] backdrop:bg-black/60 backdrop:backdrop-blur-sm">
-      <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-4 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight">Add a milestone</h2>
-            <p className="mt-1 text-sm text-muted">On <span className="font-medium text-text-2">{projectTitle}</span>. {by === "data" ? "We check it with GitHub, and if it's your own work it shows as backed on your profile." : "Someone who saw it confirms it happened, and it shows as verified on your profile."}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
+    <dialog ref={ref} onCancel={(e) => { e.preventDefault(); onClose(); }} aria-labelledby="ms-h"
+      className="ms-dialog m-auto max-h-[94dvh] w-[min(1000px,calc(100vw-20px))] overflow-y-auto rounded-[28px] border border-line bg-surface p-0 text-text shadow-[var(--shadow)] backdrop:bg-black/55 backdrop:backdrop-blur-md">
+      {done ? (
+        <div role="status" className="ms-sent flex flex-col items-center px-8 py-14 text-center">
+          <span className="ms-sent-seal grid size-16 place-items-center rounded-full"><BadgeCheck className="size-8" aria-hidden="true" /></span>
+          <h2 id="ms-h" className="mt-5 text-[1.5rem] font-[400] tracking-[-0.03em]">{by === "data" ? "Backed by GitHub" : "Sent for signing"}</h2>
+          <p className="mt-2 max-w-sm text-sm text-muted">{state.message || (by === "club" ? `${who} will see it on Home.` : `We emailed ${who} a link. They don't need an account.`)}</p>
+          <p className="mt-1 text-sm text-faint">It lands on your record the moment it&apos;s signed.</p>
+          <Button type="button" className="mt-6" onClick={onClose}>Done</Button>
         </div>
-        <input type="hidden" name="projectId" value={projectId} />
-        <Field label="What happened?"><input name="title" maxLength={120} required placeholder="e.g. Passed load test at 3.2 g" className={inputCls} /></Field>
-        <Field label="Details" hint="Numbers, conditions, who was there."><textarea name="detail" maxLength={600} rows={3} className={cn(inputCls, "h-auto resize-none py-3")} /></Field>
-        <div className="sm:w-1/2 sm:pr-2"><Field label="When"><input name="achievedOn" type="date" max={today} defaultValue={today} required className={inputCls} /></Field></div>
-        <ProofPicker field={field} label="Evidence" required />
-        {!vouches && !clubs.length && <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">Milestones are verified by a club you belong to. <Link href="/communities?tab=discover" className="font-medium text-text underline underline-offset-4">Join your club</Link> first.</p>}
-        {vouches && <fieldset>
-          <legend className="text-sm font-medium">Who confirms it?</legend>
-          <input type="hidden" name="verifyBy" value={by} />
-          <div role="radiogroup" className={cn("mt-2 grid grid-cols-1 gap-2", backing ? "sm:grid-cols-3" : "grid-cols-2")}>
-            {([["club", "Your club", clubs.length ? "Its officers verify it" : "You're not in one yet"], ["vouch", "Someone who saw it", "A professor, TA, PI, coworker or mentor"], ...(backing ? [["data", "No one yet", "Back it with GitHub: your own commit, merged pull request or release"]] : [])] as [("club" | "vouch" | "data"), string, string][]).map(([id, label, hint]) => (
-              <button key={id} type="button" role="radio" aria-checked={by === id} disabled={id === "club" && !clubs.length} onClick={() => setBy(id)}
-                className={cn("rounded-xl border p-3 text-left transition disabled:opacity-50", by === id ? "border-text bg-surface-2" : "border-line hover:border-line-strong")}>
-                <span className="block text-sm font-medium">{label}</span>
-                <span className="mt-0.5 block text-xs text-muted">{hint}</span>
-              </button>
-            ))}
+      ) : (
+      <form onSubmit={submitWithoutReset(action)} className="grid md:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-7">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 id="ms-h" className="text-[1.375rem] leading-tight font-[420] tracking-[-0.03em]">Add a milestone</h2>
+              <p className="mt-1 text-sm text-muted">On <span className="font-medium text-text-2">{projectTitle}</span>. Three short parts, and someone who saw it signs.</p>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
           </div>
-        </fieldset>}
-        {by === "club" ? (clubs.length > 0 && (
-          <Field label="Which club saw it happen?">
-            <select name="communityId" required value={clubId} onChange={(e) => setClubId(e.target.value)} className={inputCls}>
-              {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-            {note && (
-              <p role="status" className={cn("mt-2 rounded-xl px-3 py-2 text-xs leading-relaxed", note.ok ? "bg-surface-2 text-text-2" : "border border-[color-mix(in_oklab,var(--pro)_40%,transparent)] bg-[color-mix(in_oklab,var(--pro)_10%,transparent)] text-text")}>
-                {note.text}
-                {!note.ok && vouches && <> <button type="button" onClick={() => setBy("vouch")} className="font-medium underline underline-offset-2">Ask someone who saw it</button></>}
+          {/* How far along: one segment per part. */}
+          <div aria-hidden="true" className="-mt-2 grid grid-cols-3 gap-1.5">
+            {steps.map((_, i) => <span key={i} className={cn("h-1 rounded-full transition-colors duration-300", i < ready ? "bg-ok" : "bg-line")} />)}
+          </div>
+          <input type="hidden" name="projectId" value={projectId} />
+
+          <Part n={1} done={steps[0]} title="What happened">
+            <Field label="What happened?"><input name="title" maxLength={120} required autoFocus onChange={(e) => setTitle(e.target.value)} placeholder={professional ? "e.g. Cut checkout latency 38% in the March release" : "e.g. Passed load test at 3.2 g"} className={cn(inputCls, "h-12 text-[15.5px]")} /></Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
+              <Field label="When"><input name="achievedOn" type="date" max={today} defaultValue={today} onChange={(e) => setWhen(e.target.value)} required className={inputCls} /></Field>
+              <Field label="Details" hint="Numbers, conditions, who was there."><textarea name="detail" maxLength={600} rows={2} className={cn(inputCls, "h-auto resize-none py-3")} /></Field>
+            </div>
+          </Part>
+
+          <Part n={2} done={steps[1]} title="The proof">
+            <ProofPicker field={field} label="Evidence" required onLinks={setLinks} />
+          </Part>
+
+          <Part n={3} done={steps[2]} title="Who saw it">
+            {!vouches && !clubs.length && <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">Milestones are verified by a club you belong to. <Link href="/communities?tab=discover" className="font-medium text-text underline underline-offset-4">Join your club</Link> first.</p>}
+            {vouches && <fieldset>
+              <legend className="sr-only">Who confirms it?</legend>
+              <input type="hidden" name="verifyBy" value={by} />
+              <div role="radiogroup" className={cn("grid grid-cols-1 gap-2", backing ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+                {options.map(([id, label, hint]) => {
+                  const Icon = id === "club" ? Users : id === "vouch" ? UserRound : GitMerge;
+                  return (
+                    <button key={id} type="button" role="radio" aria-checked={by === id} disabled={id === "club" && !clubs.length} onClick={() => setBy(id)}
+                      className={cn("ms-choice group rounded-2xl border p-3.5 text-left transition disabled:opacity-50", by === id ? "ms-choice-on border-text" : "border-line hover:border-line-strong")}>
+                      <Icon className={cn("size-4", by === id ? "text-text" : "text-muted")} aria-hidden="true" />
+                      <span className="mt-2 block text-sm font-medium">{label}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-muted">{hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>}
+            {by === "club" ? (clubs.length > 0 && (
+              <Field label="Which club saw it happen?">
+                <select name="communityId" required value={clubId} onChange={(e) => setClubId(e.target.value)} className={inputCls}>
+                  {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                {note && (
+                  <p role="status" className={cn("mt-2 rounded-xl px-3 py-2 text-xs leading-relaxed", note.ok ? "bg-surface-2 text-text-2" : "border border-[color-mix(in_oklab,var(--pro)_40%,transparent)] bg-[color-mix(in_oklab,var(--pro)_10%,transparent)] text-text")}>
+                    {note.text}
+                    {!note.ok && vouches && <> <button type="button" onClick={() => setBy("vouch")} className="font-medium underline underline-offset-2">Ask someone who saw it</button></>}
+                  </p>
+                )}
+              </Field>
+            )) : by === "vouch" ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
+                <Field label="Their email" hint={`${professional ? "A work address" : "A university or work address"} carries the most weight; a personal one (like Gmail) works too. We email them a link; they don't need an account.`}>
+                  <input name="vouchEmail" type="email" required maxLength={254} autoComplete="off" onChange={(e) => setEmail(e.target.value)} placeholder={professional ? "name@company.com" : "name@university.edu"} className={inputCls} />
+                </Field>
+                <Field label="They're">
+                  <select name="vouchRelationship" required value={rel} onChange={(e) => setRel(e.target.value as keyof typeof RELATIONSHIPS)} className={inputCls}>
+                    {Object.entries(RELATIONSHIPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </Field>
+                {askLinkedin && (
+                  <div className="sm:col-span-2">
+                    <Field label="Your LinkedIn profile" hint={`${LINKEDIN_WHY} ${LINKEDIN_PRIVATE}`}>
+                      <input name="linkedin" type="text" inputMode="url" autoComplete="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={200} placeholder={LINKEDIN_PLACEHOLDER} className={inputCls} />
+                    </Field>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs leading-relaxed text-text-2">
+                Paste a link to your own commit on the main branch, a merged pull request or a published release, in a repo linked to this project. We check it with GitHub; if it&apos;s yours, it shows as <span className="font-medium text-text">Backed by GitHub</span>. That isn&apos;t the same as signed: anyone reading your profile sees the difference.
               </p>
             )}
-          </Field>
-        )) : by === "vouch" ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
-            <Field label="Their email" hint="A university or work address carries the most weight; a personal one (like Gmail) works too. We email them a link; they don't need an account. The signature says which kind of address it came from.">
-              <input name="vouchEmail" type="email" required maxLength={254} autoComplete="off" placeholder="name@company.com" className={inputCls} />
-            </Field>
-            <Field label="They're">
-              <select name="vouchRelationship" required defaultValue="professor" className={inputCls}>
-                {Object.entries(RELATIONSHIPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </Field>
-            {askLinkedin && (
-              <div className="sm:col-span-2">
-                <Field label="Your LinkedIn profile" hint={`${LINKEDIN_WHY} ${LINKEDIN_PRIVATE}`}>
-                  <input name="linkedin" type="text" inputMode="url" autoComplete="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={200} placeholder={LINKEDIN_PLACEHOLDER} className={inputCls} />
-                </Field>
-              </div>
-            )}
+          </Part>
+
+          {/* On a phone the preview sits here, just above the button. */}
+          <div className="md:hidden"><Preview title={title} when={when} links={links} by={by} who={who} rel={RELATIONSHIPS[rel]} projectTitle={projectTitle} ready={ready === 3} /></div>
+
+          <div className="flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center">
+            <label className="flex items-center gap-2 text-sm text-text-2">
+              <input type="checkbox" name="showOnProfile" defaultChecked className="size-4 accent-[var(--accent)]" />
+              Show it on my profile once it&apos;s {by === "data" ? "backed" : "verified"}
+            </label>
+            <div className="flex justify-end gap-2 sm:ml-auto">
+              <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+              <Button type="submit" disabled={pending || (by === "club" && !clubs.length)}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} {sendLabel}</Button>
+            </div>
           </div>
-        ) : (
-          <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs leading-relaxed text-text-2">
-            Paste a link to your own commit on the main branch, a merged pull request or a published release, in a repo linked to this project. We check it with GitHub; if it&apos;s yours, it shows as <span className="font-medium text-text">Backed by GitHub</span>. That isn&apos;t the same as signed: anyone reading your profile sees the difference.
-          </p>
-        )}
-        <label className="flex items-center gap-2 text-sm text-text-2">
-          <input type="checkbox" name="showOnProfile" defaultChecked className="size-4 accent-[var(--accent)]" />
-          Show it on my profile once it&apos;s {by === "data" ? "backed" : "verified"}
-        </label>
-        {state.message && !state.ok && <p role="alert" className="text-sm text-danger">{state.message}</p>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={pending || (by === "club" && !clubs.length)}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} {by === "club" ? "Ask for verification" : by === "vouch" ? "Ask them to vouch" : "Back it with GitHub"}</Button>
+          {state.message && !state.ok && <p role="alert" className="-mt-2 text-sm text-danger">{state.message}</p>}
         </div>
+        {/* Beside it on wide screens: what they'll sign, as it's typed. */}
+        <aside aria-label="Preview" className="ms-stage hidden border-l border-line/70 p-6 md:block">
+          <div className="sticky top-6">
+            <Preview title={title} when={when} links={links} by={by} who={who} rel={RELATIONSHIPS[rel]} projectTitle={projectTitle} ready={ready === 3} />
+          </div>
+        </aside>
       </form>
+      )}
     </dialog>
+  );
+}
+
+// One part of the flow: its number (a tick once it's filled), its name, then its fields.
+function Part({ n, done, title, children }: { n: number; done: boolean; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} data-done={done || undefined} className="flex flex-col gap-3">
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden="true" className={cn("grid size-6 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-300", done ? "bg-ok text-white" : "border border-line-strong text-muted")}>
+          {done ? <Check className="size-3.5" strokeWidth={3} /> : n}
+        </span>
+        <h3 className="text-[15px] font-medium tracking-[-0.01em]">{title}</h3>
+      </div>
+      <div className="flex flex-col gap-4 sm:pl-[34px]">{children}</div>
+    </section>
+  );
+}
+
+// The card the signer sees, and that lands on your record once it's signed: the result, the project
+// and the day, the proof as chips, and who it waits on, with room for their hand.
+function Preview({ title, when, links, by, who, rel, projectTitle, ready }: { title: string; when: string; links: string[]; by: By; who: string; rel: string; projectTitle: string; ready: boolean }) {
+  return (
+    <div>
+      <p className="mb-3 text-[12.5px] text-muted">What they&apos;ll sign</p>
+      <div className={cn("ms-card rounded-2xl border border-line bg-surface p-5 transition-shadow duration-500", ready && "ms-card-ready")}>
+        <p className={cn("text-[17px] leading-snug font-medium tracking-[-0.015em] text-balance", !title.trim() && "text-faint")}>{title.trim() || "What happened, in one line"}</p>
+        <p className="mt-1 text-[12.5px] text-muted">{projectTitle} · {day(when || new Date().toISOString().slice(0, 10))}</p>
+        {links.length > 0 ? (
+          <ul aria-label="Proof in the preview" className="mt-3 flex flex-wrap gap-1.5">
+            {links.slice(0, 4).map((l) => <li key={l} className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-surface-2 px-2.5 py-1 text-[11.5px] text-text-2"><ExternalLink className="size-3 shrink-0" aria-hidden="true" />{hostOf(l)}</li>)}
+          </ul>
+        ) : <p className="mt-3 text-[11.5px] text-faint">Your proof shows here</p>}
+        <div className="mt-4 flex items-center gap-2.5 border-t border-line/70 pt-3.5">
+          {by === "data" ? <GitMerge className="size-5 text-muted" aria-hidden="true" /> : <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-2 border-dashed border-wait" />}
+          <span className="min-w-0">
+            <span className="block truncate text-[13px] font-medium">{by === "data" ? "Checked with GitHub" : `Waiting for ${who}`}</span>
+            <span className="block text-[11.5px] text-muted">{by === "club" ? "An officer signs it" : by === "vouch" ? `As ${rel}` : "Your own commit, pull request or release"}</span>
+          </span>
+        </div>
+        {by !== "data" && <p aria-hidden="true" className="sig mt-3 text-[22px] leading-none text-faint/60">their signature</p>}
+      </div>
+      <p className="mt-3 text-[11.5px] leading-relaxed text-faint">{by === "club" ? "Officers see it on Home and sign what they saw." : by === "vouch" ? "They get an email with this card and sign with one click. No account needed." : "Backed work reads as backed, never as signed."}</p>
+    </div>
   );
 }

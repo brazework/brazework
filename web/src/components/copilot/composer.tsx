@@ -1,6 +1,6 @@
 "use client";
 import { emberCreditCost } from "@/lib/ember-credits";
-import { ArrowUp, Check, ChevronDown, ShieldCheck, Sparkles, Square, type LucideIcon } from "lucide-react";
+import { ArrowUp, BookOpen, Check, ChevronDown, ShieldCheck, Sparkles, Square, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
@@ -56,9 +56,8 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
       )}
       <form
         onSubmit={(e) => { e.preventDefault(); onSend(value); }}
-        // A hairline box with a soft second edge around it, so it reads as the place to type on any
-        // background; the edge darkens while you're in it.
-        className={cn("rounded-[1.25rem] border border-line-strong bg-surface shadow-[0_0_0_4px_color-mix(in_oklab,var(--text)_5%,transparent)] transition focus-within:border-[color-mix(in_oklab,var(--text)_55%,transparent)] focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--text)_9%,transparent)]", !hero && "glass")}
+        // The raised panel the rest of the app acts in (BRA-44, BRA-65); its edge darkens while you're in it.
+        className="panel-raised rounded-[1.25rem]"
       >
         <label htmlFor="copilot-input" className="sr-only">Ask Torch</label>
         <textarea
@@ -85,7 +84,7 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
           {busy ? (
             <button type="button" onClick={onStop} aria-label="Stop" className="ml-auto grid size-10 shrink-0 place-items-center rounded-xl border border-line text-text transition hover:bg-hover sm:ml-0"><Square className="size-3.5 fill-current" /></button>
           ) : (
-            <button type="submit" disabled={!value.trim()} aria-label="Send" className="ml-auto grid size-10 shrink-0 place-items-center rounded-xl bg-text text-surface transition active:scale-95 disabled:opacity-30 sm:ml-0"><ArrowUp className="size-[18px]" /></button>
+            <button type="submit" disabled={!value.trim()} aria-label="Send" className="btn-ink ml-auto grid size-10 shrink-0 place-items-center rounded-xl sm:ml-0"><ArrowUp className="size-[18px]" /></button>
           )}
         </div>
       </form>
@@ -122,7 +121,7 @@ function Reads() {
     <div ref={wrap} className="relative min-w-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="ember-reads"
         className="inline-flex h-9 max-w-full items-center gap-2 rounded-xl border border-line px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:text-text aria-expanded:border-text aria-expanded:text-text sm:px-3">
-        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ok" />
+        <BookOpen className="size-4 shrink-0 text-muted" aria-hidden="true" />
         <span className="truncate">Your record<span className="hidden font-normal text-muted sm:inline"> · clubs · events</span></span>
         <ChevronDown className={cn("size-3.5 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>

@@ -108,9 +108,9 @@ export async function RailPeople() {
       <ul className="mt-3 flex flex-col gap-1">
         {people.map((p) => (
           <li key={p.id} className="flex items-center gap-3 rounded-xl px-1.5 py-1.5">
-            <Link href={`/u/${p.id}`} className="shrink-0" tabIndex={-1} aria-hidden="true"><Avatar first={p.first_name} last={p.last_name} size={34} src={avatarSrc(p)} /></Link>
+            <Link href={`/u/${p.id}`} prefetch={false} className="shrink-0" tabIndex={-1} aria-hidden="true"><Avatar first={p.first_name} last={p.last_name} size={34} src={avatarSrc(p)} /></Link>
             <span className="min-w-0 flex-1">
-              <Link href={`/u/${p.id}`} className="block truncate text-[13px] font-medium hover:underline">{`${p.first_name} ${p.last_name}`.trim()}</Link>
+              <Link href={`/u/${p.id}`} prefetch={false} className="block truncate text-[13px] font-medium hover:underline">{`${p.first_name} ${p.last_name}`.trim()}</Link>
               <span className="block truncate text-xs text-muted">{p.shared.length ? `Into ${p.shared[0]}${p.shared.length > 1 ? ` +${p.shared.length - 1}` : ""}` : p.headline || p.field}</span>
             </span>
             <FollowButton id={p.id} name={p.first_name} following={recent.has(p.id)} />

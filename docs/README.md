@@ -2,6 +2,7 @@
 
 ## Start here
 
+- [onboarding.md](onboarding.md): **new engineer? Start here.** Your first hour: what Brazework is, how it's built, how work flows, the hard rules, `npm run setup`, your first issue with `/next` and a passing pull request, and a first-week checklist.
 - [today.md](today.md): **Brazework today (26 Nov).** What it is, everything that's live, who pays, how it runs, and what's next, on one page. Start here.
 - [overview.md](overview.md): **Brazework in plain language.** What it is, how it works, how we know it's working, where everything lives. For anyone.
 - [architecture.md](architecture.md): **the technical version.** System diagram, tech stack, code map, security model, environments, delivery. For engineers.
@@ -23,7 +24,7 @@
 ## Running it
 
 - [operating.md](operating.md): **running the company week to week.** Shipping, testing the school side, demos and the Reel, the weekly rhythm, and what to watch.
-- [team-playbook.md](team-playbook.md): **how the AI engineering team ships.** Intake, Rivet, Temper, and Kiln, what an agent may auto-merge, two at a time, done, and the weekly ship log.
+- [team-playbook.md](team-playbook.md): **how the team ships, people and agents.** Roles, who approves which paths, the Review gate, moving from "Temper + a person" to "Temper only" after 10 merged pull requests, adding an engineer, limits, done, and the weekly ship log.
 - [demo-university.md](demo-university.md): a whole demo school (dean, professor, students, a capstone course) for sales calls, locally today and hosted once there's a domain.
 - [launch.md](launch.md): the launch runbook for Sunday, November 22 (past; kept for the checklists). What's live, what only a founder can do, the days before and after, go/no-go checks, rollback, and every launch link in one list.
 - [product-hunt.md](product-hunt.md): the Product Hunt launch kit (tagline, first comment, gallery, demo script, answers, launch-day checklist).
@@ -36,7 +37,7 @@
 - [automation.md](automation.md): what runs by itself (CI, scans, deploys, Linear sync), what needs a person, and what to add next.
 - [data-model.md](data-model.md): the tables and how they relate.
 - [../CONTRIBUTING.md](../CONTRIBUTING.md): how we ship (checks, tests, migrations, secrets, Linear), and the switch to pull requests when the team grows.
-- [../CLAUDE.md](../CLAUDE.md): working from the Linear board in Claude Code (`/next`, `/ship`, `/standup`).
+- [../AGENTS.md](../AGENTS.md): **the rule book** for every person and AI tool (hard rules, Linear, branches, reviews, limits, the shared Claude Code setup). `CLAUDE.md` points to it.
 - Database checks: [`supabase/maintenance/health-check.sql`](../supabase/maintenance/health-check.sql) (read-only) and [`remove-test-data.sql`](../supabase/maintenance/remove-test-data.sql).
 
 ## History
