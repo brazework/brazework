@@ -56,9 +56,9 @@ struct BuildView: View {
 
   private func load() async {
     guard let me = session.userId else { return }
-    async let b = try? await API.myBuilds(me: me)
-    async let r = try? await API.recordBalance(of: me)
-    let (bNow, rNow) = await (b, r)
+    // The balance and its weeks read the same milestones as the cards: the ones on these projects.
+    let bNow = try? await API.myBuilds(me: me)
+    let rNow = try? await API.recordBalance(projects: (bNow ?? builds ?? []).map(\.id))
     withAnimation(.snappy) { builds = bNow ?? builds ?? []; balance = rNow ?? balance ?? .empty }
   }
 }
@@ -77,9 +77,9 @@ private struct ProjectsHero: View {
     let updates = builds.reduce(0) { $0 + $1.counts.updates }
     ForgeHero(eyebrow: "What you're making", title: "Projects") { EmptyView() } content: {
       VStack(alignment: .leading, spacing: 0) {
-        Text(builds.count == 1 ? "Signed on your project" : "Signed across \(builds.count) projects").font(.footnote).foregroundStyle(p.muted)
+        Text(builds.count > 1 ? "Signed across \(builds.count) projects" : builds.count == 1 ? "Signed on your project" : "Signed on your projects").font(.footnote).foregroundStyle(p.muted)
         HStack(alignment: .bottom) {
-          BalanceNumber(value: signed)
+          BalanceNumber(value: balance?.total ?? signed)
           Spacer(minLength: 12)
           if let balance, !balance.weeks.isEmpty { WeekBars(weeks: balance.weeks.map(\.signed)) }
         }

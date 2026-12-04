@@ -78,15 +78,24 @@ enum RecordWeeks {
 extension API {
   /// Your milestones' status and times, for the record line.
   static func recordBalance(of owner: UUID) async throws -> RecordBalance {
-    // A page at a time (the API returns at most 1,000 rows), so a long record still counts in full.
+    try await RecordWeeks.balance(marks { $0.eq("owner_id", value: owner) })
+  }
+
+  /// The same, for the milestones on these projects (Projects' balance and its weeks).
+  static func recordBalance(projects ids: [String]) async throws -> RecordBalance {
+    guard !ids.isEmpty else { return .empty }
+    return try await RecordWeeks.balance(marks { $0.in("project_id", values: ids) })
+  }
+
+  // A page at a time (the API returns at most 1,000 rows), so a long record still counts in full.
+  private static func marks(_ only: (PostgrestFilterBuilder) -> PostgrestFilterBuilder) async throws -> [RecordMark] {
     var marks: [RecordMark] = [], from = 0
     while true {
-      let page: [RecordMark] = try await supabase.from("milestones").select("status, created_at, reviewed_at")
-        .eq("owner_id", value: owner).order("created_at").range(from: from, to: from + 999).execute().value
+      let page: [RecordMark] = try await only(supabase.from("milestones").select("status, created_at, reviewed_at"))
+        .order("created_at").range(from: from, to: from + 999).execute().value
       marks += page
-      if page.count < 1000 { break }
+      if page.count < 1000 { return marks }
       from += 1000
     }
-    return RecordWeeks.balance(marks)
   }
 }
