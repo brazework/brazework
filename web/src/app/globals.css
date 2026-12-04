@@ -454,24 +454,21 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
    a little stronger. No grid and no line drawings anywhere on a banner (the founders' call): a photo, or
    this light. */
 .cover-blueprint {
-  /* BRA-84: the banked forge of every page's top (page-hero.tsx): dark, a low ember glow along the
-     foot. A club's own colour is the light from the top right; with none, a warm one. */
-  --cover-tint: #ffb27a;
-  --cover-strength: 10%;
+  --cover-tint: #ffffff;
+  --cover-strength: 13%;
   color: #ededef;
   background:
     radial-gradient(70% 170% at 88% -15%, color-mix(in oklab, var(--cover-tint) var(--cover-strength), transparent), transparent 60%),
-    radial-gradient(55% 110% at 84% 150%, rgb(255 132 44 / 0.5), transparent 70%),
-    radial-gradient(45% 100% at 16% 155%, rgb(214 72 22 / 0.4), transparent 70%),
-    linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #2a140a 100%);
+    radial-gradient(40% 90% at 55% 120%, color-mix(in oklab, var(--cover-tint) 5%, transparent), transparent 70%),
+    linear-gradient(180deg, #1b1c20, #0d0e10);
 }
 .cover-blueprint[style*="--cover-tint"] { --cover-strength: 30%; }
-/* A profile with no cover yet: the same banked forge. */
+/* A profile with no cover yet: a soft light in the theme's own colours (no grid, no lines). */
 .cover-empty {
   background:
-    radial-gradient(55% 110% at 84% 150%, rgb(255 132 44 / 0.5), transparent 70%),
-    radial-gradient(45% 100% at 16% 155%, rgb(214 72 22 / 0.4), transparent 70%),
-    linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #2a140a 100%);
+    radial-gradient(520px 220px at 18% 0%, color-mix(in oklab, var(--text) 12%, transparent), transparent 70%),
+    radial-gradient(420px 200px at 95% 110%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
+    var(--surface-2);
 }
 /* How bright a glass edge catches the light: strong on light pages, a hint on dark ones. */
 :root { --glass-hi: rgba(255, 255, 255, 0.75); }
@@ -1581,22 +1578,6 @@ select option { background-color: var(--surface); color: var(--text); }
   background: rgb(255 255 255 / 0.07);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 1px rgb(255 170 110 / 0.28);
   backdrop-filter: blur(6px);
-}
-/* Every other page's top (components/app/page-hero.tsx, BRA-84): the same forge, banked low. The fire
-   sits further down and dimmer, so the band reads as the place's name in the dark with a glow under it. */
-.forge-calm {
-  background:
-    radial-gradient(60% 90% at 84% 132%, rgb(255 132 44 / 0.62), transparent 70%),
-    radial-gradient(50% 80% at 18% 138%, rgb(214 72 22 / 0.5), transparent 70%),
-    radial-gradient(30% 50% at 55% 124%, rgb(255 216 156 / 0.4), transparent 72%),
-    linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #2a140a 100%);
-}
-.forge-calm .forge-heat { opacity: 0.7; }
-.forge-calm .forge-spark { animation-name: forge-spark-low; }
-@keyframes forge-spark-low {
-  0% { translate: 0 0; opacity: 0; }
-  15% { opacity: 0.85; }
-  100% { translate: var(--dx, 0) -5.5rem; opacity: 0; scale: 0.4; }
 }
 /* Under the seam, the record keeps a trace of the fire's warmth, then turns to paper. */
 .record-flush { background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 7%, var(--surface)), var(--surface) 46%); }

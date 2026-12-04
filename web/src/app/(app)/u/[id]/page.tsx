@@ -5,13 +5,11 @@ import { ReportLink } from "@/components/report/report-dialog";
 import { BarChart3, Briefcase, ClipboardList, Eye, FileText, FolderGit2, Lock, MapPin, MessageSquare, Trophy } from "lucide-react";
 import { MoreMenu } from "@/components/app/more-menu";
 import { RecordCard } from "@/components/profile/record-card";
-import { buildTimeline, signedRecordMilestones } from "@/lib/record-timeline";
+import { buildTimeline } from "@/lib/record-timeline";
 import { buildYears } from "@/lib/record-years";
 import { goalTitle } from "@/lib/goals";
 import { CommunityBadge } from "../../communities/_components/badge";
 import { requestTime } from "@/lib/forge";
-import { RecordCurve } from "@/components/app/record-curve";
-import { weeklySigned } from "@/lib/school-analytics";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -21,7 +19,7 @@ import { signersFor, type MemberRow } from "@/lib/signers";
 import { GoalCard, GoalLine } from "@/components/app/goal-card";
 import { loadGoal, loadRecord } from "@/lib/goal-load";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
-import { PlaceBar, Properties, PropertyGroup, btnCls, btnPrimaryCls } from "@/components/app/workspace";
+import { Ledger, PlaceBar, Properties, PropertyGroup, btnCls, btnPrimaryCls } from "@/components/app/workspace";
 import { Ember } from "@/components/ember/ember";
 import { MemberFaces } from "@/components/network/member-faces";
 import { classOf, openToLabel, type ProfileLink } from "@/lib/profile-meta";
@@ -155,8 +153,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   const { data: classRows } = signedIn.length && f.schoolPortal ? await supabase.from("communities").select("id, term").eq("type", "class").in("id", signedIn) : { data: [] };
   const termOf = new Map(((classRows ?? []) as { id: string; term: string }[]).filter((c) => c.term).map((c) => [c.id, c.term]));
   const where = (m: { community_id: string | null; community_name: string }) => (m.community_id && termOf.has(m.community_id) ? `${m.community_name} · ${termOf.get(m.community_id)}` : m.community_name);
-  const signedForRecord = signedRecordMilestones(ms, titles);
-  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
+  const proofBase: ProofItem[] = ms.filter((m) => m.status === "verified" && titles.has(m.project_id)).map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
   // Pro sign-offs (supabase/pro-verification.sql): an engineer's name, title, employer and note. Work
   // they signed comes first: Pro-verified, then club-verified (Linear FIX-72).
   type ProRow = { milestone_id: string; reviewer_name: string; reviewer_title: string; employer_name: string; note: string; created_at: string };
@@ -300,21 +297,16 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
         {!own && !preview && rel && <div className="shrink-0"><ConnectButtons personId={p.id} firstName={p.first_name} relationship={rel} /></div>}
       </header>
 
-      {/* BRA-84: the record as a balance, the same card as Home's (components/app/record-curve.tsx):
-          what's signed in large light type, twelve weeks of it as a line you can scrub, what waits, and
-          the rest of the record (projects, posts, GitHub) as quiet pills that open their place. */}
-      {msOn ? (
-        <RecordCurve className="mt-7" weeks={weeklySigned(signedForRecord.map((m) => m.reviewed_at), requestTime())}
-          total={proof.length + led.length} waiting={mine ? waiting : 0}
-          label={mine ? "Signed results on your record" : "Signed results"}
-          note={signerNames.length ? `Signed by ${signerNames.join(", ")}` : mine ? (waiting ? `${waiting} waiting to be signed` : "Ask someone who saw your work to sign it") : undefined}
-          actions={<>
-            <Link href={mine ? "/projects" : "#projects"} className={recordPill}><FolderGit2 className="size-4" /> {projects.length} project{projects.length === 1 ? "" : "s"}</Link>
-            <Link href="#posts" className={recordPill}>{posts.length} post{posts.length === 1 ? "" : "s"}</Link>
-            {backedCount > 0 && <Link href="#projects" className={recordPill}>{backedCount} backed by GitHub</Link>}
-            {mine && record && <Link href="/dashboard" className={recordPill}>{record.looked ?? 0} looked this month</Link>}
-          </>} />
-      ) : null}
+      {/* The record as a ledger: what's signed leads, in the seal's green. Each figure opens the
+          place that explains it (the proof below, your projects, Progress). */}
+      <Ledger label="Record" className="mt-6" cells={[
+        ...(msOn ? [{ label: "Signed results", value: proof.length + led.length, href: "#proof", tone: (proof.length + led.length ? "ok" : undefined) as "ok" | undefined, hint: signerNames.length ? `by ${signerNames.join(", ")}` : mine ? "Ask someone who saw it" : undefined }] : []),
+        ...(mine && msOn ? [{ label: "Waiting to be signed", value: waiting, href: "/projects", tone: (waiting ? "wait" : undefined) as "wait" | undefined, hint: waiting ? "On your projects" : "Nothing waiting" }] : []),
+        ...(backedCount > 0 ? [{ label: "Backed by GitHub", value: backedCount, href: "#projects", tone: "info" as const }] : []),
+        { label: projects.length === 1 ? "Project" : "Projects", value: projects.length, href: mine ? "/projects" : "#projects", hint: projects.filter((x) => x.status !== "completed").length ? `${projects.filter((x) => x.status !== "completed").length} in progress` : undefined },
+        { label: posts.length === 1 ? "Post" : "Posts", value: posts.length, href: "#posts" },
+        ...(mine && record ? [{ label: "Looked this month", value: record.looked ?? 0, href: "/dashboard", hint: "Progress" }] : []),
+      ]} />
       {wins.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Challenge wins">
           {wins.slice(0, 3).map((w) => (
@@ -458,5 +450,3 @@ function LinkedinMark() {
     </svg>
   );
 }
-
-const recordPill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-medium text-text-2 tabular-nums transition hover:border-line-strong hover:bg-hover/60 hover:text-text";

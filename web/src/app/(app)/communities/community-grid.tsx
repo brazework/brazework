@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { CalendarDays, Check, Flame, GraduationCap, Loader2, Search, Settings2, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
+import { btnCls, btnPrimaryCls } from "@/components/app/workspace";
 import { useMemo, useState, useTransition } from "react";
 import { Celebrate } from "@/components/app/celebrate";
 import { PRIVACY_LABEL, TYPE_LABEL, membersLabel, type Community, type Role } from "@/lib/communities";
@@ -38,7 +39,7 @@ export function CommunityGrid({ items, discover = false, initialQuery = "", empt
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint" />
             <label htmlFor="cq" className="sr-only">Search communities</label>
-            <input id="cq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, field or topic" className="h-10 w-full rounded-lg border border-line bg-surface pr-10 pl-9 text-[13.5px] outline-none transition placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:ring-[3px] focus:ring-text/8" />
+            <input id="cq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, field or topic" className="h-9 w-full rounded-md border border-line bg-surface pr-10 pl-9 text-[13.5px] outline-none transition placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:ring-[3px] focus:ring-text/8" />
             {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>}
           </div>
           {fields.length > 1 && (
@@ -53,7 +54,7 @@ export function CommunityGrid({ items, discover = false, initialQuery = "", empt
           )}
         </div>
       )}
-      <motion.div layout className={cn("grid grid-cols-1 gap-5", discover ? "sm:grid-cols-2 2xl:grid-cols-3" : "lg:grid-cols-2")}>
+      <motion.div layout className={cn("grid grid-cols-1 gap-3", discover && "sm:grid-cols-2 2xl:grid-cols-3")}>
         <AnimatePresence mode="popLayout" initial={false}>
           {shown.map(({ c, role, pulse }, i) => (
             <motion.div key={c.id} layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.03 }}>
@@ -73,53 +74,34 @@ export function ClubRow({ c, role, pulse }: { c: Community; role: Role; pulse?: 
   const verify = pulse?.verify ?? 0;
   // Clubs redesign (2026-11-30): a compact card in the workspace style. Who it is in one row, then a
   // small ledger of what's happening (this week, next up, what waits on you), then the actions.
-  // BRA-84: the same card as a project's (projects/bench-card.tsx): who it is, then its week as a
-  // balance in large light type (posts, and for officers what waits on them), what's next, and pills.
-  const pill = "relative z-10 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition";
-  const big = "mt-1 text-[2rem] leading-none font-[300] tracking-[-0.045em] tabular-nums";
-  const officer = role !== "member";
+  const cell = "min-w-0 px-4 py-2.5";
   return (
-    <article className="bench-card group relative flex flex-col rounded-3xl border border-line bg-surface p-5 sm:p-6">
-      <div className="flex items-start gap-3.5">
-        <CommunityBadge id={c.id} name={c.name} logo={c.logo_path} accent={c.accent} size={44} />
+    <article className="group relative overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] transition-colors hover:border-line-strong">
+      <div className="flex items-start gap-3 p-4">
+        <CommunityBadge id={c.id} name={c.name} logo={c.logo_path} accent={c.accent} size={40} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             {/* The name's link covers the whole card; the links and buttons sit above it. */}
-            <Link href={`/c/${c.id}`} className="truncate text-[16px] font-medium tracking-[-0.015em] after:absolute after:inset-0 after:rounded-3xl after:content-[''] group-hover:underline">{c.name}</Link>
-            {officer && <RoleChip role={role} />}
+            <Link href={`/c/${c.id}`} className="truncate text-[15px] font-semibold tracking-[-0.01em] after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:underline">{c.name}</Link>
+            {role !== "member" && <RoleChip role={role} />}
           </div>
           <MetaLine parts={[membersLabel(c.member_count), c.field, TYPE_LABEL[c.type]]} />
-          {pulse?.school && <p className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">{pulse.school} club</span></p>}
+          {pulse?.school && <p className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-1.5 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">{pulse.school} club</span></p>}
+          {(c.tagline || c.about) && <p className="mt-1.5 line-clamp-2 text-[13.5px] text-text-2 sm:line-clamp-1">{c.tagline || c.about}</p>}
         </div>
-        {pulse && <MemberFaces faces={pulse.faces} ids={pulse.ids} total={c.member_count} size={26} className="hidden shrink-0 sm:flex" />}
-      </div>
-      {(c.tagline || c.about) && <p className="mt-3 line-clamp-2 text-[14px] leading-relaxed text-text-2">{c.tagline || c.about}</p>}
-
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <dl className="flex items-end gap-7">
-          <div>
-            <dt className="text-[12px] text-muted">Posts this week</dt>
-            <dd className={cn(big, pulse?.week ? "text-text" : "text-faint")}>{pulse?.week ?? 0}</dd>
-          </div>
-          {officer && (
-            <div>
-              <dt className="text-[12px] text-muted">To verify</dt>
-              <dd className={cn(big, verify ? "text-wait" : "text-faint")}>{verify}</dd>
-            </div>
-          )}
-        </dl>
-        <p className="min-w-0 max-w-full text-[12.5px] text-muted sm:text-right">
-          <span className="block text-[12px]">Next up</span>
-          {pulse?.next
-            ? <Link href={`/events/${pulse.next.id}`} className="relative z-10 mt-0.5 block truncate font-medium text-text hover:underline">{pulse.next.title} <span className="font-normal text-faint">· {pulse.next.when}</span></Link>
-            : <span className="mt-0.5 block text-text-2">Nothing scheduled</span>}
-        </p>
+        {pulse && <MemberFaces faces={pulse.faces} ids={pulse.ids} total={c.member_count} size={24} className="hidden shrink-0 sm:flex" />}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        {verify > 0 && <Link href={`/c/${c.id}/manage?tab=verify`} className={cn(pill, "btn-ink")}><ShieldCheck className="size-4" /> {verify} to verify</Link>}
-        <Link href={`/c/${c.id}?tab=events`} className={cn(pill, "border border-line hover:border-line-strong hover:bg-hover")}><CalendarDays className="size-4" /> Events</Link>
-        {officer && <Link href={`/c/${c.id}/manage`} className={cn(pill, "text-text-2 hover:bg-hover hover:text-text")}><Settings2 className="size-4" /> Manage</Link>}
+      <dl className="grid grid-cols-2 divide-x divide-line border-t border-line sm:grid-cols-3">
+        <div className={cell}><dt className="text-[11.5px] text-muted">This week</dt><dd className="mt-0.5 text-[13px] font-medium tabular-nums">{pulse?.week ? `${pulse.week} ${pulse.week === 1 ? "post" : "posts"}` : "Quiet so far"}</dd></div>
+        <div className={cell}><dt className="text-[11.5px] text-muted">Next up</dt><dd className="mt-0.5 truncate text-[13px] font-medium">{pulse?.next ? <Link href={`/events/${pulse.next.id}`} className="relative z-10 hover:underline">{pulse.next.title} <span className="font-normal text-faint">· {pulse.next.when}</span></Link> : <span className="font-normal text-muted">Nothing scheduled</span>}</dd></div>
+        <div className={cn(cell, "hidden sm:block")}><dt className="flex items-center gap-1.5 text-[11.5px] text-muted">{role !== "member" && verify > 0 && <span aria-hidden="true" className="size-2 rounded-full border-[1.5px] border-dashed border-wait" />}{role !== "member" ? "To verify" : "Your role"}</dt><dd className={cn("mt-0.5 text-[13px] font-medium tabular-nums", role !== "member" && verify > 0 && "text-wait")}>{role !== "member" ? (verify ? `${verify} waiting` : "All caught up") : "Member"}</dd></div>
+      </dl>
+
+      <div className="relative z-10 flex flex-wrap items-center gap-1.5 border-t border-line bg-surface-2/40 px-4 py-2">
+        {verify > 0 && <Link href={`/c/${c.id}/manage?tab=verify`} className={btnPrimaryCls}><ShieldCheck /> {verify} to verify</Link>}
+        <Link href={`/c/${c.id}?tab=events`} className={btnCls}><CalendarDays /> Events</Link>
+        {role !== "member" && <Link href={`/c/${c.id}/manage`} className={btnCls}><Settings2 /> Manage</Link>}
       </div>
     </article>
   );
@@ -129,12 +111,12 @@ export function ClubRow({ c, role, pulse }: { c: Community; role: Role; pulse?: 
 export function CommunityCard({ c, role, joinable, pulse }: { c: Community; role?: Role; joinable: boolean; pulse?: Pulse }) {
   // No cover strip (Clubs redesign, 2026-11-30): the club's badge and name lead, like everywhere else.
   return (
-    <article className="bench-card group relative flex h-full flex-col rounded-3xl border border-line bg-surface p-5">
+    <article className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] transition-colors hover:border-line-strong">
       <div className="flex items-start gap-3">
         <CommunityBadge id={c.id} name={c.name} logo={c.logo_path} accent={c.accent} size={36} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Link href={`/c/${c.id}`} className="truncate text-[14.5px] font-semibold after:absolute after:inset-0 after:rounded-3xl after:content-[''] group-hover:underline">{c.name}</Link>
+            <Link href={`/c/${c.id}`} className="truncate text-[14.5px] font-semibold after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:underline">{c.name}</Link>
             {role && role !== "member" && <RoleChip role={role} />}
           </div>
           <MetaLine parts={[membersLabel(c.member_count), PRIVACY_LABEL[c.privacy], c.field]} />
