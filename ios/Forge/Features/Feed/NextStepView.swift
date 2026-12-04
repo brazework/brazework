@@ -9,8 +9,6 @@ import SwiftUI
 struct NextStepView: View {
   let goal: WeekGoal?
   var log: () -> Void
-  var newProject: () -> Void = {}
-  var ask: () -> Void = {}
   @Environment(AppNav.self) private var nav
   @Environment(\.palette) private var p
   @Environment(\.openURL) private var openURL
@@ -35,45 +33,24 @@ struct NextStepView: View {
     switch goal.id {
     case "update", "share": log()
     case "join": nav.tab = .clubs
-    // Starting a project and asking a club to sign are native now (BRA-86).
-    case "project": newProject()
-    case "ask": ask()
     default: if let url = URL(string: goal.href, relativeTo: Env.webURL)?.absoluteURL { openURL(url) }
     }
   }
 
-  // The mark, what to do, and one round ink button that does it (the design plan's next step).
   private func card(_ goal: WeekGoal) -> some View {
-    Button { go(goal) } label: {
-      HStack(spacing: 12) {
-        Icon(Self.icon(goal.id)).font(.system(size: 17, weight: .medium)).foregroundStyle(p.brand)
-          .frame(width: 40, height: 40).background(p.brandSoft, in: Circle())
-        VStack(alignment: .leading, spacing: 2) {
-          Text("Your next step".uppercased()).font(.caption2.weight(.semibold)).kerning(0.6).foregroundStyle(p.faint)
-          Text(goal.text).font(.subheadline.weight(.medium)).foregroundStyle(p.text).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-        }
-        Spacer(minLength: 0)
-        Icon("arrow.right").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.onAccent)
-          .frame(width: 44, height: 44).background(p.accent, in: Circle())
+    HStack(spacing: 12) {
+      VStack(alignment: .leading, spacing: 3) {
+        Label("Next step".uppercased(), icon: "safari").labelStyle(.titleAndIcon)
+          .font(.caption2.weight(.semibold)).kerning(0.6).foregroundStyle(p.faint).lineLimit(1)
+        Text(goal.text).font(.headline).foregroundStyle(p.text).fixedSize(horizontal: false, vertical: true)
       }
-      .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, 12)
-      .background(p.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-      .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
-      .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+      Spacer(minLength: 0)
+      Button { go(goal) } label: { Label(goal.action.isEmpty ? "Open" : goal.action, icon: "arrow.right").labelStyle(.titleAndIcon) }
+        .buttonStyle(PrimaryButtonStyle()).frame(maxWidth: 132)
     }
-    .buttonStyle(.plain)
-    .sensoryFeedback(.impact(weight: .light), trigger: goal.id)
-    .accessibilityLabel("Next step: \(goal.text)")
-    .accessibilityHint(goal.action.isEmpty ? "" : goal.action)
-  }
-
-  private static func icon(_ id: String) -> String {
-    switch id {
-    case "verify": "checkmark.seal"
-    case "join": "person.2"
-    case "project": "folder"
-    case "ask": "signature"
-    default: "square.and.pencil"
-    }
+    .padding(16)
+    .background(p.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
+    .accessibilityElement(children: .contain).accessibilityLabel("Next step")
   }
 }

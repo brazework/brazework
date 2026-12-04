@@ -15,10 +15,6 @@ struct FeedView: View {
   @State private var showAlerts = false
   @State private var goal: WeekGoal?
   @State private var ember: EmberStart?
-  @State private var balance: RecordBalance?
-  @State private var builds: [Build] = []
-  @State private var asking = false
-  @State private var newProject = false
 
   struct SearchRoute: Hashable {}
   struct ComposeStart: Identifiable { let id = UUID(); let kind: String; let photo: Bool }
@@ -30,19 +26,10 @@ struct FeedView: View {
         ScrollView {
           LazyVStack(spacing: 12) {
             Color.clear.frame(height: 0).id("top")
-            // The record as a balance, under the forge (BRA-86), as at the top of Home on the web.
-            HomeHero(name: session.profile?.firstName ?? "", balance: balance, unreadAlerts: session.unreadAlerts,
-                     alerts: { showAlerts = true }, search: { path.append(SearchRoute()) },
-                     logResult: { compose = ComposeStart(kind: "result", photo: false) }, askToSign: ask)
-            // What needs you first: this week's goal, the same next step as Home on the web.
-            NextStepView(goal: goal, log: { compose = ComposeStart(kind: "update", photo: false) }, newProject: { newProject = true }, ask: ask)
-            if let balance {
-              HomeHooks(balance: balance, eventsThisWeek: thisWeek.count) { withAnimation(.snappy) { proxy.scrollTo("week", anchor: .top) } }
-            }
-            if !thisWeek.isEmpty {
-              WeekEvents(events: Array(thisWeek.prefix(3)), going: going, toggle: toggleGoing).id("week")
-            }
+            // Ember first, as at the top of Home on the web.
             AskEmberBar { ember = EmberStart() }
+            // What needs you first: this week's goal, the same next step as Home on the web.
+            NextStepView(goal: goal) { compose = ComposeStart(kind: "update", photo: false) }
             ComposerPrompt { kind, photo in compose = ComposeStart(kind: kind, photo: photo) }
             MessagesCard(entries: inbox)
             FeedFilterBar(store: store).padding(.top, 4)
@@ -90,11 +77,25 @@ struct FeedView: View {
         #endif
       }
       .background(p.bg)
-      // The band carries the page's name, the bell and search (BRA-86), so Home has no bar of its own.
       .navigationTitle("Home")
-      .toolbarVisibility(.hidden, for: .navigationBar)
-      .sheet(isPresented: $asking, onDismiss: { Task { await loadRecord(); await loadGoal() } }) { AddMilestoneView(projects: builds, start: builds.first?.id ?? "") }
-      .sheet(isPresented: $newProject, onDismiss: { Task { await loadRecord(); await loadGoal() } }) { NewProjectView { _ in } }
+      .toolbarTitleDisplayMode(.inlineLarge)
+      .toolbar {
+        // Alerts live here now (they were a tab): the bell, with a dot when something's new.
+        ToolbarItem(placement: .primaryAction) {
+          Button { showAlerts = true } label: {
+            Icon(session.unreadAlerts > 0 ? "bell.badge" : "bell")
+          }
+          .accessibilityLabel(session.unreadAlerts > 0 ? "Alerts, \(session.unreadAlerts) new" : "Alerts")
+        }
+        ToolbarItem(placement: .primaryAction) {
+          NavigationLink { SearchView() } label: { Icon("magnifyingglass") }
+            .accessibilityLabel("Search")
+        }
+        ToolbarItem(placement: .primaryAction) {
+          Button { compose = ComposeStart(kind: "update", photo: false) } label: { Icon("square.and.pencil") }
+            .accessibilityLabel("New post")
+        }
+      }
       .navigationDestination(for: Post.self) { PostDetailView(post: $0, feed: store) }
       .navigationDestination(for: PersonRoute.self) { ProfileView(id: $0.id) }
       .navigationDestination(for: InboxItem.self) { ThreadView(item: $0) }
@@ -187,38 +188,11 @@ struct FeedView: View {
     async let mine = (try? await API.myClubs(me: me)) ?? []
     async let all = (try? await API.discoverClubs()) ?? []
     async let next: Void = loadGoal()
-    async let record: Void = loadRecord()
     let (inboxNow, eventsNow, goingNow, peopleNow) = await (i, e, g, pp)
     let mineIds = Set(await mine.map(\.id))
     let clubsNow = await all.filter { !mineIds.contains($0.id) }
     withAnimation(.snappy) { inbox = inboxNow; events = eventsNow; going = goingNow; people = peopleNow; clubs = clubsNow }
     await next
-    await record
-  }
-
-  private var thisWeek: [ForgeEvent] { WeekEvents.thisWeek(events) }
-
-  /// Your record's twelve weeks and your projects (for asking someone to sign).
-  private func loadRecord() async {
-    guard let me = session.userId else { return }
-    async let b = try? await API.recordBalance(of: me)
-    async let mine = (try? await API.myBuilds(me: me)) ?? []
-    let (bNow, buildsNow) = await (b, mine)
-    builds = buildsNow
-    if let bNow { withAnimation(.snappy) { balance = bNow } } else if balance == nil { balance = .empty }
-  }
-
-  /// Ask someone to sign: the native sheet, or first a project when there's none to log it on.
-  private func ask() { if builds.isEmpty { newProject = true } else { asking = true } }
-
-  private func toggleGoing(_ e: ForgeEvent) {
-    guard let me = session.userId else { return }
-    let on = !going.contains(e.id)
-    withAnimation(.snappy) { if on { going.insert(e.id) } else { going.remove(e.id) } }
-    Task {
-      do { try await API.setGoing(e.id, on, me: me) }
-      catch { withAnimation(.snappy) { if on { going.remove(e.id) } else { going.insert(e.id) } } }
-    }
   }
 
   // Keeps the last goal if a read fails, rather than suggesting something wrong.

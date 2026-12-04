@@ -515,6 +515,7 @@ final class JourneyTests: XCTestCase {
     f.password = "short"
     XCTAssertEqual(f.problem, "Choose a password with at least 8 characters.")
     f.password = "forge-test-pass-1"
+    XCTAssertTrue("x@cam.ac.uk".range(of: SignUpForm.academicPattern, options: [.regularExpression, .caseInsensitive]) != nil)
 
     // The local stack confirms emails at once, so sign-up signs you in.
     let result = try await API.signUp(f)
