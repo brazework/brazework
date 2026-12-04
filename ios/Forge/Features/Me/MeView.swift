@@ -14,26 +14,15 @@ struct MeView: View {
   var body: some View {
     NavigationStack {
       List {
+        // The record leads, under the forge (BRA-87): your signed results as the balance, a ring of who
+        // signed them, then the work itself by year.
         if let me = session.profile {
+          RecordHero(profile: me, items: record, edit: { editing = true })
+            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
           Section {
-            VStack(alignment: .leading, spacing: 12) {
-              Avatar(first: me.firstName, last: me.lastName, path: me.avatarPath, size: 72)
-              VStack(alignment: .leading, spacing: 3) {
-                Text(me.name).font(.title2.weight(.bold)).foregroundStyle(p.text)
-                if !me.headline.isEmpty { Text(me.headline).font(.subheadline).foregroundStyle(p.text2) }
-                if !me.field.isEmpty { Text(me.field).font(.footnote).foregroundStyle(p.muted) }
-              }
-              if !me.interests.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                  HStack(spacing: 6) { ForEach(me.interests.prefix(12), id: \.self) { Chip(text: $0) } }
-                }
-              }
-              NavigationLink("View your profile", value: PersonRoute(id: me.id))
-                .font(.subheadline.weight(.semibold))
-            }
-            .padding(.vertical, 6)
-            .listRowBackground(p.surface)
+            NavigationLink("View your profile", value: PersonRoute(id: me.id)).font(.subheadline.weight(.medium))
           }
+          .listRowBackground(p.surface)
         }
         // The record leads: the work someone signed comes before everything else here.
         Section { RecordList(items: record).listRowBackground(p.surface) }
@@ -78,6 +67,8 @@ struct MeView: View {
       .scrollContentBackground(.hidden)
       .background(p.bg)
       .navigationTitle("Record")
+      .toolbarVisibility(.hidden, for: .navigationBar)
+      .contentMargins(.top, 8, for: .scrollContent)
       .task { await loadRecord() }
       .refreshable { await loadRecord() }
       .sheet(isPresented: $editing) { if let me = session.profile { EditProfileView(profile: me) } }
@@ -106,5 +97,75 @@ struct MeView: View {
     Button { openURL(Env.web(path)) } label: {
       HStack { Label(title, icon: icon).foregroundStyle(p.text); Spacer(); Icon("arrow.up.right").font(.caption).foregroundStyle(p.faint) }
     }
+  }
+}
+
+/// The top of Record: the calm forge with your name and field, and under the seam your signed results
+/// with a ring of who stood behind them: club officers, people who signed it themselves, GitHub.
+struct RecordHero: View {
+  let profile: Profile
+  let items: [RecordItem]?
+  var edit: () -> Void
+  @Environment(\.palette) private var p
+  @Environment(\.accessibilityReduceMotion) private var still
+  @State private var drawn: CGFloat = 0
+
+  var body: some View {
+    let signers = RecordLogic.signers(items ?? []), counts = RecordLogic.counts(items ?? [])
+    let total = counts.signed + counts.backed
+    let parts: [(n: Int, color: Color, label: String)] = [(signers.clubs, p.brand, "signed by a club"), (signers.people, p.ok, "signed by people"), (signers.github, p.info, "backed on GitHub")]
+    ForgeHero(eyebrow: profile.field.isEmpty ? nil : profile.field, title: profile.name, sub: profile.headline.isEmpty ? nil : profile.headline) {
+      Avatar(first: profile.firstName, last: profile.lastName, path: profile.avatarPath, size: 52)
+        .overlay(Circle().strokeBorder(Color(hex: 0xFFBE8C).opacity(0.5), lineWidth: 2))
+    } content: {
+      VStack(alignment: .leading, spacing: 0) {
+        HStack(alignment: .bottom) {
+          VStack(alignment: .leading, spacing: 6) {
+            Text("Signed results").font(.footnote).foregroundStyle(p.muted)
+            BalanceNumber(value: total)
+            Text(counts.waiting > 0 ? "\(counts.waiting) waiting to be signed" : "Nothing waiting to be signed").font(.footnote).foregroundStyle(p.faint)
+          }
+          Spacer(minLength: 12)
+          ring(parts, total: total).frame(width: 92, height: 92)
+        }
+        if total > 0 {
+          HStack(spacing: 14) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+              if part.n > 0 {
+                HStack(spacing: 5) { Circle().fill(part.color).frame(width: 7, height: 7); Text("\(part.n) \(part.label)") }
+              }
+            }
+          }
+          .font(.caption).foregroundStyle(p.muted).padding(.top, 12)
+        }
+        HStack(spacing: 8) {
+          ShareLink(item: Env.web("/u/\(profile.id.uuidString.lowercased())")) { Text("Share my record") }.buttonStyle(InkButtonStyle())
+          Button("Edit profile", action: edit).buttonStyle(PillButtonStyle())
+        }
+        .padding(.top, 14)
+      }
+      .padding(.horizontal, 20).padding(.vertical, 18)
+    }
+    .onAppear { if still { drawn = 1 } else if drawn == 0 { withAnimation(.smooth(duration: 0.9).delay(0.15)) { drawn = 1 } } }
+  }
+
+  /// Who signed, as a ring: each kind its share of the circle, drawn in once.
+  private func ring(_ parts: [(n: Int, color: Color, label: String)], total: Int) -> some View {
+    ZStack {
+      Circle().stroke(p.surface2, lineWidth: 10)
+      if total > 0 {
+        let ends = parts.reduce(into: [CGFloat]()) { acc, part in acc.append((acc.last ?? 0) + CGFloat(part.n) / CGFloat(total)) }
+        ForEach(Array(parts.enumerated()), id: \.offset) { i, part in
+          let start = i == 0 ? 0 : ends[i - 1]
+          if part.n > 0 {
+            Circle().trim(from: start * drawn, to: max(start, ends[i] - 0.012) * drawn)
+              .stroke(part.color, style: StrokeStyle(lineWidth: 10, lineCap: .butt))
+              .rotationEffect(.degrees(-90))
+          }
+        }
+      }
+    }
+    .accessibilityElement()
+    .accessibilityLabel(total == 0 ? "Nothing signed yet" : "Who signed: " + parts.filter { $0.n > 0 }.map { "\($0.n) \($0.label)" }.joined(separator: ", "))
   }
 }

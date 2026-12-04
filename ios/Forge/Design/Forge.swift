@@ -33,9 +33,10 @@ struct ForgeFire: View {
     }
   }
 
+  // A soft pool of light that fades to nothing at its own edge (an ellipse, as the web's radial-gradients).
   private func glow(_ c: Color, at p: CGPoint, size: CGSize, opacity: Double) -> some View {
     GeometryReader { g in
-      Ellipse().fill(RadialGradient(colors: [c.opacity(opacity), c.opacity(0)], center: .center, startRadius: 0, endRadius: max(size.width, size.height) / 2))
+      Rectangle().fill(EllipticalGradient(colors: [c.opacity(opacity), c.opacity(opacity * 0.35), c.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
         .frame(width: size.width, height: size.height)
         .position(x: g.size.width * p.x, y: g.size.height * p.y)
     }
@@ -56,7 +57,7 @@ private struct Heat: View {
         let breath = 0.5 - 0.5 * cos(t / 5.5 * 2 * .pi)
         let r = CGRect(x: -size.width * 0.1, y: size.height * (0.55 + 0.04 * breath), width: size.width * 1.2, height: size.height * 0.9)
         ctx.opacity = (calm ? 0.7 : 1) * (0.5 - 0.22 * breath)
-        ctx.fill(Ellipse().path(in: r), with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.59, blue: 0.27), .clear]), center: CGPoint(x: r.midX, y: r.maxY), startRadius: 0, endRadius: r.width / 2))
+        ctx.fill(Rectangle().path(in: CGRect(origin: .zero, size: size)), with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.59, blue: 0.27), .clear]), center: CGPoint(x: r.midX, y: r.maxY), startRadius: 0, endRadius: r.height))
         ctx.opacity = 1
         let rise = calm ? 88.0 : 136.0
         for (x, dx, period, delay) in Self.sparks.prefix(calm ? 3 : 5) {
@@ -100,7 +101,7 @@ struct ForgeHero<Trailing: View, Content: View>: View {
       HStack(alignment: .top, spacing: 12) {
         VStack(alignment: .leading, spacing: 4) {
           if let eyebrow { Text(eyebrow).font(.footnote.weight(.medium)).foregroundStyle(ForgeTone.eyebrow) }
-          Text(title).font(.system(.title, weight: .light)).tracking(-0.8).foregroundStyle(ForgeTone.title)
+          Text(title).font(.system(size: 28, weight: .light)).tracking(-0.9).foregroundStyle(ForgeTone.title)
             .lineLimit(2).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
           if let sub { Text(sub).font(.footnote).foregroundStyle(ForgeTone.sub) }
         }
