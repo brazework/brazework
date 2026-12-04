@@ -11,7 +11,7 @@ import { usePin } from "./use-pin";
 // choosing one scrolls the page to its stretch. Each record ends in a printed signature block, and
 // the signature writes itself as it changes.
 export function WorkScene() {
-  const { ref, pinned, step, go } = usePin(KINDS.length);
+  const { ref, playing, step, go } = usePin(KINDS.length, undefined, 3600);
   const f = KINDS[step];
   const strip = useRef<HTMLDivElement>(null);
   // On a phone the kinds are one sliding strip: keep the one shown in the middle of it.
@@ -31,7 +31,7 @@ export function WorkScene() {
   };
 
   return (
-    <section id="work" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="work-h" className="pin bw-paper" style={{ "--steps": KINDS.length } as React.CSSProperties} data-pinned={pinned || undefined}>
+    <section id="work" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="work-h" className="pin bw-paper" data-playing={playing || undefined} data-step={step}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-14">
           <div className="min-w-0">
@@ -60,7 +60,7 @@ export function WorkScene() {
             </article>
             <p className="mt-3 flex items-center justify-between text-[12px] text-[var(--bw-faint)]">
               <span>Example work and people</span>
-              {pinned && <span className="tabular-nums">{step + 1} of {KINDS.length}</span>}
+              <span className="tabular-nums">{step + 1} of {KINDS.length}</span>
             </p>
           </div>
         </div>

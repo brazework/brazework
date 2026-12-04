@@ -52,6 +52,19 @@ async function newcomer() {
       const href = await hero.getByRole("link", { name: /Ask for a signature|Ask to sign/ }).getAttribute("href");
       if (href !== `/projects/${PID}#log`) throw new Error(`Ask for a signature goes to ${href}`);
     }, page);
+    await step("an older pending request and newly signed old work survive a long milestone history", async () => {
+      psql(`alter table public.milestones disable trigger user;
+        insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, detail, achieved_on, status, created_at, reviewed_at)
+          select '${PID}-old-' || v.status, '${PID}', id, null, '', 'Older record', '', current_date - 120, v.status, now() - interval '120 days', v.reviewed_at
+          from auth.users cross join (values ('pending', null::timestamptz), ('verified', now())) as v(status, reviewed_at) where email = '${email}';
+        insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, detail, achieved_on, status, created_at, reviewed_at)
+          select '${PID}-new-' || n, '${PID}', id, null, '', 'Newer record', '', current_date - 1, 'declined', now() - interval '1 day', now()
+          from auth.users cross join generate_series(1, 501) as n where email = '${email}';
+        alter table public.milestones enable trigger user;`);
+      await go(page, "/feed");
+      await hero.getByText("1 waiting to be signed", { exact: true }).waitFor();
+      await hero.getByText("+2 in 12 weeks", { exact: true }).waitFor();
+    }, page);
   } finally {
     psql(`delete from public.milestones where project_id = '${PID}'; delete from public.projects where id = '${PID}'; delete from auth.users where email = '${email}';`);
     await b.close();

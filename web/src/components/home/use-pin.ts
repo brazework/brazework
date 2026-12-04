@@ -1,11 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-// Scroll-locked scenes (redesign 2026-12). A pinned section is taller than the screen; its stage
-// sticks to the top while the page scrolls through it, and how far you are picks the step. The same
-// query is in home.css (.pin), so the server renders the right height. With reduced motion, or on a
-// very short screen, nothing pins: the steps are plain buttons.
-export const PIN_QUERY = "(prefers-reduced-motion: no-preference) and (min-height: 560px)";
+// A scene's steps (BRA-83). Scenes used to lock to the scroll: a section several screens tall whose
+// stage stuck while a scroll listener picked the step, frame by frame. That stuttered, worst on
+// phones and on the iPhone scenes. Now nothing reads the scroll: a scene plays its steps by itself
+// while it's on screen, the way the hero's deck turns, holds while the visitor points at it or works
+// in it, and stops for good once they pick a step. The scenes stack as cards instead (SceneStack,
+// home.css .bw-stack), which is plain CSS position: sticky. With reduced motion nothing plays: the
+// steps are buttons.
+export const PIN_QUERY = "(prefers-reduced-motion: no-preference)";
 
 export function useMedia(q: string) {
   return useSyncExternalStore(
@@ -15,70 +18,41 @@ export function useMedia(q: string) {
   );
 }
 
-// `progress`: called with how far through the scene the page is (0 to 1) as it changes, for a scene
-// that scrubs something with the scroll (Build it turns its model).
-export function usePin(steps: number, query = PIN_QUERY, progress?: (p: number) => void) {
+// `hold`: how long each step shows before the next, in ms. `query`: when the scene plays at all.
+export function usePin(steps: number, query = PIN_QUERY, hold = 4600) {
   const ref = useRef<HTMLElement>(null);
-  const onProgress = useRef(progress);
-  useEffect(() => { onProgress.current = progress; });
-  const pinned = useMedia(query);
+  const plays = useMedia(query);
   const [step, setStep] = useState(0);
-  // A step the visitor clicked holds until they scroll by hand: a smooth scroll can stop short.
-  const chosen = useRef(false);
+  const [seen, setSeen] = useState(false);
+  const [held, setHeld] = useState(false);
+  // Once the visitor picks a step it's theirs: the scene stops playing by itself.
+  const [chosen, setChosen] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // --p (how far through the scene, 0 to 1) is written only for a scene whose CSS reads it
-    // (data-progress), and only when it changes: a custom property on a section restyles everything
-    // inside it, so writing it every frame on every scene made scrolling stutter on phones (BRA-80).
-    const writes = el.hasAttribute("data-progress");
-    if (!pinned) { if (writes) el.style.setProperty("--p", "1"); return; }
-    let frame = 0, near = true, last = "";
-    const read = () => {
-      frame = 0;
-      if (!near) return;
-      const r = el.getBoundingClientRect();
-      const len = el.offsetHeight - innerHeight;
-      const p = len > 0 ? Math.min(1, Math.max(0, -r.top / len)) : 0;
-      const ps = p.toFixed(3);
-      if (ps === last) return;
-      last = ps;
-      if (writes) el.style.setProperty("--p", ps);
-      onProgress.current?.(p);
-      // Someone typing in the scene (the signing card) keeps their step, even if focusing the field
-      // or a phone's keyboard nudges the page.
-      const typing = document.activeElement instanceof HTMLInputElement && el.contains(document.activeElement);
-      if (!chosen.current && !typing) setStep(Math.min(steps - 1, Math.floor(p * steps)));
-    };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
-    const byHand = () => { chosen.current = false; };
-    // Only a scene on or near the screen reads its position.
-    const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) onScroll(); }, { rootMargin: "50% 0px" });
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.4 });
     io.observe(el);
-    read();
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    addEventListener("wheel", byHand, { passive: true });
-    addEventListener("touchstart", byHand, { passive: true });
+    // Pointing at it, or working in it (focus, typing), holds the step.
+    const on = () => setHeld(true), off = () => setHeld(false);
+    const blur = (e: FocusEvent) => { if (!el.contains(e.relatedTarget as Node | null)) setHeld(false); };
+    el.addEventListener("pointerenter", on); el.addEventListener("pointerleave", off);
+    el.addEventListener("focusin", on); el.addEventListener("focusout", blur);
     return () => {
-      cancelAnimationFrame(frame);
       io.disconnect();
-      removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll);
-      removeEventListener("wheel", byHand); removeEventListener("touchstart", byHand);
+      el.removeEventListener("pointerenter", on); el.removeEventListener("pointerleave", off);
+      el.removeEventListener("focusin", on); el.removeEventListener("focusout", blur);
     };
-  }, [pinned, steps]);
+  }, []);
 
-  // Choosing a step: show it, and while pinned, scroll to its stretch so the page agrees.
-  const go = useCallback((k: number) => {
-    setStep(k);
-    const el = ref.current;
-    if (!pinned || !el) return;
-    chosen.current = true;
-    const top = el.getBoundingClientRect().top + scrollY;
-    const len = el.offsetHeight - innerHeight;
-    scrollTo({ top: top + (len * (k + 0.5)) / steps, behavior: "smooth" });
-  }, [pinned, steps]);
+  const playing = plays && seen && !held && !chosen && steps > 1;
+  useEffect(() => {
+    if (!playing) return;
+    const t = setTimeout(() => setStep((k) => (k + 1) % steps), hold);
+    return () => clearTimeout(t);
+  }, [playing, step, steps, hold]);
 
-  return { ref, pinned, step, go };
+  const go = useCallback((k: number) => { setChosen(true); setStep(k); }, []);
+
+  return { ref, playing, step, go };
 }

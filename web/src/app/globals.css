@@ -659,6 +659,26 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 .nav-icon-on { color: var(--brand); }
 
+/* ---------- Your projects (projects/bench-card.tsx, BRA-82) ----------
+   Each project as an account card: a lit top edge and a soft two-step shadow; the log box in a soft
+   well of its own. */
+.bench-card { box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -20px rgb(0 0 0 / 0.22); transition: border-color 0.15s ease; }
+.bench-card:hover { border-color: var(--border-strong); }
+.bench-log { background: color-mix(in oklab, var(--surface-2) 75%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--border) 60%, transparent); }
+
+/* ---------- Adding a milestone (u/[id]/milestones.tsx, BRA-82) ----------
+   The dialog rises in; the preview sits on a faint stage of its own; the choice you picked is a raised
+   card; the preview card warms to the signed colour once all three parts are filled. */
+@keyframes ms-rise { from { opacity: 0; translate: 0 14px; scale: 0.985; } }
+.ms-dialog[open] { animation: ms-rise 0.38s cubic-bezier(0.16, 1, 0.3, 1); }
+.ms-stage { background: radial-gradient(28rem 18rem at 50% 0%, color-mix(in oklab, var(--ok) 6%, transparent), transparent 70%), color-mix(in oklab, var(--surface-2) 55%, var(--surface)); }
+.ms-choice-on { background: var(--surface); box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px -10px rgb(0 0 0 / 0.3); }
+.ms-card { box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.05), 0 14px 32px -18px rgb(0 0 0 / 0.28); }
+.ms-card-ready { box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--ok) 35%, transparent), 0 18px 40px -18px color-mix(in oklab, var(--ok) 45%, transparent); }
+@keyframes ms-seal { 0% { scale: 0.4; opacity: 0; } 60% { scale: 1.08; opacity: 1; } }
+.ms-sent-seal { color: var(--ok); background: color-mix(in oklab, var(--ok) 12%, var(--surface)); box-shadow: 0 0 0 8px color-mix(in oklab, var(--ok) 7%, transparent); animation: ms-seal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ms-dialog[open], .ms-sent-seal { animation: none; } }
+
 /* ---------- Torch, Brazework's AI (components/ember/ember.tsx) ----------
    A glowing glass orb with light swirling inside. --ember-a is its bright tone, --ember-b its deep
    tone, --ember-c the accent that swirls through it.  */

@@ -67,11 +67,11 @@ export function Torch() {
     { title: "Nothing is saved until you say yes", body: "Torch never signs anything and never posts on its own. Try it: the buttons answer.", island: islandAt(3) },
   ];
 
-  const { ref, pinned, step: at, go } = usePin(steps.length, `${PIN_QUERY} and ((min-width: 1024px) or (min-height: 700px))`);
+  const { ref, playing, step: at, go } = usePin(steps.length, PIN_QUERY, 4200);
   const island = steps[at].island;
 
   return (
-    <section id="torch" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="torch-h" className="pin bw-paper bw-paper-2" style={{ "--steps": steps.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={at}>
+    <section id="torch" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="torch-h" className="pin bw-paper bw-paper-2" data-playing={playing || undefined} data-step={at}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-4 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
           <div className="min-w-0">

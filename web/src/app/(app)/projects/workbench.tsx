@@ -6,6 +6,7 @@ import { SectionHead } from "@/components/app/workspace";
 import { HeroBalance, PageHero, WeekBars, heroPill } from "@/components/app/page-hero";
 import { weekSummary } from "@/lib/build-step";
 import { BenchCard } from "./bench-card";
+import { cn } from "@/lib/forge";
 
 export type BenchProject = { id: string; title: string; summary: string; status: string; private: boolean; updated_at: string; verified: number; waiting: number; updates: number; weeks: number[]; cover?: { name: string; src: string } | null; model?: { name: string; src: string } | null; log: { id: string; body: string; status: string; created_at: string }[] };
 
@@ -67,7 +68,7 @@ export function Workbench({ projects, interests, copilot, stack, specsOn = false
           </>} />
       </PageHero>
       <SectionHead id="bench-h" title="Your projects" count={projects.length} note="Log today’s work, then ask someone who saw it to sign it" />
-      <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+      <ul className={cn("grid grid-cols-1 items-start gap-5", projects.length > 1 && "lg:grid-cols-2")}>
         {projects.map((p) => <BenchCard key={p.id} p={p} attach={filesOn} />)}
       </ul>
     </section>

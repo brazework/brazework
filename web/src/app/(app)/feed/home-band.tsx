@@ -1,11 +1,12 @@
 import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Flame, PenLine, Send, UserRound } from "lucide-react";
 import { RecordCurve } from "@/components/app/record-curve";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
 import { loadGoal } from "@/lib/goal-load";
 import { goalTitle } from "@/lib/goals";
-import { weekly, type Mark } from "@/lib/school-analytics";
+import { weekly, weekOf, type Mark } from "@/lib/school-analytics";
 import { getViewer } from "@/lib/supabase/server";
 import { loadLoop } from "@/lib/week-load";
 
@@ -23,23 +24,20 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
   const now = requestTime();
   const f = await dbFeatures();
   const professional = profile?.account_type === "professional";
-  // Your milestones, newest first: when each was asked and signed draws the line, and the newest
-  // one's project is where "Ask for a signature" goes.
-  const [loop, mine, school, goal] = await Promise.all([
+  const [loop, marks, newest, school, goal] = await Promise.all([
     loadLoop(supabase, user.id, now, professional),
+    f.milestones ? loadRecordMarks(supabase, user.id, now) : [],
     f.milestones
-      ? supabase.from("milestones").select("status, created_at, reviewed_at, project_id").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).limit(500)
-      : Promise.resolve({ data: [] }),
+      ? supabase.from("milestones").select("project_id").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).order("id").limit(1).maybeSingle()
+      : { data: null },
     supabase.rpc("my_school"),
     f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
   ]);
-  const ms = (mine.data ?? []) as (Mark & { project_id: string })[];
   const s = school.data as { domain?: string; school?: string } | null;
   const schoolName = s?.domain ? s.school || s.domain : "";
-  const nWaiting = ms.filter((m) => m.status === "pending").length;
-  const { streak, verified } = loop;
+  const { streak, verified, pending: nWaiting } = loop;
   const working = goal && goal.status === "active" ? goalTitle(goal) : "";
-  const fresh = verified === 0 && ms.length === 0;
+  const fresh = verified === 0 && !newest.data;
   // Each spark's place, drift, speed and start, fixed so the server and the browser agree.
   const sparks = [[8, 14, 5.2, 0], [19, -10, 6.4, 1.8], [31, 18, 4.8, 3.1], [46, -14, 5.8, 0.9], [58, 12, 6.8, 2.6], [69, -8, 5.0, 4.0], [81, 16, 6.0, 1.2], [92, -12, 5.4, 3.5]];
 
@@ -63,7 +61,7 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
           )}
         </div>
       </div>
-      <RecordCurve flush compact weeks={weekly(ms, now, 12)} total={verified} waiting={nWaiting}
+      <RecordCurve flush compact weeks={weekly(marks, now, 12)} total={verified} waiting={nWaiting}
         label={fresh ? "Your record starts here" : "Signed results on your record"}
         note={fresh
           ? "Log what you build, then ask someone who saw it to sign. Each signature adds one here."
@@ -71,12 +69,30 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
         actions={
           <>
             <Link href="/feed#composer" className="btn-ink inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium sm:h-10 sm:px-4 sm:text-sm"><PenLine className="size-4" aria-hidden="true" /> Log work</Link>
-            {ms[0] && <Link href={`/projects/${ms[0].project_id}#log`} className={pillCls}><Send className="size-4" aria-hidden="true" /> <span className="sm:hidden">Ask to sign</span><span className="max-sm:hidden">Ask for a signature</span></Link>}
+            {newest.data && <Link href={`/projects/${newest.data.project_id}#log`} className={pillCls}><Send className="size-4" aria-hidden="true" /> <span className="sm:hidden">Ask to sign</span><span className="max-sm:hidden">Ask for a signature</span></Link>}
             <Link href="/profile#proof" className={pillCls}><UserRound className="size-4" aria-hidden="true" /> Your record</Link>
           </>
         } />
     </section>
   );
+}
+
+// Book signatures by review week and waiting requests by the week they were created.
+async function loadRecordMarks(supabase: SupabaseClient, owner: string, now: number): Promise<Mark[]> {
+  const since = new Date(weekOf(now) - 11 * 7 * 864e5).toISOString();
+  const pageSize = 500;
+  const marks: Mark[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data } = await supabase.from("milestones")
+      .select("status, created_at, reviewed_at")
+      .eq("owner_id", owner)
+      .or(`and(status.eq.verified,reviewed_at.gte.${since}),and(status.in.(pending,disputed),created_at.gte.${since})`)
+      .order("id")
+      .range(offset, offset + pageSize - 1);
+    if (!data?.length) return marks;
+    marks.push(...data);
+    if (data.length < pageSize) return marks;
+  }
 }
 
 const pillCls = "inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13.5px] font-medium sm:h-10 sm:px-4 sm:text-sm text-text transition hover:border-line-strong hover:bg-hover/60";

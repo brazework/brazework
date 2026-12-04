@@ -1,5 +1,5 @@
 "use client";
-import { Link2, Paperclip } from "lucide-react";
+import { BadgeCheck, FolderGit2, GraduationCap, House, Link2, Paperclip, ScrollText, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cleanBuild, signupHref } from "@/lib/front-door";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -7,7 +7,7 @@ import { cn } from "@/lib/forge";
 import { Seal, Signature } from "./braid";
 
 // The hero (redesign 2026-12): Brazework's own line, said once, calmly, and the box to start. On
-// paper, warmed from below by a copper glow, with a deck of signed work under it: a flight computer,
+// paper, behind frosted glass that shows the product itself (Frost, BRA-83), warmed from below by a copper glow, with a deck of signed work under it: a flight computer,
 // a sponsored gripper, a battery result, a hackathon win, an internship rig, a concrete canoe. One
 // card at a time comes to the front and its signer's name writes itself in. Built for people who
 // build (engineering-led, for the first schools), but it never turns anyone away. What the visitor
@@ -18,7 +18,12 @@ export function Hero() {
   return (
     <section id="top" aria-labelledby="top-h" className="bw-hero relative isolate">
       <div className="bw-hero-glow" aria-hidden="true" />
+      {/* Soft lights of brazing heat behind the glass: copper, amber, a cool steel. */}
+      <div className="bw-orbs" aria-hidden="true"><span /><span /><span /><span /></div>
+      <Frost />
       <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-36 text-center sm:px-6 md:pt-44">
+        {/* Phones: no product panes. The headline sits on one sheet of frosted glass over the lights. */}
+        <div className="bw-glass" aria-hidden="true" />
         <h1 id="top-h" className="bw-display bw-rise text-[clamp(3rem,7.4vw,6.25rem)]">Build it. Prove it.<br />Own it.</h1>
         <p className="bw-rise mt-7 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[var(--bw-muted)]" style={{ "--i": 1 } as React.CSSProperties}>
           Log what you build, and the professor, sponsor or manager who saw it signs it with their name. A record of your real work, and it&apos;s yours for good.
@@ -121,6 +126,46 @@ function Deck() {
         ))}
       </div>
       <p className="mt-4 text-center text-[12px] text-[var(--bw-faint)]">Example work and people</p>
+    </div>
+  );
+}
+
+// Behind the headline, the product itself under frosted glass (BRA-83): the sidebar, Home's balance
+// card, a signed result and the moment someone signs, drawn with the app's own tokens so they follow
+// the theme. Nearer panes are sharper, farther ones softer, and they drift a little as the page
+// scrolls on a scroll timeline (home.css), which the browser runs on the compositor. Decoration only:
+// hidden from assistive tech, and every name and number is an example.
+function Frost() {
+  return (
+    <div aria-hidden="true" className="bw-frost">
+      <div className="fp fp-side fp-far">
+        <p className="flex items-center gap-2 px-2 pb-3 text-[13px] font-semibold tracking-[-0.01em]"><span className="fp-mark" />Brazework</p>
+        {[[House, "Home"], [GraduationCap, "School"], [FolderGit2, "Projects"], [Users, "Clubs"], [ScrollText, "Record"]].map(([I, t], k) => {
+          const Icon = I as typeof House;
+          return <p key={t as string} className={cn("fp-row", k === 0 && "is-on")}><Icon className="size-3.5" />{t as string}</p>;
+        })}
+      </div>
+      <div className="fp fp-balance">
+        <p className="text-[11.5px] text-[var(--bw-muted)]">Signed results on your record</p>
+        <p className="mt-1 text-[2.6rem] leading-none font-[300] tracking-[-0.05em]">12</p>
+        <p className="mt-1 text-[11px] text-[var(--accent-bw)]">+3 this term</p>
+        <svg viewBox="0 0 200 52" className="mt-3 h-12 w-full" preserveAspectRatio="none">
+          <defs><linearGradient id="fp-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--accent-bw)" stopOpacity="0.22" /><stop offset="1" stopColor="var(--accent-bw)" stopOpacity="0" /></linearGradient></defs>
+          <path d="M0 46 L18 44 L36 44 L54 38 L72 38 L90 33 L108 30 L126 30 L144 22 L162 18 L180 12 L200 8 L200 52 L0 52 Z" fill="url(#fp-fill)" />
+          <path d="M0 46 L18 44 L36 44 L54 38 L72 38 L90 33 L108 30 L126 30 L144 22 L162 18 L180 12 L200 8" fill="none" stroke="var(--accent-bw)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <p className="mt-3 flex gap-1.5"><span className="fp-pill is-ink">Log work</span><span className="fp-pill">Ask to sign</span></p>
+      </div>
+      <div className="fp fp-piece fp-far">
+        <p className="flex items-center justify-between text-[10.5px] text-[var(--bw-muted)]"><span>Battery Lab</span><span className="inline-flex items-center gap-1 text-[var(--accent-bw)]"><Seal size={12} />Signed</span></p>
+        <p className="mt-1.5 text-[13.5px] leading-snug font-medium tracking-[-0.01em]">Kept 92% of capacity after 500 cycles</p>
+        <p className="bw-script mt-2.5 text-[1.35rem] text-[var(--pen)]">Priya Nair</p>
+      </div>
+      <div className="fp fp-note">
+        <span className="fp-face">LM</span>
+        <span className="min-w-0"><span className="block truncate text-[12.5px] font-medium">L. Moreau signed your result</span><span className="block text-[11px] text-[var(--bw-muted)]">Soft gripper trial · just now</span></span>
+        <BadgeCheck className="size-4 shrink-0 text-[var(--accent-bw)]" />
+      </div>
     </div>
   );
 }
