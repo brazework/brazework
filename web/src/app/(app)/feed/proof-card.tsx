@@ -14,6 +14,8 @@ export type Proof = {
 };
 
 export function ProofCard({ p, reason = "" }: { p: Proof; reason?: string }) {
+  // "Dr. Priya Lee, Assistant Professor · utexas.edu" signs as "Dr. Priya Lee".
+  const hand = (p.vouched_by ? p.vouched_by.split(/,| · /)[0] : p.reviewer_name)?.trim();
   return (
     <article className="feed-card overflow-hidden rounded-2xl border-[color-mix(in_oklab,var(--ok)_22%,var(--border))] feed-sheet">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[color-mix(in_oklab,var(--ok)_16%,var(--border))] bg-[color-mix(in_oklab,var(--ok)_6%,var(--surface))] px-5 py-3 sm:px-6">
@@ -33,7 +35,11 @@ export function ProofCard({ p, reason = "" }: { p: Proof; reason?: string }) {
         </div>
       </div>
       <div className="flex items-center justify-between border-t border-line px-5 py-3 text-xs text-faint sm:px-6">
-        <span className="font-medium text-ok">Signed work</span>
+        {/* The signer's hand, as on the landing page's signed cards (BRA-79); the stamp above prints the name. */}
+        <span className="flex min-w-0 items-baseline gap-2">
+          {hand && <span aria-hidden="true" className="sig truncate text-[22px] leading-none text-text">{hand}</span>}
+          <span className="shrink-0 font-medium text-ok">Signed work</span>
+        </span>
         <Link prefetch={false} href={`/projects/${p.project.id}`} className="group/see inline-flex items-center gap-1 font-medium text-text hover:underline">See the project <ArrowRight className="size-3.5 transition group-hover/see:translate-x-0.5" /></Link>
       </div>
     </article>

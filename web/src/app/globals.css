@@ -514,10 +514,6 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
   border: 1px solid var(--border);
   box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.1);
 }
-/* BRA-79: buttons are pills, as on the landing page. An ink button drawn inline with a small corner
-   becomes one without editing each; cards and selected tiles (larger corners) keep theirs. */
-:is(a, button).rounded-lg:is(.btn-ink, .bg-accent-grad, .bg-accent.text-on-accent, .bg-text.text-surface, .bg-text.text-bg),
-:is(a, button).rounded-md:is(.btn-ink, .bg-accent-grad, .bg-accent.text-on-accent, .bg-text.text-surface, .bg-text.text-bg) { border-radius: 999px; }
 /* Premium pass (BRA-44): every ink button in the app (bg-text or bg-accent with the matching text
    colour) gets the light btn-ink has, without touching each button's markup. */
 :is(a, button, label, span).bg-text:is(.text-surface, .text-bg), :is(a, button, label, span).bg-accent.text-on-accent {
@@ -549,6 +545,12 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 .gem-info { --gem: var(--info); }
 .gem-tag { --gem: var(--tag); }
 }
+
+/* BRA-79: buttons are pills, as on the landing page. An ink button drawn inline with a small corner
+   becomes one without editing each; cards and selected tiles (larger corners) keep theirs. Outside the
+   components layer on purpose: it has to beat the button's own rounded-* utility. */
+:is(a, button):is(.rounded-md, .rounded-lg):is(.btn-ink, .bg-accent-grad, .bg-accent.text-on-accent, .bg-text.text-surface, .bg-text.text-bg),
+:is(a, button).rounded-xl:is(.btn-ink, .bg-accent-grad) { border-radius: 999px; }
 
 :root {
   --raised-top: rgb(255 255 255 / 0.9);

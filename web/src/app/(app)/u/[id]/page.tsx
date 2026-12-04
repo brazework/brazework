@@ -329,7 +329,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           <section id="projects" data-tour="projects-tab" className="scroll-mt-24">
             <SwitchTabs
               name="Profile"
-              trailing={mine ? <div className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={p.interests ?? []} copilot={copilotOn} stack={stackOn} specsOn={f.projectSpecs} /></div> : undefined}
+              trailing={mine ? <div className="[&>button]:h-8 [&>button]:rounded-full [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={p.interests ?? []} copilot={copilotOn} stack={stackOn} specsOn={f.projectSpecs} /></div> : undefined}
               items={[
                 {
                   id: "projects", label: "Projects", count: projects.length,

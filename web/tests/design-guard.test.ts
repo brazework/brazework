@@ -1,5 +1,6 @@
-// The redesign's rules, kept (Linear FIX-87). Buttons have 8px corners, nothing glows, nothing lifts
+// The redesign's rules, kept (Linear FIX-87). Form fields have 8px corners, nothing glows, nothing lifts
 // on hover: one-off classes in a page are how a design system drifts, so this fails CI instead.
+// BRA-79 made buttons pills, as on the landing page, so the corner rule now covers fields only.
 // Avatars, dots and small chips are still round; only button-shaped things are checked.
 // Run: npm test
 import assert from "node:assert/strict";
@@ -50,8 +51,23 @@ test("the guard tells a button from an avatar or a chip", () => {
   assert.equal(classRun(`a="size-9 rounded-full" b="h-9 px-4"`, 11), "size-9 rounded-full", "one class string, not its neighbours");
 });
 
-test("buttons and inputs use rounded-lg, not pills", () => {
-  assert.deepEqual(find(/(?<=^|[\s"'`])rounded-full(?=[\s"'`]|$)/g, buttonShaped), [], "use rounded-lg (or <Button>)");
+// A form field: the class run sits on an <input>, <textarea> or <select>, or in a field class constant.
+export const fieldLine = (line: string) => /<(input|textarea|select)\b|\b(input|field)(Cls|Class)\b/.test(line);
+
+test("the guard tells a field from a button", () => {
+  assert.equal(fieldLine(`<input className="h-10 rounded-full px-3" />`), true);
+  assert.equal(fieldLine(`const fieldCls = "h-10 rounded-full px-3";`), true);
+  assert.equal(fieldLine(`<button className="h-10 rounded-full px-4">Save</button>`), false);
+});
+
+test("form fields use rounded-lg, not pills", () => {
+  const re = /(?<=^|[\s"'`])rounded-full(?=[\s"'`]|$)/g;
+  const hits = files.flatMap((f) =>
+    f.lines.flatMap((line, i) =>
+      fieldLine(line) ? [...line.matchAll(re)].filter((m) => buttonShaped(classRun(line, m.index ?? 0))).map(() => `${f.path}:${i + 1}`) : [],
+    ),
+  );
+  assert.deepEqual(hits, [], "a field keeps rounded-lg; only buttons are pills");
 });
 
 test("nothing glows: no accent-coloured drop shadows, no blurred glow blobs", () => {
