@@ -20,7 +20,7 @@ export function Signature({ name, role, date, write, className }: { name: string
       <dl className="sigblock-print">
         <div><dt>Printed name</dt><dd>{name}</dd></div>
         <div><dt>Role</dt><dd>{role}</dd></div>
-        <div className="max-sm:hidden"><dt>Date</dt><dd>{date}</dd></div>
+        <div><dt>Date</dt><dd>{date}</dd></div>
       </dl>
     </div>
   );

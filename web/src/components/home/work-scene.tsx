@@ -1,26 +1,15 @@
 "use client";
 import { Paperclip } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Seal, Signature } from "./braid";
 import { KINDS } from "./work";
-import { usePin } from "./use-pin";
+import { DESKTOP_MOTION, usePin } from "./use-pin";
 
-// What counts (redesign 2026-12), scroll-locked: the scene pins and each stretch of scrolling turns
-// to the next kind of work, so the visitor sees the same signed record for a class build, a
-// capstone signed by its sponsor, research, a club, an internship and a job. Engineering-led. The kinds are also tabs;
-// choosing one scrolls the page to its stretch. Each record ends in a printed signature block, and
-// the signature writes itself as it changes.
+// Each kind of work shows the same record format with its evidence and signer.
 export function WorkScene() {
-  const { ref, playing, step, go } = usePin(KINDS.length, undefined, 3600);
+  const { ref, playing, step, go } = usePin(KINDS.length, DESKTOP_MOTION, 3600);
   const f = KINDS[step];
   const strip = useRef<HTMLDivElement>(null);
-  // On a phone the kinds are one sliding strip: keep the one shown in the middle of it.
-  useEffect(() => {
-    const s = strip.current;
-    const tab = s?.querySelector<HTMLElement>(`[data-k="${step}"]`);
-    if (!s || !tab || getComputedStyle(s).overflowX !== "auto") return;
-    s.scrollTo({ left: tab.offsetLeft - s.clientWidth / 2 + tab.offsetWidth / 2, behavior: "smooth" });
-  }, [step]);
   const onKey = (e: React.KeyboardEvent) => {
     const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
     if (!d) return;
@@ -36,7 +25,7 @@ export function WorkScene() {
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-14">
           <div className="min-w-0">
             <h2 id="work-h" className="bw-h2">Everything you build, on one record.</h2>
-            <p className="mt-4 max-w-[28rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Class, capstone, lab, club or job: it&apos;s logged and signed the same way. Only the person who signs changes.</p>
+            <p className="mt-4 max-w-[28rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">Class, capstone, lab, club or job: it&apos;s logged and signed the same way. Only the person who signs changes.</p>
             <div ref={strip} role="tablist" aria-label="Kinds of work" aria-orientation="vertical" onKeyDown={onKey} className="bw-kinds mt-6 lg:mt-8">
               {KINDS.map((x, k) => (
                 <button key={x.id} type="button" role="tab" id={`work-tab-${x.id}`} aria-selected={k === step} aria-controls="work-card" tabIndex={k === step ? 0 : -1} data-k={k}

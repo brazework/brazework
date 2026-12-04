@@ -2,12 +2,12 @@
 import { Link2, Paperclip } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cleanBuild, signupHref } from "@/lib/front-door";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/forge";
+import { DESKTOP_MOTION, useMedia } from "./use-pin";
 import { Seal, Signature } from "./braid";
 
 // The hero (redesign 2026-12): Brazework's own line, said once, calmly, and the box to start. On
-// paper, with one frosted surface warmed by copper light and a deck of signed work below: a flight computer,
+// paper, with diffused copper light and a deck of signed work below: a flight computer,
 // a sponsored gripper, a battery result, a hackathon win, an internship rig, a concrete canoe. One
 // card at a time comes to the front and its signer's name writes itself in. Built for people who
 // build (engineering-led, for the first schools), but it never turns anyone away. What the visitor
@@ -18,13 +18,12 @@ export function Hero() {
   return (
     <section id="top" aria-labelledby="top-h" className="bw-hero relative isolate">
       <div className="bw-hero-glow" aria-hidden="true" />
-      <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-32 text-center sm:px-6 md:pt-36">
-        <div className="bw-glass" aria-hidden="true" />
+      <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-[calc(7rem+env(safe-area-inset-top))] text-center sm:px-6 md:pt-[calc(9rem+env(safe-area-inset-top))]">
         <h1 id="top-h" className="bw-display bw-rise text-[clamp(3rem,7.4vw,6.25rem)]">Build it. Prove it.<br />Own it.</h1>
-        <p className="bw-rise mt-7 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[var(--bw-muted)]" style={{ "--i": 1 } as React.CSSProperties}>
+        <p className="bw-rise mt-5 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[var(--bw-muted)]" style={{ "--i": 1 } as React.CSSProperties}>
           Log what you build, and the professor, sponsor or manager who saw it signs it with their name. A record of your real work, and it&apos;s yours for good.
         </p>
-        <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="bw-rise mt-10 w-full max-w-[32rem]" style={{ "--i": 2 } as React.CSSProperties}>
+        <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="bw-rise mt-7 w-full sm:mt-9 max-w-[32rem]" style={{ "--i": 2 } as React.CSSProperties}>
           <label htmlFor="hero-build" className="sr-only">What did you build?</label>
           <div className="bw-ask">
             <input id="hero-build" name="build" value={typed} maxLength={300} autoComplete="off" enterKeyHint="go" onChange={(e) => setTyped(e.target.value)}
@@ -63,7 +62,7 @@ const HOLD = 5200;
 // under it pick a card; the active tab fills as its time runs. Every card shares one grid cell, so
 // the deck is as tall as its tallest card and none is ever cut off.
 function Deck() {
-  const still = useReducedMotion();
+  const autoplay = useMedia(DESKTOP_MOTION);
   const [now, setNow] = useState(0);
   const [held, setHeld] = useState(false);
   const [seen, setSeen] = useState(true);
@@ -75,7 +74,7 @@ function Deck() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const running = !still && !held && seen;
+  const running = autoplay && !held && seen;
   useEffect(() => {
     if (!running) return;
     const t = setTimeout(() => setNow((k) => (k + 1) % PIECES.length), HOLD);
@@ -84,7 +83,7 @@ function Deck() {
   const n = PIECES.length;
 
   return (
-    <div ref={ref} className="bw-showcase relative mx-auto mt-16 w-full max-w-[44rem] px-5 sm:px-6 md:mt-20"
+    <div ref={ref} className="bw-showcase relative mx-auto mt-10 w-full max-w-[44rem] px-5 sm:px-6 md:mt-20"
       onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
       <figure className="bw-rise relative" style={{ "--i": 3 } as React.CSSProperties}>
         <div className="bw-deck" aria-live="polite">
@@ -94,7 +93,7 @@ function Deck() {
             return (
               <article key={p.tab} className="bw-sheet bw-deck-card" data-pos={pos < 3 ? pos : "gone"} aria-hidden={!front} inert={!front}>
                 <p className="flex items-center justify-between gap-3 text-[13px] text-[var(--bw-muted)]">
-                  <span className="truncate">{p.where}</span>
+                  <span className="min-w-0">{p.where}</span>
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-[var(--accent-bw)]"><Seal size={16} />Signed</span>
                 </p>
                 <p className="mt-3 text-left text-[clamp(1.25rem,2.6vw,1.75rem)] leading-[1.18] font-[420] tracking-[-0.025em] text-balance">{p.work}</p>
