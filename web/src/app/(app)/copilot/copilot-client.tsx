@@ -1,7 +1,7 @@
 "use client";
 import { emberCreditCost } from "@/lib/ember-credits";
 import type { Preset } from "@/lib/copilot-presets";
-import { ArrowRight, BadgeCheck, CalendarCheck, Check, CircleSlash, Compass, Copy, CornerDownRight, FileText, FolderKanban, GitBranch, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, TriangleAlert, Users, Waypoints, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck, Check, CircleSlash, Compass, Copy, CornerDownRight, FileText, FolderKanban, GitBranch, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Waypoints, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCopilot } from "@/components/copilot/use-copilot";
@@ -98,8 +98,8 @@ export function CopilotSoon({ drafts = null }: { drafts?: React.ReactNode }) {
       <TorchBand big title="Torch is almost here" sub="Your AI teammate on Brazework. It looks things up, then gets things done with your OK." mood="sleepy" />
       <div className="record-flush px-6 pt-8 pb-10 sm:px-10">
         <div className="mx-auto max-w-2xl">
-          <h2 className="text-[13px] text-muted">What Torch will do</h2>
-          <ul className="mt-3 divide-y divide-line border-y border-line">
+          <h2 id="torch-will-do" className="text-[13px] text-muted">What Torch will do</h2>
+          <ul aria-labelledby="torch-will-do" className="mt-3 divide-y divide-line border-y border-line">
             {CAPS.map((c) => (
               <li key={c.title} className="flex gap-4 py-4">
                 <Gem size="sm"><c.icon /></Gem>
@@ -499,7 +499,7 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
 }
 
 // Your chats as tabs, the way an AI browser keeps its pages down the side (BRA-93): grouped by when, the
-// open one raised and lit by the orb, a close button on each to delete it.
+// open one raised and lit by the orb. Deleting one is a trash button, not a tab's ×: it deletes for good.
 const WHEN = (iso: string) => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "Today" : d < 7 ? "This week" : "Earlier"; };
 function ChatRail({ list, current, opening, onOpen, onNew, onDelete, onDeleteAll }: { list: ChatSummary[]; current: string | null; opening: string | null; onOpen: (id: string) => void; onNew: () => void; onDelete: (id: string) => void; onDeleteAll: () => void }) {
   const groups = list.reduce<{ when: string; chats: ChatSummary[] }[]>((g, c) => {
@@ -524,7 +524,7 @@ function ChatRail({ list, current, opening, onOpen, onNew, onDelete, onDeleteAll
                     {opening === c.id ? <Loader2 className="size-4 shrink-0 animate-spin text-muted" aria-hidden="true" /> : c.id === current ? <Ember size={16} /> : <MessageCircle className="size-4 shrink-0 text-faint" aria-hidden="true" />}
                     <span className="truncate">{c.title || "New chat"}</span>
                   </button>
-                  <button type="button" onClick={() => onDelete(c.id)} aria-label={`Delete chat: ${c.title}`} className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-text focus-visible:opacity-100"><X className="size-3.5" /></button>
+                  <button type="button" onClick={() => onDelete(c.id)} aria-label={`Delete chat: ${c.title}`} className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-text focus-visible:opacity-100"><Trash2 className="size-3.5" /></button>
                 </li>
               ))}
             </ul>
