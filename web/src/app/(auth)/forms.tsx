@@ -91,8 +91,8 @@ export function LoginForm({ next, confirmed, resetExpired, linkExpired, provider
   return (
     <div className="rise-in flex flex-col gap-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{joining ? "Log in to join the club" : "Welcome back"}</h1>
-        <p className="mt-2 text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Log in to see what your field is building."}</p>
+        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{joining ? "Log in to join the club" : "Welcome back"}</h1>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Log in to see what your field is building."}</p>
       </div>
       {confirmed && <Notice tone="ok"><MailCheck className="size-4 shrink-0" /> Your email is confirmed. Log in to continue.</Notice>}
       {linkExpired && <Notice tone="danger">That link was already used or has expired. Log in below, or have a new code emailed to you.</Notice>}
@@ -198,8 +198,8 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build }: {
     <form onSubmit={submitWithoutReset(action)} className="rise-in flex flex-col gap-5">
       <SignupSteps at="account" />
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Create your account</h1>
-        <p className="mt-2 text-muted">Free. Your work, signed by the people who saw it.</p>
+        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Create your account</h1>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">Free. Your work, signed by the people who saw it.</p>
       </div>
       {invite && <input type="hidden" name="invite" value={invite} />}
       {clubName && <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">You&apos;re joining <strong className="font-medium">{clubName}</strong>. Create your account and you&apos;ll land in the club once you&apos;re set up.</p>}
@@ -241,8 +241,8 @@ export function VerifyPanel({ email }: { email: string }) {
         <MailCheck className="relative size-7 text-accent" />
       </div>
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Check your inbox</h1>
-        <p className="mt-2 text-muted">
+        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Check your inbox</h1>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">
           We sent a confirmation email to <span className="text-text">{email || "your email"}</span>. Open its link, on this device or any other, and you&apos;ll carry on from there.
         </p>
       </div>
@@ -286,8 +286,8 @@ export function ForgotForm() {
       <div className="rise-in flex flex-col items-start gap-5">
         <div className="grid size-14 place-items-center rounded-2xl bg-accent/10"><MailCheck className="size-7 text-accent" /></div>
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Check your inbox</h1>
-          <p className="mt-2 text-muted">If an account uses that address, a reset link is on its way. Open it in this browser.</p>
+          <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Check your inbox</h1>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-muted">If an account uses that address, a reset link is on its way. Open it in this browser.</p>
         </div>
         <Link href="/login" className="text-sm text-accent hover:underline">Back to log in</Link>
       </div>
@@ -296,8 +296,8 @@ export function ForgotForm() {
     <form onSubmit={submitWithoutReset(action)} className="rise-in flex flex-col gap-5">
       <div className="grid size-14 place-items-center rounded-2xl bg-accent/10"><KeyRound className="size-7 text-accent" /></div>
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Forgot your password?</h1>
-        <p className="mt-2 text-muted">Enter your email and we&apos;ll send you a link to choose a new one.</p>
+        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Forgot your password?</h1>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">Enter your email and we&apos;ll send you a link to choose a new one.</p>
       </div>
       <Field label="Email"><input name="email" type="email" autoComplete="email" className={inputCls} autoFocus /></Field>
       <ErrorLine message={state.message} />
@@ -312,7 +312,7 @@ export function ResetForm({ signedIn }: { signedIn: boolean }) {
   if (!signedIn)
     return (
       <div className="rise-in flex flex-col items-start gap-5">
-        <h1 className="text-3xl font-semibold tracking-tight">This link has expired</h1>
+        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">This link has expired</h1>
         <p className="text-muted">Reset links work once, in the browser where you asked for them.</p>
         <Button href="/forgot">Send a new link</Button>
       </div>
@@ -320,8 +320,8 @@ export function ResetForm({ signedIn }: { signedIn: boolean }) {
   return (
     <form onSubmit={submitWithoutReset(action)} className="rise-in flex flex-col gap-5">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Choose a new password</h1>
-        <p className="mt-2 text-muted">At least 8 characters. You&apos;ll stay signed in.</p>
+        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Choose a new password</h1>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">At least 8 characters. You&apos;ll stay signed in.</p>
       </div>
       <Field label="New password"><PasswordInput name="password" autoComplete="new-password" autoFocus /></Field>
       <Field label="Confirm new password"><PasswordInput name="confirm" autoComplete="new-password" /></Field>
