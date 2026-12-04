@@ -1,6 +1,7 @@
 import SwiftUI
 
-// Clubs and events: where members meet. One tab, two lists.
+// Clubs and events: where members meet (BRA-91). The calm forge with your clubs as the balance and
+// their marks beside it, Clubs and Events as ink and pill, then your clubs and the ones to find as cards.
 struct ClubsView: View {
   enum Section: String, CaseIterable { case clubs = "Clubs", events = "Events" }
   @Environment(Session.self) private var session
@@ -13,19 +14,31 @@ struct ClubsView: View {
   }()
   @State private var mine: [Club]?
   @State private var discover: [Club] = []
+  @State private var weekEvents = 0
   @State private var query = ""
   @State private var path = NavigationPath()
 
   var body: some View {
     NavigationStack(path: $path) {
-      Group {
-        if section == .events { EventsList() } else { clubList }
+      ScrollView {
+        VStack(spacing: 14) {
+          ClubsHero(mine: mine, eventsThisWeek: weekEvents, section: $section)
+          if section == .events { EventsList(embedded: true) } else { clubCards }
+        }
+        .padding(.horizontal, 16).padding(.bottom, 24)
+        .animation(.snappy, value: section)
       }
-      .safeAreaInset(edge: .top) {
-        Picker("Show", selection: $section) { ForEach(Section.allCases, id: \.self) { Text($0.rawValue) } }
-          .pickerStyle(.segmented).padding(.horizontal, 16).padding(.bottom, 6)
-      }
+      .contentMargins(.top, 8, for: .scrollContent)
       .background(p.bg)
+      .toolbarVisibility(.hidden, for: .navigationBar)
+      .refreshable { await load() }
+      .task {
+        await load()
+        #if DEBUG
+        // For screenshots: FORGE_TEST_CLUB=<club id> opens that club.
+        if let id = ProcessInfo.processInfo.environment["FORGE_TEST_CLUB"], path.isEmpty, let c = (mine ?? []).first(where: { $0.id == id }) ?? discover.first(where: { $0.id == id }) { path.append(c) }
+        #endif
+      }
       .navigationTitle(section.rawValue)
       .navigationDestination(for: Club.self) { ClubView(club: $0) }
       .navigationDestination(for: ForgeEvent.self) { EventDetailView(event: $0) }
@@ -35,26 +48,34 @@ struct ClubsView: View {
     }
   }
 
-  private var clubList: some View {
-    List {
-      if let mine, !mine.isEmpty {
-        SwiftUI.Section("Your clubs") { ForEach(filtered(mine)) { row($0) } }
-      }
-      SwiftUI.Section(mine?.isEmpty == false ? "Discover" : "Find your club") {
-        ForEach(filtered(discover.filter { c in !(mine ?? []).contains { $0.id == c.id } })) { row($0) }
-      }
+  @ViewBuilder private var clubCards: some View {
+    HStack(spacing: 8) {
+      Icon("magnifyingglass").foregroundStyle(p.faint)
+      TextField("Search clubs", text: $query).textInputAutocapitalization(.never)
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
-    .overlay { if mine == nil { ProgressView() } }
-    .searchable(text: $query, prompt: "Search clubs")
-    .refreshable { await load() }
-    .task {
-      await load()
-      #if DEBUG
-      // For screenshots: FORGE_TEST_CLUB=<club id> opens that club.
-      if let id = ProcessInfo.processInfo.environment["FORGE_TEST_CLUB"], path.isEmpty, let c = (mine ?? []).first(where: { $0.id == id }) ?? discover.first(where: { $0.id == id }) { path.append(c) }
-      #endif
+    .padding(.horizontal, 16).frame(minHeight: 46)
+    .background(p.surface, in: Capsule())
+    .overlay(Capsule().strokeBorder(p.border, lineWidth: 0.5))
+    if mine == nil {
+      ProgressView().padding(.top, 30)
+    } else {
+      if let mine, !filtered(mine).isEmpty { card("Your clubs", filtered(mine)) }
+      let rest = filtered(discover.filter { c in !(mine ?? []).contains { $0.id == c.id } })
+      if !rest.isEmpty { card(mine?.isEmpty == false ? "Discover" : "Find your club", rest) }
+    }
+  }
+
+  private func card(_ title: String, _ clubs: [Club]) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(title).font(.footnote.weight(.medium)).foregroundStyle(p.muted).padding(.leading, 4)
+      VStack(spacing: 0) {
+        ForEach(Array(clubs.enumerated()), id: \.element.id) { i, c in
+          NavigationLink(value: c) { row(c) }.buttonStyle(.plain)
+          if i < clubs.count - 1 { Divider().overlay(p.border).padding(.leading, 70) }
+        }
+      }
+      .background(p.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
     }
   }
 
@@ -64,38 +85,105 @@ struct ClubsView: View {
   }
 
   private func row(_ c: Club) -> some View {
-    NavigationLink(value: c) {
-      HStack(spacing: 12) {
-        ClubMark(name: c.name)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(c.name).font(.body.weight(.semibold)).foregroundStyle(p.text)
-          Text("\(c.memberCount) member\(c.memberCount == 1 ? "" : "s")\(c.field.isEmpty ? "" : " · \(c.field)")").font(.caption).foregroundStyle(p.muted)
-        }
+    HStack(spacing: 12) {
+      ClubMark(name: c.name, size: 44)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(c.name).font(.body.weight(.medium)).foregroundStyle(p.text).lineLimit(1)
+        Text("\(c.memberCount) member\(c.memberCount == 1 ? "" : "s")\(c.field.isEmpty ? "" : " · \(c.field)")").font(.caption).foregroundStyle(p.muted).lineLimit(1)
       }
-      .padding(.vertical, 2)
+      Spacer(minLength: 8)
+      Icon("chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.faint)
     }
-    .listRowBackground(p.surface)
+    .padding(.horizontal, 14).padding(.vertical, 12)
+    .contentShape(Rectangle())
   }
 
   private func load() async {
     guard let me = session.userId else { return }
     async let m = API.myClubs(me: me)
     async let d = API.discoverClubs()
+    async let e = API.upcomingEvents()
     mine = (try? await m) ?? []
     discover = (try? await d) ?? []
+    weekEvents = WeekEvents.thisWeek((try? await e) ?? []).count
   }
 }
 
+/// The top of Clubs: how many you're in as the balance, their marks overlapping beside it, this week's
+/// events, and Clubs / Events as the hero's two buttons.
+private struct ClubsHero: View {
+  let mine: [Club]?
+  let eventsThisWeek: Int
+  @Binding var section: ClubsView.Section
+  @Environment(\.palette) private var p
+
+  var body: some View {
+    let n = mine?.count ?? 0
+    ForgeHero(eyebrow: "Where you meet", title: "Clubs") { EmptyView() } content: {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(n == 1 ? "Your club" : "Your clubs").font(.footnote).foregroundStyle(p.muted)
+        HStack(alignment: .center) {
+          BalanceNumber(value: n)
+          Spacer(minLength: 12)
+          HStack(spacing: -12) {
+            ForEach(Array((mine ?? []).prefix(4).enumerated()), id: \.element.id) { i, c in
+              ClubMark(name: c.name, size: 46).overlay(RoundedRectangle(cornerRadius: 46 * 0.3, style: .continuous).strokeBorder(p.surface, lineWidth: 2.5)).zIndex(Double(-i))
+            }
+          }
+        }
+        .padding(.top, 6)
+        Text(eventsThisWeek == 1 ? "1 event this week" : "\(eventsThisWeek) events this week").font(.footnote).foregroundStyle(p.faint).padding(.top, 8)
+        HStack(spacing: 8) {
+          ForEach(ClubsView.Section.allCases, id: \.self) { s in
+            Button(s.rawValue) { section = s }
+              .buttonStyle(SegmentButtonStyle(on: section == s))
+              .accessibilityAddTraits(section == s ? .isSelected : [])
+          }
+        }
+        .sensoryFeedback(.selection, trigger: section)
+        .padding(.top, 14)
+      }
+      .padding(.horizontal, 20).padding(.vertical, 18)
+    }
+  }
+}
+
+/// The hero's switch: the place you're on in ink, the other a quiet pill.
+// (Drawn here rather than by calling InkButtonStyle/PillButtonStyle's makeBody: a style made by hand
+// isn't given the environment, so it would read the light palette in dark mode.)
+struct SegmentButtonStyle: ButtonStyle {
+  var on: Bool
+  @Environment(\.palette) private var p
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.subheadline.weight(.medium))
+      .padding(.horizontal, 16).frame(minHeight: 44)
+      .foregroundStyle(on ? p.onAccent : p.text)
+      .background(on ? p.accent : configuration.isPressed ? p.surface2 : p.surface, in: Capsule())
+      .overlay(Capsule().strokeBorder(on ? .clear : p.border, lineWidth: 1))
+      .opacity(on && configuration.isPressed ? 0.85 : 1)
+      .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+      .animation(.snappy(duration: 0.2), value: on)
+  }
+}
+
+/// A club's mark: a small piece of the forge, dark and lit from below, with its initial in the band's
+/// light (the same in clubs, chats and search).
 struct ClubMark: View {
   var name: String
   var size: CGFloat = 40
-  @Environment(\.palette) private var p
   var body: some View {
     Text(String(name.prefix(1)).uppercased())
-      .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
-      .foregroundStyle(p.onAccent)
+      .font(.system(size: size * 0.42, weight: .light))
+      .foregroundStyle(ForgeTone.title)
       .frame(width: size, height: size)
-      .background(p.gradient, in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+      .background {
+        ZStack {
+          LinearGradient(colors: [Color(hex: 0x100A07), Color(hex: 0x1C110B), Color(hex: 0x3B1A0B)], startPoint: .top, endPoint: .bottom)
+          EllipticalGradient(colors: [Color(red: 1, green: 0.52, blue: 0.17).opacity(0.75), .clear], center: UnitPoint(x: 0.7, y: 1.15), startRadiusFraction: 0, endRadiusFraction: 0.75)
+        }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
       .accessibilityHidden(true)
   }
 }
@@ -116,17 +204,19 @@ struct ClubView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
-        HStack(spacing: 14) {
-          ClubMark(name: club.name, size: 60)
-          VStack(alignment: .leading, spacing: 4) {
-            Text(club.name).font(.title2.weight(.bold)).foregroundStyle(p.text)
-            Text("\(club.memberCount) members · \(club.isPublic ? "Public" : "Approval to join")").font(.subheadline).foregroundStyle(p.muted)
+        // The club under the forge (BRA-91): its field, name and members on the band, then what you do here.
+        ForgeHero(eyebrow: club.field.isEmpty ? "Club" : club.field, title: club.name,
+                  sub: "\(club.memberCount) member\(club.memberCount == 1 ? "" : "s") · \(club.isPublic ? "Public" : "Approval to join")") {
+          ClubMark(name: club.name, size: 52).overlay(RoundedRectangle(cornerRadius: 52 * 0.3, style: .continuous).strokeBorder(Color(hex: 0xFFBE8C).opacity(0.4), lineWidth: 1))
+        } content: {
+          VStack(alignment: .leading, spacing: 12) {
+            if !club.about.isEmpty { Text(club.about).font(.subheadline).foregroundStyle(p.text2) }
+            joinButton
+            if let error { Text(error).font(.footnote).foregroundStyle(p.danger) }
           }
+          .padding(.horizontal, 20).padding(.vertical, 18)
         }
-        if !club.about.isEmpty { Text(club.about).font(.body).foregroundStyle(p.text2) }
-        joinButton
-        if let error { Text(error).font(.footnote).foregroundStyle(p.danger) }
-        Text("Posts").font(.headline).foregroundStyle(p.text).padding(.top, 8)
+        Text("Posts").font(.footnote.weight(.medium)).foregroundStyle(p.muted).padding(.top, 6).padding(.leading, 4)
         if posts == nil { ProgressView().frame(maxWidth: .infinity) }
         if posts?.isEmpty == true { EmptyState(icon: "text.bubble", title: "No posts yet", message: role == nil ? "Join to see and share what members are building." : "Share the first update.") }
         ForEach(feed.items) { item in
@@ -158,15 +248,12 @@ struct ClubView: View {
   @ViewBuilder private var joinButton: some View {
     if let role {
       Label(role == "member" ? "You're a member" : "You're \(role == "admin" ? "an" : "a") \(role)", icon: "checkmark.circle.fill")
-        .font(.subheadline.weight(.medium)).foregroundStyle(p.muted)
-      HStack(spacing: 10) {
-        Button { Task { await openChat() } } label: { Label("Club chat", icon: "bubble.left.and.bubble.right.fill") }
-          .buttonStyle(PrimaryButtonStyle())
-        Button { newTeam = true } label: {
-          Label("Team chat", icon: "person.2.badge.plus").font(.body.weight(.semibold)).foregroundStyle(p.text)
-            .frame(maxWidth: .infinity, minHeight: 50).background(p.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        .font(.footnote.weight(.medium)).foregroundStyle(p.ok)
+      HStack(spacing: 8) {
+        Button { Task { await openChat() } } label: { Label("Club chat", icon: "bubble.left.and.bubble.right") }
+          .buttonStyle(InkButtonStyle())
+        Button { newTeam = true } label: { Label("Team chat", icon: "person.2.badge.plus") }
+          .buttonStyle(PillButtonStyle())
       }
       .disabled(working)
       if API.isOfficer(role) {
@@ -183,7 +270,7 @@ struct ClubView: View {
       Label("Request sent", icon: "clock").font(.subheadline.weight(.medium)).foregroundStyle(p.muted)
     } else {
       Button { Task { await join() } } label: { Text(club.isPublic ? "Join club" : "Ask to join") }
-        .buttonStyle(PrimaryButtonStyle())
+        .buttonStyle(InkButtonStyle())
         .disabled(working)
     }
   }

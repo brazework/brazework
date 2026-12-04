@@ -7,21 +7,28 @@ struct EventsList: View {
   @State private var events: [ForgeEvent]?
   @State private var going: Set<String> = []
   @State private var opened: ForgeEvent?
+  /// Inside another scroll view (Clubs, under its hero): just the rows.
+  var embedded = false
 
   var body: some View {
-    ScrollView {
-      LazyVStack(spacing: 12) {
-        if events == nil { ProgressView().padding(.top, 60) }
-        if events?.isEmpty == true { EmptyState(icon: "calendar", title: "No upcoming events", message: "Club build nights, talks and career fairs show up here.") }
-        ForEach(events ?? []) { e in
-          NavigationLink(value: e) { EventRow(event: e, going: going.contains(e.id)) }.buttonStyle(.plain)
-        }
-      }
-      .padding(16)
+    if embedded {
+      rows.task { await load() }.navigationDestination(item: $opened) { EventDetailView(event: $0) }
+    } else {
+      ScrollView { rows.padding(16) }
+        .refreshable { await load() }
+        .task { await load() }
+        .navigationDestination(item: $opened) { EventDetailView(event: $0) }
     }
-    .refreshable { await load() }
-    .task { await load() }
-    .navigationDestination(item: $opened) { EventDetailView(event: $0) }
+  }
+
+  private var rows: some View {
+    LazyVStack(spacing: 12) {
+      if events == nil { ProgressView().padding(.top, 60) }
+      if events?.isEmpty == true { EmptyState(icon: "calendar", title: "No upcoming events", message: "Club build nights, talks and career fairs show up here.") }
+      ForEach(events ?? []) { e in
+        NavigationLink(value: e) { EventRow(event: e, going: going.contains(e.id)) }.buttonStyle(.plain)
+      }
+    }
   }
 
   private func load() async {
@@ -38,13 +45,14 @@ struct DateTile: View {
   var size: CGFloat = 52
   @Environment(\.palette) private var p
   var body: some View {
+    // As on Home (WeekEvents): the weekday in copper, the day in light type.
     VStack(spacing: 0) {
-      Text(date.formatted(.dateTime.month(.abbreviated)).uppercased()).font(.system(size: size * 0.2, weight: .bold)).foregroundStyle(p.onAccent).frame(maxWidth: .infinity).padding(.vertical, 2).background(p.accent)
-      Text(date.formatted(.dateTime.day())).font(.system(size: size * 0.4, weight: .bold, design: .rounded)).foregroundStyle(p.text).frame(maxHeight: .infinity)
+      Text(date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.system(size: size * 0.2, weight: .semibold)).foregroundStyle(p.brand)
+      Text(date.formatted(.dateTime.day())).font(.system(size: size * 0.42, weight: .light)).monospacedDigit().foregroundStyle(p.text)
     }
     .frame(width: size, height: size)
-    .background(p.surface2)
-    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .background(p.brandSoft.opacity(0.6))
+    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     .accessibilityHidden(true)
   }
 }

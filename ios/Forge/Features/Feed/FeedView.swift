@@ -19,6 +19,8 @@ struct FeedView: View {
   @State private var builds: [Build] = []
   @State private var asking = false
   @State private var newProject = false
+  @State private var showSettings = false
+  @State private var editingProfile = false
 
   struct SearchRoute: Hashable {}
   struct ComposeStart: Identifiable { let id = UUID(); let kind: String; let photo: Bool }
@@ -33,7 +35,9 @@ struct FeedView: View {
             // The record as a balance, under the forge (BRA-86), as at the top of Home on the web.
             HomeHero(name: session.profile?.firstName ?? "", balance: balance, unreadAlerts: session.unreadAlerts,
                      alerts: { showAlerts = true }, search: { path.append(SearchRoute()) },
-                     logResult: { compose = ComposeStart(kind: "result", photo: false) }, askToSign: ask)
+                     logResult: { compose = ComposeStart(kind: "result", photo: false) }, askToSign: ask,
+                     me: session.profile, openProfile: { if let id = session.profile?.id { path.append(PersonRoute(id: id)) } },
+                     editProfile: { editingProfile = true }, settings: { showSettings = true })
             // What needs you first: this week's goal, the same next step as Home on the web.
             NextStepView(goal: goal, log: { compose = ComposeStart(kind: "update", photo: false) }, newProject: { newProject = true }, ask: ask)
             if let balance {
@@ -102,6 +106,8 @@ struct FeedView: View {
       .navigationDestination(for: ForgeEvent.self) { EventDetailView(event: $0) }
       .navigationDestination(for: Club.self) { ClubView(club: $0) }
       .navigationDestination(for: SearchRoute.self) { _ in SearchView() }
+      .navigationDestination(isPresented: $showSettings) { SettingsView() }
+      .sheet(isPresented: $editingProfile) { if let me = session.profile { EditProfileView(profile: me) } }
       .sheet(isPresented: $showAlerts, onDismiss: { Task { await session.refreshBadges() } }) { AlertsView() }
       .refreshable { await reload(); await loadModules() }
       .task(id: store.tab) { await reload() }
