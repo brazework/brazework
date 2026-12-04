@@ -195,38 +195,42 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   }, page);
 
 
-  await step("Torch on the iPhone: pick an example, scroll it from one sentence to a yes", async () => {
+  await step("Torch on the iPhone: pick an example, review the draft, and see it in Record", async () => {
     const torch = page.locator("#torch");
     await torch.getByRole("heading", { name: "Nothing is saved until you say yes" }).waitFor();
     if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
-    // Pick the work example, scroll to the last step, and say yes: the screen answers, and sends nothing.
+    // Pick the work example. The keyboard should stay in the phone as review replaces the draft.
     await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
-    // The last step's screen shows only while that step sits in the middle of the screen, so a plain
-    // click() can't answer it reliably. When its first try misses on a slow runner (the screen still
-    // sliding in), Playwright retries with the button scrolled to the bottom of the screen. That moves
-    // the story back a step and hides the button, and the click waits out its 30 s (CI, five times
-    // between 2026-11-28 and 12-01, always parked on step 3). So: center the last step, let its screen
-    // settle, click the button where it is without Playwright's retry scrolling (force), and go again
-    // if no answer shows. The answer showing proves the real mouse click landed on the button.
-    const yes = torch.getByRole("button", { name: "Yes, save it" });
+    const review = torch.getByRole("button", { name: "Review result" });
+    const ask = torch.getByRole("button", { name: "Ask to sign", exact: true });
     const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
     for (let i = 0; i < 5 && !(await answered.isVisible()); i++) {
       // Picking the fourth step holds it there (use-pin.ts, BRA-83).
       await torch.getByRole("button", { name: "Nothing is saved until you say yes" }).click();
       await page.waitForFunction(() => document.getElementById("torch")?.getAttribute("data-step") === "3", null, { timeout: 5000 }).catch(() => {});
-      if (!(await yes.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
-      await yes.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
-      await yes.click({ force: true, timeout: 3000 }).catch(() => {});
+      if (!(await review.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
+      await review.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
+      await review.press("Enter", { timeout: 3000 });
+      const cancel = torch.getByRole("button", { name: "Cancel", exact: true });
+      await page.waitForFunction(() => document.activeElement?.textContent === "Cancel");
+      await cancel.press("Tab");
+      await page.waitForFunction(() => document.activeElement?.textContent === "Ask to sign");
+      await ask.press("Enter");
       await answered.waitFor({ timeout: 2000 }).catch(() => {});
     }
     await answered.waitFor();
-    // A real iPhone 17 Pro (iphone.tsx): a 402 × 874 pt screen, and the Dynamic Island opens to say it was saved.
+    // Check the 402 × 874 pt screen proportions and the native app’s idle island.
     const phone = await torch.locator("figure.iphone").evaluate((f) => {
       const s = f.querySelector(".iphone-screen").getBoundingClientRect();
       return { ratio: s.width / s.height, island: f.querySelector(".iphone-island").dataset.phase, says: f.querySelector(".iphone-island").textContent };
     });
     if (Math.abs(phone.ratio - 402 / 874) > 0.003) throw new Error(`the iPhone's screen isn't to scale (${phone.ratio.toFixed(4)})`);
-    if (phone.island !== "alert" || !/Saved to your record/.test(phone.says)) throw new Error(`the Dynamic Island didn't open on save (${phone.island})`);
+    if (phone.island !== "idle" || phone.says) throw new Error("the Torch demo shows an extra Dynamic Island activity");
+    await torch.getByRole("button", { name: "See signed example", exact: true }).click({ force: true });
+    await torch.getByText("Signed by R. Okoro", { exact: true }).waitFor();
+    await torch.getByText(/This is an example/).waitFor();
+    await torch.getByRole("button", { name: "Return to Torch" }).click({ force: true });
+    await answered.waitFor();
   }, page);
 
   await step("who it's for: students, professionals, clubs and schools, each with where to start; companies get a line", async () => {
@@ -391,6 +395,31 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the landing page scrolls sideways on a phone");
   }, phone);
 
+  await step("phone: sections scroll in order, all examples fit, and Torch has native review controls", async () => {
+    await go(phone, "/");
+    const deck = phone.getByRole("tablist", { name: "Signed work" });
+    if ((await deck.getByRole("tab").count()) !== 6) throw new Error("the signed work examples are missing");
+    const fits = await deck.evaluate((tabs) => tabs.scrollWidth <= tabs.clientWidth);
+    if (!fits) throw new Error("signed work examples need a sideways swipe");
+    const positions = await phone.locator(".bw-stack > .pin").evaluateAll((scenes) =>
+      scenes.map((scene) => ({ id: scene.id, top: scene.offsetTop, height: scene.offsetHeight, position: getComputedStyle(scene).position })));
+    for (const [index, scene] of positions.entries()) {
+      if (scene.position === "sticky" || (index && scene.top < positions[index - 1].top + positions[index - 1].height)) {
+        throw new Error(`#${scene.id} overlaps the previous section`);
+      }
+    }
+    const torch = phone.locator("#torch");
+    await torch.getByRole("button", { name: "Nothing is saved until you say yes" }).tap();
+    if (await torch.getAttribute("data-playing")) throw new Error("Torch autoplays on mobile");
+    await torch.getByRole("button", { name: "Review result" }).tap();
+    await torch.getByText("Add a milestone", { exact: true }).waitFor();
+    await torch.getByText("Who saw it", { exact: true }).waitFor();
+    await torch.getByRole("button", { name: "Ask to sign", exact: true }).tap();
+    await torch.getByRole("status").filter({ hasText: "Prof. Iyer was asked to sign" }).waitFor();
+    await torch.getByRole("button", { name: "See signed example" }).tap();
+    await torch.getByText("Signed by Prof. Iyer", { exact: true }).waitFor();
+  }, phone);
+
   await step("phone: Schools walks through all four offices before the pilot links", async () => {
     await go(phone, "/");
     const band = phone.locator("#schools");
@@ -413,7 +442,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       await go(phone, "/");
       for (const id of ["build", "how", "work", "torch", "schools"]) {
         // Schools is a vertical journey on mobile; check its heading as the scene enters.
-        await within(phone, id, id === "schools" ? 0 : 0.5);
+        await within(phone, id, 0);
         await phone.waitForTimeout(300);
         const r = await phone.evaluate((id) => {
           const bar = document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom;

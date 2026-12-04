@@ -52,6 +52,32 @@ async function newcomer() {
       const href = await hero.getByRole("link", { name: /Ask for a signature|Ask to sign/ }).getAttribute("href");
       if (href !== `/projects/${PID}#log`) throw new Error(`Ask for a signature goes to ${href}`);
     }, page);
+
+    await step("reading the line moves nothing beside it: the buttons and heading hold still while the reading changes", async () => {
+      const held = () => hero.locator("a, button, h2").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}`; }).join("|"));
+      const reading = hero.locator("[aria-live]");
+      const size = page.viewportSize();
+      try {
+        // Phone width too: there the header is tight, and a longer reading used to wrap the buttons.
+        for (const width of [size.width, 375]) {
+          await page.setViewportSize({ width, height: size.height });
+          await hero.locator(".curve-svg").scrollIntoViewIfNeeded();
+          const box = await hero.locator(".curve-svg").boundingBox();
+          await page.mouse.move(0, 0);
+          await page.waitForTimeout(80);
+          const before = await held(); // the card at rest, before anyone reads the line
+          const seen = new Set();
+          for (let i = 0; i < 12; i++) {
+            await page.mouse.move(box.x + (box.width * (i + 0.5)) / 12, box.y + box.height / 2);
+            await page.waitForTimeout(40);
+            seen.add(await reading.textContent());
+            const now = await held();
+            if (now !== before) throw new Error(`at ${width}px, reading "${[...seen].pop()}" moved the buttons or heading: ${before} → ${now}`);
+          }
+          if (seen.size < 2) throw new Error(`at ${width}px, moving along the line never changed the reading`);
+        }
+      } finally { await page.setViewportSize(size); }
+    }, page);
     await step("an older pending request and newly signed old work survive a long milestone history", async () => {
       psql(`alter table public.milestones disable trigger user;
         insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, detail, achieved_on, status, created_at, reviewed_at)

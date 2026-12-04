@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 // stage stuck while a scroll listener picked the step, frame by frame. That stuttered, worst on
 // phones and on the iPhone scenes. Now nothing reads the scroll: a scene plays its steps by itself
 // while it's on screen, the way the hero's deck turns, holds while the visitor points at it or works
-// in it, and stops for good once they pick a step. The scenes stack as cards instead (SceneStack,
-// home.css .bw-stack), which is plain CSS position: sticky. With reduced motion nothing plays: the
-// steps are buttons.
+// in it, and stops for good once they pick a step. Each scene chooses where it can autoplay.
+// The landing stacks scenes with CSS on desktop. The step buttons also work without autoplay.
 export const PIN_QUERY = "(prefers-reduced-motion: no-preference)";
+export const DESKTOP_MOTION = `(min-width: 1024px) and ${PIN_QUERY}`;
 
 export function useMedia(q: string) {
   return useSyncExternalStore(
