@@ -43,11 +43,11 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
       {actions.length > 0 && (
         // On a phone they're one row you swipe along (eight would stack four deep above the box and
         // push it down the screen); from a tablet up there's room to wrap.
-        <ul aria-label="Things Torch can do" className="no-scrollbar -mx-4 mb-2.5 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <ul aria-label="Things Torch can do" className="no-scrollbar -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           {actions.map((a) => (
             <li key={a.id} className="shrink-0">
               <button type="button" disabled={busy} onClick={() => pick(a)} aria-pressed={a.finish ? value.startsWith(a.text) : undefined}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-text-2 transition hover:border-line-strong hover:text-text active:scale-[0.97] disabled:opacity-50 aria-pressed:border-text aria-pressed:text-text">
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-text-2 transition hover:border-line-strong hover:text-text active:scale-[0.97] disabled:opacity-50 aria-pressed:border-text aria-pressed:text-text">
                 <a.icon className="size-3.5 text-muted" aria-hidden="true" /> {a.label}{!a.finish && <span className="text-xs text-muted">· {emberCreditCost("ask")}</span>}
               </button>
             </li>
@@ -56,8 +56,9 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
       )}
       <form
         onSubmit={(e) => { e.preventDefault(); onSend(value); }}
-        // The raised panel the rest of the app acts in (BRA-44, BRA-65); its edge darkens while you're in it.
-        className="panel-raised rounded-[1.25rem]"
+        // The command bar (BRA-93): the raised panel the rest of the app acts in (BRA-44, BRA-65), with a
+        // ring of the forge's warmth while you're in it.
+        className="panel-raised rounded-2xl focus-within:shadow-[inset_0_1px_0_var(--raised-top),var(--raised-shadow),0_0_0_4px_color-mix(in_oklab,var(--brand)_14%,transparent)]"
       >
         <label htmlFor="copilot-input" className="sr-only">Ask Torch</label>
         <textarea
@@ -71,20 +72,20 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
           autoFocus={hero}
           placeholder={hero ? "Ask Torch, or say what you did" : "Reply to Torch"}
           style={{ outline: "none" }}
-          className={cn("block max-h-[200px] w-full resize-none bg-transparent px-4 pb-1 leading-relaxed placeholder:text-faint sm:px-5", hero ? "pt-4 text-[17px]" : "pt-3.5 text-[16px] sm:text-[15px]")}
+          className={cn("block max-h-[200px] w-full resize-none bg-transparent px-4 pb-1 leading-relaxed placeholder:text-faint sm:px-5", hero ? "pt-5 text-[18px] tracking-[-0.01em]" : "pt-3.5 text-[16px] sm:text-[15px]")}
         />
         {/* The row along the bottom of the box: how Torch works, what it reads, and send. */}
         <div className="flex items-center gap-2 px-2.5 pt-1 pb-2.5 sm:px-3 sm:pb-3">
           <Link href="/settings#ember" title="Torch prepares each step as a card. Nothing is saved or sent until you confirm it."
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:text-text sm:px-3">
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:text-text sm:px-3">
             <ShieldCheck className="size-4 text-muted" aria-hidden="true" /> Asks first
           </Link>
           <Reads />
           <span className="ml-auto shrink-0 text-xs text-muted">{emberCreditCost("ask")}</span>
           {busy ? (
-            <button type="button" onClick={onStop} aria-label="Stop" className="ml-auto grid size-10 shrink-0 place-items-center rounded-xl border border-line text-text transition hover:bg-hover sm:ml-0"><Square className="size-3.5 fill-current" /></button>
+            <button type="button" onClick={onStop} aria-label="Stop" className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-line text-text transition hover:bg-hover sm:ml-0"><Square className="size-3.5 fill-current" /></button>
           ) : (
-            <button type="submit" disabled={!value.trim()} aria-label="Send" className="btn-ink ml-auto grid size-10 shrink-0 place-items-center rounded-xl sm:ml-0"><ArrowUp className="size-[18px]" /></button>
+            <button type="submit" disabled={!value.trim()} aria-label="Send" className="btn-ink ml-auto grid size-9 shrink-0 place-items-center rounded-full sm:ml-0"><ArrowUp className="size-[18px]" /></button>
           )}
         </div>
       </form>
@@ -120,7 +121,7 @@ function Reads() {
   return (
     <div ref={wrap} className="relative min-w-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="ember-reads"
-        className="inline-flex h-9 max-w-full items-center gap-2 rounded-xl border border-line px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:text-text aria-expanded:border-text aria-expanded:text-text sm:px-3">
+        className="inline-flex h-8 max-w-full items-center gap-2 rounded-full border border-line px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:text-text aria-expanded:border-text aria-expanded:text-text sm:px-3">
         <BookOpen className="size-4 shrink-0 text-muted" aria-hidden="true" />
         <span className="truncate">Your record<span className="hidden font-normal text-muted sm:inline"> · clubs · events</span></span>
         <ChevronDown className={cn("size-3.5 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
