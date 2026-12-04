@@ -3,7 +3,7 @@ import { Link2, Mail, Paperclip, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Seal, Signature } from "./braid";
-import { DESKTOP_MOTION, usePin } from "./use-pin";
+import { SceneCount, useScrollScene } from "./scene-stack";
 
 // Follow one result from the evidence to the signature and the shareable record.
 const STEPS = [
@@ -14,9 +14,9 @@ const STEPS = [
 const SIGNER = "Dana Ruiz";
 
 export function HowScene() {
-  const { ref, playing, step, go } = usePin(STEPS.length, DESKTOP_MOTION, 5200);
+  const { ref, step, go } = useScrollScene(STEPS.length);
   return (
-    <section id="how" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="how-h" className="pin bw-paper bw-paper-2" style={{ "--p": (step + 1) / STEPS.length } as React.CSSProperties} data-playing={playing || undefined} data-step={step}>
+    <section id="how" ref={ref} aria-labelledby="how-h" className="pin bw-paper bw-paper-2" style={{ "--p": (step + 1) / STEPS.length } as React.CSSProperties} data-step={step}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
           <div>
@@ -63,6 +63,7 @@ export function HowScene() {
           </figure>
         </div>
       </div>
+      <SceneCount step={step} total={STEPS.length} go={go} />
     </section>
   );
 }

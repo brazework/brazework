@@ -3,11 +3,11 @@ import { Paperclip } from "lucide-react";
 import { useRef } from "react";
 import { Seal, Signature } from "./braid";
 import { KINDS } from "./work";
-import { DESKTOP_MOTION, usePin } from "./use-pin";
+import { SceneCount, useScrollScene } from "./scene-stack";
 
 // Each kind of work shows the same record format with its evidence and signer.
 export function WorkScene() {
-  const { ref, playing, step, go } = usePin(KINDS.length, DESKTOP_MOTION, 3600);
+  const { ref, step, go } = useScrollScene(KINDS.length);
   const f = KINDS[step];
   const strip = useRef<HTMLDivElement>(null);
   const onKey = (e: React.KeyboardEvent) => {
@@ -20,7 +20,7 @@ export function WorkScene() {
   };
 
   return (
-    <section id="work" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="work-h" className="pin bw-paper" data-playing={playing || undefined} data-step={step}>
+    <section id="work" ref={ref} aria-labelledby="work-h" className="pin bw-paper" data-step={step}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-14">
           <div className="min-w-0">
@@ -54,6 +54,7 @@ export function WorkScene() {
           </div>
         </div>
       </div>
+      <SceneCount step={step} total={KINDS.length} go={go} />
     </section>
   );
 }

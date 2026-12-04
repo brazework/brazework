@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUp, Check, FileText, SquarePen, X } from "lucide-react
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Ember } from "@/components/ember/ember";
-import { DESKTOP_MOTION, usePin } from "@/components/home/use-pin";
+import { SceneCount, useScrollScene } from "@/components/home/scene-stack";
 import { AppHome } from "./app-home";
 import { IPhone } from "./iphone";
 
@@ -28,10 +28,10 @@ export function Torch() {
     { title: "Nothing is saved until you say yes", body: "Review the milestone and choose whether to ask for a signature. Torch never signs or posts for you." },
   ];
 
-  const { ref, playing, step: at, go } = usePin(steps.length, DESKTOP_MOTION, 5200);
+  const { ref, step: at, go } = useScrollScene(steps.length);
 
   return (
-    <section id="torch" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="torch-h" className="pin bw-paper bw-paper-2" data-playing={playing || undefined} data-step={at}>
+    <section id="torch" ref={ref} aria-labelledby="torch-h" className="pin bw-paper bw-paper-2" data-step={at}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-4 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
           <div className="min-w-0">
@@ -67,6 +67,7 @@ export function Torch() {
           </div>
         </div>
       </div>
+      <SceneCount step={at} total={steps.length} go={go} />
     </section>
   );
 }

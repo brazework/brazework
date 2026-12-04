@@ -1,13 +1,13 @@
 "use client";
 import { Check, Loader2, Plus } from "lucide-react";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { registerOrgInterest, type OrgInterestState } from "@/app/actions/org-interest";
 import { Field, inputCls } from "@/components/ui";
 import { cleanBuild, signupHref } from "@/lib/front-door";
 import { submitWithoutReset } from "@/lib/submit";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/forge";
 import { Seal } from "./braid";
+import { SceneCount, useScrollScene } from "./scene-stack";
 
 // The pilot form and the finale (redesign 2026-12). The form is the same request as before
 // (registerOrgInterest, a honeypot for bots); the finale asks for the first piece of work.
@@ -68,18 +68,11 @@ const EXAMPLE = ["Machined the gearbox housing for the club's rover", "Ran 40 co
 
 export function Finale() {
   const [typed, setTyped] = useState("");
-  const [k, setK] = useState(0);
-  const still = useReducedMotion();
+  const { ref, step, go } = useScrollScene(EXAMPLE.length);
   const line = typed.trim();
-  // While the box is empty the card shows an example, turning every few seconds.
-  useEffect(() => {
-    if (line || still) return;
-    const t = setInterval(() => setK((x) => (x + 1) % EXAMPLE.length), 3600);
-    return () => clearInterval(t);
-  }, [line, still]);
   const steps = [["Logged", !!line], ["Asked", false], ["Signed", false]] as const;
   return (
-    <section id="start" data-tone="ink" aria-labelledby="start-h" className="bw-ink bw-finale relative isolate overflow-hidden">
+    <section id="start" ref={ref} data-step={step} data-tone="ink" aria-labelledby="start-h" className="bw-ink bw-finale relative isolate overflow-hidden">
       <div aria-hidden="true" className="bw-horizon" />
       <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-14 px-5 pt-28 pb-36 sm:px-6 md:pt-36 md:pb-44 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
         <div>
@@ -102,7 +95,7 @@ export function Finale() {
             <span>Your record</span>
             <span className="bw-waiting"><span aria-hidden="true" className="bw-waiting-dot" />{line ? "Ready to ask for a signature" : "Waiting for your first piece"}</span>
           </p>
-          <p key={line ? "typed" : k} className={cn("bw-yours-work", !line && "is-example")}>{line || EXAMPLE[k]}</p>
+          <p key={line ? "typed" : step} className={cn("bw-yours-work", !line && "is-example")}>{line || EXAMPLE[step]}</p>
           <ul aria-label="Proof" className="mt-5 flex flex-wrap gap-2">
             <li className="bw-file bw-file-empty"><Plus className="size-3.5" aria-hidden="true" />Add the model, code or test data</li>
           </ul>
@@ -118,6 +111,7 @@ export function Finale() {
           <figcaption className="sr-only">Your first piece of work, as it will look once it is signed.</figcaption>
         </figure>
       </div>
+      {!line && <SceneCount step={step} total={EXAMPLE.length} go={go} />}
     </section>
   );
 }
