@@ -12,6 +12,7 @@ import { mcpServerInfo } from "@/lib/mcp-identity";
 import { linkSignIn, looksLikeJwt, oauthEnabled, resourceMetadataUrl } from "@/lib/mcp-oauth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildVouchEmail, type Relationship } from "@/lib/vouch-email";
+import { armVouch } from "@/lib/vouch-ask";
 
 // POST /api/mcp: Brazework's MCP server (Streamable HTTP, JSON responses, no session state).
 // Clients send "Authorization: Bearer forge_…", a personal token from Settings → Your tools (/settings/tools),
@@ -156,20 +157,26 @@ function ok(id: Msg["id"], data: unknown, tool = "") {
   return rpc(id, { result: { content: [{ type: "text", text: JSON.stringify(out, null, 2) }], structuredContent: structured } });
 }
 
-// A signature ask, as lib/vouches.ts makes one from the app: the server makes the link, the database
-// keeps only its hash and checks every guard (supabase/vouches.sql), and the link goes out by email.
-// Nobody can answer an ask whose email never went out, so a failed send withdraws it.
+// A signature ask, as lib/vouch-ask.ts makes one from the app: the database checks every guard
+// (supabase/vouches.sql) and makes the ask unarmed; the server makes the link, arms the ask with its hash
+// (armVouch, service role only, supabase/vouch-links.sql), and the link goes out by email. The hash
+// passed to mcp_request_vouch opens nothing. Nobody can answer an ask whose email never went out, so a
+// failed send withdraws it.
 async function requestSignature(id: Msg["id"], hash: string, args: Record<string, unknown>) {
   const mail = mailer();
-  if (!mail.enabled) return toolError(id, "Brazework's email isn't available right now, so the ask can't be sent. Try again later, or ask from the milestone in Brazework.");
-  const link = randomBytes(32).toString("base64url");
-  const { data, error } = await mcpDb().rpc("mcp_request_vouch", { p_hash: hash, ...args, p_token_hash: createHash("sha256").update(link).digest("hex") });
+  const admin = createAdminClient();
+  if (!mail.enabled || !admin) return toolError(id, "Brazework's email isn't available right now, so the ask can't be sent. Try again later, or ask from the milestone in Brazework.");
+  const placeholder = createHash("sha256").update(randomBytes(32)).digest("hex");
+  const { data, error } = await mcpDb().rpc("mcp_request_vouch", { p_hash: hash, ...args, p_token_hash: placeholder });
   if (error) return toolError(id, error.code === "P0001" ? error.message : error.code === "42501" ? "You can only ask about your own milestones (open_milestones in my_projects)." : error.code === "PGRST202" ? "That isn't switched on on Brazework yet. Try again in a few minutes." : "Brazework couldn't send that right now. Try again.");
   const r = data as { vouch_id: number; member: string; title: string; project: string; milestone_url: string };
+  const withdraw = () => admin.from("milestone_vouches").update({ state: "withdrawn" }).eq("id", r.vouch_id);
+  const link = await armVouch(admin, r.vouch_id);
+  if (!link) { await withdraw(); return toolError(id, "Brazework couldn't send that right now. Try again."); }
   const email = String(args.p_email);
   const sent = await mail.send({ to: email, ...buildVouchEmail({ member: r.member, title: r.title, project: r.project, relationship: args.p_relationship as Relationship, link: `${env.siteUrl}/vouch/${link}` }) });
   if (!sent.ok) {
-    await createAdminClient()?.from("milestone_vouches").update({ state: "withdrawn" }).eq("id", r.vouch_id);
+    await withdraw();
     return toolError(id, "Brazework couldn't send the email. Check the address and try again.");
   }
   return ok(id, { status: "asked", email, milestone: r.title, milestone_url: r.milestone_url, next: `We emailed ${email} a one-time link. The member is notified when they answer.` });

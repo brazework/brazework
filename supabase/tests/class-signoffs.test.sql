@@ -210,6 +210,7 @@ select t.ok((public.class_signoffs('pj-so')->'result'->'asked') @> '["ms-so-1","
   'the project says which results are waiting on the professor');
 select t.refused(format('select public.arm_class_ask(%L, %s, %L)', 'result', :ask1, repeat('a', 64)), '42501', 'a student can''t arm a class result ask');
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 select t.ok(public.asks_this_week(:'ben') = (select count(*) from public.milestone_vouches where requested_by = :'ben' and created_at > now() - interval '7 days')
   + (select count(*) from public.class_plans where requested_by = :'ben' and created_at > now() - interval '7 days'), 'plan asks and milestone asks count together');
 select t.ok((select bool_and(email = 'maya@forge.test' and relationship = 'professor' and armed_at is null) from public.milestone_vouches where class_id = 'cls-so'),

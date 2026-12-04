@@ -46,6 +46,7 @@ select t.refused($$select public.request_vouch(current_setting('t.ms'), 'prof.le
 select t.ok((select count(*) = 1 and bool_and(email = 'prof.lee@utexas.edu' and state = 'asked') from public.milestone_vouches where milestone_id = current_setting('t.ms')), 'the member sees the ask, address lower-cased');
 select t.refused($$select token_hash from public.milestone_vouches$$, '42501', 'the member can''t read the link hash');
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 
 select t.as_('maya'); set local role authenticated;
 select t.refused($$select public.request_vouch(current_setting('t.ms'), 'dean@utexas.edu', 'mentor', repeat('c', 64))$$, '42501', 'nobody can ask about someone else''s milestone');
@@ -85,6 +86,7 @@ select set_config('t.ms2', :'ms2', false);
 select t.as_('ben'); set local role authenticated;
 select public.request_vouch(:'ms2', 'ta.kim@utexas.edu', 'ta', repeat('f', 64)) is not null as asked2 \gset
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 update public.milestone_vouches set expires_at = now() - interval '1 minute' where token_hash = repeat('f', 64);
 select set_config('request.jwt.claim.sub', '', true); set local role anon;
 select t.ok((select public.vouch_preview(repeat('f', 64))->>'state' = 'expired'), 'an old link says it has expired');
@@ -95,6 +97,7 @@ reset role;
 select t.as_('ben'); set local role authenticated;
 select public.request_vouch(:'ms2', 'pi.ortiz@utexas.edu', 'pi', repeat('0', 64)) is not null as asked3 \gset
 reset role;
+update public.milestone_vouches set armed_at = now() where armed_at is null and class_id is null; -- the server arms each ask with the link it emails (vouch-links.sql)
 select set_config('request.jwt.claim.sub', '', true); set local role anon;
 select public.answer_vouch(repeat('0', 64), false, '', '', '', '') as declined \gset
 reset role;
