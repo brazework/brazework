@@ -42,6 +42,17 @@ async function newcomer() {
       await hero.getByRole("link", { name: /Log work/ }).waitFor();
     }, page);
 
+    await step("someone else's empty record shows no outline: it's addressed to its owner", async () => {
+      const id = psql(`select id from auth.users where email = '${email}';`);
+      const other = await as(b, "josh@forge.test");
+      try {
+        await go(other, `/u/${id}`);
+        await other.getByText("Signed results", { exact: true }).waitFor({ timeout: 15000 });
+        if (await other.locator(".curve-ghost").count()) throw new Error("another member's empty record shows the outline");
+        if (await other.getByText("Your first signature starts the line").count()) throw new Error("a visitor sees 'Your first signature…'");
+      } finally { await other.context().close(); }
+    }, page);
+
     await step("once something is signed: the count, the 12-week line, and Ask for a signature points at its project", async () => {
       psql(`insert into public.projects (id, owner_id, title, summary, status) select '${PID}', id, 'Balance test rig', 'A rig for the Home balance test.', 'in_progress' from auth.users where email = '${email}';
         alter table public.milestones disable trigger user;

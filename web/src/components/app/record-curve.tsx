@@ -14,14 +14,17 @@ const W = 640;
 const H = 168;
 const PAD_TOP = 18;
 
-export function RecordCurve({ weeks, total, waiting, label = "Signed results on your record", actions, note, compact, flush, className }: {
+export function RecordCurve({ weeks, total, waiting, label = "Signed results on your record", actions, note, compact, flush, ghost, className }: {
   weeks: CurveWeek[]; total: number; waiting: number; label?: string; actions?: React.ReactNode;
   /** Replaces the "N waiting" line under the number. */
   note?: React.ReactNode;
   /** A shorter line, for a page where the card isn't the whole point (Home). */
   compact?: boolean;
   /** Drawn inside another card (Home's hero): no edge, corners or fill of its own. */
-  flush?: boolean; className?: string;
+  flush?: boolean;
+  /** With nothing signed, a faint outline of the line to come, addressed to the member. Only on their
+   *  own record: someone else's empty record stays a plain 0. */
+  ghost?: boolean; className?: string;
 }) {
   const id = useId();
   const [at, setAt] = useState<number | null>(null);
@@ -74,7 +77,7 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
 
-      {empty ? (
+      {empty && !ghost ? <div className="pb-6 sm:pb-7" /> : empty ? (
         // Nothing signed yet: the shape a record takes, faint and dashed, so the card shows what's
         // coming instead of a blank. It isn't data, so it can't be scrubbed and has no dot or reading.
         <>
