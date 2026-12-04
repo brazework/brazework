@@ -212,7 +212,7 @@
 .bw-ink .bw-scene-count { color: rgb(255 255 255 / 0.7); }
 .bw-scene-count button { min-width: 2.4rem; min-height: 2rem; border-radius: 999px; }
 .bw-scene-count button[aria-current="step"] { color: var(--bw-text); background: var(--bw-card); box-shadow: inset 0 0 0 1px var(--bw-hair); }
-.bw-ink .bw-scene-count button[aria-current="step"] { color: var(--bw-ink); background: white; }
+.bw-ink .bw-scene-count button[aria-current="step"] { color: var(--ink); background: white; }
 .bw-scroll-track > section > .bw-scene-count {
   position: absolute; inset-inline: 0; bottom: max(8px, env(safe-area-inset-bottom));
   z-index: 1;
@@ -242,6 +242,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .bw-scene-count { display: none; }
+  .bw-finale .bw-scene-count { display: flex; }
 }
 @keyframes bw-chapter-in { from { transform: translateY(0.85rem); opacity: 0.7; } }
 

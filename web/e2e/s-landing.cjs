@@ -417,6 +417,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const titles = await journey.getByRole("heading").allTextContents();
     if (titles.join("|") !== "A public showcase|Placement data|Sponsors and placement sites|Club engagement") throw new Error(`Schools stops are out of order: ${titles.join(", ")}`);
     await journey.getByRole("button", { name: "A public showcase" }).waitFor();
+    const active = band.getByRole("group", { name: "Scene steps" }).locator("[aria-current=step]");
+    const ink = await active.evaluate((button) => getComputedStyle(button).color);
+    if (ink !== "rgb(15, 16, 18)") throw new Error(`the selected step loses its dark text on the white pill (${ink})`);
     for (const title of titles) await journey.getByRole("heading", { name: title, exact: true }).scrollIntoViewIfNeeded();
     await band.getByRole("link", { name: "Start a pilot" }).scrollIntoViewIfNeeded();
     if (await band.getAttribute("data-playing")) throw new Error("Schools should not autoplay on a phone");
@@ -571,6 +574,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await still.locator("#how").getByRole("status").filter({ hasText: /Approved and signed/ }).waitFor({ timeout: 3000 });
     await still.getByRole("tablist", { name: "Kinds of work" }).getByRole("tab", { name: "Internships" }).click();
     await still.locator("#work-card").getByText(/Signed by R\. Okoro, Staff engineer/).waitFor({ timeout: 3000 });
+    const finale = still.locator("#start");
+    await finale.getByRole("button", { name: "Step 2 of 3" }).click();
+    await finale.getByText("Ran 40 compression tests on printed lattices", { exact: true }).waitFor({ timeout: 3000 });
     if (reducedErrors.length) throw new Error(reducedErrors[0]);
   }, still);
 
