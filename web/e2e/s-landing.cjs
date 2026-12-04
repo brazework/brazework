@@ -59,6 +59,21 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       await within(page, "build", p);
       await views.getByRole("radio", { name, checked: true }).waitFor({ timeout: 5000 });
     }
+    // Every build draws in every view (the engine's section plane and stress field changed in BRA-77),
+    // with no page errors; each view's control moves the model once.
+    for (const chip of await builds.getByRole("button").all()) {
+      await chip.click();
+      for (const radio of await views.getByRole("radio").all()) {
+        await radio.click();
+        await page.waitForFunction((r) => r.getAttribute("aria-checked") === "true", await radio.elementHandle(), { timeout: 5000 });
+      }
+    }
+    await builds.getByRole("button").first().click();
+    await views.getByRole("radio", { name: "Section" }).click();
+    await sec.getByRole("slider", { name: "Move the section plane" }).fill("0.3");
+    await views.getByRole("radio", { name: "Stress" }).click();
+    await sec.getByRole("slider", { name: "Change the load" }).fill("1.4");
+    if (page.errs.length) throw new Error(page.errs[0]);
     await builds.getByRole("button", { name: "Drone", exact: true }).click();
     await page.locator("#build-card").getByText(/Signed by A\. Novak, president, Aerial Robotics Club/).waitFor();
     // Software names its own views, and its proof is the code.

@@ -10,6 +10,7 @@ import { WorkScene } from "@/components/home/work-scene";
 import { LegacyLinks } from "@/components/landing/legacy-links";
 import { Torch } from "@/components/landing/torch";
 import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
+import { ThemeChrome } from "@/components/theme-chrome";
 import "@/components/home/home.css";
 
 // The marketing page (redesign 2026-12). Brazework's own line, told as a journey: Build it (the 3D
@@ -25,6 +26,7 @@ export default function Landing() {
     <div className={`bw ${BW_FONTS} min-h-dvh`}>
       <LegacyLinks />
       <HomeNav home />
+      <ThemeChrome landing />
       <main>
         <ProductHuntWelcome place="landing" />
         <Hero />
