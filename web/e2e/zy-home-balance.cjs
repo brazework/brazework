@@ -1,6 +1,6 @@
 // Home's top (BRA-81): the greeting in the forge band, then your record as a balance
 // (components/app/record-curve.tsx). A member with nothing signed sees a calm start: "Your record
-// starts here", a 0 and no line. Once something is signed they see the count, the 12-week line, and
+// starts here", a 0 and a faint dashed outline of the line instead of a real one. Once something is signed they see the count, the 12-week line, and
 // "Ask for a signature" pointing at their newest milestone's project. Everything it makes is removed.
 const { execSync } = require("child_process");
 const fs = require("fs");
@@ -35,6 +35,9 @@ async function newcomer() {
       await hero.getByRole("heading", { name: "Your record starts here" }).waitFor();
       await hero.getByText(/Each signature adds one here/).waitFor();
       if (await hero.locator(".curve-svg").count()) throw new Error("an empty record still draws a line");
+      // In its place, a faint dashed outline of a record to come, which can't be read like data.
+      await hero.locator(".curve-ghost").waitFor();
+      await hero.getByText("Your first signature starts the line").waitFor();
       if (await hero.getByRole("link", { name: /Ask for a signature|Ask to sign/ }).count()) throw new Error("'Ask for a signature' shows with nothing to ask about");
       await hero.getByRole("link", { name: /Log work/ }).waitFor();
     }, page);
@@ -48,6 +51,7 @@ async function newcomer() {
       await go(page, "/feed");
       await hero.getByRole("heading", { name: "Signed results on your record" }).waitFor({ timeout: 15000 });
       await hero.locator(".curve-svg").waitFor();
+      if (await hero.locator(".curve-ghost").count()) throw new Error("the outline still shows once something is signed");
       await hero.getByText("1", { exact: true }).first().waitFor({ timeout: 5000 });
       const href = await hero.getByRole("link", { name: /Ask for a signature|Ask to sign/ }).getAttribute("href");
       if (href !== `/projects/${PID}#log`) throw new Error(`Ask for a signature goes to ${href}`);
