@@ -20,7 +20,7 @@ const SIGNER = "Dana Ruiz";
 export function HowScene() {
   const { ref, pinned, step, go } = usePin(STEPS.length);
   return (
-    <section id="how" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="how-h" className="pin bw-paper bw-paper-2" style={{ "--steps": STEPS.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={step}>
+    <section id="how" ref={ref as React.RefObject<HTMLElement>} data-progress aria-labelledby="how-h" className="pin bw-paper bw-paper-2" style={{ "--steps": STEPS.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={step}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
           <div>

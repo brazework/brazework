@@ -937,7 +937,7 @@ select option { background-color: var(--surface); color: var(--text); }
    and the LMS step back and dim, and Brazework comes forward on its own light. */
 .cmp-run[data-pinned] { height: 240svh; }
 /* Pinned, the comparison must fit one laptop screen under the nav. */
-.cmp-run[data-pinned] .story-pin { padding-top: 5rem; padding-bottom: 1rem; }
+.cmp-run[data-pinned] .story-pin { padding-top: calc(env(safe-area-inset-top) + 5rem); padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
 .cmp-run[data-pinned] .cmp-cell { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .cmp-stage { perspective: 1800px; }
 .cmp-run[data-pinned] .cmp-col { transition: transform 0.2s linear, opacity 0.2s linear; will-change: transform; }
@@ -1118,6 +1118,9 @@ select option { background-color: var(--surface); color: var(--text); }
 .iphone-screen {
   position: absolute; overflow: hidden; isolation: isolate; background: var(--surface); color: var(--text);
   left: calc(12.8 * var(--u)); top: calc(12.3 * var(--u)); width: calc(402 * var(--u)); height: calc(874 * var(--u)); border-radius: calc(62 * var(--u));
+  /* BRA-80: Safari doesn't clip a moving child (a page sliding in, the phone turning as it arrives) to
+     rounded overflow, so the screen's square corners showed past the frame. A clip path always clips. */
+  clip-path: inset(0 round calc(62 * var(--u)));
 }
 .iphone-content { position: absolute; left: 0; top: 0; width: 300px; height: 652.24px; transform-origin: 0 0; transform: scale(var(--s)); }
 .iphone-status {

@@ -11,7 +11,9 @@ export function ThemeChrome({ landing = false }: { landing?: boolean }) {
     try { localStorage.removeItem("forge-skin"); } catch {}
 
     const paint = () => {
-      const bg = getComputedStyle(landing ? document.body : d).getPropertyValue("--bg").trim() || getComputedStyle(document.body).backgroundColor;
+      // On the marketing pages the bar's tone follows the section under it (nav.tsx sets data-chrome).
+      const ink = landing && d.dataset.chrome === "ink";
+      const bg = ink ? (d.dataset.theme === "dark" ? "#08090a" : "#0f1012") : getComputedStyle(landing ? document.body : d).getPropertyValue("--bg").trim() || getComputedStyle(document.body).backgroundColor;
       let metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
       if (!metas.length) { const m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); metas = [m]; }
       // One value for every media variant, so the tint follows Brazework's theme, not just the OS setting.
@@ -19,7 +21,7 @@ export function ThemeChrome({ landing = false }: { landing?: boolean }) {
     };
     paint();
     const mo = new MutationObserver(paint);
-    mo.observe(d, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    mo.observe(d, { attributes: true, attributeFilter: ["data-theme", "class", "data-chrome"] });
     const mq = matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener("change", paint);
     return () => {
@@ -29,5 +31,5 @@ export function ThemeChrome({ landing = false }: { landing?: boolean }) {
   }, [landing]);
 
   // The strip behind the notch: solid page color, above everything, never catches taps.
-  return <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[env(safe-area-inset-top)] bg-bg" />;
+  return <div aria-hidden="true" className="chrome-strip pointer-events-none fixed inset-x-0 top-0 z-[70] h-[env(safe-area-inset-top)] bg-bg" />;
 }

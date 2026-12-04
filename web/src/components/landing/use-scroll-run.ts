@@ -30,22 +30,29 @@ export function useScrollRun(steps: number, { phone = false }: { phone?: boolean
 
   useEffect(() => {
     if (!pinned) return;
-    let frame = 0;
+    // Only while the run is on or near the screen, and only when the value moves (BRA-80): a custom
+    // property on the run restyles everything inside it.
+    let frame = 0, near = true, last = "";
     const read = () => {
       frame = 0;
       const el = run.current;
-      if (!el) return;
+      if (!el || !near) return;
       const length = el.offsetHeight - innerHeight;
       const p = length > 0 ? Math.min(1, Math.max(0, -el.getBoundingClientRect().top / length)) : 0;
-      el.style.setProperty("--p", p.toFixed(4));
-      el.style.setProperty("--seam", p.toFixed(4));
+      const ps = p.toFixed(3);
+      if (ps === last) return;
+      last = ps;
+      el.style.setProperty("--p", ps);
+      el.style.setProperty("--seam", ps);
       if (performance.now() >= quietUntil.current) setAt(Math.min(steps - 1, Math.floor(p * steps)));
     };
     const on = () => { if (!frame) frame = requestAnimationFrame(read); };
+    const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) on(); }, { rootMargin: "50% 0px" });
+    if (run.current) io.observe(run.current);
     read();
     addEventListener("scroll", on, { passive: true });
     addEventListener("resize", on);
-    return () => { cancelAnimationFrame(frame); removeEventListener("scroll", on); removeEventListener("resize", on); };
+    return () => { cancelAnimationFrame(frame); io.disconnect(); removeEventListener("scroll", on); removeEventListener("resize", on); };
   }, [pinned, steps]);
 
   // `within`: where in the step's stretch to land (0 its start, 0.5 its middle).

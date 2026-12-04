@@ -46,7 +46,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if (order.join(",") !== "top,build,how,work,torch,for,schools,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
   }, page);
 
-  await step("Build it: the 3D build draws, scrolling turns it through its views, and each example carries its proof and who signed it", async () => {
+  await step("Build it: the 3D build draws, the section locks once while the scroll turns it, the views change only when picked, and each example carries its proof and who signed it", async () => {
     const sec = page.locator("#build");
     await sec.getByRole("heading", { name: "Show the work, not a bullet point." }).waitFor();
     await within(page, "build", 0.1);
@@ -55,9 +55,13 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const builds = sec.getByRole("group", { name: "Example builds" });
     if ((await builds.getByRole("button").count()) !== 7) throw new Error("expected seven example builds");
     const views = sec.getByRole("radiogroup", { name: "View", exact: true });
-    for (const [p, name] of [[0.5, "Section"], [0.95, "Stress"], [0.05, "Render"]]) {
+    // One clean lock (BRA-80): through the whole held stretch the build stays on screen and the view
+    // stays the one picked; scrolling turns the model, it doesn't step through the views.
+    for (const p of [0.05, 0.5, 0.95]) {
       await within(page, "build", p);
-      await views.getByRole("radio", { name, checked: true }).waitFor({ timeout: 5000 });
+      await views.getByRole("radio", { name: "Render", checked: true }).waitFor({ timeout: 5000 });
+      const box = await page.locator("#cad-stage").boundingBox();
+      if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error(`the build left the screen while locked (at ${p})`);
     }
     // Every build draws in every view (the engine's section plane and stress field changed in BRA-77),
     // with no page errors; each view's control moves the model once.
@@ -360,6 +364,34 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       if (r.pin !== "sticky" || r.lo < 60 || r.hi > r.h) throw new Error(`#${id} doesn't fit on a phone (${JSON.stringify(r)})`);
     }
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the landing page scrolls sideways on a phone");
+  }, phone);
+
+  // An iPhone with a Dynamic Island (BRA-80): with its safe areas (59 pt at the top, 34 at the home
+  // indicator) every locked scene's heading still starts below the bar, Torch's included, and the strip
+  // behind the island takes the ink of a dark section under the bar.
+  await step("iPhone with a notch: every locked scene clears the bar, and the strip behind the island matches the section under it", async () => {
+    const cdp = await phone.context().newCDPSession(phone);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34, left: 0, right: 0 } });
+    try {
+      await go(phone, "/");
+      for (const id of ["build", "how", "work", "torch", "schools"]) {
+        await within(phone, id, 0.5);
+        await phone.waitForTimeout(300);
+        const r = await phone.evaluate((id) => {
+          const bar = document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom;
+          const h = document.querySelector(`#${id} h2`).getBoundingClientRect().top;
+          return { bar: Math.round(bar), h: Math.round(h) };
+        }, id);
+        if (r.h < r.bar) throw new Error(`#${id}'s heading is under the bar on a notched iPhone (${JSON.stringify(r)})`);
+      }
+      await within(phone, "schools", 0.3);
+      await phone.waitForFunction(() => document.documentElement.dataset.chrome === "ink", null, { timeout: 5000 });
+      await within(phone, "build", 0.3);
+      await phone.waitForFunction(() => !document.documentElement.dataset.chrome, null, { timeout: 5000 });
+    } finally {
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, bottom: 0, left: 0, right: 0 } }).catch(() => {});
+      await cdp.detach().catch(() => {});
+    }
   }, phone);
 
   // /pricing as a journey (2026-12-02, pricing-tour.tsx): each audience locks and the scroll walks its
