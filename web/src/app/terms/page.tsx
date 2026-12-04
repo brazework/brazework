@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/ui";
+import { BwSite } from "@/components/home/site";
 import { PLUS } from "@/lib/pricing";
 
 export const metadata: Metadata = {
@@ -91,11 +91,11 @@ const SECTIONS: { h: string; items: string[] }[] = [
 
 export default function TermsPage() {
   return (
-    <main className="min-h-dvh bg-bg text-text">
-      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
-        <Link href="/" aria-label="Brazework home"><Logo /></Link>
-        <h1 className="text-grad mt-10 text-3xl font-semibold tracking-tight sm:text-4xl">Terms of Service</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-muted">The rules for using Brazework, in plain language. Last updated {LAST_UPDATED}.</p>
+    <BwSite>
+    <main>
+      <div className="mx-auto max-w-2xl px-5 pt-36 pb-20 sm:px-6">
+        <h1 className="bw-display text-[clamp(2.4rem,6vw,3.6rem)]">Terms of Service</h1>
+        <p className="mt-5 text-[16px] leading-relaxed text-muted">The rules for using Brazework, in plain language. Last updated {LAST_UPDATED}.</p>
         {SECTIONS.map((s) => (
           <section key={s.h} className="mt-10">
             <h2 className="text-lg font-semibold tracking-tight">{s.h}</h2>
@@ -114,5 +114,6 @@ export default function TermsPage() {
         </p>
       </div>
     </main>
+    </BwSite>
   );
 }

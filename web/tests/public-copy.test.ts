@@ -15,7 +15,7 @@ const WEB = join(__dirname, "..");
 const PUBLIC = [
   "src/app/page.tsx", "src/app/layout.tsx", "src/app/opengraph-image.tsx",
   "src/app/schools", "src/app/pricing", "src/app/for", "src/app/plus", "src/app/ai", "src/app/book", "src/app/request-school",
-  "src/components/landing", "src/lib/pricing.ts",
+  "src/components/landing", "src/components/home", "src/lib/pricing.ts",
 ];
 
 // Each rule: what's banned, and why, so a failure says what to write instead.

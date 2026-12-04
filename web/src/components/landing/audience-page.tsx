@@ -1,10 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { Footer } from "@/components/landing/closing";
-import { Nav } from "@/components/landing/nav";
-import { ThemeChrome } from "@/components/theme-chrome";
-import { cn } from "@/lib/forge";
-import { H2 } from "./sections";
+import { PageHero } from "@/components/home/page-hero";
+import { BwSite } from "@/components/home/site";
 import { StickyStory, type StoryStep } from "./sticky-story";
 import { Tilt } from "./tilt";
 
@@ -35,44 +32,30 @@ const ALL = [
 
 export function AudiencePage({ a }: { a: Audience }) {
   return (
-    <div className="landing min-h-dvh">
-      <Nav />
-      <ThemeChrome landing />
+    <BwSite>
       <main>
-        <section id="top" aria-labelledby="aud-h" className="relative isolate overflow-hidden pt-[calc(env(safe-area-inset-top)+7.5rem)] pb-6 sm:pt-36 md:pb-10">
-          <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0 -z-10" />
-          <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1 text-xs text-text-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-brand" /> {a.promise}</p>
-            <h1 id="aud-h" className="mt-6 max-w-[15ch] text-[clamp(2.6rem,8.5vw,4.75rem)] leading-[0.98] font-semibold tracking-[-0.05em] text-balance">{a.title}</h1>
-            <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-muted sm:text-xl">{a.lead}</p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href={a.cta.href} className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-accent px-6 text-[16px] font-medium text-on-accent transition hover:opacity-90 active:scale-[0.98]">{a.cta.label} <ArrowRight className="size-4" aria-hidden="true" /></Link>
-              {a.second && <Link href={a.second.href} className="inline-flex h-12 items-center justify-center rounded-xl border border-line-strong px-6 text-[16px] transition hover:bg-hover active:scale-[0.98]">{a.second.label}</Link>}
-            </div>
-          </div>
+        <PageHero hid="aud-h" kicker={a.promise} title={a.title} lead={a.lead}
+          actions={<>
+            <Link href={a.cta.href} className="bw-btn">{a.cta.label} <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            {a.second && <Link href={a.second.href} className="bw-btn bw-btn-ghost">{a.second.label}</Link>}
+          </>} />
+
+        <section id="story" aria-labelledby="story-h" className="bw-paper bw-paper-2 scroll-mt-20">
+          <StickyStory label={a.storyH} steps={a.steps} heading={<h2 id="story-h" className="bw-h2 max-w-[16ch]">{a.storyH}</h2>} />
         </section>
 
-        <section id="story" aria-labelledby="story-h" className="scroll-mt-20 pt-14 md:pt-20">
-          <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <h2 id="story-h" className={cn(H2, "max-w-[20ch]")}>{a.storyH}</h2>
-            <div className="mt-8 lg:mt-0">
-              <StickyStory label={a.storyH} steps={a.steps} />
-            </div>
-          </div>
-        </section>
-
-        <section aria-labelledby="facts-h" className="py-16 md:py-24">
+        <section aria-labelledby="facts-h" className="bw-paper py-16 md:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
             <h2 id="facts-h" className="sr-only">Good to know</h2>
-            <ul className="reveal grid grid-cols-1 gap-x-10 gap-y-6 border-t border-line pt-10 md:grid-cols-3">
+            <ul className="reveal grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-3">
               {a.facts.map((f) => <li key={f} className="text-[17px] leading-relaxed text-text-2">{f}</li>)}
             </ul>
           </div>
         </section>
 
-        <section aria-labelledby="also-h" className="pb-16 md:pb-24">
+        <section aria-labelledby="also-h" className="bw-paper pb-20 md:pb-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <h2 id="also-h" className="text-2xl font-semibold tracking-tight">One record for everyone who builds</h2>
+            <h2 id="also-h" className="bw-h2 text-[clamp(1.6rem,3vw,2.2rem)]">One record for everyone who builds</h2>
             <ul className="reveal mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {ALL.filter((x) => x.id !== a.id).map((x) => (
                 <Tilt as="li" key={x.id} className="rounded-2xl border border-line bg-surface">
@@ -86,14 +69,13 @@ export function AudiencePage({ a }: { a: Audience }) {
           </div>
         </section>
 
-        <section aria-labelledby="close-h" className="border-t border-line bg-surface-2/50 py-16 md:py-24">
+        <section aria-labelledby="close-h" className="bw-paper bw-paper-2 py-20 md:py-28">
           <div className="reveal mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 sm:px-6 md:flex-row md:items-center md:justify-between">
-            <h2 id="close-h" className="max-w-[22ch] text-[clamp(1.75rem,5vw,2.5rem)] leading-tight font-semibold tracking-[-0.03em] text-balance">{a.close}</h2>
-            <Link href={a.cta.href} className="inline-flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-6 text-[16px] font-medium text-on-accent transition hover:opacity-90 active:scale-[0.98] sm:w-auto">{a.cta.label} <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <h2 id="close-h" className="bw-h2 max-w-[22ch]">{a.close}</h2>
+            <Link href={a.cta.href} className="bw-btn w-full sm:w-auto">{a.cta.label} <ArrowRight className="size-4" aria-hidden="true" /></Link>
           </div>
         </section>
       </main>
-      <Footer />
-    </div>
+    </BwSite>
   );
 }
