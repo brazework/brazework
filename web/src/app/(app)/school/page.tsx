@@ -7,7 +7,7 @@ import { LiveRefresh } from "@/components/app/live-refresh";
 import { SchoolSponsors } from "@/components/app/sponsors-engaged";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
-import { HeadEyebrow, RecordChip, headTitleCls } from "@/components/app/record-chips";
+import { RecordChip } from "@/components/app/record-chips";
 import { Ledger, PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
@@ -18,6 +18,7 @@ import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty } from "./portal-forms";
 import { CampusAdmins, type Placeable } from "./campus-admins";
 import { ClubRequests, type QueueRow } from "./club-requests";
+import { N, SchoolHero, type LatestSigned } from "./school-hero";
 import { needsYou } from "@/lib/school-requests";
 import { myTitle, scopeTree, type ScopeRow, type ScopeUnit, type StaffRow } from "@/lib/school-scope";
 
@@ -217,6 +218,25 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
     .sort((a, b) => b[1].signed - a[1].signed || b[1].waiting - a[1].waiting).slice(0, 6)
     .map(([k, r]) => ({ key: k, label: k, signed: r.signed, waiting: r.waiting, href: r.id ? `/c/${r.id}` : undefined }));
 
+  // The impact sentence at the top (BRA-79), by what you are: the school's for its admins, a college or
+  // department's for its people, a professor's own signing, a student's own record. Real counts only.
+  const signedTeach = teachMs.filter((m) => m.status === "verified").length;
+  const impact: React.ReactNode = runs && overview
+    ? evidence.length
+      ? <><N>{evidence.length.toLocaleString("en-US")}</N> signed {evidence.length === 1 ? "result" : "results"} from <N>{studentsWithSigned.toLocaleString("en-US")}</N> {studentsWithSigned === 1 ? "student" : "students"}, across <N>{classesWithSigned}</N> {classesWithSigned === 1 ? "class" : "classes"} and <N>{overview.clubs}</N> verified {overview.clubs === 1 ? "club" : "clubs"}. Each one signed by the professor or officer who saw it.</>
+      : <>Nothing signed yet. As faculty and club officers sign what their students build, it adds up here, ready to show.</>
+    : scoped
+      ? <><N>{sum("verified").toLocaleString("en-US")}</N> signed {sum("verified") === 1 ? "result" : "results"} across <N>{sum("classes")}</N> {sum("classes") === 1 ? "class" : "classes"} and <N>{sum("clubs")}</N> {sum("clubs") === 1 ? "club" : "clubs"}, with <N>{sum("students").toLocaleString("en-US")}</N> {sum("students") === 1 ? "student" : "students"} in them.</>
+      : teaching.length
+        ? <>You&apos;ve signed <N>{signedTeach}</N> {signedTeach === 1 ? "result" : "results"} in <N>{teaching.length}</N> {teaching.length === 1 ? "class" : "classes"}{toSign ? <>, and <N>{toSign}</N> {toSign === 1 ? "is" : "are"} waiting for you</> : ""}.</>
+        : myMs.length
+          ? <><N>{mySignedAll}</N> signed {mySignedAll === 1 ? "result" : "results"} on your record{myWaitingAll ? <>, <N>{myWaitingAll}</N> waiting to be signed</> : ""}. They stay yours after you graduate.</>
+          : undefined;
+  // The latest signature at the school, for the people who run it (from the evidence export).
+  const newest = runs ? evidence.filter((e) => e.verified_on && e.verified_by).sort((a, b) => (b.verified_on ?? "").localeCompare(a.verified_on ?? ""))[0] : undefined;
+  const roleName = (r: string | null) => r === "faculty" ? "Faculty" : r === "officer" ? "Club officer" : r === "sponsor" ? "Sponsor" : r ?? undefined;
+  const latest: LatestSigned | null = newest ? { title: newest.milestone, who: newest.student, where: newest.setting, signer: newest.verified_by!, role: roleName(newest.verifier_role), on: newest.verified_on, href: placeHref(newest.setting) } : null;
+
   return (
     <>
       <PlaceBar place="school" label="School" tabs={tabs} active={tab}
@@ -228,20 +248,21 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
           </>
         ) : undefined} />
 
-      {/* Home's page head (components/app/record-chips.tsx): where you are as a quiet line, the school's
-          name, and what needs you as chips you can open (the next step below shows only the first). A student's
-          own numbers are in Your record, right under it. */}
-      <section aria-label="Where you stand" className="mb-6 pt-1">
-        <HeadEyebrow><span className="font-mono">{domain}</span>{role && <><span aria-hidden="true">·</span><span>{role}</span></>}</HeadEyebrow>
-        <h1 className={headTitleCls}>{name}</h1>
-        {(official || toSign > 0 || actionable.length > 0) && (
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+      {/* The page head (school-hero.tsx, BRA-79): the school's name, what it has to show in one
+          sentence of real numbers by what you are, what needs you as chips you can open (the next
+          step below shows only the first), and for the people who run it, the latest signature. */}
+      <SchoolHero
+        eyebrow={<><span className="font-mono">{domain}</span>{role && <><span aria-hidden="true">·</span><span>{role}</span></>}</>}
+        name={name}
+        impact={impact}
+        latest={tab === "overview" ? latest : null}
+        chips={(official || toSign > 0 || actionable.length > 0) ? (
+          <>
             {official && <RecordChip tone="signed">On Brazework</RecordChip>}
             {toSign > 0 && firstToSign && <RecordChip tone="waiting" n={toSign} href={`/c/${firstToSign.id}#to-sign`}>waiting for you</RecordChip>}
             {actionable.length > 0 && <RecordChip tone="waiting" n={actionable.length} href="/school?tab=clubs#club-requests">{actionable.length === 1 ? "club to verify" : "clubs to verify"}</RecordChip>}
-          </div>
-        )}
-      </section>
+          </>
+        ) : undefined} />
 
       {tab === "overview" && (
         <div className="flex flex-col gap-8">

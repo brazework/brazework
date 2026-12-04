@@ -39,4 +39,4 @@ export function HeadEyebrow({ children }: { children: React.ReactNode }) {
 }
 
 /** The page head's title, Home's size: bigger than a section's, never a hero. */
-export const headTitleCls = "mt-1.5 text-[1.875rem] leading-[1.1] font-semibold tracking-[-0.035em] text-balance break-words sm:text-[2.375rem]";
+export const headTitleCls = "mt-1.5 text-[2.125rem] leading-[1.04] font-[400] tracking-[-0.042em] text-balance break-words sm:text-[2.875rem]";
