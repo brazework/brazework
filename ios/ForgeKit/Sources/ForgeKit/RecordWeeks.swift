@@ -78,8 +78,15 @@ enum RecordWeeks {
 extension API {
   /// Your milestones' status and times, for the record line.
   static func recordBalance(of owner: UUID) async throws -> RecordBalance {
-    let marks: [RecordMark] = try await supabase.from("milestones").select("status, created_at, reviewed_at")
-      .eq("owner_id", value: owner).limit(1000).execute().value
+    // A page at a time (the API returns at most 1,000 rows), so a long record still counts in full.
+    var marks: [RecordMark] = [], from = 0
+    while true {
+      let page: [RecordMark] = try await supabase.from("milestones").select("status, created_at, reviewed_at")
+        .eq("owner_id", value: owner).order("created_at").range(from: from, to: from + 999).execute().value
+      marks += page
+      if page.count < 1000 { break }
+      from += 1000
+    }
     return RecordWeeks.balance(marks)
   }
 }
