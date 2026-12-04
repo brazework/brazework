@@ -56,7 +56,7 @@ export default function ProjectPage({ params, searchParams }: PageProps<"/projec
   );
 }
 
-type Project = { tools?: string[]; id: string; title: string; summary: string; status: "in_progress" | "completed"; year: number | null; tags: string[]; private: boolean; updated_at: string; created_at: string; owner_id: string; community_id?: string | null; club?: { id: string; name: string } | null; profiles: { first_name: string; last_name: string; headline: string; field: string } | null };
+type Project = { tools?: string[]; id: string; title: string; summary: string; status: "in_progress" | "completed"; year: number | null; tags: string[]; private: boolean; updated_at: string; created_at: string; owner_id: string; community_id?: string | null; club?: { id: string; name: string } | null; profiles: { first_name: string; last_name: string; headline: string; field: string; account_type?: string } | null };
 
 // A project's home: what it is, the write-up, what its club has verified, its updates over time,
 // and who built it. The owner posts updates here; anyone can send it on or ask Torch about it.
@@ -66,7 +66,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const { supabase, user, profile: viewerProfile } = await getViewer();
   if (!user) redirect("/login");
   const { milestones: msOn, projectTools: stackOn, projectSpecs: specsOn, projectFiles: filesOn, updateFiles: updFilesOn, github: ghOn, projectAccess: accessOn, clubProjects: clubOn } = await dbFeatures();
-  const { data } = await supabase.from("projects").select(`id, title, summary, status, year, tags, private, updated_at, created_at, owner_id, profiles!projects_owner_id_fkey(first_name, last_name, headline, field)${stackOn ? ", tools" : ""}${clubOn ? ", community_id, club:communities(id, name)" : ""}`).eq("id", id).maybeSingle();
+  const { data } = await supabase.from("projects").select(`id, title, summary, status, year, tags, private, updated_at, created_at, owner_id, profiles!projects_owner_id_fkey(first_name, last_name, headline, field, account_type)${stackOn ? ", tools" : ""}${clubOn ? ", community_id, club:communities(id, name)" : ""}`).eq("id", id).maybeSingle();
   const p = data as unknown as Project | null;
   const own = p?.owner_id === user.id;
   // Your role on it (step 55): owner, admin, teammate ("member") or viewer. A private project is for
@@ -160,7 +160,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const asker = waitingOn ? officers.find((o) => o.community_id === waitingOn && o.uid !== user.id) : undefined;
   // Adding a milestone happens here, for the owner too (it used to send them to their profile).
   const addMilestone = builder && (myClubs.length > 0 || f.vouches)
-    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} />
+    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} professional={p.profiles?.account_type === "professional"} />
     : null;
   const posts = (ups.data ?? []) as unknown as Post[];
   const ids = posts.map((x) => x.id);
