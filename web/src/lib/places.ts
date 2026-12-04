@@ -29,7 +29,7 @@ export const PLACES: Place[] = [
   { id: "projects", label: "Projects", href: "/projects", match: ["/projects"], tabs: [] },
   {
     id: "clubs", label: "Clubs", href: "/communities", badge: "signing",
-    match: ["/communities", "/c", "/events", "/school", "/org", "/challenges", "/chapters"],
+    match: ["/communities", "/c", "/events", "/school", "/org", "/challenges"],
     tabs: [
       { id: "clubs", label: "Clubs", href: "/communities" },
       { id: "school", label: "Your school", href: "/school" },
