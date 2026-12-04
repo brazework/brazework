@@ -21,29 +21,47 @@ export function BenchCard({ p, attach = false }: { p: BenchProject; attach?: boo
   const [logged, setLogged] = useState(false);
   const logId = `log-${p.id}`;
   const step = nextBuildStep(p), path = buildPath(p), active = activeWeeks(p.weeks);
+  const peak = Math.max(1, ...p.weeks);
+  const pill = "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition";
   return (
-    <li className="flex flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] transition hover:border-line-strong">
+    // BRA-82, as a Mercury account card: what it is, then its own balance (signed and waiting in large
+    // light type, and twelve weeks of work as small bars), then the box to log today in a soft well,
+    // and one next step. Room to breathe; one ink button at most.
+    <li className="bench-card flex flex-col rounded-3xl border border-line bg-surface p-5 sm:p-6">
       {/* What it is. */}
-      <div className="flex items-start gap-3">
-        {p.cover && (
-          <Link href={`/projects/${p.id}`} aria-hidden="true" tabIndex={-1} className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2">
-            <Image src={p.cover.src} alt="" fill sizes="44px" className="object-cover" />
-          </Link>
-        )}
+      <div className="flex items-start gap-3.5">
+        <Link href={`/projects/${p.id}`} aria-hidden="true" tabIndex={-1} className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-surface-2 text-[15px] font-semibold text-text-2">
+          {p.cover ? <Image src={p.cover.src} alt="" fill sizes="44px" className="object-cover" /> : p.title.slice(0, 1).toUpperCase()}
+        </Link>
         <div className="min-w-0 flex-1">
-          <Link href={`/projects/${p.id}`} className="block truncate text-[15px] font-semibold tracking-[-0.01em] hover:underline">{p.title}</Link>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5"><span className={cn("size-1.5 rounded-full", p.status === "completed" ? "bg-ok" : "bg-text")} aria-hidden="true" />{p.status === "completed" ? "Completed" : "In progress"}</span>
+          <Link href={`/projects/${p.id}`} className="block truncate text-[16px] font-medium tracking-[-0.015em] hover:underline">{p.title}</Link>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12.5px] text-muted">
+            <span className="inline-flex items-center gap-1.5"><span className={cn("size-1.5 rounded-full", p.status === "completed" ? "bg-ok" : "bg-[var(--brand)]")} aria-hidden="true" />{p.status === "completed" ? "Completed" : "In progress"}</span>
             {p.private && <span className="inline-flex items-center gap-1"><Lock className="size-3" /> Private</span>}
+            <span suppressHydrationWarning>Updated {timeAgo(p.updated_at)}</span>
           </p>
-          <p className="mt-1.5 line-clamp-2 text-sm text-muted">{p.summary || "No summary yet."}</p>
         </div>
-        <Link href={`/projects/${p.id}`} aria-label={`Open ${p.title}`} title="Open the project page" className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-text"><ArrowUpRight className="size-4" /></Link>
+        <Link href={`/projects/${p.id}`} aria-label={`Open ${p.title}`} title="Open the project page" className="-mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-hover hover:text-text"><ArrowUpRight className="size-4" /></Link>
       </div>
+      {p.summary && <p className="mt-3 line-clamp-2 text-[14px] leading-relaxed text-text-2">{p.summary}</p>}
 
-      {/* Where it stands, in one quiet line (2026-11-26, the founders' call: clean glass, no boxes or
-          dashed bars): logged, asked, signed, then how steadily you've worked on it. */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+      {/* Its balance: signed and waiting, and twelve weeks of work. */}
+      <div className="mt-5 flex items-end justify-between gap-6">
+        <dl className="flex items-end gap-7">
+          <div>
+            <dt className="text-[12px] text-muted">Signed</dt>
+            <dd className={cn("mt-1 text-[2rem] leading-none font-[300] tracking-[-0.045em] tabular-nums", p.verified ? "text-text" : "text-faint")}>{p.verified}</dd>
+          </div>
+          <div>
+            <dt className="text-[12px] text-muted">Waiting</dt>
+            <dd className={cn("mt-1 text-[2rem] leading-none font-[300] tracking-[-0.045em] tabular-nums", p.waiting ? "text-wait" : "text-faint")}>{p.waiting}</dd>
+          </div>
+        </dl>
+        <div aria-hidden="true" className="flex h-9 items-end gap-[3px]">
+          {p.weeks.map((n, i) => <span key={i} className={cn("w-[5px] rounded-full", n ? "bg-[var(--brand)]" : "bg-line")} style={{ height: `${n ? 30 + (n / peak) * 70 : 18}%`, opacity: n ? 0.55 + (n / peak) * 0.45 : 1 }} />)}
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[12px]">
         <ol aria-label="Where this build stands" className="flex items-center gap-3">
           {path.map((s) => (
             <li key={s.id} title={s.note} className={cn("inline-flex items-center gap-1 font-medium", !s.done ? "text-faint" : s.id === "signed" ? "text-ok" : "text-text-2")}>
@@ -51,36 +69,37 @@ export function BenchCard({ p, attach = false }: { p: BenchProject; attach?: boo
             </li>
           ))}
         </ol>
-        <span suppressHydrationWarning className="text-muted">{active ? `Active ${active} of 12 weeks` : "Quiet for 12 weeks"} · updated {timeAgo(p.updated_at)}</span>
+        <span className="text-muted">{active ? `Active ${active} of 12 weeks` : "Quiet for 12 weeks"}</span>
       </div>
 
-      {/* Log today's progress, right here. */}
-      <PostUpdate compact projectId={p.id} title={p.title} attach={attach} onPosted={() => setLogged(true)} className="mt-4" />
+      {/* Log today's progress, right here, in a soft well. */}
+      <div className="bench-log mt-5 rounded-2xl p-2.5 sm:p-3">
+        <PostUpdate compact projectId={p.id} title={p.title} attach={attach} onPosted={() => setLogged(true)} />
+        {/* The one next step, and why. Right after logging, it's asking for a signature. */}
+        {logged ? (
+          <p role="status" className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[12.5px] text-text-2">
+            <Check className="size-3.5 shrink-0 text-ok" /> Logged.
+            <Link href={`/projects/${p.id}#milestones`} className="font-medium text-text underline decoration-line-strong underline-offset-4 hover:decoration-text">Ask someone who saw it to sign it</Link>
+          </p>
+        ) : (
+          <p className="mt-2.5 flex items-start gap-1.5 px-1 text-[12.5px] text-muted">
+            {step.kind === "waiting" ? <Clock className="mt-px size-3.5 shrink-0" /> : step.kind === "verify" ? <ShieldCheck className="mt-px size-3.5 shrink-0" /> : <BadgeCheck className="mt-px size-3.5 shrink-0" />}
+            <span><span className="font-medium text-text-2">Next: {step.label}.</span> {step.hint}</span>
+          </p>
+        )}
+      </div>
 
-      {/* The one next step, and why. Right after logging, it's asking for a signature. */}
-      {logged ? (
-        <p role="status" className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-2">
-          <Check className="size-3.5 shrink-0 text-ok" /> Logged.
-          <Link href={`/projects/${p.id}#milestones`} className="font-medium text-text underline decoration-line-strong underline-offset-4 hover:decoration-text">Ask someone who saw it to sign it</Link>
-        </p>
-      ) : (
-        <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
-          {step.kind === "waiting" ? <Clock className="mt-px size-3.5 shrink-0" /> : step.kind === "verify" ? <ShieldCheck className="mt-px size-3.5 shrink-0" /> : <BadgeCheck className="mt-px size-3.5 shrink-0" />}
-          <span><span className="font-medium text-text-2">Next: {step.label}.</span> {step.hint}</span>
-        </p>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Link href={`/projects/${p.id}#milestones`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition", step.kind === "verify" ? "bg-text text-surface hover:opacity-90" : "border border-line hover:border-line-strong hover:bg-hover")}>
-          <ShieldCheck className="size-3.5" /> {step.kind === "verify" ? "Get it signed" : p.verified ? "Milestones" : "Add a milestone"}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Link href={`/projects/${p.id}#milestones`} className={cn(pill, step.kind === "verify" ? "btn-ink" : "border border-line hover:border-line-strong hover:bg-hover")}>
+          <ShieldCheck className="size-4" /> {step.kind === "verify" ? "Get it signed" : p.verified ? "Milestones" : "Add a milestone"}
         </Link>
-        {p.verified > 0 && <Link href="/profile" className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12.5px] font-medium transition hover:border-line-strong hover:bg-hover"><BadgeCheck className="size-3.5" /> On your record</Link>}
+        {p.verified > 0 && <Link href="/profile" className={cn(pill, "text-text-2 hover:bg-hover hover:text-text")}><BadgeCheck className="size-4" /> On your record</Link>}
         {p.model && (
-          <button type="button" onClick={() => setIn3d(!in3d)} aria-expanded={in3d} title={p.model.name} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12.5px] font-medium transition hover:border-line-strong hover:bg-hover">
-            {in3d ? <X className="size-3.5" /> : <Box className="size-3.5" />} {in3d ? "Close 3D" : "View in 3D"}
+          <button type="button" onClick={() => setIn3d(!in3d)} aria-expanded={in3d} title={p.model.name} className={cn(pill, "text-text-2 hover:bg-hover hover:text-text")}>
+            {in3d ? <X className="size-4" /> : <Box className="size-4" />} {in3d ? "Close 3D" : "View in 3D"}
           </button>
         )}
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={logId} className="ml-auto inline-flex h-8 items-center gap-1 rounded-md px-2 text-[12.5px] text-muted transition hover:bg-hover hover:text-text">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={logId} className="ml-auto inline-flex h-9 items-center gap-1 rounded-full px-3 text-[12.5px] text-muted transition hover:bg-hover hover:text-text">
           Log <span className="tabular-nums">({p.updates})</span> <ChevronDown className={cn("size-3.5 transition", open && "rotate-180")} />
         </button>
       </div>

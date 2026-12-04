@@ -5,6 +5,7 @@ import { ProjectEditor } from "../u/[id]/profile-client";
 import { Ledger, SectionHead } from "@/components/app/workspace";
 import { weekSummary } from "@/lib/build-step";
 import { BenchCard } from "./bench-card";
+import { cn } from "@/lib/forge";
 
 export type BenchProject = { id: string; title: string; summary: string; status: string; private: boolean; updated_at: string; verified: number; waiting: number; updates: number; weeks: number[]; cover?: { name: string; src: string } | null; model?: { name: string; src: string } | null; log: { id: string; body: string; status: string; created_at: string }[] };
 
@@ -45,14 +46,14 @@ export function Workbench({ projects, interests, copilot, stack, specsOn = false
   const week = weekSummary(projects);
   return (
     <section aria-labelledby="bench-h">
-      <Ledger label="This week on your projects" className="mb-8" cells={[
+      <Ledger label="This week on your projects" className="mb-10" cells={[
         { label: "Logged this week", value: week.thisWeek, hint: week.thisWeek ? `${week.thisWeek} update${week.thisWeek === 1 ? "" : "s"} this week` : "Nothing logged this week" },
         { label: "Signed results", value: week.signed, href: "/profile#proof", tone: week.signed ? "ok" : undefined, hint: "On your record" },
         { label: "Waiting to be signed", value: week.waiting, href: "/profile#proof", tone: week.waiting ? "wait" : undefined, hint: week.waiting ? "Asked, not signed yet" : "Nothing waiting" },
         { label: projects.length === 1 ? "Project" : "Projects", value: projects.length, href: "/profile#projects", hint: `${projects.filter((b) => b.status !== "completed").length} in progress` },
       ]} />
       <SectionHead id="bench-h" title="Your projects" count={projects.length} note="Log today’s work, then ask someone who saw it to sign it" />
-      <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+      <ul className={cn("grid grid-cols-1 items-start gap-5", projects.length > 1 && "lg:grid-cols-2")}>
         {projects.map((p) => <BenchCard key={p.id} p={p} attach={filesOn} />)}
       </ul>
     </section>
