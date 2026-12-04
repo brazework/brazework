@@ -13,9 +13,11 @@ export type { BuildId, Mode };
 // The optional controls (the landing page's viewer, components/home/build-scene.tsx): where the section
 // cuts (0 to 1), the stress view's load (1 is the tested load), CAD edges and the slow turn; `fit`
 // stands the camera back a little (more than 1) so callouts above the build stay on the stage.
-type Controls = { cut?: number; load?: number; edges?: boolean; spin?: boolean; fit?: number };
+// `turn`: an angle (radians) the page sets as it scrolls, read each frame, so scrolling turns the build
+// without re-rendering React.
+type Controls = { cut?: number; load?: number; edges?: boolean; spin?: boolean; fit?: number; turn?: React.RefObject<number> };
 
-export function CadStage({ build, mode, callouts, active = true, className, children, cut = 0.5, load = 1, edges = true, spin = true, fit = 1 }: { build: BuildId; mode: Mode; callouts: Record<string, string>; active?: boolean; className?: string; children?: React.ReactNode } & Controls) {
+export function CadStage({ build, mode, callouts, active = true, className, children, cut = 0.5, load = 1, edges = true, spin = true, fit = 1, turn }: { build: BuildId; mode: Mode; callouts: Record<string, string>; active?: boolean; className?: string; children?: React.ReactNode } & Controls) {
   const [state, setState] = useState<"waiting" | "ready" | "failed">("waiting");
   const host = useRef<HTMLDivElement>(null);
   const lab = useRef<Lab | null>(null);
@@ -32,6 +34,7 @@ export function CadStage({ build, mode, callouts, active = true, className, chil
         if (gone) return;
         lab.current = createLab(el, {
           build, mode, still, dark: true, fit,
+          turn: () => turn?.current ?? 0,
           place: (id, x, y, show, right) => {
             const c = tags.current[id];
             if (!c) return;

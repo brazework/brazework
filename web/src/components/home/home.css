@@ -200,9 +200,11 @@
 /* Scroll-locked scenes */
 .pin { position: relative; }
 .pin-stage { padding-block: 5rem; }
+/* BRA-80: on an iPhone the bar sits under the notch or the Dynamic Island, so every top padding that
+   clears the bar adds the safe area (0 elsewhere), and the bottom clears the home indicator. */
 @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
   .pin { height: calc(100svh + var(--steps) * var(--step-h, 50svh)); }
-  .pin-stage { position: sticky; top: 0; height: 100svh; padding-block: 4.75rem 1.5rem; overflow: hidden; }
+  .pin-stage { position: sticky; top: 0; height: 100svh; padding-block: calc(env(safe-area-inset-top) + 4.75rem) calc(env(safe-area-inset-bottom) + 1.5rem); overflow: hidden; }
 }
 #work { --step-h: 18svh; }
 #how { --step-h: 42svh; }
@@ -403,7 +405,8 @@
 }
 
 /* The work itself: the 3D build, scroll-locked */
-#build { --step-h: 35svh; }
+/* One lock (BRA-80): held for a short stretch while the scroll turns the build, then let go. */
+#build { --step-h: 55svh; }
 .bw-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 @media (max-width: 1023px) {
   .bw-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; }
@@ -503,7 +506,7 @@
 .bw-step-n { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--bw-hair); transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
 [data-state="now"] > h3 .bw-step-n { color: var(--bw-paper); background: var(--bw-text); box-shadow: none; }
 [data-state="done"] > h3 .bw-step-n { color: var(--accent-bw); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-bw) 45%, transparent); }
-.bw-torch-stage { --iphone-w: clamp(9.5rem, calc((100svh - 25rem) * 0.4796), 15.5rem); }
+.bw-torch-stage { --iphone-w: clamp(9.5rem, calc((100svh - 25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.4796), 15.5rem); }
 @media (min-width: 1024px) { .bw-torch-stage { --iphone-w: clamp(13rem, calc((100svh - 9rem) * 0.4796), 19.5rem); } }
 .bw-torch-halo { position: absolute; z-index: 0; left: 50%; top: 52%; width: min(calc(var(--iphone-w) * 2.6), 100%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-bw) 22%, transparent), color-mix(in oklab, #ffc06a 10%, transparent) 55%, transparent); filter: blur(6px); }
@@ -511,7 +514,7 @@
 .bw-torch-phone { position: relative; z-index: 1; }
 .bw-torch-floor { position: relative; z-index: 0; width: calc(var(--iphone-w) * 1.1); height: 1.4rem; margin-top: -0.9rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(15 16 18 / 0.28), transparent); pointer-events: none; }
 :root[data-theme="dark"] .bw-torch-floor { background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent); }
-@media (max-width: 1023px) { #torch .pin-stage { padding-top: 5.25rem; } }
+@media (max-width: 1023px) { #torch .pin-stage { padding-top: calc(env(safe-area-inset-top) + 5.25rem); } }
 /* Match Torch's pin query. Short mobile screens need room for the phone and its controls. */
 @media (width < 1024px) and (height < 700px) {
   #torch { height: auto; }
@@ -557,4 +560,15 @@
     linear-gradient(color-mix(in oklab, var(--text) 4%, transparent) 1px, transparent 1px) 0 0 / 100% 44px; }
 .bw .story-run { background: var(--bw-paper-2); border-color: transparent; }
 .bw-story { --step-h: 30svh; }
-@media (max-width: 1023px) { .bw-story .pin-stage { padding-top: 5.25rem; } .bw-story .bw-h2 { font-size: 1.85rem; } }
+@media (max-width: 1023px) { .bw-story .pin-stage { padding-top: calc(env(safe-area-inset-top) + 5.25rem); } .bw-story .bw-h2 { font-size: 1.85rem; } }
+
+/* BRA-80: the strip behind the notch takes the tone of what's under the bar: paper, or ink over the
+   dark sections (theme-chrome.tsx paints Safari's bar the same), so the top of an iPhone never shows
+   a light band over a dark section. */
+:root[data-chrome="ink"] .chrome-strip { background: var(--ink, #0f1012); }
+:root[data-theme="dark"][data-chrome="ink"] .chrome-strip { background: #08090a; }
+.chrome-strip { transition: background-color 0.3s; }
+
+/* BRA-80: a held scene taller than the space it has (a short phone, or the notch and home bar taking
+   their share) keeps its top in view: it overflows at the bottom, never up under the bar. */
+.pin-stage.items-center { align-items: safe center; }

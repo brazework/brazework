@@ -42,8 +42,12 @@ function useReading() {
       const line = innerHeight / 3;
       const now = CHAPTERS.map((c) => document.getElementById(c.id)).filter((el): el is HTMLElement => !!el).filter((el) => el.getBoundingClientRect().top <= line).pop();
       setHere(now?.id ?? "top");
+      // The reading line under the bar and the rail's fill (BRA-80): set on those two elements only.
+      // On the root, a changing custom property restyles the whole page every frame, which was most of
+      // the landing page's scroll cost on a phone.
       const max = document.documentElement.scrollHeight - innerHeight;
-      document.documentElement.style.setProperty("--read", String(max > 0 ? scrollY / max : 0));
+      const read = (max > 0 ? scrollY / max : 0).toFixed(4);
+      for (const el of document.querySelectorAll<HTMLElement>(".bw-bar-read, .bw-rail-fill")) el.style.setProperty("--read", read);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
     read();
@@ -51,6 +55,13 @@ function useReading() {
     addEventListener("resize", onScroll);
     return () => { cancelAnimationFrame(frame); removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); };
   }, []);
+  // The notch strip and Safari's bar follow the tone under the bar (theme-chrome.tsx, BRA-80). Only when
+  // it changes, and cleared when the page goes.
+  useEffect(() => {
+    const d = document.documentElement;
+    if (ink) d.dataset.chrome = "ink"; else delete d.dataset.chrome;
+  }, [ink]);
+  useEffect(() => () => { delete document.documentElement.dataset.chrome; }, []);
   return { ink, scrolled, here };
 }
 

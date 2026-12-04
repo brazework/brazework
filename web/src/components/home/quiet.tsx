@@ -84,7 +84,7 @@ async function Year() {
 export function HomeFooter() {
   return (
     <footer data-tone="ink" className="bw-ink">
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-14 sm:px-6 md:flex-row md:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-14 pb-[calc(env(safe-area-inset-bottom)+3.5rem)] sm:px-6 md:flex-row md:justify-between">
         <div className="max-w-xs">
           <Logo />
           <p className="mt-4 text-[14px] leading-relaxed text-white/55">Your work, signed by the people who saw it.</p>

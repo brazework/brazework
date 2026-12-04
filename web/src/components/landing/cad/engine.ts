@@ -26,7 +26,7 @@ function turbo(t: number, out: THREE.Color) {
   return out.setRGB(Math.min(1, Math.max(0, r)), Math.min(1, Math.max(0, g)), Math.min(1, Math.max(0, b)), THREE.SRGBColorSpace);
 }
 
-export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode; dark: boolean; still: boolean; fit?: number; place: Place; onTime?: (t: number) => void }): Lab {
+export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode; dark: boolean; still: boolean; fit?: number; place: Place; onTime?: (t: number) => void; turn?: () => number }): Lab {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -254,7 +254,9 @@ export function createLab(host: HTMLElement, opts: { build: BuildId; mode: Mode;
 
   function frame() {
     const fit = (opts.fit ?? 1) * (radius * 0.95) / Math.sin((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect * 0.95);
-    camera.position.set(target.x + fit * Math.sin(phi) * Math.sin(theta), target.y + fit * Math.cos(phi), target.z + fit * Math.sin(phi) * Math.cos(theta));
+    // `turn`: an extra angle the page scrubs with the scroll (Build it's scroll lock, BRA-80).
+    const th = theta + (opts.turn?.() ?? 0);
+    camera.position.set(target.x + fit * Math.sin(phi) * Math.sin(th), target.y + fit * Math.cos(phi), target.z + fit * Math.sin(phi) * Math.cos(th));
     camera.lookAt(target);
     renderer.render(scene, camera);
     if (built) for (const [id, o] of Object.entries(built.anchors)) {

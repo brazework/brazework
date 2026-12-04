@@ -15,8 +15,12 @@ export function useMedia(q: string) {
   );
 }
 
-export function usePin(steps: number, query = PIN_QUERY) {
+// `progress`: called with how far through the scene the page is (0 to 1) as it changes, for a scene
+// that scrubs something with the scroll (Build it turns its model).
+export function usePin(steps: number, query = PIN_QUERY, progress?: (p: number) => void) {
   const ref = useRef<HTMLElement>(null);
+  const onProgress = useRef(progress);
+  useEffect(() => { onProgress.current = progress; });
   const pinned = useMedia(query);
   const [step, setStep] = useState(0);
   // A step the visitor clicked holds until they scroll by hand: a smooth scroll can stop short.
@@ -25,14 +29,23 @@ export function usePin(steps: number, query = PIN_QUERY) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!pinned) { el.style.setProperty("--p", "1"); return; }
-    let frame = 0;
+    // --p (how far through the scene, 0 to 1) is written only for a scene whose CSS reads it
+    // (data-progress), and only when it changes: a custom property on a section restyles everything
+    // inside it, so writing it every frame on every scene made scrolling stutter on phones (BRA-80).
+    const writes = el.hasAttribute("data-progress");
+    if (!pinned) { if (writes) el.style.setProperty("--p", "1"); return; }
+    let frame = 0, near = true, last = "";
     const read = () => {
       frame = 0;
+      if (!near) return;
       const r = el.getBoundingClientRect();
       const len = el.offsetHeight - innerHeight;
       const p = len > 0 ? Math.min(1, Math.max(0, -r.top / len)) : 0;
-      el.style.setProperty("--p", p.toFixed(4));
+      const ps = p.toFixed(3);
+      if (ps === last) return;
+      last = ps;
+      if (writes) el.style.setProperty("--p", ps);
+      onProgress.current?.(p);
       // Someone typing in the scene (the signing card) keeps their step, even if focusing the field
       // or a phone's keyboard nudges the page.
       const typing = document.activeElement instanceof HTMLInputElement && el.contains(document.activeElement);
@@ -40,6 +53,9 @@ export function usePin(steps: number, query = PIN_QUERY) {
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
     const byHand = () => { chosen.current = false; };
+    // Only a scene on or near the screen reads its position.
+    const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) onScroll(); }, { rootMargin: "50% 0px" });
+    io.observe(el);
     read();
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onScroll);
@@ -47,6 +63,7 @@ export function usePin(steps: number, query = PIN_QUERY) {
     addEventListener("touchstart", byHand, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      io.disconnect();
       removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll);
       removeEventListener("wheel", byHand); removeEventListener("touchstart", byHand);
     };

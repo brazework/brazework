@@ -5,11 +5,12 @@ import { CadStage, type Mode } from "@/components/landing/cad-stage";
 import { EXAMPLES, type Example } from "@/components/landing/journey-data";
 import { cn } from "@/lib/forge";
 import { Seal } from "./braid";
-import { usePin } from "./use-pin";
+import { PIN_QUERY, usePin } from "./use-pin";
 
 // The work itself (redesign 2026-12), scroll-locked: the 3D simulation from the first landing page
-// as a clean viewer. Pick a build; scrolling turns it from how it was modeled (Render), to cut open
-// (Section), to where it's loaded (Stress; software names its own three views). Each view has its own
+// as a clean viewer. The section locks once, and while it's held the scroll turns the build (BRA-80:
+// one clean lock, not a stop for every view). Pick a build, and a view: how it was modeled (Render),
+// cut open (Section), or where it's loaded (Stress; software names its own three views). Each view has its own
 // controls under the model: the specs and the CAD edges; a section plane you slide through it; the
 // load, with the peak and the safety factor that follow it. The line under that is the signed record
 // that carries the proof. three.js loads when the page is idle (components/landing/cad-stage.tsx)
@@ -43,7 +44,11 @@ const READ: Record<string, Read> = {
 };
 
 export function BuildScene() {
-  const { ref, pinned, step, go } = usePin(VIEWS.length);
+  // Scrolling through the lock turns the build half a turn, read by the 3D stage each frame.
+  const turn = useRef(0);
+  const { ref, pinned } = usePin(1, PIN_QUERY, (p) => { turn.current = (p - 0.5) * 1.8; });
+  const [step, setStep] = useState(0);
+  const go = setStep;
   const [pick, setPick] = useState<Example["id"]>("arm");
   const ex = EXAMPLES.find((e) => e.id === pick)!;
   const read = READ[pick];
@@ -70,12 +75,12 @@ export function BuildScene() {
   const peak = l ? l.peak * load : 0;
 
   return (
-    <section id="build" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="build-h" className="pin bw-paper bw-paper-2" style={{ "--steps": VIEWS.length } as React.CSSProperties} data-pinned={pinned || undefined} data-step={step}>
+    <section id="build" ref={ref as React.RefObject<HTMLElement>} aria-labelledby="build-h" className="pin bw-paper bw-paper-2" style={{ "--steps": 1 } as React.CSSProperties} data-pinned={pinned || undefined} data-step={step}>
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-12">
           <div className="min-w-0">
             <h2 id="build-h" className="bw-h2">Show the work, not a bullet point.</h2>
-            <p className="mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Every piece keeps its proof: the model, the code, the test data. Pick a build, then scroll through its views.</p>
+            <p className="mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Every piece keeps its proof: the model, the code, the test data. Pick a build and a view, then scroll to turn it.</p>
             <div role="group" aria-label="Example builds" className="bw-chips mt-4 lg:mt-7">
               {PICKS.map((id) => {
                 const e = EXAMPLES.find((x) => x.id === id)!;
@@ -109,7 +114,7 @@ export function BuildScene() {
               </div>
             </div>
 
-            <CadStage build={ex.id} mode={mode} callouts={ex.callouts} active={seen} fit={1.16} cut={cut} load={load} edges={edges} spin={spin}
+            <CadStage build={ex.id} mode={mode} callouts={ex.callouts} active={seen} fit={1.16} cut={cut} load={load} edges={edges} spin={spin} turn={turn}
               className="bw-cad h-[clamp(10.5rem,calc(100svh-33rem),17rem)] sm:h-[clamp(13rem,calc(100svh-30rem),21rem)] lg:h-[clamp(15rem,calc(100svh-24rem),27rem)]">
               <span aria-hidden="true" className="bw-cad-hint"><Move3d className="size-3.5" />Drag to turn</span>
               {mode === "stress" && <span aria-hidden="true" className="bw-heat-key"><span>{lo}</span><span className="bw-heat-bar" /><span>{hi}</span></span>}
