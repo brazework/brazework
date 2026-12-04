@@ -98,7 +98,8 @@ function Deck() {
                 </p>
                 <p className="mt-3 text-left text-[clamp(1.25rem,2.6vw,1.75rem)] leading-[1.18] font-[420] tracking-[-0.025em] text-balance">{p.work}</p>
                 <ul aria-label="Proof" className="mt-5 flex flex-wrap gap-2">
-                  {p.proof.map((f) => <li key={f} className="bw-file">{f.startsWith("github.com") ? <Link2 className="size-3.5" aria-hidden="true" /> : <Paperclip className="size-3.5" aria-hidden="true" />}{f}</li>)}
+                  {/* A file has an extension; anything else is a link (a repo). Only picks the icon. */}
+                  {p.proof.map((f) => <li key={f} className="bw-file">{/\.[a-z0-9]{2,5}$/i.test(f) ? <Paperclip className="size-3.5" aria-hidden="true" /> : <Link2 className="size-3.5" aria-hidden="true" />}{f}</li>)}
                 </ul>
                 {/* The front card's signature writes itself in each time it comes round. */}
                 <Signature key={front ? `on-${now}` : "off"} name={p.signer} role={p.role} date={p.date} write={front} className="mt-7 text-left" />
