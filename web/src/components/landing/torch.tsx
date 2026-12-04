@@ -107,8 +107,12 @@ export function Torch() {
             <div className="mt-4 w-full max-w-[22rem] text-center lg:hidden" aria-live="polite">
               <p className="text-[17px] leading-snug tracking-[-0.01em]">{steps[at].title}</p>
               <p className="mt-1 text-[14px] leading-relaxed text-[var(--bw-muted)]">{steps[at].body}</p>
-              <div className="mt-3 flex justify-center gap-1.5">
-                {steps.map((s, k) => <button key={s.title} type="button" aria-label={`Step ${k + 1}: ${s.title}`} aria-current={k === at ? "step" : undefined} onClick={() => go(k)} className={cn("h-1.5 rounded-full transition-all duration-500", k === at ? "w-6 bg-[var(--bw-text)]" : "w-1.5 bg-[var(--bw-hair)]")} />)}
+              <div className="mt-1 flex justify-center">
+                {steps.map((s, k) => (
+                  <button key={s.title} type="button" aria-label={`Step ${k + 1}: ${s.title}`} aria-current={k === at ? "step" : undefined} onClick={() => go(k)} className="grid h-11 min-w-11 place-items-center px-1">
+                    <span aria-hidden="true" className={cn("block h-1.5 rounded-full transition-all duration-500", k === at ? "w-6 bg-[var(--bw-text)]" : "w-1.5 bg-[var(--bw-hair)]")} />
+                  </button>
+                ))}
               </div>
               <Link href="/ai" className="bw-link mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium">Use it from Claude or ChatGPT <ArrowRight className="size-4" aria-hidden="true" /></Link>
             </div>
