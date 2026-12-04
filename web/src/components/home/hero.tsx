@@ -5,21 +5,33 @@ import { cleanBuild, signupHref } from "@/lib/front-door";
 import { SceneCount, ScrollTrack, useScrollScene } from "./scene-stack";
 import { Seal, Signature } from "./braid";
 
-// The hero (redesign 2026-12): Brazework's own line, said once, calmly, and the box to start. On
-// paper, with diffused copper light and a deck of signed work below: a flight computer,
+// The hero (redesign 2026-12, under the forge since BRA-96): Brazework's own line, said once, calmly,
+// and the box to start. In the forge band, with the deck of signed work rising out of it: a flight computer,
 // a sponsored gripper, a battery result, a hackathon win, an internship rig, a concrete canoe. One
 // card at a time comes to the front and its signer's name writes itself in. Built for people who
 // build (engineering-led, for the first schools), but it never turns anyone away. What the visitor
 // types goes to sign-up as their first piece (?build=, lib/front-door.ts); without JavaScript the
 // form still gets there.
+// Sparks off the band: left %, drift px, seconds to rise, delay (as components/app/page-hero.tsx).
+const SPARKS = [[7, 12, 6.2, 0.4], [18, -10, 7, 2.4], [31, 14, 5.8, 1.1], [44, -14, 6.6, 3.6], [58, 10, 6, 0.9], [71, -12, 7.2, 2.2], [83, 9, 6.4, 4.1], [94, -8, 5.9, 1.7]];
+
 export function Hero() {
   const [typed, setTyped] = useState("");
   return (
     <section id="top" aria-labelledby="top-h" className="bw-hero relative isolate">
       <div className="bw-hero-glow" aria-hidden="true" />
-      <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-[calc(7rem+env(safe-area-inset-top))] text-center sm:px-6 md:pt-[calc(9rem+env(safe-area-inset-top))]">
-        <h1 id="top-h" className="bw-display bw-rise text-[clamp(3rem,7.4vw,6.25rem)]">Build it. Prove it.<br />Own it.</h1>
-        <p className="bw-rise mt-5 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[var(--bw-muted)]" style={{ "--i": 1 } as React.CSSProperties}>
+      {/* The forge (BRA-96): the same dark band, heat, sparks and weld seam as the log-in page and the
+          top of every page in the app (globals.css .forge-band). Dark in both themes; the bar turns
+          light over it (data-tone="ink"). The deck of signed work rises out of it across the seam. */}
+      <div data-tone="ink" className="bw-forge forge-band relative isolate mx-2 mt-2 overflow-hidden rounded-[1.75rem] sm:mx-3 sm:mt-3 sm:rounded-[2.25rem]">
+      <div aria-hidden="true" className="forge-heat" />
+      {SPARKS.map(([x, dx, d, delay], i) => (
+        <span key={i} aria-hidden="true" className="forge-spark" style={{ left: `${x}%`, "--dx": `${dx}px`, animationDuration: `${d}s`, animationDelay: `${delay}s` } as React.CSSProperties} />
+      ))}
+      <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-[calc(6.5rem+env(safe-area-inset-top))] pb-36 text-center sm:px-6 md:pt-[calc(8.5rem+env(safe-area-inset-top))] md:pb-48">
+        <p className="bw-rise text-[14px] font-medium text-[#f3c9a8]">The record of what you build</p>
+        <h1 id="top-h" className="bw-display bw-rise mt-4 text-[clamp(3rem,7.4vw,6.25rem)] text-[#fff8f1]">Build it. Prove it.<br />Own it.</h1>
+        <p className="bw-rise mt-5 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[#e8c3a6]" style={{ "--i": 1 } as React.CSSProperties}>
           Log what you build, and the professor, sponsor or manager who saw it signs it with their name. A record of your real work, and it&apos;s yours for good.
         </p>
         <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="bw-rise mt-7 w-full sm:mt-9 max-w-[32rem]" style={{ "--i": 2 } as React.CSSProperties}>
@@ -29,8 +41,9 @@ export function Hero() {
               placeholder="What did you build?" className="min-w-0 flex-1 bg-transparent px-5 text-[16px] outline-none placeholder:text-[var(--bw-faint)]" />
             <button type="submit" className="bw-btn shrink-0">Start your record</button>
           </div>
-          <p className="mt-4 text-[13.5px] text-[var(--bw-faint)]">Free for students and professionals. The person who signs never needs an account.</p>
+          <p className="mt-4 text-[13.5px] text-[#e8c3a6]/80">Free for students and professionals. The person who signs never needs an account.</p>
         </form>
+      </div>
       </div>
       <ScrollTrack><Deck /></ScrollTrack>
     </section>
@@ -59,7 +72,7 @@ function Deck() {
   const n = PIECES.length;
 
   return (
-    <div ref={ref} className="bw-showcase relative mx-auto mt-10 w-full max-w-[44rem] px-5 sm:px-6 md:mt-20" data-step={now}>
+    <div ref={ref} className="bw-showcase relative mx-auto w-full max-w-[44rem] px-5 sm:px-6" data-step={now}>
       <figure className="bw-rise relative" style={{ "--i": 3 } as React.CSSProperties}>
         <div className="bw-deck" aria-live="polite">
           {PIECES.map((p, k) => {
