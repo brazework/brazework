@@ -52,13 +52,18 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
   return (
     <section aria-labelledby={`${id}-h`} className={cn("relative overflow-hidden", flush ? "record-flush" : "record-balance rounded-3xl border border-line bg-surface", className)}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 pt-6 sm:px-8 sm:pt-7">
-        <div className="min-w-0">
+        {/* Reading the line never moves anything around it: this column's width doesn't depend on
+            its text (flex-1 from a fixed basis), the week's reading stays on one line and is cut
+            short rather than wrapping, and the number keeps the width of its widest value. Before,
+            the longer "by the week of…" reading pushed the buttons onto a new line and back as you
+            moved along the line. */}
+        <div className="min-w-0 flex-1 basis-[15rem]">
           <h2 id={`${id}-h`} className="text-[13px] text-muted">{label}</h2>
-          <p className="mt-2 flex items-baseline gap-3">
-            <span className="text-[3.5rem] leading-[0.9] font-[300] tracking-[-0.055em] text-text tabular-nums sm:text-[4.5rem]">
+          <p className="mt-2 flex min-w-0 items-baseline gap-3">
+            <span style={{ minWidth: `${String(Math.max(hi, total)).length * 0.6}em` }} className="shrink-0 text-[3.5rem] leading-[0.9] font-[300] tracking-[-0.055em] text-text tabular-nums sm:text-[4.5rem]">
               {at === null ? <CountUp to={points[n - 1] ?? total} /> : points[at]}
             </span>
-            <span aria-live="polite" className="text-[13px] text-muted">
+            <span aria-live="polite" className="min-w-0 truncate text-[13px] whitespace-nowrap text-muted">
               {empty ? null : at === null
                 ? gained > 0 ? <><b className="font-medium text-ok">+{gained}</b> in {n} weeks</> : `Nothing new in ${n} weeks`
                 : <>by the week of {fmt(week.start)}{week.signed ? <>, <b className="font-medium text-ok">+{week.signed}</b> that week</> : ""}</>}
