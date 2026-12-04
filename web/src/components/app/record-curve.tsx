@@ -1,0 +1,121 @@
+"use client";
+import { useId, useMemo, useState } from "react";
+import { CountUp } from "@/components/app/count-up";
+import { cn } from "@/lib/forge";
+
+// A student's record as a balance (BRA-79), in the manner of a bank's home: the signed total in
+// large light type, and under it the record growing week by week as one smooth line. Hover, touch or
+// the arrow keys scrub the line, and the number above reads that week. Draws itself in once; still
+// with reduced motion. Every point is a real week (lib/school-analytics.ts weekly()).
+
+export type CurveWeek = { start: string; signed: number; waiting: number };
+
+const W = 640;
+const H = 168;
+const PAD_TOP = 18;
+
+export function RecordCurve({ weeks, total, waiting, label = "Signed results on your record", actions, className }: {
+  weeks: CurveWeek[]; total: number; waiting: number; label?: string; actions?: React.ReactNode; className?: string;
+}) {
+  const id = useId();
+  const [at, setAt] = useState<number | null>(null);
+  // The running total at the end of each week: what was signed before the window, then each week's.
+  const points = useMemo(() => {
+    const inWindow = weeks.reduce((n, w) => n + w.signed, 0);
+    const before = Math.max(0, total - inWindow);
+    return weeks.map((_, i) => before + weeks.slice(0, i + 1).reduce((n, w) => n + w.signed, 0));
+  }, [weeks, total]);
+  const n = points.length;
+  const lo = Math.min(...points);
+  const hi = Math.max(...points);
+  // The line sits in the card's upper two thirds; a flat record still reads as a line, not the floor.
+  const y = (v: number) => (hi === lo ? H * 0.55 : PAD_TOP + (1 - (v - lo) / (hi - lo)) * (H * 0.78 - PAD_TOP));
+  // This week sits a little in from the right edge, and the line runs on flat to the edge from it.
+  const x = (i: number) => (n === 1 ? W / 2 : (i / (n - 1)) * (W - 24));
+  const line = `${smooth(points.map((v, i) => [x(i), y(v)] as const))} L${W},${y(points[n - 1] ?? 0)}`;
+  const area = `${line} L${W},${H} L0,${H} Z`;
+  const gained = n ? points[n - 1] - (points[0] - weeks[0].signed) : 0;
+
+  const shown = at ?? n - 1;
+  const week = weeks[shown];
+  const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const scrub = (clientX: number, box: DOMRect) => setAt(Math.max(0, Math.min(n - 1, Math.round(((clientX - box.left) / box.width) * (n - 1)))));
+
+  return (
+    <section aria-labelledby={`${id}-h`} className={cn("record-balance relative overflow-hidden rounded-3xl border border-line bg-surface", className)}>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 pt-6 sm:px-8 sm:pt-7">
+        <div className="min-w-0">
+          <h2 id={`${id}-h`} className="text-[13px] text-muted">{label}</h2>
+          <p className="mt-2 flex items-baseline gap-3">
+            <span className="text-[3.5rem] leading-[0.9] font-[300] tracking-[-0.055em] text-text tabular-nums sm:text-[4.5rem]">
+              {at === null ? <CountUp to={points[n - 1] ?? total} /> : points[at]}
+            </span>
+            <span aria-live="polite" className="text-[13px] text-muted">
+              {at === null
+                ? gained > 0 ? <><b className="font-medium text-ok">+{gained}</b> in {n} weeks</> : `Nothing new in ${n} weeks`
+                : <>by the week of {fmt(week.start)}{week.signed ? <>, <b className="font-medium text-ok">+{week.signed}</b> that week</> : ""}</>}
+            </span>
+          </p>
+          <p className="mt-2 text-[13px] text-faint">{waiting ? `${waiting} waiting to be signed` : "Nothing waiting to be signed"}</p>
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+
+      {/* The line. A focusable group: arrows move week by week, Escape lets go. */}
+      <div
+        role="group"
+        tabIndex={0}
+        aria-label={`Your record over the last ${n} weeks. Use the arrow keys to read week by week.`}
+        onPointerMove={(e) => scrub(e.clientX, e.currentTarget.getBoundingClientRect())}
+        onPointerDown={(e) => scrub(e.clientX, e.currentTarget.getBoundingClientRect())}
+        onPointerLeave={() => setAt(null)}
+        onBlur={() => setAt(null)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") { e.preventDefault(); setAt((a) => Math.max(0, (a ?? n - 1) - 1)); }
+          else if (e.key === "ArrowRight") { e.preventDefault(); setAt((a) => Math.min(n - 1, (a ?? n - 1) + 1)); }
+          else if (e.key === "Escape") setAt(null);
+        }}
+        className="relative mt-4 touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset"
+      >
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="curve-svg block h-[9.5rem] w-full sm:h-[10.5rem]" aria-hidden="true">
+          <defs>
+            <linearGradient id={`${id}-fill`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="var(--ok)" stopOpacity="0.22" />
+              <stop offset="1" stopColor="var(--ok)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={area} fill={`url(#${id}-fill)`} />
+          <path d={line} fill="none" stroke="var(--ok)" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {/* The reading: a hairline and a dot on the week, drawn in HTML so they keep their shape. */}
+        <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 w-px bg-line-strong transition-opacity duration-150", at === null && "opacity-0")} style={{ left: `${(x(shown) / W) * 100}%` }} />
+        <span aria-hidden="true" className="curve-dot pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ok shadow-[0_0_0_4px_color-mix(in_oklab,var(--ok)_18%,transparent)] transition-[left,top] duration-150 ease-out"
+          style={{ left: `${(x(shown) / W) * 100}%`, top: `${(y(points[shown] ?? 0) / H) * 100}%` }} />
+      </div>
+      <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 font-mono text-[11px] text-faint sm:px-8">
+        <span>{weeks[0] ? fmt(weeks[0].start) : ""}</span>
+        <span>{weeks[Math.floor(n / 2)] ? fmt(weeks[Math.floor(n / 2)].start) : ""}</span>
+        <span>This week</span>
+      </div>
+    </section>
+  );
+}
+
+// A smooth line through points that never overshoots them (monotone cubic), so a record that only
+// grows is never drawn dipping.
+function smooth(p: (readonly [number, number])[]): string {
+  if (p.length < 2) return p.length ? `M${p[0][0]},${p[0][1]}` : "";
+  const d = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
+  const m = p.map((_, i) => (i === 0 ? d[0] : i === p.length - 1 ? d[i - 1] : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
+  for (let i = 0; i < d.length; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  let s = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const dx = (p[i + 1][0] - p[i][0]) / 3;
+    s += ` C${(p[i][0] + dx).toFixed(1)},${(p[i][1] + m[i] * dx).toFixed(1)} ${(p[i + 1][0] - dx).toFixed(1)},${(p[i + 1][1] - m[i + 1] * dx).toFixed(1)} ${p[i + 1][0].toFixed(1)},${p[i + 1][1].toFixed(1)}`;
+  }
+  return s;
+}

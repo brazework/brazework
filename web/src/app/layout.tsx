@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { env } from "@/lib/env";
+import { BW_FONTS } from "@/components/home/fonts";
 import "./globals.css";
 
-const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// One type across the site and the product (BRA-79): the landing page's Hanken Grotesk for everything,
+// Caveat only where someone signs (components/home/fonts.ts), Geist Mono for codes and addresses.
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 
@@ -39,7 +41,7 @@ const themeScript = `try{var d=document.documentElement,t=localStorage.getItem("
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${BW_FONTS} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

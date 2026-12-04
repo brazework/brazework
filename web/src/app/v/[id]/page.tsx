@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui";
 import { env } from "@/lib/env";
 import { mediaUrl } from "@/lib/media";
 import { loadVerify } from "@/lib/verify-load";
+import { parseVouch } from "@/lib/proof-graph";
 import { evidenceLinks, roleLabel, signerLine, stateLine, verifyDay, verifyUrl } from "@/lib/verify-public";
 
 // A résumé verify link (supabase/verify-links.sql): one signed milestone as a recruiter checks it,
@@ -65,6 +66,7 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
   const images = v.evidence.filter((e): e is { type: "image"; path: string } => e.type === "image");
   const url = verifyUrl(env.siteUrl, v.id);
   const role = roleLabel(v.signer.role);
+  const hand = (v.signer.kind === "vouch" && v.signer.vouched_by ? parseVouch(v.signer.vouched_by).name : v.signer.name || "").trim();
 
   return (
     <>
@@ -83,7 +85,12 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
 
           <dl className="mt-6 grid gap-4 border-t border-line pt-6 text-sm sm:grid-cols-[9rem_1fr]">
             <dt className="text-muted">{v.signer.kind === "vouch" ? "Signed by" : "Verified by"}</dt>
-            <dd className="font-medium">{signerLine(v)}</dd>
+            <dd>
+              {/* The signer's hand over the printed line, as on the landing page's signed cards (BRA-79). Only
+                  while the signature stands: a revoked one keeps the printed line alone. */}
+              {v.state === "valid" && hand && <span aria-hidden="true" className="sig block truncate text-[30px] leading-none text-text">{hand}</span>}
+              <span className={`block font-medium${v.state === "valid" && hand ? " mt-1.5" : ""}`}>{signerLine(v)}</span>
+            </dd>
             {role && <><dt className="text-muted">Their role</dt><dd className="capitalize">{role}</dd></>}
             <dt className="text-muted">When</dt>
             <dd>{verifyDay(v.signer.at) || "Not recorded"}</dd>

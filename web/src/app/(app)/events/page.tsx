@@ -104,10 +104,10 @@ async function Events({ searchParams }: { searchParams: PageProps<"/events">["se
       </div>
       {(topics.length > 1 || myClubs.size > 0) && (
         <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto">
-          <Link href={q("")} className={`inline-flex h-7 shrink-0 items-center rounded-md border px-2 text-[12.5px] transition ${!topic && !fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>All</Link>
-          {myClubs.size > 0 && <Link href={q(topic, !fromClubs)} aria-current={fromClubs ? "true" : undefined} className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[12.5px] whitespace-nowrap transition ${fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}><UsersRound className="size-3" /> From your clubs</Link>}
+          <Link href={q("")} className={`inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-[12.5px] transition ${!topic && !fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>All</Link>
+          {myClubs.size > 0 && <Link href={q(topic, !fromClubs)} aria-current={fromClubs ? "true" : undefined} className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] whitespace-nowrap transition ${fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}><UsersRound className="size-3" /> From your clubs</Link>}
           {topics.map((t) => (
-            <Link key={t} href={q(t, fromClubs)} className={`inline-flex h-7 shrink-0 items-center rounded-md border px-2 text-[12.5px] whitespace-nowrap transition ${topic === t ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>
+            <Link key={t} href={q(t, fromClubs)} className={`inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-[12.5px] whitespace-nowrap transition ${topic === t ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>
               {interests.has(t) ? "★ " : ""}{t}
             </Link>
           ))}

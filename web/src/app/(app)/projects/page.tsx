@@ -120,7 +120,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
     const s = p.toString();
     return `/projects${s ? `?${s}` : ""}`;
   };
-  const chip = (on: boolean) => cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-[12.5px] whitespace-nowrap transition", on ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text");
+  const chip = (on: boolean) => cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] whitespace-nowrap transition", on ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text");
   const filtered = !!(q || topic || tool || status || verifiedOnly || mine);
 
   return (
@@ -140,7 +140,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
               <input id="pq" name="q" defaultValue={q} placeholder="Search projects" className="h-8 w-full rounded-md border border-line bg-surface pr-3 pl-8 text-[13px] outline-none transition placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:ring-[3px] focus:ring-text/8" />
             </form>
             {copilot && bench.length > 0 && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className={cn(btnCls, "hidden sm:inline-flex")}><GitBranch /> Import</Link>}
-            {bench.length > 0 && <span className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} /></span>}
+            {bench.length > 0 && <span className="[&>button]:h-8 [&>button]:rounded-full [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} /></span>}
           </>
         } />
 

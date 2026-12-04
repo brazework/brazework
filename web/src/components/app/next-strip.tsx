@@ -6,7 +6,7 @@ import { Gem } from "@/components/app/gem";
 // `toward`: the member's goal ("a summer internship in power electronics"), so the step reads as a
 // step toward it. `aside`: something quiet after the button, like a "Set a goal" link.
 
-export const nextButtonCls = "btn-ink inline-flex h-10 shrink-0 sm:h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold motion-reduce:active:scale-100";
+export const nextButtonCls = "btn-ink inline-flex h-10 shrink-0 sm:h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold motion-reduce:active:scale-100";
 
 export function NextStrip({ icon, toward, action, aside, label = "Next", id, className, children }: {
   icon: React.ReactNode; toward?: string | null; action?: React.ReactNode; aside?: React.ReactNode; label?: string; id?: string; className?: string; children: React.ReactNode;

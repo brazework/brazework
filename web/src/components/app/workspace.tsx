@@ -14,8 +14,8 @@ import type { PlaceId } from "@/lib/places";
 export const PLACE_ICON: Record<PlaceId, typeof House> = { home: House, school: GraduationCap, projects: FolderGit2, clubs: Users, record: BadgeCheck, inbox: MessageCircle };
 
 // Small buttons for a bar or a section head: quiet by default, ink for the one primary action.
-export const btnCls = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:bg-hover hover:text-text active:scale-[0.98] [&_svg]:size-3.5";
-export const btnPrimaryCls = "btn-ink inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium [&_svg]:size-3.5";
+export const btnCls = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:bg-hover hover:text-text active:scale-[0.98] [&_svg]:size-3.5";
+export const btnPrimaryCls = "btn-ink inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium [&_svg]:size-3.5";
 
 type Crumb = { label: string; href?: string };
 type BarTab = { id: string; label: string; href: string; count?: number };
@@ -40,14 +40,14 @@ export function PlaceBar({ place, label, crumbs = [], tabs, active, actions, cla
         ))}
       </nav>
       {tabs && tabs.length > 0 && (
-        <nav aria-label={`${label} pages`} className="flex items-center gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5">
+        <nav aria-label={`${label} pages`} className="flex items-center gap-0.5 rounded-full border border-line bg-surface-2/60 p-0.5">
           {tabs.map((t) => {
             const on = t.id === active;
             return (
               <Link key={t.id} href={t.href} aria-current={on ? "page" : undefined}
-                className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition", on ? "bg-surface font-medium text-text shadow-[var(--shadow)]" : "text-muted hover:text-text")}>
+                className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition", on ? "bg-surface text-text shadow-[inset_0_1px_0_var(--raised-top),0_0_0_1px_var(--border),0_1px_3px_rgb(15_16_18/0.1)]" : "text-muted hover:text-text")}>
                 {t.label}
-                {t.count ? <span className="rounded bg-text px-1 font-mono text-[10px] leading-4 text-surface tabular-nums">{t.count > 99 ? "99+" : t.count}</span> : null}
+                {t.count ? <span className="rounded-full bg-text px-1.5 font-mono text-[10px] leading-4 text-surface tabular-nums">{t.count > 99 ? "99+" : t.count}</span> : null}
               </Link>
             );
           })}
@@ -75,7 +75,7 @@ export function Ledger({ label, cells, className }: { label: string; cells: Ledg
               {c.tone && <Gem tone={c.tone} size="xs">{c.tone === "ok" ? <BadgeCheck /> : c.tone === "info" ? <GitBranch /> : <Hourglass />}</Gem>}
               {c.label}
             </dt>
-            <dd className={cn("mt-1 text-[22px] leading-none font-semibold tracking-[-0.02em] tabular-nums", c.tone === "ok" ? "text-ok" : c.tone === "info" ? "text-info" : c.tone === "wait" ? "text-wait" : "text-text")}>{c.value}</dd>
+            <dd className={cn("mt-1.5 text-[26px] leading-none font-[420] tracking-[-0.035em] tabular-nums", c.tone === "ok" ? "text-ok" : c.tone === "info" ? "text-info" : c.tone === "wait" ? "text-wait" : "text-text")}>{c.value}</dd>
             {c.hint && <dd className="mt-1.5 truncate text-[12px] text-faint">{c.hint}</dd>}
           </>
         );

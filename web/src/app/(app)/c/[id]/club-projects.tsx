@@ -13,7 +13,7 @@ export async function ClubProjects({ cid, name, lead, interests, isClass = false
   const starts = lead || (isClass && member);
   const f = await dbFeatures();
   if (!f.clubProjects) return null;
-  if (startOnly) return starts ? <span className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={interests} stack={f.projectTools} specsOn={false} club={{ id: cid, name, isClass }} /></span> : null;
+  if (startOnly) return starts ? <span className="[&>button]:h-8 [&>button]:rounded-full [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={interests} stack={f.projectTools} specsOn={false} club={{ id: cid, name, isClass }} /></span> : null;
   const { supabase } = await getViewer();
   const { data } = await supabase.from("projects").select(`id, title, summary, status, year, tags, private, updated_at${f.projectTools ? ", tools" : ""}`)
     .eq("community_id", cid).order("created_at", { ascending: false }).limit(60);
@@ -30,7 +30,7 @@ export async function ClubProjects({ cid, name, lead, interests, isClass = false
     <section id="projects" aria-label={isClass ? "Class projects" : "Club projects"} className="mt-6 scroll-mt-24 first:mt-0">
       <div className="mb-2.5 flex min-h-8 items-center justify-between gap-3">
         <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Projects{projects.length > 0 && <span className="ml-2 rounded-md bg-raised px-1.5 text-[11px] leading-5 font-normal text-text-2 tabular-nums">{projects.length}</span>}</h2>
-        {starts && <span className="[&>button]:h-8 [&>button]:rounded-md [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={interests} stack={f.projectTools} specsOn={false} club={{ id: cid, name, isClass }} /></span>}
+        {starts && <span className="[&>button]:h-8 [&>button]:rounded-full [&>button]:px-3 [&>button]:text-[13px]"><ProjectEditor interests={interests} stack={f.projectTools} specsOn={false} club={{ id: cid, name, isClass }} /></span>}
       </div>
       {projects.length > 0
         ? <ProjectGrid projects={projects} own={lead} interests={interests} stack={f.projectTools} />

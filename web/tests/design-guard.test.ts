@@ -1,5 +1,6 @@
-// The redesign's rules, kept (Linear FIX-87). Buttons have 8px corners, nothing glows, nothing lifts
+// The redesign's rules, kept (Linear FIX-87). Form fields have 8px corners, nothing glows, nothing lifts
 // on hover: one-off classes in a page are how a design system drifts, so this fails CI instead.
+// BRA-79 made buttons pills, as on the landing page, so the corner rule now covers fields only.
 // Avatars, dots and small chips are still round; only button-shaped things are checked.
 // Run: npm test
 import assert from "node:assert/strict";
@@ -50,8 +51,52 @@ test("the guard tells a button from an avatar or a chip", () => {
   assert.equal(classRun(`a="size-9 rounded-full" b="h-9 px-4"`, 11), "size-9 rounded-full", "one class string, not its neighbours");
 });
 
-test("buttons and inputs use rounded-lg, not pills", () => {
-  assert.deepEqual(find(/(?<=^|[\s"'`])rounded-full(?=[\s"'`]|$)/g, buttonShaped), [], "use rounded-lg (or <Button>)");
+// Form fields, line by line: every line of an <input>, <textarea> or <select> tag (attributes often
+// run onto later lines), and every line of a field class constant (inputCls, selectPillCls,
+// unitSelectCls …), whose string often sits on the line after its name.
+export function fieldLines(lines: string[]): Set<number> {
+  const out = new Set<number>();
+  let inTag = false;
+  let inConst = false;
+  lines.forEach((line, i) => {
+    if (/<(input|textarea|select)\b/.test(line)) inTag = true;
+    if (/\b\w*(input|field|select)\w*(Cls|Class)\s*=(?!=)/i.test(line)) inConst = true;
+    if (inTag || inConst) out.add(i);
+    // A tag ends at "/>" or at a ">" that isn't an arrow; a constant ends at its semicolon.
+    if (inTag && (/\/>/.test(line) || /(^|[^=])>\s*$/.test(line) || /(^|[^=\/])>\s*</.test(line) || /<\/(input|textarea|select)>/.test(line))) inTag = false;
+    if (inConst && /;\s*(\/\/.*)?$/.test(line)) inConst = false;
+  });
+  return out;
+}
+
+test("the guard tells a field from a button", () => {
+  const at = (src: string) => [...fieldLines(src.split("\n"))];
+  assert.deepEqual(at(`<input className="h-10 rounded-full px-3" />`), [0]);
+  assert.deepEqual(at(`<input\n  value={v}\n  onChange={(e) => set(e.target.value)}\n  className="h-10 rounded-full px-3"\n/>\n<button className="h-10 rounded-full px-4">Save</button>`), [0, 1, 2, 3, 4], "a tag over several lines, arrows included, and not the button after it");
+  assert.deepEqual(at(`export const inputCls =\n  "h-11 w-full rounded-full px-3";\nconst b = "h-10 rounded-full px-4";`), [0, 1], "a constant whose string is on the next line");
+  assert.deepEqual(at(`const selectPillCls = "h-9 rounded-full pl-3";`), [0]);
+  assert.deepEqual(at(`<button className="h-10 rounded-full px-4">Save</button>`), []);
+});
+
+test("the real field constants are checked", () => {
+  const ui = files.find((f) => f.path.endsWith(join("components", "ui.tsx")));
+  assert.ok(ui, "components/ui.tsx");
+  const lines = fieldLines(ui.lines);
+  for (const name of ["inputCls", "selectPillCls"]) {
+    const at = ui.lines.findIndex((l) => l.includes(`const ${name}`));
+    assert.ok(at >= 0 && lines.has(at) && lines.has(at + 1), `${name} and its string are field lines`);
+  }
+});
+
+test("form fields use rounded-lg, not pills", () => {
+  const re = /(?<=^|[\s"'`])rounded-full(?=[\s"'`]|$)/g;
+  const hits = files.flatMap((f) => {
+    const fields = fieldLines(f.lines);
+    return f.lines.flatMap((line, i) =>
+      fields.has(i) ? [...line.matchAll(re)].filter((m) => buttonShaped(classRun(line, m.index ?? 0))).map(() => `${f.path}:${i + 1}`) : [],
+    );
+  });
+  assert.deepEqual(hits, [], "a field keeps rounded-lg; only buttons are pills");
 });
 
 test("nothing glows: no accent-coloured drop shadows, no blurred glow blobs", () => {
