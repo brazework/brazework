@@ -19,6 +19,7 @@ import type { NextStep } from "@/lib/ember-record";
 import { CARD_LABEL, HISTORY_TURNS, MAX_TURN, cardsOf, type CardOutcome, type OfferedChoice, type ThreadTurn } from "@/lib/ember-thread";
 import { carryOnSteps, followsAfter, pickedFrom } from "@/lib/ember-bar";
 import { ChoiceButtons } from "@/components/copilot/choices";
+import { PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
 import { deleteAllChats, deleteChat, loadChat, rateAnswer, saveChat, type ChatSummary, type SavedMsg } from "@/lib/copilot-chats";
 
 // `outcomes`: a saved chat's cards and what happened to them (a live answer has `proposals` instead).
@@ -44,45 +45,17 @@ const ago = (iso: string) => {
   return d < 1 ? "Today" : d < 2 ? "Yesterday" : d < 7 ? `${Math.floor(d)} days ago` : new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
-// Torch's own top (BRA-93): the forge band every main page opens on (components/app/page-hero.tsx), with
-// the orb in it. A new chat gets the tall band and the greeting in large light type; in a conversation it
-// shrinks to the pane's title bar, naming the chat, with what you do here on the right.
-const SPARKS = [[14, 8, 5.8, 0.6], [41, -10, 6.4, 2.4], [68, 12, 5.4, 1.2], [88, -8, 6, 3.1]];
-// Buttons on the dark band: lit glass chips, and one light button for the main thing.
-const bandBtn = "forge-chip inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#fff1e4] transition hover:bg-white/15 [&_svg]:size-3.5";
-const bandInk = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#fff8f1] px-3.5 text-[13px] font-medium text-[#1c110b] shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_6px_14px_-8px_rgb(0_0_0/0.6)] transition hover:bg-white [&_svg]:size-3.5";
-
-function TorchBand({ big = false, title, sub, mood = "idle", actions }: { big?: boolean; title: string; sub?: string; mood?: "idle" | "thinking" | "happy" | "sleepy"; actions?: React.ReactNode }) {
+// The orb, front and centre, with a greeting: the empty state of the chat and the waiting state.
+function Hero({ title, sub, mood = "idle" }: { title: string; sub: string; mood?: "idle" | "thinking" | "happy" | "sleepy" }) {
   return (
-    <div className={cn("forge-band forge-calm relative isolate overflow-hidden", big ? "px-6 pt-7 pb-9 sm:px-10 sm:pt-9 sm:pb-11" : "px-4 py-3 sm:px-5")}>
-      <div aria-hidden="true" className="forge-heat" />
-      {big && SPARKS.map(([x, dx, d, delay], i) => (
-        <span key={i} aria-hidden="true" className="forge-spark" style={{ left: `${x}%`, "--dx": `${dx}px`, animationDuration: `${d}s`, animationDelay: `${delay}s` } as React.CSSProperties} />
-      ))}
-      {/* The pane's title row: the orb, whose pane this is, and what you do here. On a new chat the
-          greeting sits under it across the band's full width, so a phone isn't squeezed beside the buttons. */}
-      <div className="relative flex items-center gap-3">
-        {/* No entrance animation (docs/design/app.md: motion only for state changes). */}
-        <Ember size={big ? 36 : 26} mood={mood} label="Torch, your Brazework assistant" />
-        <div className="min-w-0 flex-1">
-          <p className={cn("font-medium text-[#f3c9a8]", big ? "text-[13px]" : "text-[12px] leading-tight")}>Torch</p>
-          {!big && <h1 className="truncate text-[15px] leading-snug font-[450] tracking-[-0.01em] text-[#fff8f1]">{title}</h1>}
-        </div>
-        {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
-      </div>
-      {big && (
-        <div className="relative mt-5 sm:mt-6">
-          <h1 className="max-w-3xl text-[2rem] leading-[1.06] font-[350] tracking-[-0.04em] text-balance text-[#fff8f1] sm:text-[2.875rem]">{title}</h1>
-          {sub && <p className="mt-3 max-w-xl text-[14.5px] leading-relaxed text-[#e8c3a6]">{sub}</p>}
-        </div>
-      )}
-    </div>
+    <header className="flex flex-col items-center text-center">
+      {/* No entrance animation (docs/design/app.md: motion only for state changes). */}
+      <Ember size={52} mood={mood} label="Torch, your Brazework assistant" />
+      <h1 className="mt-3 text-[1.6rem] leading-tight font-semibold tracking-[-0.025em] text-balance">{title}</h1>
+      <p className="mt-1.5 max-w-md text-[14px] text-muted">{sub}</p>
+    </header>
   );
 }
-
-// The pane Torch lives in: one rounded card, the band across its top and the weld seam under it.
-// overflow-clip, not overflow-hidden, so the history, the context and the composer can still stick.
-const PANE = "home-hero relative overflow-clip rounded-3xl border border-line bg-surface";
 
 const CAPS = [
   { icon: Compass, title: "Find and join", body: "Finds the clubs, events and people that fit you, then joins, RSVPs, follows or messages for you once you tap OK." },
@@ -94,77 +67,55 @@ const CAPS = [
 // `drafts`: what your AI tools drafted, waiting for your OK (BRA-22), under the shortcuts.
 export function CopilotSoon({ drafts = null }: { drafts?: React.ReactNode }) {
   return (
-    <section aria-label="Torch" className={cn(PANE, "mx-auto max-w-5xl")}>
-      <TorchBand big title="Torch is almost here" sub="Your AI teammate on Brazework. It looks things up, then gets things done with your OK." mood="sleepy" />
-      <div className="record-flush px-6 pt-8 pb-10 sm:px-10">
-        <div className="mx-auto max-w-2xl">
-          <h2 id="torch-will-do" className="text-[13px] text-muted">What Torch will do</h2>
-          <ul aria-labelledby="torch-will-do" className="mt-3 divide-y divide-line border-y border-line">
-            {CAPS.map((c) => (
-              <li key={c.title} className="flex gap-4 py-4">
-                <Gem size="sm"><c.icon /></Gem>
-                <span className="min-w-0"><span className="block text-[15px] font-medium">{c.title}</span><span className="mt-0.5 block text-[13.5px] leading-relaxed text-muted">{c.body}</span></span>
-              </li>
-            ))}
-          </ul>
-          <h2 className="mt-10 text-[13px] text-muted">Meanwhile</h2>
-          <ul aria-label="Meanwhile" className="mt-3 divide-y divide-line border-y border-line">
-            {[[BadgeCheck, "Your record", "What you've done, and who signed it", "/profile"], [FileText, "Log work on a project", "Then ask someone who saw it to sign it", "/projects"], [Users, "Find clubs", "Clubs at your school and in your field", "/communities?tab=discover"], [Search, "Search Brazework", "People, projects, clubs and events", "/search"]].map(([Icon, label, hint, href]) => {
-              const I = Icon as typeof Search;
-              return (
-                <li key={label as string}>
-                  <Link href={href as string} className="group flex items-center gap-4 py-3.5 transition">
-                    <Gem size="sm"><I /></Gem>
-                    <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium group-hover:underline group-hover:underline-offset-4">{label as string}</span><span className="block text-[13px] text-muted">{hint as string}</span></span>
-                    <ArrowRight className="size-4 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {drafts}
-        </div>
+    <div className="mx-auto max-w-5xl">
+      <PlaceBar place="torch" label="Torch" crumbs={[{ label: "Coming soon" }]} />
+      <div className="mx-auto max-w-2xl">
+        <Hero title="Torch is almost here" sub="Your AI teammate on Brazework. It looks things up, then gets things done with your OK." mood="sleepy" />
+        <Rows label="What Torch will do" className="mt-8">
+          {CAPS.map((c) => (
+            <li key={c.title} className="flex gap-3 px-4 py-3.5">
+              <Gem size="sm"><c.icon /></Gem>
+              <span className="min-w-0"><span className="block text-[14px] font-medium">{c.title}</span><span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{c.body}</span></span>
+            </li>
+          ))}
+        </Rows>
+        <div className="mt-8"><SectionHead title="Meanwhile" /></div>
+        <Rows label="Meanwhile">
+          {[[BadgeCheck, "Your record", "What you've done, and who signed it", "/profile"], [FileText, "Log work on a project", "Then ask someone who saw it to sign it", "/projects"], [Users, "Find clubs", "Clubs at your school and in your field", "/communities?tab=discover"], [Search, "Search Brazework", "People, projects, clubs and events", "/search"]].map(([Icon, label, hint, href]) => {
+            const I = Icon as typeof Search;
+            return <Row key={label as string} href={href as string} leading={<Gem size="sm"><I /></Gem>} title={label as string} meta={hint as string} trailing={<ArrowRight className="size-3.5 text-faint" />} />;
+          })}
+        </Rows>
+        {drafts}
       </div>
-    </section>
+    </div>
   );
 }
 
-// What Torch can see, beside the chat (wide screens): your record's balance in large light type, as
-// Record and Projects show it, your latest projects and your unread chats, each a link to its place.
+// Your workspace, beside the chat: the record, your projects and your chats, each a link (wide screens).
 export type Workspace = { projects: { id: string; title: string; status: string }[]; signed: number; waiting: number; unread: number };
 
 function WorkspacePanel({ w }: { w: Workspace }) {
-  const link = "-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] text-text-2 transition hover:bg-hover hover:text-text";
-  const head = "flex items-baseline justify-between text-[12px] font-medium text-muted";
+  const link = "-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-[13px] text-text-2 transition hover:bg-hover hover:text-text";
   return (
-    <div aria-label="What Torch sees" role="region" className="space-y-8">
-      <div>
-        <p className="text-[13px] font-medium text-text">What Torch sees</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-muted">Read when you ask. Torch never signs or verifies work.</p>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <Link href="/profile#proof" className="group block">
-          <span className="block text-[12px] text-muted">Signed</span>
-          <span className="mt-1.5 block text-[2.25rem] leading-none font-[300] tracking-[-0.045em] text-ok tabular-nums">{w.signed}</span>
-        </Link>
-        <Link href="/projects" className="group block">
-          <span className="block text-[12px] text-muted">Waiting</span>
-          <span className={cn("mt-1.5 block text-[2.25rem] leading-none font-[300] tracking-[-0.045em] tabular-nums", w.waiting ? "text-wait" : "text-text")}>{w.waiting}</span>
-        </Link>
-      </div>
-      <div>
-        <p className={head}>Projects <Link href="/projects" className="font-normal hover:text-text">All</Link></p>
+    <Properties label="Your workspace">
+      <PropertyGroup title="Record" action={<Link href="/profile" className="text-[12px] text-muted hover:text-text">Open</Link>}>
+        <dl className="grid grid-cols-2 gap-2">
+          <Link href="/profile#proof" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[12px] text-muted"><Gem tone="ok" size="xs"><BadgeCheck /></Gem>Signed</dt><dd className="mt-0.5 text-[18px] leading-none font-semibold text-ok tabular-nums">{w.signed}</dd></Link>
+          <Link href="/projects" className="rounded-md border border-line px-2.5 py-2 transition hover:bg-hover"><dt className="flex items-center gap-1.5 text-[12px] text-muted"><Gem tone="wait" size="xs"><Hourglass /></Gem>Waiting</dt><dd className={cn("mt-0.5 text-[18px] leading-none font-semibold tabular-nums", w.waiting ? "text-wait" : "text-text")}>{w.waiting}</dd></Link>
+        </dl>
+      </PropertyGroup>
+      <PropertyGroup title="Projects" action={<Link href="/projects" className="text-[12px] text-muted hover:text-text">All</Link>}>
         {w.projects.length ? (
-          <ul className="mt-2 space-y-0.5">
-            {w.projects.map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} className={link}><FolderKanban className="size-4 shrink-0 text-muted" /><span className="truncate">{p.title}</span>{p.status === "completed" && <span className="ml-auto shrink-0 text-[12px] text-muted">Done</span>}</Link></li>)}
+          <ul className="space-y-0.5">
+            {w.projects.map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} className={link}><Gem size="xs"><FolderKanban /></Gem><span className="truncate">{p.title}</span>{p.status === "completed" && <span className="ml-auto shrink-0 text-[12px] text-muted">Done</span>}</Link></li>)}
           </ul>
-        ) : <Link href="/projects" className={cn(link, "mt-2")}><Plus className="size-4 text-muted" /> Add your first project</Link>}
-      </div>
-      <div>
-        <p className={head}>Chats</p>
-        <Link href="/messages" className={cn(link, "mt-2")}><MessageCircle className="size-4 shrink-0 text-muted" /><span className="flex-1">{w.unread ? `${w.unread} unread` : "No unread messages"}</span></Link>
-      </div>
-    </div>
+        ) : <Link href="/projects" className={link}><Plus className="size-3.5" /> Add your first project</Link>}
+      </PropertyGroup>
+      <PropertyGroup title="Chats">
+        <Link href="/messages" className={link}><Gem size="xs"><MessageCircle /></Gem><span className="flex-1">{w.unread ? `${w.unread} unread` : "No unread messages"}</span></Link>
+      </PropertyGroup>
+    </Properties>
   );
 }
 
@@ -195,25 +146,24 @@ export function Lookups({ tools, live }: { tools?: string[]; live: boolean }) {
 // What a new chat opens with: up to three steps from the member's own record (lib/ember-record.ts).
 // They come from the database, not the model. One tap asks Torch, or opens the page that does it.
 function NextSteps({ steps, busy, onAsk }: { steps: NextStep[]; busy: boolean; onAsk: (s: Extract<NextStep, { text: string }>) => void }) {
-  const row = "group flex w-full items-center gap-4 py-3.5 text-left transition disabled:opacity-50";
+  const row = "flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-hover disabled:opacity-50";
   return (
-    <section aria-labelledby="ember-next" className="mt-10">
-      <h2 id="ember-next" className="text-[13px] text-muted">Next on your record</h2>
-      <ol className="mt-3 divide-y divide-line border-y border-line">
-        {steps.map((s, i) => {
+    <section aria-labelledby="ember-next" className="mt-7">
+      <h2 id="ember-next" className="px-1 text-[12px] font-medium text-muted">Next on your record</h2>
+      <ul className="panel-raised mt-2 divide-y divide-line overflow-hidden rounded-xl">
+        {steps.map((s) => {
           const body = (
             <>
-              <span aria-hidden="true" className="w-5 shrink-0 text-[1.375rem] leading-none font-[300] text-faint tabular-nums">{i + 1}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium text-pretty text-text group-hover:underline group-hover:underline-offset-4">{s.label}{"text" in s && !s.finish && <span className="text-[13px] font-normal text-muted"> · {emberCreditCost("ask")}</span>}</span>
-                <span className="mt-0.5 block text-[13px] text-pretty text-muted">{s.hint}</span>
+                <span className="block text-sm font-medium text-pretty text-text">{s.label}{"text" in s && !s.finish && <span className="text-xs font-normal text-muted"> · {emberCreditCost("ask")}</span>}</span>
+                <span className="mt-0.5 block text-xs text-pretty text-muted">{s.hint}</span>
               </span>
-              <ArrowRight className="size-4 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" aria-hidden="true" />
+              <ArrowRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
             </>
           );
           return <li key={s.id}>{"href" in s ? <Link href={s.href} className={row}>{body}</Link> : <button type="button" disabled={busy} onClick={() => onAsk(s)} className={row}>{body}</button>}</li>;
         })}
-      </ol>
+      </ul>
     </section>
   );
 }
@@ -356,9 +306,8 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
   const empty = !msgs.length;
   const lastAnswer = msgs.at(-1);
 
-  // The command bar: the page's main thing on a new chat, docked at the foot of the pane in a conversation.
   const composer = (
-    <div className={cn(!empty && "sticky bottom-[var(--m-bottom)] z-10 mt-6 md:bottom-4")}>
+    <div className={cn(empty ? "mt-7" : "sticky bottom-[var(--m-bottom)] mt-4 md:bottom-4")}>
       <EmberComposer value={input} onChange={setInput} onSend={(t) => void send(t)} onStop={stop} busy={busy} hero={empty} actions={empty ? actions : []} saving={saving} remaining={remaining} />
     </div>
   );
@@ -368,76 +317,66 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
   );
 
   const title = list.find((c) => c.id === chatId)?.title;
-  // What you do here, on the band: your chats (a drawer on a phone, a strip of tabs on a wide screen) and a new chat.
-  const bandActions = (
-    <>
-      {saving && <button type="button" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} aria-controls={showHistory ? "ember-mobile-history" : undefined} className={cn(bandBtn, "xl:hidden")}><History /> Your chats</button>}
-      {saving && <button type="button" aria-expanded={!historyCollapsed} aria-controls="ember-desktop-history" onClick={() => setHistoryCollapsed((c) => !c)} className={cn(bandBtn, "hidden xl:inline-flex")}>{historyCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />} {historyCollapsed ? "Show chats" : "Hide chats"}</button>}
-      {!empty && <button type="button" onClick={newChat} className={bandInk}><Plus /> New chat</button>}
-    </>
-  );
-  const withRail = saving && !historyCollapsed;
   return (
-    // Torch redesign (BRA-93): one calm pane, like an AI browser's. The forge band across its top; under
-    // the seam your chats as tabs on the left, the conversation in the middle with the command bar at its
-    // foot, and what Torch sees on the right.
-    <section aria-label="Torch" className={cn(PANE, "mx-auto max-w-[92rem]")}>
-      {empty
-        ? <TorchBand big title={emberGreeting(first)} sub="Say what you did or what you need. Torch looks it up on Brazework and prepares each step as a card you approve." mood={busy ? "thinking" : "idle"} actions={bandActions} />
-        : <TorchBand title={title ?? "New chat"} mood={busy ? "thinking" : "idle"} actions={bandActions} />}
-      <div className={cn("relative xl:grid", withRail ? "xl:grid-cols-[15.5rem_minmax(0,1fr)_17rem]" : "xl:grid-cols-[minmax(0,1fr)_17rem]")}>
-        {rail && !historyCollapsed && (
-          // The column runs the pane's full height; the tabs inside it stay in view as the chat scrolls.
-          <aside id="ember-desktop-history" aria-label="Torch chat history" className="hidden min-w-0 border-r border-line bg-[color-mix(in_oklab,var(--surface-2)_55%,var(--surface))] xl:block">
-            <div className="sticky top-0 h-[min(calc(100dvh-1rem),100%)] max-h-[calc(100dvh-1rem)] px-3 pt-4 pb-3">{rail}</div>
-          </aside>
-        )}
-        {saving && showHistory && <div id="ember-mobile-history" className="absolute top-3 right-3 z-30 h-[min(70dvh,38rem)] w-[min(22rem,calc(100%-1.5rem))] rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-float)] xl:hidden">{rail}</div>}
-        <div className={cn("min-w-0", empty && "record-flush")}>
-          <div className={cn("mx-auto flex w-full max-w-[46rem] min-w-0 flex-col px-4 sm:px-8", empty ? "pt-7 pb-10 sm:pt-9" : "min-h-[calc(100dvh-13rem)] pt-7 pb-5 sm:pt-9")}>
-            {empty && (
-              // A new chat: the command bar, ways to start, and what's next on your record.
-              <>
-                {composer}
-                <div role="group" aria-label="Start with Torch" className="mt-6 grid gap-2.5 sm:grid-cols-2">
-                  {[
-                    { title: "I’ve built something", hint: "Turn a link or rough note into a result.", prompt: "Help me turn this into a milestone. Here’s what I built: " },
-                    { title: "Help me get started", hint: "Pick one small project and a first task.", prompt: "Suggest one small project, a first task, and what evidence to save. I want to learn or prove: " },
-                  ].map(({ title, hint, prompt }) => (
-                    <button key={title} type="button" className="group rounded-2xl border border-line bg-surface px-4 py-3.5 text-left transition hover:border-line-strong"
-                      onClick={() => { setInput(prompt); document.getElementById("copilot-input")?.focus(); }}>
-                      <span className="flex items-center justify-between gap-2 text-[14px] font-medium">{title}<ArrowRight className="size-3.5 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" aria-hidden="true" /></span>
-                      <span className="mt-1 block text-[13px] text-muted">{hint}</span>
-                    </button>
-                  ))}
-                </div>
-                {steps.length > 0 && <NextSteps steps={steps} busy={busy} onAsk={(s) => {
-                  // A step that starts a sentence waits in the box for the member to finish it.
-                  if (s.finish) { setInput(s.text); document.getElementById("copilot-input")?.focus(); } else void send(s.text);
-                }} />}
-                {drafts}
-              </>
-            )}
-            <div ref={thread} className={cn("flex flex-col gap-8", !empty && "flex-1")}>
-              {msgs.map((m, i) => {
-                const live = busy && i === msgs.length - 1;
-                const question = msgs[i - 1]?.role === "user" ? msgs[i - 1].content : "";
-                return (
-                  <div key={`${chatId ?? "new"}-${i}`} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-                    {m.role === "user" && m.follow && !m.content ? (
-                      <p className="w-full pl-9 text-[13px] text-muted">Confirmed. Carrying on…</p>
-                    ) : m.role === "user" ? (
-                      // Your turn: a quiet bubble on the right, not the ink of a button.
-                      <p className="max-w-[85%] rounded-2xl rounded-br-md border border-line bg-surface-2 px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap text-text">{m.content}</p>
-                    ) : (
-                      // Torch's turn: no box around the words, so it reads like a page; the cards it
-                      // prepares are the raised things you act on.
-                      <article aria-label="Torch's answer" className="w-full min-w-0">
-                        <div className="flex items-center gap-2.5">
-                          <Ember size={24} mood={live ? "thinking" : "idle"} />
-                          <span className="text-[13px] font-medium text-text">Torch</span>
-                        </div>
-                        <div className="mt-2 pl-[2.125rem] text-[15.5px] leading-[1.7] whitespace-pre-wrap text-text-2">
+    <div className="mx-auto max-w-[92rem]">
+      {/* Torch redesign (2026-11-30): the same slim bar as Record, Projects and Chats, naming the chat. */}
+      <PlaceBar place="torch" label="Torch" crumbs={[{ label: empty ? "New chat" : title ?? "Chat" }]}
+        actions={<>
+          {saving && <button type="button" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} aria-controls={showHistory ? "ember-mobile-history" : undefined} className={cn(btnCls, "xl:hidden")}><History /> Your chats</button>}
+          {saving && <button type="button" aria-expanded={!historyCollapsed} aria-controls="ember-desktop-history" onClick={() => setHistoryCollapsed((c) => !c)} className={cn(btnCls, "hidden xl:inline-flex")}>{historyCollapsed ? <PanelLeftOpen /> : <PanelLeftClose />} {historyCollapsed ? "Show chats" : "Hide chats"}</button>}
+          {!empty && <button type="button" onClick={newChat} className={btnPrimaryCls}><Plus /> New chat</button>}
+        </>} />
+    <div className={cn(
+      "relative",
+      saving ? (historyCollapsed ? "xl:grid xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-8" : "xl:grid xl:grid-cols-[15rem_minmax(0,1fr)_16rem] xl:gap-8") : "xl:grid xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-8",
+    )}>
+      {rail && !historyCollapsed && (
+        <aside id="ember-desktop-history" aria-label="Torch chat history" className="sticky top-6 hidden h-[calc(100dvh-8rem)] min-w-0 self-start xl:block">{rail}</aside>
+      )}
+      {saving && showHistory && <div id="ember-mobile-history" className="absolute top-0 right-0 z-30 h-[min(70dvh,38rem)] w-[min(22rem,85vw)] rounded-xl border border-line bg-surface p-3 shadow-[var(--shadow-float)] xl:hidden">{rail}</div>}
+      <div className="mx-auto flex min-h-[calc(100dvh-12rem)] w-full min-w-0 max-w-3xl flex-col">
+        {empty ? (
+          <>
+            {/* A new chat: the greeting and the box, a little above the middle of the page. */}
+            <div className="flex flex-1 flex-col justify-center pb-[8vh]">
+              <Hero title={emberGreeting(first)} sub="Say what you did or what you need. Torch looks it up on Brazework and prepares each step as a card you approve." mood={busy ? "thinking" : "idle"} />
+              <div role="group" aria-label="Start with Torch" className="mb-4 grid gap-2 sm:grid-cols-2">
+                {[
+                  { title: "I’ve built something", hint: "Turn a link or rough note into a result.", prompt: "Help me turn this into a milestone. Here’s what I built: " },
+                  { title: "Help me get started", hint: "Pick one small project and a first task.", prompt: "Suggest one small project, a first task, and what evidence to save. I want to learn or prove: " },
+                ].map(({ title, hint, prompt }) => (
+                  <button key={title} type="button" className="rounded-2xl border border-line bg-surface px-4 py-3 text-left transition hover:border-line-strong hover:bg-hover"
+                    onClick={() => { setInput(prompt); document.getElementById("copilot-input")?.focus(); }}>
+                    <span className="block text-sm font-medium">{title}</span>
+                    <span className="mt-1 block text-xs text-muted">{hint}</span>
+                  </button>
+                ))}
+              </div>
+              {composer}
+              {steps.length > 0 && <NextSteps steps={steps} busy={busy} onAsk={(s) => {
+                // A step that starts a sentence waits in the box for the member to finish it.
+                if (s.finish) { setInput(s.text); document.getElementById("copilot-input")?.focus(); } else void send(s.text);
+              }} />}
+              {drafts}
+            </div>
+          </>
+        ) : null}
+        <div ref={thread} className={cn("flex flex-col gap-5", !empty && "mt-6 flex-1")}>
+          {msgs.map((m, i) => {
+              const live = busy && i === msgs.length - 1;
+              const question = msgs[i - 1]?.role === "user" ? msgs[i - 1].content : "";
+              return (
+                <div key={`${chatId ?? "new"}-${i}`} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+                  {m.role === "user" && m.follow && !m.content ? (
+                    <p className="w-full pl-11 text-xs text-muted">Confirmed. Carrying on…</p>
+                  ) : m.role === "user" ? (
+                    <p className="max-w-[85%] rounded-xl rounded-br-sm bg-text px-3.5 py-2 text-[15px] whitespace-pre-wrap text-surface">{m.content}</p>
+                  ) : (
+                    <div className="flex w-full min-w-0 gap-3">
+                      <Ember size={32} mood={live ? "thinking" : "idle"} className="mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        {/* Full width from the first word, so the reply never reflows sideways as it grows. */}
+                        <div className="panel-raised rounded-xl rounded-tl-sm px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">
                           <Lookups tools={m.tools} live={live} />
                           {m.content || m.proposals?.length
                             ? <EmberReply text={m.content} proposals={m.proposals} segments={m.segments} live={live} cardProps={{ onOutcome }} />
@@ -446,93 +385,68 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
                           {!m.proposals?.length && m.cards?.length ? <SavedCards outcomes={m.outcomes} labels={m.cards} /> : null}
                         </div>
                         {m.content && !live && (
-                          <div className="relative mt-2 ml-[1.625rem] flex items-center gap-0.5">
+                          <div className="relative mt-1.5 ml-2 flex items-center gap-0.5">
                             <CopyButton text={m.content} />
                             {saving && <Rate question={question} answer={m.content} tools={m.tools ?? []} />}
                           </div>
                         )}
-                      </article>
-                    )}
-                  </div>
-                );
-              })}
-              {/* Torch is waiting on an answer: the ones it offered, as buttons. */}
-              {!busy && openChoice(lastAnswer) ? (
-                <div className="-mt-4 pl-[2.125rem]"><ChoiceButtons options={openChoice(lastAnswer)!.options} onPick={(o) => void send(o, undefined, o, follows > 0)} typeHint="type your own answer below" cost={follows > 0 ? emberCreditCost("follow") : emberCreditCost("ask")} /></div>
-              ) : null}
-              {/* No free follow-up was left after a confirmed card: carry on for a credit. */}
-              {!busy && carryPaid.length > 0 ? (
-                <div className="-mt-4 pl-[2.125rem]">
-                  <button type="button" onClick={() => void send(`Carry on: ${carryPaid.join("; then ")}`)} className="min-h-10 rounded-full border border-line-strong bg-surface px-4 py-2 text-left text-sm font-medium text-text transition hover:bg-hover active:scale-[0.98]">
-                    Carry on: {carryPaid.join("; then ")} <span className="text-xs font-normal text-muted">· {emberCreditCost("ask")}</span>
-                  </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ) : null}
-              {notice && <p className="-mt-4 pl-[2.125rem] text-[13px] text-muted">{notice}</p>}
-              {/* Next steps Torch suggests, one tap to ask; not while it's waiting on an answer. */}
-              {!busy && !openChoice(lastAnswer) && lastAnswer?.role === "assistant" && lastAnswer.next?.length ? (
-                <section aria-label="Suggested next" className="-mt-3 pl-[2.125rem]">
-                  <h2 className="text-[12px] font-medium text-muted">Suggested next</h2>
-                  <ul className="mt-1.5 divide-y divide-line border-y border-line">
-                    {lastAnswer.next.map((n) => (
-                      <li key={n}>
-                        <button type="button" onClick={() => void send(n)} className="group flex w-full items-center gap-3 py-2.5 text-left text-[14px] text-text-2 transition hover:text-text">
-                          <CornerDownRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
-                          <span className="min-w-0 flex-1">{n}</span>
-                          <span className="shrink-0 text-[12px] text-muted">{emberCreditCost("ask")}</span>
-                          <ArrowRight className="size-3.5 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
+              );
+            })}
+          {/* Torch is waiting on an answer: the ones it offered, as buttons. */}
+          {!busy && openChoice(lastAnswer) ? (
+            <div className="pl-11"><ChoiceButtons options={openChoice(lastAnswer)!.options} onPick={(o) => void send(o, undefined, o, follows > 0)} typeHint="type your own answer below" cost={follows > 0 ? emberCreditCost("follow") : emberCreditCost("ask")} /></div>
+          ) : null}
+          {/* No free follow-up was left after a confirmed card: carry on for a credit. */}
+          {!busy && carryPaid.length > 0 ? (
+            <div className="pl-11">
+              <button type="button" onClick={() => void send(`Carry on: ${carryPaid.join("; then ")}`)} className="min-h-10 rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-left text-sm font-medium text-text transition hover:bg-hover active:scale-[0.98]">
+                Carry on: {carryPaid.join("; then ")} <span className="text-xs font-normal text-muted">· {emberCreditCost("ask")}</span>
+              </button>
             </div>
-            {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-            {!empty && composer}
-          </div>
+          ) : null}
+          {notice && <p className="pl-11 text-xs text-muted">{notice}</p>}
+          {/* Next steps Torch suggests, one tap to ask; not while it's waiting on an answer. */}
+          {!busy && !openChoice(lastAnswer) && lastAnswer?.role === "assistant" && lastAnswer.next?.length ? (
+            <div className="flex flex-wrap gap-2 pl-11">
+              {lastAnswer.next.map((n) => (
+                <button key={n} type="button" onClick={() => void send(n)} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-left text-xs font-medium text-text-2 transition hover:border-line-strong hover:text-text active:scale-95">
+                  <CornerDownRight className="size-3.5 shrink-0 text-accent" /> {n} <span className="text-xs text-muted">· {emberCreditCost("ask")}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
-        {workspace && <aside className="hidden border-l border-line xl:block"><div className="sticky top-0 px-5 pt-6 pb-6"><WorkspacePanel w={workspace} /></div></aside>}
+        {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+        {!empty && composer}
       </div>
-    </section>
+      {workspace && <div className="sticky top-6 hidden self-start xl:block"><WorkspacePanel w={workspace} /></div>}
+    </div>
+    </div>
   );
 }
 
-// Your chats as tabs, the way an AI browser keeps its pages down the side (BRA-93): grouped by when, the
-// open one raised and lit by the orb. Deleting one is a trash button, not a tab's ×: it deletes for good.
-const WHEN = (iso: string) => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; return d < 1 ? "Today" : d < 7 ? "This week" : "Earlier"; };
 function ChatRail({ list, current, opening, onOpen, onNew, onDelete, onDeleteAll }: { list: ChatSummary[]; current: string | null; opening: string | null; onOpen: (id: string) => void; onNew: () => void; onDelete: (id: string) => void; onDeleteAll: () => void }) {
-  const groups = list.reduce<{ when: string; chats: ChatSummary[] }[]>((g, c) => {
-    const when = WHEN(c.updated_at);
-    if (g.at(-1)?.when === when) g.at(-1)!.chats.push(c); else g.push({ when, chats: [c] });
-    return g;
-  }, []);
   return (
     <div className="flex h-full flex-col">
-      <button type="button" onClick={onNew} aria-current={current === null ? "true" : undefined} className="flex h-10 w-full shrink-0 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium text-text transition hover:bg-hover aria-[current]:bg-surface aria-[current]:shadow-[inset_0_1px_0_var(--raised-top),var(--raised-shadow)] aria-[current]:ring-1 aria-[current]:ring-line">
-        <span className="grid size-6 place-items-center rounded-lg border border-line bg-surface"><Plus className="size-3.5" aria-hidden="true" /></span>New chat
-      </button>
-      <div className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1">
-        {groups.map((g) => (
-          <div key={g.when} className="mt-3 first:mt-0">
-            <h2 className="px-2.5 pb-1 text-[12px] text-muted">{g.when}</h2>
-            <ul className="space-y-0.5">
-              {g.chats.map((c) => (
-                <li key={c.id} className="group relative">
-                  <button type="button" onClick={() => onOpen(c.id)} aria-current={c.id === current ? "true" : undefined} title={`${c.title || "New chat"} · ${ago(c.updated_at)}`}
-                    className={cn("flex h-10 w-full items-center gap-2.5 rounded-xl pr-9 pl-2.5 text-left text-[13.5px] transition", c.id === current ? "bg-surface text-text shadow-[inset_0_1px_0_var(--raised-top),var(--raised-shadow)] ring-1 ring-line" : "text-text-2 hover:bg-hover hover:text-text")}>
-                    {opening === c.id ? <Loader2 className="size-4 shrink-0 animate-spin text-muted" aria-hidden="true" /> : c.id === current ? <Ember size={16} /> : <MessageCircle className="size-4 shrink-0 text-faint" aria-hidden="true" />}
-                    <span className="truncate">{c.title || "New chat"}</span>
-                  </button>
-                  <button type="button" onClick={() => onDelete(c.id)} aria-label={`Delete chat: ${c.title}`} className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-text focus-visible:opacity-100"><Trash2 className="size-3.5" /></button>
-                </li>
-              ))}
-            </ul>
-          </div>
+      <button type="button" onClick={onNew} className={cn(btnCls, "w-full justify-center")}><Plus /> New chat</button>
+      <h2 className="mt-4 mb-1.5 px-2 text-[12px] font-medium text-muted">Your chats</h2>
+      <ul className="-mx-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1">
+        {list.map((c) => (
+          <li key={c.id} className="group relative">
+            <button type="button" onClick={() => onOpen(c.id)} aria-current={c.id === current ? "true" : undefined} className={cn("block w-full rounded-md py-1.5 pr-8 pl-2 text-left transition", c.id === current ? "bg-raised text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
+              <span className="flex items-center gap-1.5 truncate text-[13px]">{opening === c.id && <Loader2 className="size-3.5 shrink-0 animate-spin" />}<span className="truncate">{c.title || "New chat"}</span></span>
+              <span className="block text-[12px] text-faint">{ago(c.updated_at)}</span>
+            </button>
+            <button type="button" onClick={() => onDelete(c.id)} aria-label={`Delete chat: ${c.title}`} className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-faint opacity-0 transition group-hover:opacity-100 hover:bg-surface-2 hover:text-text focus-visible:opacity-100"><Trash2 className="size-3.5" /></button>
+          </li>
         ))}
-        {!list.length && <p className="px-2.5 py-2 text-[13px] leading-relaxed text-muted">Your chats with Torch show up here as tabs. Only you can see them.</p>}
-      </div>
-      <div className="mt-3 border-t border-line px-2.5 pt-3 text-[12px] leading-relaxed text-faint">
+        {!list.length && <li className="px-3 py-2 text-xs leading-relaxed text-muted">Your chats with Torch show up here. Only you can see them.</li>}
+      </ul>
+      <div className="mt-3 border-t border-line pt-3 text-[12px] leading-relaxed text-faint">
         Private to you. Kept 180 days after you last use them.
         {list.length > 0 && <button type="button" onClick={onDeleteAll} className="mt-1 block underline underline-offset-2 hover:text-text">Delete all chats</button>}
       </div>
