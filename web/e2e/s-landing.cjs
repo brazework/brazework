@@ -199,15 +199,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const torch = page.locator("#torch");
     await torch.getByRole("heading", { name: "Nothing is saved until you say yes" }).waitFor();
     if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
-    // Pick the work example, scroll to the last step, and say yes: the screen answers, and sends nothing.
+    // Pick the work example. The keyboard should stay in the phone as review replaces the draft.
     await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
-    // The last step's screen shows only while that step sits in the middle of the screen, so a plain
-    // click() can't answer it reliably. When its first try misses on a slow runner (the screen still
-    // sliding in), Playwright retries with the button scrolled to the bottom of the screen. That moves
-    // the story back a step and hides the button, and the click waits out its 30 s (CI, five times
-    // between 2026-11-28 and 12-01, always parked on step 3). So: center the last step, let its screen
-    // settle, click the button where it is without Playwright's retry scrolling (force), and go again
-    // if no answer shows. The answer showing proves the real mouse click landed on the button.
     const review = torch.getByRole("button", { name: "Review result" });
     const ask = torch.getByRole("button", { name: "Ask to sign", exact: true });
     const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
@@ -217,8 +210,12 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       await page.waitForFunction(() => document.getElementById("torch")?.getAttribute("data-step") === "3", null, { timeout: 5000 }).catch(() => {});
       if (!(await review.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
       await review.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
-      await review.click({ force: true, timeout: 3000 }).catch(() => {});
-      await ask.click({ force: true, timeout: 3000 }).catch(() => {});
+      await review.press("Enter", { timeout: 3000 });
+      const cancel = torch.getByRole("button", { name: "Cancel", exact: true });
+      await page.waitForFunction(() => document.activeElement?.textContent === "Cancel");
+      await cancel.press("Tab");
+      await page.waitForFunction(() => document.activeElement?.textContent === "Ask to sign");
+      await ask.press("Enter");
       await answered.waitFor({ timeout: 2000 }).catch(() => {});
     }
     await answered.waitFor();

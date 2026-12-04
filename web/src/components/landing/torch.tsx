@@ -1,7 +1,7 @@
 "use client";
 import { ArrowRight, ArrowUp, Check, FileText, SquarePen, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ember } from "@/components/ember/ember";
 import { DESKTOP_MOTION, usePin } from "@/components/home/use-pin";
 import { IPhone } from "./iphone";
@@ -72,6 +72,19 @@ export function Torch() {
 }
 
 function Thread({ c, at, answer, setAnswer }: { c: (typeof CASES)[Case]; at: number; answer: Answer; setAnswer: (a: Answer) => void }) {
+  const focusTarget = useRef<HTMLElement | null>(null);
+  const moveFocus = useRef(false);
+  const rememberFocusTarget = (element: HTMLElement | null) => { focusTarget.current = element; };
+  const respond = (next: Answer) => {
+    moveFocus.current = true;
+    setAnswer(next);
+  };
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    focusTarget.current?.focus({ preventScroll: true });
+  }, [answer]);
+
   if (at === 3 && answer === "signed") {
     return (
       <Screen title="Record" sub="Example data" className="flex flex-col gap-3">
@@ -85,7 +98,7 @@ function Thread({ c, at, answer, setAnswer }: { c: (typeof CASES)[Case]; at: num
           <p className="mt-2 text-ok">Signed by {c.signer}</p>
           <p className="mt-2 text-[11px] text-muted">A public signed result can be shared from Record. This is an example.</p>
         </div>
-        <button type="button" onClick={() => setAnswer("yes")} className="min-h-11 self-start rounded-xl border border-line px-3 text-[13px]">Return to Torch</button>
+        <button type="button" ref={rememberFocusTarget} onClick={() => respond("yes")} className="min-h-11 self-start rounded-xl border border-line px-3 text-[13px]">Return to Torch</button>
       </Screen>
     );
   }
@@ -93,9 +106,9 @@ function Thread({ c, at, answer, setAnswer }: { c: (typeof CASES)[Case]; at: num
     return (
       <div className="flex h-full flex-col px-3.5 pt-[50px] pb-8">
         <div className="flex min-h-11 items-center justify-between gap-1.5 text-[12px]">
-          <button type="button" onClick={() => setAnswer("")} className="min-h-11 rounded-full bg-surface-2 px-2.5">Cancel</button>
+          <button type="button" ref={rememberFocusTarget} onClick={() => respond("")} className="min-h-11 rounded-full bg-surface-2 px-2.5">Cancel</button>
           <p className="font-semibold">Add a milestone</p>
-          <button type="button" onClick={() => setAnswer("yes")} className="min-h-11 rounded-full bg-accent px-2.5 font-semibold text-on-accent">Ask to sign</button>
+          <button type="button" onClick={() => respond("yes")} className="min-h-11 rounded-full bg-accent px-2.5 font-semibold text-on-accent">Ask to sign</button>
         </div>
         <div className="mt-5 rounded-2xl border border-line bg-surface text-[13px]">
           <p className="border-b border-line p-3 font-semibold">{c.title}</p>
@@ -137,16 +150,16 @@ function Thread({ c, at, answer, setAnswer }: { c: (typeof CASES)[Case]; at: num
             {at >= 2 && <p><strong className="font-semibold">{c.signer}</strong> could sign it. <span className="text-muted">{c.why}</span></p>}
             {at === 3 && !answer && (
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => setAnswer("review")} className="min-h-11 rounded-xl bg-accent px-3 text-[12px] font-semibold text-on-accent">Review result</button>
-                <button type="button" onClick={() => setAnswer("later")} className="min-h-11 px-1 text-[12px] text-muted">Not now</button>
+                <button type="button" ref={rememberFocusTarget} onClick={() => respond("review")} className="min-h-11 rounded-xl bg-accent px-3 text-[12px] font-semibold text-on-accent">Review result</button>
+                <button type="button" onClick={() => respond("later")} className="min-h-11 px-1 text-[12px] text-muted">Not now</button>
               </div>
             )}
             {at === 3 && answer && (
               <>
-                <p role="status" className="flex items-start gap-1.5 text-[11px] text-muted">
+                <p role="status" tabIndex={answer === "later" ? -1 : undefined} ref={answer === "later" ? rememberFocusTarget : undefined} className="flex items-start gap-1.5 text-[11px] text-muted">
                   {answer === "yes" ? <><Check className="mt-px size-3.5 shrink-0 text-ok" aria-hidden="true" />Saved as yours, and {c.signer} was asked to sign. (An example: nothing is sent from this page.)</> : <>Kept as a draft. Nothing was saved or sent.</>}
                 </p>
-                {answer === "yes" && <button type="button" onClick={() => setAnswer("signed")} className="min-h-11 rounded-xl border border-line px-3 text-[12px] font-medium">See signed example</button>}
+                {answer === "yes" && <button type="button" ref={rememberFocusTarget} onClick={() => respond("signed")} className="min-h-11 rounded-xl border border-line px-3 text-[12px] font-medium">See signed example</button>}
               </>
             )}
           </div>
