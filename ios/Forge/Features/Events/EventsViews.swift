@@ -2,26 +2,10 @@ import MapKit
 import SwiftUI
 
 struct EventsList: View {
-  @Environment(Session.self) private var session
-  @Environment(\.palette) private var p
-  @State private var events: [ForgeEvent]?
-  @State private var going: Set<String> = []
-  @State private var opened: ForgeEvent?
-  /// Inside another scroll view (Clubs, under its hero): just the rows.
-  var embedded = false
+  let events: [ForgeEvent]?
+  let going: Set<String>
 
   var body: some View {
-    if embedded {
-      rows.task { await load() }.navigationDestination(item: $opened) { EventDetailView(event: $0) }
-    } else {
-      ScrollView { rows.padding(16) }
-        .refreshable { await load() }
-        .task { await load() }
-        .navigationDestination(item: $opened) { EventDetailView(event: $0) }
-    }
-  }
-
-  private var rows: some View {
     LazyVStack(spacing: 12) {
       if events == nil { ProgressView().padding(.top, 60) }
       if events?.isEmpty == true { EmptyState(icon: "calendar", title: "No upcoming events", message: "Club build nights, talks and career fairs show up here.") }
@@ -29,14 +13,6 @@ struct EventsList: View {
         NavigationLink(value: e) { EventRow(event: e, going: going.contains(e.id)) }.buttonStyle(.plain)
       }
     }
-  }
-
-  private func load() async {
-    events = (try? await API.upcomingEvents()) ?? []
-    #if DEBUG
-    if ProcessInfo.processInfo.environment["FORGE_TEST_EVENT"] == "first", opened == nil { opened = events?.first }
-    #endif
-    if let me = session.userId { going = await API.goingTo(me: me) }
   }
 }
 
@@ -66,7 +42,7 @@ private struct EventRow: View {
       DateTile(date: event.startsAt)
       VStack(alignment: .leading, spacing: 4) {
         Text(event.title).font(.body.weight(.semibold)).foregroundStyle(p.text).multilineTextAlignment(.leading)
-        Text(event.startsAt.formatted(.dateTime.weekday(.wide).hour().minute())).font(.subheadline).foregroundStyle(p.text2)
+        Text(event.startsAt.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().hour().minute())).font(.subheadline).foregroundStyle(p.text2)
         Text([event.host, event.format == "Online" ? "Online" : event.location].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(p.muted).lineLimit(1)
         if going { Label("Going", icon: "checkmark.circle.fill").font(.caption.weight(.semibold)).foregroundStyle(p.ok) }
       }

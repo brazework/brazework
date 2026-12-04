@@ -14,7 +14,8 @@ struct ClubsView: View {
   }()
   @State private var mine: [Club]?
   @State private var discover: [Club] = []
-  @State private var weekEvents = 0
+  @State private var events: [ForgeEvent]?
+  @State private var going: Set<String> = []
   @State private var query = ""
   @State private var path = NavigationPath()
 
@@ -22,8 +23,8 @@ struct ClubsView: View {
     NavigationStack(path: $path) {
       ScrollView {
         VStack(spacing: 14) {
-          ClubsHero(mine: mine, eventsThisWeek: weekEvents, section: $section)
-          if section == .events { EventsList(embedded: true) } else { clubCards }
+          ClubsHero(mine: mine, eventsThisWeek: WeekEvents.thisWeek(events ?? []).count, section: $section)
+          if section == .events { EventsList(events: events, going: going) } else { clubCards }
         }
         .padding(.horizontal, 16).padding(.bottom, 24)
         .animation(.snappy, value: section)
@@ -37,6 +38,9 @@ struct ClubsView: View {
         #if DEBUG
         // For screenshots: FORGE_TEST_CLUB=<club id> opens that club.
         if let id = ProcessInfo.processInfo.environment["FORGE_TEST_CLUB"], path.isEmpty, let c = (mine ?? []).first(where: { $0.id == id }) ?? discover.first(where: { $0.id == id }) { path.append(c) }
+        if section == .events, ProcessInfo.processInfo.environment["FORGE_TEST_EVENT"] == "first", path.isEmpty, let event = events?.first {
+          path.append(event)
+        }
         #endif
       }
       .navigationTitle(section.rawValue)
@@ -102,10 +106,12 @@ struct ClubsView: View {
     guard let me = session.userId else { return }
     async let m = API.myClubs(me: me)
     async let d = API.discoverClubs()
-    async let e = API.upcomingEvents()
+    async let upcoming = API.upcomingEvents()
+    async let attendance = API.goingTo(me: me)
     mine = (try? await m) ?? []
     discover = (try? await d) ?? []
-    weekEvents = WeekEvents.thisWeek((try? await e) ?? []).count
+    events = (try? await upcoming) ?? events ?? []
+    going = await attendance
   }
 }
 
