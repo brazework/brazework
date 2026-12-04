@@ -115,26 +115,18 @@
 .bw-rail-label { opacity: 0; transform: translateX(-4px); transition: opacity 0.25s, transform 0.25s; white-space: nowrap; }
 .bw-rail-mark:hover .bw-rail-label, .bw-rail-mark:focus-visible .bw-rail-label, .bw-rail-mark[aria-current] .bw-rail-label { opacity: 0.7; transform: none; }
 
-/* One frosted surface over static copper and steel light. The signed example sits below it. */
+/* Diffused steel and copper give the open hero a frosted finish. */
 .bw-hero { background: var(--bw-paper); color: var(--bw-text); overflow: hidden; }
 .bw-hero-glow {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(45% 28% at 26% 20%, color-mix(in oklab, var(--accent-bw) 20%, transparent), transparent 78%),
-    radial-gradient(40% 30% at 78% 30%, rgb(129 149 178 / 0.16), transparent 77%),
-    radial-gradient(54% 42% at 50% 83%, color-mix(in oklab, var(--accent-bw) 23%, transparent), transparent 78%);
+    radial-gradient(ellipse at 28% 24%, rgb(129 149 178 / 0.17), transparent 40%),
+    radial-gradient(ellipse at 74% 28%, color-mix(in oklab, var(--accent-bw) 16%, transparent), transparent 40%),
+    radial-gradient(ellipse at 50% 77%, color-mix(in oklab, var(--accent-bw) 23%, transparent), transparent 44%);
 }
-.bw-glass {
-  position: absolute; z-index: -1; pointer-events: none; inset: 6.25rem max(0.75rem, 4%) -1.5rem;
-  border-radius: clamp(1.5rem, 4vw, 2.5rem);
-  background: linear-gradient(152deg, rgb(255 255 255 / 0.55), transparent 65%), color-mix(in oklab, var(--bw-paper) 62%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  backdrop-filter: blur(20px) saturate(1.25);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 0 0 1px var(--bw-hair), 0 24px 60px -46px rgb(43 34 27 / 0.45);
-}
-:root[data-theme="dark"] .bw-glass {
-  background: linear-gradient(152deg, rgb(255 255 255 / 0.07), transparent 65%), color-mix(in oklab, var(--bw-paper) 60%, transparent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 0 0 1px var(--bw-hair), 0 26px 65px -42px rgb(0 0 0 / 0.8);
+@media (max-width: 640px) {
+  .bw-hero .bw-hero-glow { inset-inline: -35%; }
+  .bw-hero .bw-showcase { padding-bottom: 3.75rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bw-rise { animation: bw-rise 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.1s + var(--i, 0) * 0.12s); }
@@ -173,9 +165,11 @@
 .bw-deck-tab.is-running .bw-deck-bar > span { animation: bw-fill var(--hold) linear both; }
 @keyframes bw-fill { from { transform: scaleX(0); } to { transform: none; } }
 @media (max-width: 640px) {
-  .bw-deck-tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; }
-  .bw-deck-tabs::-webkit-scrollbar { display: none; }
-  .bw-deck-tab { flex-shrink: 0; }
+  .bw-deck-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bw-deck-tab { min-width: 0; min-height: 44px; justify-content: center; }
+  .bw-deck { padding-top: 0; }
+  .bw-deck-card:not([data-pos="0"]) { visibility: hidden; }
+  .bw-deck-card { transition: none; }
 }
 
 .bw-float {
@@ -200,7 +194,7 @@
 .sigblock-x { font-size: 14px; color: var(--bw-faint); padding-bottom: 0.2rem; }
 .sigblock-sig { font-size: clamp(1.9rem, 3.4vw, 2.4rem); color: var(--pen); transform: translateY(0.3rem) rotate(-2deg); transform-origin: left bottom; white-space: nowrap; }
 .sigblock-print { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: 0.75rem; margin-top: 0.55rem; }
-@media (max-width: 639px) { .sigblock-print { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 639px) { .sigblock-print { grid-template-columns: 1fr 1.1fr 0.9fr; gap: 0.5rem; } }
 .sigblock-print dt { font-size: 11.5px; color: var(--bw-faint); }
 .sigblock-print dd { margin-top: 0.1rem; font-size: 14px; font-weight: 500; }
 @media (prefers-reduced-motion: no-preference) {
@@ -208,42 +202,31 @@
 }
 @keyframes bw-write { to { clip-path: inset(-30% -10% -50% 0); } }
 
-/* Scenes (BRA-83). Nothing locks to the scroll any more: a scene is a screen-tall card that plays
-   its steps by itself while it's on screen (use-pin.ts). On the landing page the cards stack
-   (scene-stack.tsx): each sticks once it has been read to its end and the next slides up over it,
-   which the browser scrolls on the compositor with nothing running per frame.
-   BRA-80: on an iPhone the bar sits under the notch or the Dynamic Island, so the top padding adds
-   the safe area (0 elsewhere), and the bottom clears the home indicator. */
+/* The desktop scenes overlap. On mobile and with reduced motion they stay in document order. */
 .pin { position: relative; }
 .pin-stage { min-height: 100svh; padding-block: calc(env(safe-area-inset-top) + 5.5rem) calc(env(safe-area-inset-bottom) + 4rem); }
-@media (max-width: 1023px) { .pin-stage { padding-block: calc(env(safe-area-inset-top) + 5rem) calc(env(safe-area-inset-bottom) + 3.5rem); } }
-
-.bw-stack > .pin { position: sticky; top: var(--stick, 0px); }
-.bw-stack > .pin + .pin {
-  border-radius: 2rem 2rem 0 0;
-  box-shadow: 0 -1px 0 var(--bw-hair), 0 -34px 70px -44px rgb(15 16 18 / 0.5);
+@media (max-width: 1023px) {
+  .pin-stage { min-height: 0; padding-block: calc(env(safe-area-inset-top) + 4.5rem) 3.5rem; }
 }
-:root[data-theme="dark"] .bw-stack > .pin + .pin { box-shadow: 0 -1px 0 var(--bw-hair), 0 -34px 70px -40px rgb(0 0 0 / 0.9); }
-/* A card coming up eases out of a slight recess as it enters: a scroll timeline, so the browser runs
-   it with the scroll on the compositor (transform and opacity only), where it's supported. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .bw-stack > .pin { position: sticky; top: var(--stick, 0px); }
+  .bw-stack > .pin + .pin {
+    border-radius: 2rem 2rem 0 0;
+    box-shadow: 0 -1px 0 var(--bw-hair), 0 -34px 70px -44px rgb(15 16 18 / 0.5);
+  }
+  :root[data-theme="dark"] .bw-stack > .pin + .pin { box-shadow: 0 -1px 0 var(--bw-hair), 0 -34px 70px -40px rgb(0 0 0 / 0.9); }
+  @supports (animation-timeline: view()) {
     .bw-stack > .pin + .pin > .pin-stage { animation: bw-card-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
   }
 }
 @keyframes bw-card-in { from { transform: translateY(0.9rem); opacity: 0.8; } }
-@media (max-width: 1023px) {
-  .bw-stack > #schools > .pin-stage { animation: none; }
-}
-@media (prefers-reduced-motion: reduce) { .bw-stack > .pin { position: relative; top: auto; } }
 
 /* What counts: the kinds of work */
 .bw-kinds { display: flex; gap: 0.25rem; }
 .bw-kind { display: inline-flex; align-items: center; text-align: left; transition: color 0.25s, background 0.25s; }
 @media (max-width: 1023px) {
-  .bw-kinds { overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; mask-image: linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent); }
-  .bw-kinds::-webkit-scrollbar { display: none; }
-  .bw-kind { white-space: nowrap; padding: 0.5rem 0.9rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--bw-hair); font-size: 14px; color: var(--bw-muted); }
+  .bw-kinds { flex-wrap: wrap; gap: 0.45rem; }
+  .bw-kind { min-height: 44px; white-space: nowrap; padding: 0.5rem 0.9rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--bw-hair); font-size: 14px; color: var(--bw-muted); }
   .bw-kind[aria-selected="true"] { background: var(--bw-text); color: var(--bw-paper); box-shadow: none; }
 }
 @media (min-width: 1024px) {
@@ -274,10 +257,12 @@
 .bw-step h3 { transition: color 0.3s; }
 .bw-step-body { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s, opacity 0.4s; }
 .bw-step[data-state="now"] .bw-step-body { grid-template-rows: 1fr; opacity: 1; }
-/* On a pinned phone the card tells each step; the titles alone keep the scene inside one screen. */
-@media (max-width: 639px) and (prefers-reduced-motion: no-preference) and (min-height: 560px) {
-  #how .bw-step-body { display: none; }
+/* Mobile readers can read all three steps without changing the preview. */
+@media (max-width: 1023px) {
+  #how .bw-step-body { grid-template-rows: 1fr; opacity: 1; }
   #how .bw-steps { gap: 0; }
+  #how .bw-step h3 button { min-height: 44px; }
+  #how .bw-step[data-state="ahead"] h3, #torch .bw-view-steps [data-state="ahead"] h3 { color: var(--bw-muted); }
 }
 
 /* Every card shares one grid cell: the demo is as tall as its tallest card, so none is cut off. */
@@ -442,12 +427,10 @@
   #compare .bw-col:not([data-on]) { opacity: 1; transform: none; }
 }
 
-/* The work itself: the 3D build, scroll-locked */
-/* One lock (BRA-80): held for a short stretch while the scroll turns the build, then let go. */
+/* The 3D build and its example controls. */
 .bw-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 @media (max-width: 1023px) {
-  .bw-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; }
-  .bw-chips::-webkit-scrollbar { display: none; }
+  .bw-chip { min-height: 44px; }
 }
 .bw-chip {
   height: 2.25rem; padding: 0 0.95rem; border-radius: 999px; white-space: nowrap; font-size: 14px; color: var(--bw-muted);
@@ -542,7 +525,7 @@
 .bw-step-n { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--bw-hair); transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
 [data-state="now"] > h3 .bw-step-n { color: var(--bw-paper); background: var(--bw-text); box-shadow: none; }
 [data-state="done"] > h3 .bw-step-n { color: var(--accent-bw); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-bw) 45%, transparent); }
-.bw-torch-stage { --iphone-w: clamp(9.5rem, calc((100svh - 25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.4796), 15.5rem); }
+.bw-torch-stage { --iphone-w: min(74vw, 18rem); }
 @media (min-width: 1024px) { .bw-torch-stage { --iphone-w: clamp(13rem, calc((100svh - 9rem) * 0.4796), 19.5rem); } }
 .bw-torch-halo { position: absolute; z-index: 0; left: 50%; top: 52%; width: min(calc(var(--iphone-w) * 2.6), 100%); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in oklab, var(--accent-bw) 22%, transparent), color-mix(in oklab, #ffc06a 10%, transparent) 55%, transparent); filter: blur(6px); }
@@ -550,11 +533,9 @@
 .bw-torch-phone { position: relative; z-index: 1; }
 .bw-torch-floor { position: relative; z-index: 0; width: calc(var(--iphone-w) * 1.1); height: 1.4rem; margin-top: -0.9rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(15 16 18 / 0.28), transparent); pointer-events: none; }
 :root[data-theme="dark"] .bw-torch-floor { background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent); }
-@media (max-width: 1023px) { #torch .pin-stage { padding-top: calc(env(safe-area-inset-top) + 5.25rem); } }
-/* Match Torch's pin query. Short mobile screens need room for the phone and its controls. */
-@media (width < 1024px) and (height < 700px) {
-  #torch { height: auto; }
-  #torch .pin-stage { position: static; height: auto; padding-bottom: 5rem; overflow: visible; }
+@media (max-width: 1023px) {
+  #torch .bw-view-body { grid-template-rows: 1fr; }
+  #torch .bw-view-steps button { min-height: 44px; }
 }
 
 /* The /schools portal (components/landing/portal.tsx, 2026-12-03): a real app window, the way the
