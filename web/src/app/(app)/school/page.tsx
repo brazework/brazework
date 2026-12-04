@@ -13,11 +13,12 @@ import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
 import { termsAround } from "@/lib/school-roster";
 import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type BarRow, type WeekEntry } from "@/components/app/charts";
-import { fmtHours, medianHoursToSign, signedStreak, weekHint, weekly, weeklySigned, type Mark } from "@/lib/school-analytics";
+import { fmtHours, medianHoursToSign, weekHint, weekly, weeklySigned, type Mark } from "@/lib/school-analytics";
 import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty } from "./portal-forms";
 import { CampusAdmins, type Placeable } from "./campus-admins";
 import { ClubRequests, type QueueRow } from "./club-requests";
+import { StudentHome } from "./student-home";
 import { N, SchoolHero, type LatestSigned } from "./school-hero";
 import { needsYou } from "@/lib/school-requests";
 import { myTitle, scopeTree, type ScopeRow, type ScopeUnit, type StaffRow } from "@/lib/school-scope";
@@ -205,10 +206,8 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const teachEntries = teachMs.map((m) => msEntry(m, classNameOf.get(m.community_id) ?? "Your class")).filter((e): e is WeekEntry => !!e);
   // A student: their whole record week by week, where it was signed, their streak and pace.
   const myWeeks = weekly(myMs, now, 12);
-  const myEntries = myMs.map((m) => msEntry(m, m.community_name || "On your own")).filter((e): e is WeekEntry => !!e);
   const mySignedAll = myMs.filter((m) => m.status === "verified").length;
   const myWaitingAll = myMs.filter((m) => m.status === "pending" || m.status === "disputed").length;
-  const myStreak = signedStreak(myWeeks);
   const myWhere: BarRow[] = [...myMs.reduce((m, x) => {
     const k = x.community_name || "On your own";
     const r = m.get(k) ?? { signed: 0, waiting: 0, id: x.community_id };
@@ -223,15 +222,14 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const signedTeach = teachMs.filter((m) => m.status === "verified").length;
   const impact: React.ReactNode = runs && overview
     ? evidence.length
-      ? <><N>{evidence.length.toLocaleString("en-US")}</N> signed {evidence.length === 1 ? "result" : "results"} from <N>{studentsWithSigned.toLocaleString("en-US")}</N> {studentsWithSigned === 1 ? "student" : "students"}, across <N>{classesWithSigned}</N> {classesWithSigned === 1 ? "class" : "classes"} and <N>{overview.clubs}</N> verified {overview.clubs === 1 ? "club" : "clubs"}. Each one signed by the professor or officer who saw it.</>
+      ? <><N>{evidence.length.toLocaleString("en-US")}</N> signed {evidence.length === 1 ? "result" : "results"} from <N>{studentsWithSigned.toLocaleString("en-US")}</N> {studentsWithSigned === 1 ? "student" : "students"}, across <N>{classesWithSigned}</N> {classesWithSigned === 1 ? "class" : "classes"} and <N>{overview.clubs}</N> verified {overview.clubs === 1 ? "club" : "clubs"}. Each one signed by someone who saw the work.</>
       : <>Nothing signed yet. As faculty and club officers sign what their students build, it adds up here, ready to show.</>
     : scoped
       ? <><N>{sum("verified").toLocaleString("en-US")}</N> signed {sum("verified") === 1 ? "result" : "results"} across <N>{sum("classes")}</N> {sum("classes") === 1 ? "class" : "classes"} and <N>{sum("clubs")}</N> {sum("clubs") === 1 ? "club" : "clubs"}, with <N>{sum("students").toLocaleString("en-US")}</N> {sum("students") === 1 ? "student" : "students"} in them.</>
       : teaching.length
         ? <>You&apos;ve signed <N>{signedTeach}</N> {signedTeach === 1 ? "result" : "results"} in <N>{teaching.length}</N> {teaching.length === 1 ? "class" : "classes"}{toSign ? <>, and <N>{toSign}</N> {toSign === 1 ? "is" : "are"} waiting for you</> : ""}.</>
-        : myMs.length
-          ? <><N>{mySignedAll}</N> signed {mySignedAll === 1 ? "result" : "results"} on your record{myWaitingAll ? <>, <N>{myWaitingAll}</N> waiting to be signed</> : ""}. They stay yours after you graduate.</>
-          : undefined;
+        // A student's record has its own balance card below (student-home.tsx), so no sentence here.
+        : undefined;
   // The latest signature at the school, for the people who run it (from the evidence export).
   const newest = runs ? evidence.filter((e) => e.verified_on && e.verified_by).sort((a, b) => (b.verified_on ?? "").localeCompare(a.verified_on ?? ""))[0] : undefined;
   const roleName = (r: string | null) => r === "faculty" ? "Faculty" : r === "officer" ? "Club officer" : r === "sponsor" ? "Sponsor" : r ?? undefined;
@@ -417,28 +415,16 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
             </section>
           )}
 
-          {/* A student's own analytics: their record, wherever it was signed. */}
+          {/* A student's portal (student-home.tsx): the record as a balance with its line, each class
+              and club as an account, and the activity under it. */}
           {!runs && !isFaculty && myMs.length > 0 && (
-            <section id="your-record" aria-labelledby="your-record-h" className="@container scroll-mt-24">
-              <SectionHead id="your-record-h" title="Your record" note="Your own numbers, across classes and clubs" action={<Legend />} />
-              <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
-                <ChartCard title="Your milestones, week by week" aside={myStreak > 1 ? `${myStreak}-week streak` : weekHint(myWeeks)}>
-                  <WeekChart weeks={myWeeks} label="Your milestones per week" entries={myEntries} />
-                </ChartCard>
-                <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-1">
-                  <ChartCard title="Signed work">
-                    <Figure value={mySignedAll} label="On your record" tone={mySignedAll ? "ok" : undefined} hint={<Link href="/profile#proof" className="underline-offset-4 hover:underline">See your record</Link>} />
-                  </ChartCard>
-                  <ChartCard title="Waiting">
-                    <Figure value={myWaitingAll} label={myWaitingAll ? "Asked, not signed yet" : "Nothing waiting"} tone={myWaitingAll ? "wait" : undefined} hint={`Median to sign: ${fmtHours(medianHoursToSign(myMs))}`} />
-                  </ChartCard>
-                </div>
-              </div>
-              {myWhere.length > 0 && (
-                <ChartCard title="Where your work was signed" className="mt-3">
-                  <BarList rows={myWhere} label="Your milestones by class and club" />
-                </ChartCard>
-              )}
+            <section id="your-record" aria-label="Your record" className="scroll-mt-24">
+              <StudentHome weeks={myWeeks} total={mySignedAll} waiting={myWaitingAll} now={now}
+                askHref={myMs[0] ? `/projects/${myMs[0].project_id}#log` : undefined}
+                accounts={myWhere.map((r) => ({ key: r.key, label: String(r.key), signed: r.signed, waiting: r.waiting ?? 0, href: r.href,
+                  kind: r.key === "On your own" ? "On your own" : studying.some((c) => r.href === `/c/${c.id}`) ? "Class" : "Club" }))}
+                activity={[...myMs].sort((a, b) => (b.reviewed_at ?? b.created_at).localeCompare(a.reviewed_at ?? a.created_at)).slice(0, 8)
+                  .map((m) => ({ id: m.id, title: m.title, where: m.community_name || "On your own", status: m.status, at: m.status === "verified" && m.reviewed_at ? m.reviewed_at : m.created_at, href: `/projects/${m.project_id}#log` }))} />
             </section>
           )}
 

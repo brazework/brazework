@@ -1490,3 +1490,26 @@ select option { background-color: var(--surface); color: var(--text); }
 /* A signature (BRA-79): Caveat, the landing page's plain pen hand, only where someone signs, always
    over or beside their printed name, in the page's ink. */
 .sig { font-family: var(--font-sig), cursive; font-weight: 600; letter-spacing: -0.01em; }
+
+/* BRA-79: the product's motion, quiet and once. A page rises into place as you open it (app/(app)/
+   template.tsx); the record's line wipes in and its dot lands on this week; account cards come in one
+   after another. Transforms use `translate`, which ends at none, so nothing keeps a containing block for
+   fixed menus after it lands, and the fill is backwards only, so a finished page is no stacking
+   context (a dialog in it still clears the bars). All of it stops with reduced motion. */
+@keyframes page-rise { from { opacity: 0; translate: 0 8px; } }
+.page-rise { animation: page-rise 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+/* The record's line wipes in from the left (a clip, not a stroke dash: the chart stretches to its
+   card, and a dash measured on a stretched, non-scaling stroke stops short in Chrome). */
+@keyframes curve-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes curve-dot { from { opacity: 0; scale: 0.4; } }
+.curve-svg { animation: curve-wipe 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.15s backwards; }
+.curve-dot { animation: curve-dot 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 1.35s backwards; }
+.rise-card { animation: page-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(0.12s + var(--i, 0) * 0.06s); }
+/* The balance card: a soft light from the top, in proof's green, over the card. */
+.record-balance {
+  background-image: radial-gradient(42rem 16rem at 18% -6rem, color-mix(in oklab, var(--ok) 9%, transparent), transparent 70%);
+  box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-rise, .curve-svg, .curve-dot, .rise-card { animation: none; }
+}

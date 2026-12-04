@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui";
 import { env } from "@/lib/env";
 import { mediaUrl } from "@/lib/media";
 import { loadVerify } from "@/lib/verify-load";
+import { parseVouch } from "@/lib/proof-graph";
 import { evidenceLinks, roleLabel, signerLine, stateLine, verifyDay, verifyUrl } from "@/lib/verify-public";
 
 // A résumé verify link (supabase/verify-links.sql): one signed milestone as a recruiter checks it,
@@ -65,7 +66,7 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
   const images = v.evidence.filter((e): e is { type: "image"; path: string } => e.type === "image");
   const url = verifyUrl(env.siteUrl, v.id);
   const role = roleLabel(v.signer.role);
-  const hand = ((v.signer.kind === "vouch" ? v.signer.vouched_by || v.signer.name : v.signer.name) || "").split(/,| · /)[0].trim();
+  const hand = (v.signer.kind === "vouch" && v.signer.vouched_by ? parseVouch(v.signer.vouched_by).name : v.signer.name || "").trim();
 
   return (
     <>

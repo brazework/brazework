@@ -3,6 +3,7 @@ import { VerifiedStamp, VouchStamp } from "@/components/app/verified-seal";
 import Link from "next/link";
 import { Avatar } from "@/components/ui";
 import { timeAgo } from "@/lib/forge";
+import { parseVouch } from "@/lib/proof-graph";
 
 // A club-verified milestone in the feed: the thing Brazework exists for. Someone did the work, their
 // club checked it, and anyone can open the project to see the evidence.
@@ -14,8 +15,8 @@ export type Proof = {
 };
 
 export function ProofCard({ p, reason = "" }: { p: Proof; reason?: string }) {
-  // "Dr. Priya Lee, Assistant Professor · utexas.edu" signs as "Dr. Priya Lee".
-  const hand = (p.vouched_by ? p.vouched_by.split(/,| · /)[0] : p.reviewer_name)?.trim();
+  // "Dr. Priya Lee, Assistant Professor · utexas.edu" signs as "Dr. Priya Lee" (parseVouch, proof-graph.ts).
+  const hand = (p.vouched_by ? p.reviewer_name || parseVouch(p.vouched_by).name : p.reviewer_name)?.trim();
   return (
     <article className="feed-card overflow-hidden rounded-2xl border-[color-mix(in_oklab,var(--ok)_22%,var(--border))] feed-sheet">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[color-mix(in_oklab,var(--ok)_16%,var(--border))] bg-[color-mix(in_oklab,var(--ok)_6%,var(--surface))] px-5 py-3 sm:px-6">
