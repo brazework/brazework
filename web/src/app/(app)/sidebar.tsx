@@ -141,11 +141,10 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
           })}
         </div>
       )}
-      {/* Your clubs, one click away, and under them your school (docs/strategy.md, 2026-11-26): its
-          page, its verified clubs and, with the portal, your classes this semester. */}
-      {(clubs.length > 0 || school) && (
+      {/* Your clubs, one click away. */}
+      {clubs.length > 0 && (
         <div aria-label="Your clubs" role="group" className={cn("mt-5 flex flex-col gap-0.5", collapsed ? "items-center border-t border-line pt-4" : GROUP)}>
-          {!collapsed && clubs.length > 0 && <div className={GROUP_LABEL}>Clubs</div>}
+          {!collapsed && <div className={GROUP_LABEL}>Clubs</div>}
           {clubs.map((c) => {
             const active = path.startsWith(`/c/${c.id}`);
             return (
@@ -157,34 +156,41 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
               </Link>
             );
           })}
-          {school && (() => {
-            const active = path === "/school";
-            return (
-              <>
-                {/* School is a place above (lib/places.ts); here, its name heads this term's classes. */}
-                {!collapsed && (
-                  <Link href="/school" data-testid="sidebar-school" aria-current={active ? "page" : undefined}
-                    className={cn(GROUP_LABEL, "flex items-center gap-1.5 truncate rounded-md transition hover:text-text", clubs.length > 0 && "mt-2", active && "text-text")}>
-                    <GraduationCap className="size-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{school}</span>
-                  </Link>
-                )}
-                {/* This semester's classes, under the school (supabase/school-portal.sql my_classes). */}
+        </div>
+      )}
+      {/* Your school (BRA-84): a group of its own, the same row and tile as everything else in the
+          sidebar, and this term's classes nested under it on a hairline, the course code quiet at the
+          right (supabase/school-portal.sql my_classes). */}
+      {school && (() => {
+        const active = path === "/school";
+        return (
+          <div aria-label="Your school" role="group" className={cn("mt-5 flex flex-col gap-0.5", collapsed ? "items-center border-t border-line pt-4" : GROUP)}>
+            {!collapsed && <div className={GROUP_LABEL}>School</div>}
+            <Link href="/school" data-testid="sidebar-school" title={collapsed ? school : undefined} aria-current={active ? "page" : undefined}
+              className={cn(ROW, collapsed ? "justify-center px-0" : "px-1.5", active ? "font-medium text-text" : "text-text-2 hover:bg-hover/70 hover:text-text")}>
+              {active && <motion.span layoutId="club-active" className="nav-pill absolute inset-0 rounded-md" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+              <NavTile icon={GraduationCap} active={active} />
+              {!collapsed && <span className="relative truncate">{school}</span>}
+            </Link>
+            {classes.length > 0 && (
+              <div className={cn("flex flex-col gap-0.5", !collapsed && "ml-[21px] border-l border-line/80 pl-2")}>
                 {classes.map((c) => {
                   const on = path.startsWith(`/c/${c.id}`);
                   return (
                     <Link key={c.id} href={`/c/${c.id}`} title={collapsed ? c.name : undefined} aria-current={on ? "page" : undefined}
-                      className={cn(ROW, collapsed ? "justify-center px-0" : "pr-1.5 pl-3", on ? "font-medium text-text" : "text-text-2 hover:bg-hover/70 hover:text-text")}>
+                      className={cn(ROW, collapsed ? "justify-center px-0" : "px-2", on ? "font-medium text-text" : "text-text-2 hover:bg-hover/70 hover:text-text")}>
                       {on && <motion.span layoutId="club-active" className="nav-pill absolute inset-0 rounded-md" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-                      {collapsed ? <NavTile letter={c.course} active={on} /> : <span className="relative w-14 shrink-0 font-mono text-[11px] text-faint">{c.course}</span>}
-                      {!collapsed && <span className="relative truncate">{c.name.replace(/^[^·]+·\s*/, "")}</span>}
+                      {collapsed && <NavTile letter={c.course} active={on} />}
+                      {!collapsed && <span className="relative min-w-0 flex-1 truncate">{c.name.replace(/^[^·]+·\s*/, "")}</span>}
+                      {!collapsed && <span className="relative shrink-0 text-[11px] text-faint tabular-nums">{c.course}</span>}
                     </Link>
                   );
                 })}
-              </>
-            );
-          })()}
-        </div>
-      )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
       </div>
       <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} school={school} />
       </div>

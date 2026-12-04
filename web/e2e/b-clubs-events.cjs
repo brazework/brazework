@@ -73,7 +73,10 @@ const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
     await cara.getByRole("button", { name: "Publish event" }).click();
     await cara.getByText(eventTitle).first().waitFor({ timeout: 20000 });
   }, cara);
-  await step("Cara imports two events from a calendar file (.ics)", async () => {
+  await step("Cara imports two events from a calendar file (.ics) and both count in Clubs", async () => {
+    const upcoming = cara.locator('dl[aria-label="Your clubs this week"]').getByText(/^\d+ events? coming up$/);
+    await go(cara, "/communities");
+    const before = Number.parseInt(await upcoming.innerText(), 10);
     const fs = require("fs"), os = require("os"), path = require("path");
     const ymd = (days) => { const d = new Date(Date.now() + days * 864e5); return d.toISOString().slice(0, 10).replace(/-/g, ""); };
     const stamp = Date.now() % 1000;
@@ -92,6 +95,8 @@ const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
     const opts = await cara.locator("#ics-topic option").allInnerTexts(); await cara.locator("#ics-topic").selectOption({ label: opts[1] });
     await dlg.getByRole("button", { name: "Import 2 events" }).click();
     await dlg.getByText("Imported 2 events.").waitFor({ timeout: 15000 });
+    await go(cara, "/communities");
+    await cara.locator('dl[aria-label="Your clubs this week"]').getByText(`${before + 2} events coming up`, { exact: true }).waitFor({ timeout: 10000 });
     await go(cara, `${clubUrl}?tab=events`);
     await cara.getByText(`Imported build night ${stamp}`).first().waitFor({ timeout: 15000 });
   }, cara);
