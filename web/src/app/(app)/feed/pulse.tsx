@@ -45,7 +45,7 @@ export async function HomePulse() {
         <div className="flex items-center gap-3">
           <div className="flex shrink-0 -space-x-2">
             {faces.map(([id, p]) => (
-              <Link key={id} href={`/u/${id}`} title={`${p.first} ${p.last}`.trim()} className="rounded-full ring-2 ring-[var(--surface)] transition hover:z-10 hover:ring-[var(--border-strong)]">
+              <Link key={id} href={`/u/${id}`} prefetch={false} title={`${p.first} ${p.last}`.trim()} className="rounded-full ring-2 ring-[var(--surface)] transition hover:z-10 hover:ring-[var(--border-strong)]">
                 <Avatar first={p.first} last={p.last} size={28} src={pic.get(id) ?? null} />
               </Link>
             ))}
