@@ -29,10 +29,10 @@ export function Hero() {
         <span key={i} aria-hidden="true" className="forge-spark" style={{ left: `${x}%`, "--dx": `${dx}px`, animationDuration: `${d}s`, animationDelay: `${delay}s` } as React.CSSProperties} />
       ))}
       <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-[calc(6.5rem+env(safe-area-inset-top))] pb-36 text-center sm:px-6 md:pt-[calc(8.5rem+env(safe-area-inset-top))] md:pb-48">
-        <p className="bw-rise text-[14px] font-medium text-[#f3c9a8]">A portfolio of work people can verify</p>
+        <p className="bw-rise text-[14px] font-medium text-[#f3c9a8]">The record of what you build</p>
         <h1 id="top-h" className="bw-display bw-rise mt-4 text-[clamp(3rem,7.4vw,6.25rem)] text-[#fff8f1]">Build it. Prove it.<br />Own it.</h1>
         <p className="bw-rise mt-5 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[#e8c3a6]" style={{ "--i": 1 } as React.CSSProperties}>
-          Save what you built and the evidence behind it. Ask a professor, teammate or manager who saw the work to sign by email. Keep a record you can share when you&apos;re ready.
+          Log what you build, and the professor, sponsor or manager who saw it signs it with their name. A record of your real work, and it&apos;s yours for good.
         </p>
         <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="bw-rise mt-7 w-full sm:mt-9 max-w-[32rem]" style={{ "--i": 2 } as React.CSSProperties}>
           <label htmlFor="hero-build" className="sr-only">What did you build?</label>
@@ -41,7 +41,7 @@ export function Hero() {
               placeholder="What did you build?" className="min-w-0 flex-1 bg-transparent px-5 text-[16px] outline-none placeholder:text-[var(--bw-faint)]" />
             <button type="submit" className="bw-btn shrink-0">Start your record</button>
           </div>
-          <p className="mt-4 text-[13.5px] text-[#e8c3a6]/80">Free to start. The person signing can do it straight from their email.</p>
+          <p className="mt-4 text-[13.5px] text-[#e8c3a6]/80">Free for students and professionals. The person who signs never needs an account.</p>
         </form>
       </div>
       </div>

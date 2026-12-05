@@ -12,7 +12,7 @@ import { SceneCount, useScrollScene } from "./scene-stack";
 // The pilot form and the finale (redesign 2026-12). The form is the same request as before
 // (registerOrgInterest, a honeypot for bots); the finale asks for the first piece of work.
 const TYPES = [{ id: "school", label: "School or department" }, { id: "club", label: "Club" }, { id: "company", label: "Employer or site" }] as const;
-const POINTS = ["Start with one capstone program or department for a semester", "The founders help set up your pilot", "Your pilot fee goes toward your first year. Students and clubs use Brazework for free."];
+const POINTS = ["Your capstone program or one department, for one semester", "Set up with you by the founders", "A paid semester pilot, credited toward your first year. Always free for students and clubs."];
 
 export function Pilot() {
   const [type, setType] = useState<(typeof TYPES)[number]["id"]>("school");
@@ -36,7 +36,7 @@ export function Pilot() {
             </div>
           ) : (
             <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-5">
-              <h3 className="text-xl font-medium tracking-tight">Tell us about your organization</h3>
+              <h3 className="text-xl font-medium tracking-tight">Tell us who you are</h3>
               <input type="hidden" name="type" value={type} />
               {/* A honeypot: hidden from people and screen readers, so only a bot fills it (lib/sales-alert.ts isBot). */}
               <input name="website" aria-label="Website (leave empty)" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] size-px opacity-0" />
@@ -82,7 +82,7 @@ export function Finale() {
         <div>
           <p className="flex items-center gap-2 text-[15px] text-white/60"><Seal size={20} className="text-[var(--glow)]" />Your turn</p>
           <h2 id="start-h" className="bw-display mt-6 text-[clamp(2.8rem,6.4vw,5.4rem)]">Do the work.<br />Get it signed.<br />Keep it.</h2>
-          <p className="mt-6 max-w-[30rem] text-[18px] leading-relaxed text-white/65">Start with one thing you&apos;re proud of building. Add the evidence, invite someone to sign it and share the result when you&apos;re ready.</p>
+          <p className="mt-6 max-w-[30rem] text-[18px] leading-relaxed text-white/65">Start with one sentence about something you built. Ask the person who saw it to sign, and it&apos;s yours for good.</p>
           <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="mt-9 w-full max-w-[32rem]">
             <label htmlFor="start-build" className="text-[14px] text-white/60">What did you build?</label>
             <div className="bw-ask bw-ask-ink mt-2">
@@ -91,7 +91,7 @@ export function Finale() {
               <button type="submit" className="bw-btn bw-btn-light shrink-0">Get it signed</button>
             </div>
           </form>
-          <p className="mt-5 text-[14px] text-white/50">Free to start. Your signer can review and sign by email.</p>
+          <p className="mt-5 text-[14px] text-white/50">Free for students and professionals. The person who signs never needs an account.</p>
         </div>
 
         <figure className="bw-yours" aria-label="Your record, as you type">

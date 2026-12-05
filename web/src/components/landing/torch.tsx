@@ -23,9 +23,9 @@ export function Torch() {
   const choose = (k: Case) => { setPick(k); setAnswer(""); };
   const steps = [
     { title: "Tell it in one sentence", body: "However you'd say it to a friend. If something's missing, Torch asks." },
-    { title: "Review the draft", body: "A clear milestone with the proof attached, filed under the right class, club or job." },
-    { title: "Choose who to ask", body: "Someone who saw it happen. Torch suggests them and says why; you choose." },
-    { title: "Save it when you’re ready", body: "Review the milestone and choose whether to ask for a signature. Torch never signs or posts for you." },
+    { title: "It writes it up", body: "A clear milestone with the proof attached, filed under the right class, club or job." },
+    { title: "It finds who should sign", body: "Someone who saw it happen. Torch suggests them and says why; you choose." },
+    { title: "Nothing is saved until you say yes", body: "Review the milestone and choose whether to ask for a signature. Torch never signs or posts for you." },
   ];
 
   const { ref, step: at, go } = useScrollScene(steps.length);
@@ -36,8 +36,8 @@ export function Torch() {
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-4 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
           <div className="min-w-0">
             <p className="flex items-center gap-2.5 text-[14px] text-[var(--bw-muted)]"><Ember mood="happy" size={28} label="Torch" />Torch, the AI built in</p>
-            <h2 id="torch-h" className="bw-h2 mt-3 max-w-[18ch] lg:mt-5">Go from a rough idea to a draft.</h2>
-            <p className="mt-4 max-w-[28rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">Tell Torch what you did. It helps draft the result, prompts you for evidence and suggests someone who can review it. You decide what to save and send.</p>
+            <h2 id="torch-h" className="bw-h2 mt-3 max-w-[18ch] lg:mt-5">Torch does the busywork. You say yes.</h2>
+            <p className="mt-4 max-w-[28rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">Tell it what you did and it writes it up, finds who should sign and waits for your yes. It also plans your week and can start a club or study group for you.</p>
             <div role="group" aria-label="Try it with" className="bw-chips mt-4 lg:mt-7">
               {(Object.keys(CASES) as Case[]).map((k) => (
                 <button key={k} type="button" aria-pressed={pick === k} onClick={() => choose(k)} className="bw-chip">{CASES[k].chip}</button>

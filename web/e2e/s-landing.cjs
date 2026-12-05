@@ -75,7 +75,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("Build it: the 3D build draws, the views also respond to direct controls, and each example carries its proof and who signed it", async () => {
     const sec = page.locator("#build");
-    await sec.getByRole("heading", { name: "Show what you built." }).waitFor();
+    await sec.getByRole("heading", { name: "Show the work, not a bullet point." }).waitFor();
     await within(page, "build", 0.1);
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#cad-stage")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if ((await page.locator("#cad-stage").getAttribute("data-state")) === "ready" && !(await page.locator("#cad-stage canvas").count())) throw new Error("ready, but no canvas");
@@ -114,9 +114,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("Prove it: the professor approves it by typing their name, and it becomes their signature; a visitor can sign with their own", async () => {
     const sec = page.locator("#how");
-    for (const h of ["Add the work and evidence", "Ask someone who saw it", "Keep it and share it"]) await sec.getByRole("heading", { name: h }).waitFor();
+    for (const h of ["Log what you did", "They approve it with their name", "It's yours for good"]) await sec.getByRole("heading", { name: h }).waitFor();
     await within(page, "how", 0);
-    await sec.getByRole("button", { name: "Ask someone who saw it" }).click();
+    await sec.getByRole("button", { name: "They approve it with their name" }).click();
     const signed = sec.getByRole("status").filter({ hasText: /Approved and signed/ });
     await signed.waitFor({ timeout: 8000 });
     await signed.getByText("Dana Ruiz", { exact: true }).first().waitFor();
@@ -140,7 +140,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework", async () => {
     const sec = page.locator("#compare");
-    await sec.getByRole("heading", { name: /Bring proof to your LinkedIn and résumé/ }).waitFor();
+    await sec.getByRole("heading", { name: /The proof behind your LinkedIn/ }).waitFor();
     for (const h of ["A résumé", "LinkedIn on its own", "LinkedIn with Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
     await sec.getByText("The professor, sponsor or manager who saw it").waitFor();
     // Beside the LMS, never against it (BRA-8).
@@ -149,7 +149,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("for schools: the band names each office's outcome, marks what's still being built, and leads to /schools", async () => {
     const band = page.locator("#schools");
-    await band.getByRole("heading", { name: /Help students leave with proof of their work/ }).waitFor();
+    await band.getByRole("heading", { name: /engineering school's best work, signed and shown/ }).waitFor();
     for (const h of ["A public showcase", "Placement data", "Sponsors and placement sites", "Club engagement"]) await band.getByRole("button", { name: new RegExp(h) }).waitFor();
     if ((await band.getByText(/with pilot schools/).filter({ visible: true }).count()) !== 1) throw new Error("the band should mark the one outcome still being built");
     // Prices live on /pricing: the band says how a school is priced and links there.
@@ -204,7 +204,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("Torch on the iPhone: pick an example, review the draft, and see it in Record", async () => {
     const torch = page.locator("#torch");
-    await torch.getByRole("heading", { name: "Save it when you’re ready" }).waitFor();
+    await torch.getByRole("heading", { name: "Nothing is saved until you say yes" }).waitFor();
     if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
     // Pick the work example. The keyboard should stay in the phone as review replaces the draft.
     await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
@@ -213,7 +213,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
     for (let i = 0; i < 5 && !(await answered.isVisible()); i++) {
       // Picking the fourth step holds it there (use-pin.ts, BRA-83).
-      await torch.getByRole("button", { name: "Save it when you’re ready" }).click();
+      await torch.getByRole("button", { name: "Nothing is saved until you say yes" }).click();
       await page.waitForFunction(() => document.getElementById("torch")?.getAttribute("data-step") === "3", null, { timeout: 5000 }).catch(() => {});
       if (!(await review.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
       await review.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
@@ -275,7 +275,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await q.click();
     await sec.getByText(/coworker, manager or client signs it/).waitFor();
     await sec.getByText("What does Torch do?", { exact: true }).click();
-    await sec.getByText(/a person signs your work/).waitFor();
+    await sec.getByText(/It never signs anything/).waitFor();
   }, page);
 
   await step("no prices on the landing page: they're on /pricing, and schools talk to us", async () => {
@@ -609,7 +609,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await still.getByRole("tablist", { name: "Signed work" }).getByRole("tab", { name: "Internship", exact: true }).click();
     await still.locator('.bw-deck-card[data-pos="0"]').getByText(/cut wing-panel inspection/).waitFor({ timeout: 3000 });
     if (await still.evaluate(() => [...document.querySelectorAll(".pin-stage")].some((p) => getComputedStyle(p).position === "sticky"))) throw new Error("a scene still locks with reduced motion");
-    await still.locator("#how").getByRole("button", { name: /Ask someone who saw it/ }).click();
+    await still.locator("#how").getByRole("button", { name: /They approve it with their name/ }).click();
     await still.locator("#how").getByRole("status").filter({ hasText: /Approved and signed/ }).waitFor({ timeout: 3000 });
     await still.getByRole("tablist", { name: "Kinds of work" }).getByRole("tab", { name: "Internships" }).click();
     await still.locator("#work-card").getByText(/Signed by R\. Okoro, Staff engineer/).waitFor({ timeout: 3000 });

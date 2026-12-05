@@ -7,10 +7,10 @@ import { PLUS } from "@/lib/pricing";
 // questions and the footer. No pinning here; the scenes around them carry the motion.
 
 const PEOPLE = [
-  { who: "Students", body: "Keep signed projects, research and internships together. Take them with you after graduation and share them when you apply.", cta: "Start your record", href: "/signup", more: "/for/students" },
-  { who: "Professionals", body: "Keep a record of what you shipped or improved. A coworker, manager or client can sign it, and you decide what to share.", cta: "Start as a professional", href: "/signup?goal=job", more: "/for/professionals" },
-  { who: "Clubs", body: "Club officers can sign members' contributions so students have proof of their role when the project ends.", cta: "Bring your club", href: "#pilot", more: "/for/clubs" },
-  { who: "Schools", body: "Showcase work students choose to share, give sponsors an easy way to sign results and see participation across programs.", cta: "What schools get", href: "/schools" },
+  { who: "Students", body: "Class builds, capstones, research, clubs and internships in one record, each piece signed by the person who saw it. Free with your school email, and yours after you graduate.", cta: "Start your record", href: "/signup", more: "/for/students" },
+  { who: "Professionals", body: "Log what you do at work, and a coworker, manager or client signs it from their work email. Nothing is public until you choose, and it moves with you when you change jobs.", cta: "Start as a professional", href: "/signup?goal=job", more: "/for/professionals" },
+  { who: "Clubs", body: "Officers sign what members do, and your school sees what the club makes. Free for every club and member, from robotics and rocketry to hackathons.", cta: "Bring your club", href: "#pilot", more: "/for/clubs" },
+  { who: "Schools", body: "Show off your students' signed builds, and connect them with capstone sponsors and employers.", cta: "What schools get", href: "/schools" },
 ] as const;
 
 export function People() {
@@ -20,7 +20,7 @@ export function People() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
           <div className="lg:sticky lg:top-28 lg:self-start">
             <h2 id="for-h" className="bw-h2">Who it&apos;s for</h2>
-            <p className="mt-4 max-w-[26rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Start with something you made, improved or helped ship. Ask someone who saw the work to sign it.</p>
+            <p className="mt-4 max-w-[26rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Anyone whose work is seen by someone who can vouch for it. Which is everyone.</p>
             <p className="mt-6 text-[15px] text-[var(--bw-muted)]">Hiring? <Link href="/pricing#pricing-companies" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Find people by signed work</Link>.<br />Use Claude or ChatGPT? <Link href="/ai" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Connect your AI</Link>.</p>
           </div>
           <ul className="bw-people">
@@ -43,13 +43,13 @@ export function People() {
 
 
 const FAQ: [string, React.ReactNode][] = [
-  ["What is Brazework, in one line?", "A portable record of your work, with evidence and a signature from someone who saw it."],
+  ["What is Brazework, in one line?", "A record of the work you've really done, each piece signed by someone who saw it happen."],
   ["Is it only for engineers?", "It's built for people who build: engineering, computing and science, and the clubs and teams around them. But any work someone saw and can sign works the same way, whatever you study."],
   ["Who can sign my work?", "Someone who saw it happen: a professor, capstone sponsor, PI, club officer, manager or coworker. A work or university email carries the most weight, and the signature says which kind it came from. You can't sign your own work."],
-  ["What about private or confidential work?", "Describe your contribution using details you have permission to share. Leave confidential names, files and numbers out. You choose what appears on your public profile."],
+  ["What about private or confidential work?", "Log what you did, never private details about who you did it for. The person who signs already knows the specifics, so the record doesn't need them, and nothing is public until you choose."],
   ["I already have a job. Is this for me?", "Yes. Log what you ship, and a coworker, manager or client signs it from their work email, with no account. Nothing shows on your profile until you choose, so work for your employer is never public by accident."],
-  ["What does Torch do?", "Torch is the AI built into Brazework. It can draft a write-up, suggest a reviewer and help plan your week. You review its suggestions, and a person signs your work."],
-  ["Does this replace LinkedIn?", "Use both together. Add a signed result to LinkedIn so people can open the evidence and see who signed it."],
+  ["What does Torch do?", "Torch is the AI built into Brazework. It drafts your write-ups, finds who should sign and plans your week. It never signs anything, and nothing is saved until you say yes."],
+  ["Does this replace LinkedIn?", "No, it works with it. LinkedIn is where people look; Brazework is the proof they find when they click."],
   ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch and every company that looked at your work. Schools pay per school, never per student. Every price is on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
 ];
 
@@ -58,7 +58,7 @@ export function Faq() {
     <section id="faq" aria-labelledby="faq-h" className="bw-paper bw-paper-2 scroll-mt-16 py-20 md:py-28">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 id="faq-h" className="bw-h2">Common questions</h2>
+          <h2 id="faq-h" className="bw-h2">Questions, answered</h2>
           <p className="mt-4 text-[17px] leading-relaxed text-[var(--bw-muted)]">Something else? <a href="#pilot" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Ask the founders</a>.</p>
         </div>
         <div className="bw-faq">

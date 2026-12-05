@@ -7,9 +7,9 @@ import { SceneCount, useScrollScene } from "./scene-stack";
 
 // Follow one result from the evidence to the signature and the shareable record.
 const STEPS = [
-  { title: "Add the work and evidence", body: "Describe what changed or what you made. Attach the model, code or test results. If you need a starting point, give Torch one sentence and review its draft." },
-  { title: "Ask someone who saw it", body: "Send a professor, sponsor, club officer or manager a link by email. They review your work and type their name to sign. They can do it without creating an account." },
-  { title: "Keep it and share it", body: "Signed work stays in your record after you graduate or change jobs. Share a signed result on LinkedIn, on your résumé or in an application." },
+  { title: "Log what you did", body: "A class build, a capstone, research, a club project or something you shipped at work, with the model, code or test data that proves it. Or tell Torch in a sentence and it writes it up." },
+  { title: "They approve it with their name", body: "Your professor, sponsor, PI, club officer or manager gets one email. They check it and type their name, and it becomes their signature. No account, no password." },
+  { title: "It's yours for good", body: "Each signed piece joins your record, with one link for LinkedIn, a résumé or any application. Change schools or jobs, and it comes with you." },
 ];
 const SIGNER = "Dana Ruiz";
 
@@ -20,7 +20,7 @@ export function HowScene() {
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
           <div>
-            <h2 id="how-h" className="bw-h2">How to get your work signed.</h2>
+            <h2 id="how-h" className="bw-h2">Three steps. The same for every build.</h2>
             <ol className="bw-steps mt-7 lg:mt-9">
               {STEPS.map((s, k) => (
                 <li key={s.title} data-state={k < step ? "done" : k === step ? "now" : "ahead"} className="bw-step">

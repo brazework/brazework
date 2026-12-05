@@ -76,8 +76,8 @@ export function BuildScene() {
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-12">
           <div className="min-w-0">
-            <h2 id="build-h" className="bw-h2">Show what you built.</h2>
-            <p className="mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Keep the files that show how it worked, from models and code to test results. Pick an example below and drag to explore it.</p>
+            <h2 id="build-h" className="bw-h2">Show the work, not a bullet point.</h2>
+            <p className="mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Every piece keeps its proof: the model, the code, the test data. Pick a build and a view, and drag to turn it.</p>
             <div role="group" aria-label="Example builds" className="bw-chips mt-4 lg:mt-7">
               {PICKS.map((id) => {
                 const e = EXAMPLES.find((x) => x.id === id)!;
