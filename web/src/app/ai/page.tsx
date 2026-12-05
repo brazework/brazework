@@ -11,7 +11,7 @@ import { OpenOnHash } from "./open-on-hash";
 
 export const metadata: Metadata = {
   title: "Connect your AI",
-  description: "Connect Claude, Cursor, VS Code and other AI assistants to Brazework. Your AI drafts the record of what you built from the tools you already use, you approve it, and someone who saw the work signs it. Guides for 20 fields.",
+  description: "Connect your AI assistant to Brazework to draft a result from evidence you can access. You review the draft and ask someone who saw the work to sign it.",
   alternates: { canonical: "/ai" },
 };
 
@@ -37,8 +37,8 @@ export default function AiGuidePage() {
 
       <main>
         {/* The promise, and the loop in three raised steps under it. */}
-        <PageHero hid="ai-h" kicker="Works with Claude, ChatGPT, Cursor and more" title={<>Your AI fills in your record. People who saw it sign it.</>}
-          lead={<>Ask in plain words, like &ldquo;put the analysis I finished on my record&rdquo;. Your assistant drafts it with the proof from your tools, you approve it, and someone who saw the work signs it.</>}
+        <PageHero hid="ai-h" kicker="Works with Claude, ChatGPT, Cursor and more" title={<>Let your AI draft the result. Ask a person to sign it.</>}
+          lead={<>Ask in your own words, like &ldquo;draft a result for the analysis I finished&rdquo;. Your assistant can use evidence you give it or tools you connect. Review the draft, save it, and choose who to ask for a signature.</>}
           actions={<>
             <a href="#setup" className="bw-btn">Set it up <ArrowRight className="size-4" aria-hidden="true" /></a>
             <Link href="/signup" className="bw-btn bw-btn-ghost">Sign up free</Link>
@@ -66,12 +66,12 @@ export default function AiGuidePage() {
           {/* Setup: the connect card (shared with Settings → Your tools), and the token path beside it. */}
           <section id="setup" aria-labelledby="setup-h" className="reveal grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
             <div>
-              <h2 id="setup-h" className={H2}>Set it up in two minutes</h2>
+              <h2 id="setup-h" className={H2}>Connect your assistant</h2>
               <p className="mt-4 text-[16px] leading-relaxed text-muted">Brazework is an MCP server, the open standard AI assistants use to connect to apps. It works with {ASSISTANTS.slice(0, -1).join(", ")} and {ASSISTANTS.at(-1)}, and with Claude on the web and desktop.</p>
               <div className="panel-raised mt-6 flex gap-3.5 rounded-2xl p-4">
                 <Gem size="md"><Terminal /></Gem>
                 <div className="min-w-0">
-                  <h3 className="font-semibold">Or with a token</h3>
+                  <h3 className="font-semibold">Connect with a token</h3>
                   <p className="mt-1 text-[14px] leading-relaxed text-muted">In Brazework, open Settings → Your tools and pick your assistant: you get the exact command or link, filled in. Choose whether it can post for you or only leave drafts, and revoke it any time.</p>
                 </div>
               </div>
@@ -119,7 +119,7 @@ export default function AiGuidePage() {
 
           {/* The rules, each on a lit green tile: proof's colour, because each is a promise kept. */}
           <section aria-labelledby="never" className="reveal">
-            <h2 id="never" className={H2}>What it never does</h2>
+            <h2 id="never" className={H2}>What stays in your control</h2>
             <ul className="mt-7 grid grid-cols-1 gap-3 md:grid-cols-2">
               {RULES.map((r) => (
                 <li key={r} className="panel-raised flex items-start gap-3.5 rounded-2xl p-4">
@@ -132,8 +132,8 @@ export default function AiGuidePage() {
 
           {/* Your field: a chip for each, and a raised card each that opens to the tools and moments. */}
           <section aria-labelledby="fields">
-            <h2 id="fields" className={H2}>Your field</h2>
-            <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">For each field: the tools people in it use and how your assistant reaches them, the moments worth recording, and who signs them. Pick yours.</p>
+            <h2 id="fields" className={H2}>Examples by field</h2>
+            <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">Pick your field to see what’s worth recording, which evidence to attach, and who could sign it.</p>
             <nav aria-label="Fields" className="mt-6 flex flex-wrap gap-2">
               {FIELDS.map((f) => <a key={f.id} href={`#${f.id}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm text-text-2 transition hover:border-line-strong hover:text-text">{f.field}</a>)}
             </nav>

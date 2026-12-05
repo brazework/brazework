@@ -6,9 +6,14 @@
    for reading; Caveat, a plain pen hand rather than a flourish, only where someone signs, always
    over a printed name, in the page's ink (white in dark), as on a signed form. */
 
+/* Match the footer at the document edge, including Safari's overscroll background. */
+:root:has(.bw-footer) { background-color: var(--bw-ink-color); overscroll-behavior-y: none; }
+:root { --bw-ink-color: #0f1012; }
+:root[data-theme="dark"] { --bw-ink-color: #08090a; }
+
 .bw {
   /* Ink sections: graphite, warmed by a copper glow. */
-  --ink: #0f1012;
+  --ink: var(--bw-ink-color);
   --ink-2: #1a1b1f;
   --glow: #e8946a;
   --accent-bw: var(--brand);
@@ -31,7 +36,7 @@
   background: var(--bw-paper);
   color: var(--bw-text);
 }
-:root[data-theme="dark"] .bw { --ink: #08090a; --ink-2: #16171b; --bw-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); }
+:root[data-theme="dark"] .bw { --ink-2: #16171b; --bw-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); }
 /* Light by default, even on a dark device (Josh, 2026-11-27): dark only once picked with the toggle. */
 
 .bw :is(a, button, input, summary):focus-visible { outline: 2px solid var(--accent-bw); outline-offset: 3px; border-radius: 10px; }
@@ -421,6 +426,8 @@
 .bw-choice[aria-pressed="true"] { background: var(--bw-text); color: var(--bw-paper); box-shadow: none; }
 
 /* Finale: ink over a copper horizon, the seam of a brazed joint seen edge on, glowing. */
+/* The sticky scene can be shorter than the viewport. Keep its scroll space dark into the footer. */
+.bw-scroll-track:has(> .bw-finale) { background: var(--ink); }
 /* BRA-96: lit by the same forge as the hero, the log-in page and the app (globals.css .forge-band),
    banked low so the horizon's seam stays the brightest line. */
 .bw-finale { background: radial-gradient(60% 50% at 82% 100%, rgb(255 132 44 / 0.32), transparent 70%), radial-gradient(50% 45% at 16% 104%, rgb(214 72 22 / 0.28), transparent 70%), linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #24120a 100%); }

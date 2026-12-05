@@ -24,7 +24,7 @@ import "@/components/home/home.css";
 
 export default function Landing() {
   return (
-    <div className={`bw ${BW_FONTS} min-h-dvh`}>
+    <div id="site-top" className={`bw ${BW_FONTS} flex min-h-dvh flex-col`}>
       <LegacyLinks />
       <HomeNav home />
       <ThemeChrome landing />

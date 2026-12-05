@@ -6,7 +6,7 @@ import { SALES, SALES_KINDS, type SalesKind } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { BookForm } from "./book-form";
 
-export const metadata: Metadata = { title: "Book a pilot", description: "School pilots, search seats, chapter sponsorships and challenges, set up with the founders." };
+export const metadata: Metadata = { title: "Book a pilot", description: "Talk to the Brazework founders about a school pilot, hiring tools, chapter sponsorships or challenges." };
 
 // /book?kind=talent|chapter|challenge|school|plus[&club=<id>]: a request for the founders, from the
 // pricing cards, a club's "Sponsor this chapter" and Find builders. Signed in, so it carries the
@@ -33,14 +33,14 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
   return (
     <>
       <h1 className="text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{kind === "school" ? "Start a pilot" : kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Book a pilot"}</h1>
-      <p className="mt-3 text-[15px] leading-relaxed text-muted">Tell us what you&apos;d like. The founders reply within a day and set it up with you.</p>
+      <p className="mt-3 text-[15px] leading-relaxed text-muted">Tell us what you want to set up. A founder will reply to the email on your Brazework account.</p>
       <div className="mt-8">
         {user ? (
           <BookForm kind={kind} club={club} clubName={(c?.name as string | undefined) ?? ""} email={user.email ?? ""} />
         ) : (
           <div className="rounded-2xl border border-line bg-surface p-5">
             <p className="font-medium">{SALES[kind].label}</p>
-            <p className="mt-1 text-sm text-muted">{SALES[kind].ask} Log in or create a free account first, so we know where to reply. No forms to fill twice.</p>
+            <p className="mt-1 text-sm text-muted">{SALES[kind].ask} Log in or create a free account to continue. We’ll use the email on your account to reply.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href={`/login?next=${encodeURIComponent(here)}`} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90">Log in to continue</Link>
               <Link href="/signup" className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm hover:bg-hover">Create an account</Link>

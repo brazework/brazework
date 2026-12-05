@@ -11,7 +11,7 @@ import { OfficesTour } from "@/components/landing/schools-interactive";
 
 export const metadata: Metadata = {
   title: "For schools",
-  description: "Show off your students' verified class and club work, connect them with recruiters, and give capstone sponsors results they can sign off. Students and clubs never pay.",
+  description: "Help students keep signed proof of their class and club projects. Give faculty and sponsors a way to confirm contributions, and see what your programs are building.",
 };
 
 // /schools: the page for the people who buy (the school-first realignment, 2026-11-26,
@@ -26,10 +26,10 @@ export const metadata: Metadata = {
 // as on a laptop, and what Brazework adds arrives row by row.
 
 const HOW = [
-  { n: "1", title: "Students join with their school email", body: "Their domain places them at your school automatically. No codes, no invites, no IT ticket. Students already on Brazework are waiting when you sign up." },
-  { n: "2", title: "Faculty sign on from your list", body: "Faculty accounts come only from your school's own list, because only faculty verify class projects. Club advisors and officers verify club work." },
-  { n: "3", title: "Projects live under a class or a club", body: "A teacher assigns a project group, or students list their project under a class they take. Updates, milestones, files and 3D models, by class and semester." },
-  { n: "4", title: "Faculty verify, your offices see it", body: "A professor confirms the work and each student's part. It counts in your reports, and it stays on the student's record after they graduate." },
+  { n: "1", title: "Students join with their school email", body: "Students link a recognized school email to join your campus. They can keep using their record after graduation." },
+  { n: "2", title: "Invite faculty to verify work", body: "Your school chooses who can verify class projects. Club advisors and officers verify work done through their clubs." },
+  { n: "3", title: "Projects live under a class or a club", body: "Organize projects by class and semester. Students can add milestones, files and models that show what they contributed." },
+  { n: "4", title: "Confirm contributions and track progress", body: "A professor checks the evidence and confirms each student’s part. Your school can report on verified work, and students keep it on their own records." },
 ];
 
 // What Brazework adds beside the school's LMS (it never replaces it). The fourth field marks what's
@@ -50,13 +50,13 @@ export default function SchoolsPage() {
   return (
     <BwSite>
       <main>
-        <PageHero hid="schools-h" kicker="Brazework for schools" title={<>Your students&apos; best work, verified and seen.</>}
-          lead="Faculty and club officers verify what your students build. Admissions gets a showcase, the career center gets recruiters looking at real work, capstone sponsors get results they can sign off, student life sees its clubs and your dean gets the evidence. Students and clubs never pay."
+        <PageHero hid="schools-h" kicker="Brazework for schools" title={<>Help students leave with proof of their work.</>}
+          lead="Faculty and club officers verify what students built. Schools can track participation, share student-approved projects in a showcase, and invite capstone sponsors to sign results by email. Students and clubs use Brazework for free."
           actions={<>
             <Link href="#portal" className="bw-btn">Try the portal <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="#pilot" className="bw-btn bw-btn-ghost">Talk to us</Link>
           </>}
-          note="Start with one capstone or one club this semester. It sits beside your LMS, so there's nothing to switch." />
+          note="Start with one capstone or department for a semester. Keep teaching in the tools you already use." />
 
         <PortalTour />
 
@@ -66,8 +66,8 @@ export default function SchoolsPage() {
 
         <section aria-labelledby="adds-h" className="bw-paper py-16 md:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <h2 id="adds-h" className="bw-h2 max-w-[20ch]">Beside Blackboard and Canvas, not instead of them</h2>
-            <p className="mt-5 max-w-[42rem] text-lg leading-relaxed text-muted">Keep your LMS for teaching. Brazework is where the work your students build gets verified by the person who saw it, shown off, and seen by the companies that sponsor and hire them. Start with your capstones and club builds.</p>
+            <h2 id="adds-h" className="bw-h2 max-w-[20ch]">What Brazework adds to Blackboard and Canvas</h2>
+            <p className="mt-5 max-w-[42rem] text-lg leading-relaxed text-muted">Keep teaching in your LMS. Use Brazework to collect evidence of what students built, confirm each contribution, and share verified results with the people students choose.</p>
             {/* A phone: one raised card per row, each arriving as you scroll. */}
             <ul className="mt-8 flex flex-col gap-3 md:hidden">
               {ADDS.map(([what, today, us, soon]) => (

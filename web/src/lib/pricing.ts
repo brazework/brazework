@@ -109,7 +109,7 @@ export const TIERS: Tier[] = [
       // Free while it's a Plus preview (lib/plans.ts), and the card says so: one word there changes both.
       `Review packets: your signed work over any period, ready for a performance review or a promotion case${FEATURE_ACCESS.reviewPacket === "plus-preview" ? " (free for everyone during launch)" : ""}`,
       `Torch: ${EMBER_DAILY_LIMIT.plus} credits a day (Free has ${EMBER_DAILY_LIMIT.free}). No packs to buy`,
-      "Every company that looked in the last 90 days, not just this week",
+      "See verified companies that viewed your profile in the last 90 days",
       ...PLUS_SOON.map((x) => `${x} (coming soon)`),
     ],
     cta: { label: "See Plus", href: "/plus" },

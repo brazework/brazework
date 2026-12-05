@@ -44,13 +44,13 @@ export function People() {
 
 const FAQ: [string, React.ReactNode][] = [
   ["What is Brazework, in one line?", "A portable record of your work, with evidence and a signature from someone who saw it."],
-  ["Is it only for engineers?", "It's built for people who build: engineering, computing and science, and the clubs and teams around them. But any work someone saw and can sign works the same way, whatever you study."],
+  ["Is it only for engineers?", "You can record work in any field. Start with a result you helped deliver and someone who can confirm your part."],
   ["Who can sign my work?", "Someone who saw it happen: a professor, capstone sponsor, PI, club officer, manager or coworker. A work or university email carries the most weight, and the signature says which kind it came from. You can't sign your own work."],
   ["What about private or confidential work?", "Describe your contribution using details you have permission to share. Leave confidential names, files and numbers out. You choose what appears on your public profile."],
   ["I already have a job. Is this for me?", "Yes. Log what you ship, and a coworker, manager or client signs it from their work email, with no account. Nothing shows on your profile until you choose, so work for your employer is never public by accident."],
   ["What does Torch do?", "Torch is the AI built into Brazework. It can draft a write-up, suggest a reviewer and help plan your week. You review its suggestions, and a person signs your work."],
   ["Does this replace LinkedIn?", "Use both together. Add a signed result to LinkedIn so people can open the evidence and see who signed it."],
-  ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch and every company that looked at your work. Schools pay per school, never per student. Every price is on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+  ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch credits and names verified companies that viewed your profile in the last 90 days. Schools pay per school, never per student. Every price is on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
 ];
 
 export function Faq() {
@@ -83,7 +83,7 @@ async function Year() {
 
 export function HomeFooter() {
   return (
-    <footer data-tone="ink" className="bw-ink">
+    <footer data-tone="ink" className="bw-ink bw-footer mt-auto">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-14 pb-[calc(env(safe-area-inset-bottom)+3.5rem)] sm:px-6 md:flex-row md:justify-between">
         <div className="max-w-xs">
           <Logo />
@@ -91,7 +91,7 @@ export function HomeFooter() {
           <p className="mt-6 text-[13px] text-white/40">© <Year /> Brazework, Inc.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[14px] text-white/65 sm:grid-cols-3">
-          {[["/#work", "What counts"], ["/#how", "How it works"], ["/for/students", "For students"], ["/for/professionals", "For professionals"], ["/for/clubs", "For clubs"], ["/schools", "For schools"], ["/pricing", "Pricing"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#top", "Back to top"]].map(([h, l]) => (
+          {[["/#work", "What counts"], ["/#how", "How it works"], ["/for/students", "For students"], ["/for/professionals", "For professionals"], ["/for/clubs", "For clubs"], ["/schools", "For schools"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (
             <a key={h} href={h} className="hover:text-white">{l}</a>
           ))}
         </nav>
