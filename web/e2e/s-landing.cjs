@@ -437,6 +437,33 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }, reader);
   }
 
+  await step("the signed work deck stays in one frame below the bar and releases after all six examples", async () => {
+    const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
+    try {
+      for (const reader of [page, compact]) {
+        await go(reader, "/");
+        await reader.evaluate(() => document.fonts.ready);
+        let position;
+        for (const index of [0, 1, 2, 3, 4, 5, 4, 2, 0]) {
+          await scrollStep(reader, ".bw-showcase", index, 6);
+          const frame = await reader.evaluate(() => {
+            const card = document.querySelector('.bw-deck-card[data-pos="0"]').getBoundingClientRect();
+            const buttons = document.querySelector(".bw-showcase .bw-scene-count").getBoundingClientRect();
+            const nav = document.querySelector("header").getBoundingClientRect();
+            return { x: card.left, y: card.top, width: card.width, height: card.height,
+              fits: card.top >= nav.bottom && card.left >= 0 && card.right <= innerWidth && card.bottom <= buttons.top && buttons.bottom <= innerHeight && buttons.right <= innerWidth };
+          });
+          if (!frame.fits) throw new Error(`hero card or controls are clipped in step ${index + 1}: ${JSON.stringify(frame)}`);
+          if (position && ["x", "y", "width", "height"].some((key) => Math.abs(position[key] - frame[key]) > 1)) throw new Error(`hero card moved during step ${index + 1}`);
+          position = frame;
+        }
+        await reader.evaluate(() => document.getElementById("build").scrollIntoView({ block: "start", behavior: "instant" }));
+        const released = await reader.locator(".bw-showcase").evaluate((el) => el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).top) - 10);
+        if (!released) throw new Error("hero deck did not release into Build");
+      }
+    } finally { await compact.context().close(); }
+  }, page);
+
   await step("short phone: the pinned Torch preview fits between the nav and the step controls", async () => {
     const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
     try {
@@ -464,6 +491,14 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34, left: 0, right: 0 } });
     try {
       await go(phone, "/");
+      await scrollStep(phone, ".bw-showcase", 5, 6);
+      const heroFits = await phone.evaluate(() => {
+        const card = document.querySelector('.bw-deck-card[data-pos="0"]').getBoundingClientRect();
+        const nav = document.querySelector("header").getBoundingClientRect();
+        const controls = document.querySelector(".bw-showcase .bw-scene-count").getBoundingClientRect();
+        return card.top >= nav.bottom && controls.bottom <= innerHeight - 34;
+      });
+      if (!heroFits) throw new Error("the hero deck is under the navigation or home indicator on a notched iPhone");
       for (const id of ["build", "how", "work", "torch", "schools"]) {
         // Schools is a vertical journey on mobile; check its heading as the scene enters.
         await within(phone, id, 0);
@@ -571,6 +606,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("reduced motion: no scene pins, and choosing a step shows its end state at once", async () => {
     await go(still, "/");
     if (await still.locator("[data-pinned], [data-scroll-active]").count()) throw new Error("a scene still pins with reduced motion");
+    await still.getByRole("tablist", { name: "Signed work" }).getByRole("tab", { name: "Internship", exact: true }).click();
+    await still.locator('.bw-deck-card[data-pos="0"]').getByText(/cut wing-panel inspection/).waitFor({ timeout: 3000 });
     if (await still.evaluate(() => [...document.querySelectorAll(".pin-stage")].some((p) => getComputedStyle(p).position === "sticky"))) throw new Error("a scene still locks with reduced motion");
     await still.locator("#how").getByRole("button", { name: /They approve it with their name/ }).click();
     await still.locator("#how").getByRole("status").filter({ hasText: /Approved and signed/ }).waitFor({ timeout: 3000 });

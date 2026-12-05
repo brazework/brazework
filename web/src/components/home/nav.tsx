@@ -81,7 +81,7 @@ export function HomeNav({ home = true }: { home?: boolean }) {
   }, [open]);
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-4">
+      <header data-home-nav className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-4">
         <nav aria-label="Main" data-tone={ink && !open ? "ink" : "paper"} data-float={scrolled || open || undefined} className="bw-bar relative flex w-full max-w-6xl flex-wrap items-center gap-x-2 rounded-[1.1rem] px-3 py-2 sm:px-4">
           <span aria-hidden="true" className="bw-bar-read" />
           <Link href="/" aria-label="Brazework home" className="rounded-lg px-1 py-1"><Logo /></Link>

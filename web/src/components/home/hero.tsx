@@ -68,18 +68,17 @@ const PIECES: Piece[] = [
 ];
 // Scroll brings each signed example to the front. The tabs also select an example directly.
 function Deck() {
-  const { ref, step: now, go } = useScrollScene<HTMLDivElement>(PIECES.length);
+  const { ref, step: now, go } = useScrollScene<HTMLDivElement>(PIECES.length, { belowNav: true });
   const n = PIECES.length;
 
   return (
     <div ref={ref} className="bw-showcase relative mx-auto w-full max-w-[44rem] px-5 sm:px-6" data-step={now}>
-      <figure className="bw-rise relative" style={{ "--i": 3 } as React.CSSProperties}>
+      <figure className="relative">
         <div className="bw-deck" aria-live="polite">
           {PIECES.map((p, k) => {
-            const pos = (k - now + n) % n;
-            const front = pos === 0;
+            const front = k === now;
             return (
-              <article key={p.tab} className="bw-sheet bw-deck-card" data-pos={pos < 3 ? pos : "gone"} aria-hidden={!front} inert={!front}>
+              <article key={p.tab} className="bw-sheet bw-deck-card" data-pos={front ? 0 : "gone"} aria-hidden={!front} inert={!front}>
                 <p className="flex items-center justify-between gap-3 text-[13px] text-[var(--bw-muted)]">
                   <span className="min-w-0">{p.where}</span>
                   <span className="inline-flex shrink-0 items-center gap-1.5 text-[var(--accent-bw)]"><Seal size={16} />Signed</span>
@@ -108,7 +107,7 @@ function Deck() {
         ))}
       </div>
       <p className="mt-4 text-center text-[12px] text-[var(--bw-faint)]">Example work and people</p>
-      <SceneCount step={now} total={n} go={go} />
+      <SceneCount step={now} total={n} go={go} names={PIECES.map((p) => p.tab)} />
     </div>
   );
 }
