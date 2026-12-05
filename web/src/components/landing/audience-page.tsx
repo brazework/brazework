@@ -24,10 +24,10 @@ export type Audience = {
 };
 
 const ALL = [
-  { id: "students", name: "Students", line: "Classes, clubs and projects in one place, signed by who saw it.", href: "/for/students" },
-  { id: "professionals", name: "Professionals", line: "What you ship at work, signed by your team or client.", href: "/for/professionals" },
-  { id: "clubs", name: "Clubs", line: "Run the club in one place and stand behind what members build.", href: "/for/clubs" },
-  { id: "schools", name: "Schools", line: "Show off verified class and club work; connect students with companies.", href: "/schools" },
+  { id: "students", name: "Students", line: "Keep signed class projects, research and club contributions after graduation.", href: "/for/students" },
+  { id: "professionals", name: "Professionals", line: "Document what you shipped and get it signed by a coworker or client.", href: "/for/professionals" },
+  { id: "clubs", name: "Clubs", line: "Organize your club and give members credit for their contributions.", href: "/for/clubs" },
+  { id: "schools", name: "Schools", line: "Showcase verified student work and let sponsors sign results by email.", href: "/schools" },
 ] as const;
 
 export function AudiencePage({ a }: { a: Audience }) {
@@ -55,7 +55,7 @@ export function AudiencePage({ a }: { a: Audience }) {
 
         <section aria-labelledby="also-h" className="bw-paper pb-20 md:pb-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <h2 id="also-h" className="bw-h2 text-[clamp(1.6rem,3vw,2.2rem)]">One record for everyone who builds</h2>
+            <h2 id="also-h" className="bw-h2 text-[clamp(1.6rem,3vw,2.2rem)]">Find Brazework for your team</h2>
             <ul className="reveal mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {ALL.filter((x) => x.id !== a.id).map((x) => (
                 <Tilt as="li" key={x.id} className="rounded-2xl border border-line bg-surface">

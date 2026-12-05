@@ -158,7 +158,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if (await band.getByText(/\$\d/).count()) throw new Error("the band still lists prices");
     await band.getByRole("link", { name: /See what schools get/ }).click();
     await page.waitForURL(/\/schools$/, { timeout: 15000 });
-    await page.getByRole("heading", { level: 1, name: /Your students' best work, verified and seen/ }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /Help students leave with proof of their work/ }).waitFor();
     // No prices on /schools either (founders, 2026-11-27): a school talks to us, and /pricing lists them.
     if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("/schools shows a price");
     await page.getByText(/Your offices see counts, never a student's private work/).waitFor();
@@ -304,7 +304,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     // the timeout; wait for the page to load and its heading instead (CI went red on 2026-11-30).
     const open = async (p) => { await page.goto(BASE + p, { waitUntil: "load" }); };
     await open("/");
-    for (const [who, path, h1, cta] of [["students", "/for/students", /Your work, signed by the people who saw it/, "/signup"], ["professionals", "/for/professionals", /What you ship, signed by the people you ship it with/, "/signup?goal=job"], ["clubs", "/for/clubs", /Run your club\. Stand behind what it builds/, "/#pilot"]]) {
+    for (const [who, path, h1, cta] of [["students", "/for/students", /Keep proof of what you built in school/, "/signup"], ["professionals", "/for/professionals", /Keep a record of what you shipped/, "/signup?goal=job"], ["clubs", "/for/clubs", /Give club members credit for what they build/, "/#pilot"]]) {
       if ((await page.locator("#for").getByRole("link", { name: `How it works for ${who}` }).getAttribute("href")) !== path) throw new Error(`the ${who} card doesn't link to ${path}`);
       await open(path);
       await page.getByRole("heading", { level: 1, name: h1 }).waitFor();
@@ -343,8 +343,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await go(page, "/");
     await page.locator("footer").getByRole("link", { name: "Connect your AI" }).click();
     await page.waitForURL(/\/ai$/, { timeout: 15000 });
-    await page.getByRole("heading", { level: 1, name: /Your AI fills in your record/ }).waitFor();
-    for (const h of ["Set it up in two minutes", "What to ask", "What it never does", "Your field"]) await page.getByRole("heading", { name: h, exact: true }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /Let your AI draft the result/ }).waitFor();
+    for (const h of ["Connect your assistant", "What to ask", "What stays in your control", "Examples by field"]) await page.getByRole("heading", { name: h, exact: true }).waitFor();
     await page.getByText(/\/api\/mcp$/).first().waitFor();
     // Ask your AI to set it up: one tap opens Claude or ChatGPT with the prompt, and the prompt can be read first.
     const ask = page.getByRole("region", { name: "Ask your AI to set it up" }).first();
@@ -597,6 +597,38 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     for (let i = 0; i < 4; i++) if (look["first visit"][i] === look["picked dark"][i]) throw new Error(`part ${i} looks the same in both themes: ${look["first visit"][i]}`);
     if (look["first visit"][0] !== "rgb(247, 247, 245)") throw new Error(`a first visit on a dark device isn't light: ${look["first visit"][0]}`);
     if (look["first visit"][3] !== "rgb(247, 247, 245)") throw new Error(`/schools doesn't start light: ${look["first visit"][3]}`);
+  }, page);
+
+  await step("the homepage and short marketing pages end at the footer in light and dark mode", async () => {
+    for (const [theme, viewport] of [["light", { width: 1440, height: 950 }], ["dark", { width: 390, height: 844 }]]) {
+      const ctx = await b.newContext({ viewport, reducedMotion: "reduce" });
+      try {
+        await ctx.addInitScript((t) => localStorage.setItem("forge-theme", t), theme);
+        const p = await ctx.newPage();
+        for (const route of ["/", "/book", "/request-school"]) {
+          await go(p, route);
+          await p.locator("footer").getByRole("link", { name: "Back to top" }).waitFor();
+          const result = await p.evaluate(() => {
+            const root = document.documentElement;
+            const footer = document.querySelector("footer");
+            const footerEnd = footer.getBoundingClientRect().bottom + scrollY;
+            const finaleTrack = document.querySelector("#start.bw-finale")?.parentElement;
+            return {
+              gap: root.scrollHeight - footerEnd,
+              canvas: getComputedStyle(root).backgroundColor,
+              ink: getComputedStyle(footer).backgroundColor,
+              finaleTrack: finaleTrack ? getComputedStyle(finaleTrack).backgroundColor : null,
+              topTargets: document.querySelectorAll("#site-top").length,
+            };
+          });
+          if (Math.abs(result.gap) > 2 || result.canvas !== result.ink || result.topTargets !== 1 || (route === "/" && result.finaleTrack !== result.ink)) {
+            throw new Error(`${route} in ${theme} mode has an unfinished footer: ${JSON.stringify(result)}`);
+          }
+        }
+      } finally {
+        await ctx.close();
+      }
+    }
   }, page);
 
   // Reduced motion: nothing pins, plays or waits.
