@@ -10,7 +10,7 @@ import "./home.css";
 // components; `.bw-site` restyles their headings, buttons and cards in the new manner (home.css).
 export function BwSite({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`landing bw bw-site ${BW_FONTS} min-h-dvh`}>
+    <div id="site-top" className={`landing bw bw-site ${BW_FONTS} flex min-h-dvh flex-col`}>
       <HomeNav home={false} />
       <ThemeChrome landing />
       {children}

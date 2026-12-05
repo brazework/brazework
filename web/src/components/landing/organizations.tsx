@@ -25,7 +25,7 @@ export function Organizations() {
             <ul className="mt-7 flex flex-col gap-3 text-[15px] text-text-2">
               {POINTS.map((x, i) => <li key={x} className="pilot-point flex gap-2.5" style={{ "--i": i } as React.CSSProperties}><Check className="mt-1 size-4 shrink-0 text-ok" />{x}</li>)}
             </ul>
-            <p className="mt-7 text-sm text-muted">A club officer? Pick Club and we&apos;ll set your club up with you. Hiring or sponsoring? Pick Company.</p>
+            <p className="mt-7 text-sm text-muted">Choose Club for help setting up a chapter. Choose Company to talk about hiring or sponsorship.</p>
           </div>
 
           {state.ok ? (

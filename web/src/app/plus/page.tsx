@@ -11,7 +11,7 @@ import { EMBER_DAILY_LIMIT, PLUS, PLUS_SOON, PLUS_TIER } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { PlusButton } from "./plus-button";
 
-export const metadata: Metadata = { title: "Plus", description: "Your signed work, ready for a performance review or a promotion case, and every company that looked in the last 90 days. Free stays free." };
+export const metadata: Metadata = { title: "Plus", description: "Organize signed work for performance reviews, see verified companies that viewed your profile in the last 90 days, and get more Torch credits." };
 
 // /plus: what Plus adds, and the one button. On sale (Stripe on and STRIPE_PRICE_PLUS set), it goes
 // to checkout; until then it takes a place on the waitlist (lib/money.ts startPlus()).
@@ -22,7 +22,7 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
     <BwSite>
       <main className="pb-24">
         <PageHero hid="plus-h" kicker="For professionals" title={PLUS.name}
-          lead={<>Your signed work, ready for your next review or promotion, and every company that looked. Plus also includes {EMBER_DAILY_LIMIT.plus} Torch credits a day.</>}>
+          lead={<>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and get {EMBER_DAILY_LIMIT.plus} Torch credits a day.</>}>
           <div className="relative mx-auto -mt-4 w-full max-w-[28rem] px-5 pb-20 sm:px-0 md:-mt-8">
             <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
               <Plus searchParams={searchParams} />
@@ -39,8 +39,8 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
 // The before/after for what Plus does today (lib/pricing.ts), labelled as an example; the member's own
 // numbers are on their dashboard. What's coming is listed as coming, never sold as built (PLUS_SOON).
 const DIFF = [
-  { what: "Your review packet", free: "Your self-review, written from memory the week it's due.", plus: "12 signed results from January to June on one page, each with who signed it and their role." },
-  { what: "Companies that looked", free: "This week: Acme Robotics. 3 more companies looked in the last 90 days.", plus: "All 90 days, by name: Acme Robotics, Northwind Aero, Hartwell Labs, Quarry Systems." },
+  { what: "Your review packet", free: "Open your record and gather signed results for your review.", plus: "12 signed results from January to June on one page, each with who signed it and their role." },
+  { what: "Companies that looked", free: "This week: Acme Robotics. 3 more companies looked in the last 90 days.", plus: "Verified companies from the last 90 days: Acme Robotics, Northwind Aero, Hartwell Labs, Quarry Systems." },
 ];
 
 // The price and the one button, for whoever is looking.
@@ -119,7 +119,7 @@ function FreeStaysFree() {
     <section aria-labelledby="plus-free" className="mx-auto mt-20 max-w-6xl px-5 sm:mt-28 sm:px-6">
       <div className="max-w-3xl">
         <h2 id="plus-free" className={`${H2} free-weld`}>Free stays free, forever</h2>
-        <p className="mt-5 text-lg leading-relaxed text-muted">Logging your work, asking anyone who saw it to sign, your profile, your clubs, your AI agent and being found by companies never go behind a paywall. Signatures are the point of Brazework, so they&apos;re never for sale.</p>
+        <p className="mt-5 text-lg leading-relaxed text-muted">Free includes your record, signature requests, clubs, and the tools you use to connect your AI. Companies can find you through the signed work you choose to share.</p>
       </div>
     </section>
   );

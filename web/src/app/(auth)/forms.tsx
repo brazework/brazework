@@ -92,7 +92,7 @@ export function LoginForm({ next, confirmed, resetExpired, linkExpired, provider
     <div className="rise-in flex flex-col gap-5">
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{joining ? "Log in to join the club" : "Welcome back"}</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Log in to see what your field is building."}</p>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Log in to see your work, messages and groups."}</p>
       </div>
       {confirmed && <Notice tone="ok"><MailCheck className="size-4 shrink-0" /> Your email is confirmed. Log in to continue.</Notice>}
       {linkExpired && <Notice tone="danger">That link was already used or has expired. Log in below, or have a new code emailed to you.</Notice>}
@@ -199,7 +199,7 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build }: {
       <SignupSteps at="account" />
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Create your account</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">Free. Your work, signed by the people who saw it.</p>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">Start your free record. Add something you built and ask someone who saw it to sign.</p>
       </div>
       {invite && <input type="hidden" name="invite" value={invite} />}
       {clubName && <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">You&apos;re joining <strong className="font-medium">{clubName}</strong>. Create your account and you&apos;ll land in the club once you&apos;re set up.</p>}
