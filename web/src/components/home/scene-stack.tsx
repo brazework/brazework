@@ -7,11 +7,11 @@ export function ScrollTrack({ children }: { children: React.ReactNode }) {
   return <div className="bw-scroll-track">{children}</div>;
 }
 
-export function SceneCount({ step, total, go }: { step: number; total: number; go: (step: number) => void }) {
+export function SceneCount({ step, total, go, names }: { step: number; total: number; go: (step: number) => void; names?: readonly string[] }) {
   return (
     <div role="group" aria-label="Scene steps" className="bw-scene-count">
       {Array.from({ length: total }, (_, index) => (
-        <button key={index} type="button" aria-label={`Step ${index + 1} of ${total}`} aria-current={index === step ? "step" : undefined} onClick={() => go(index)}>
+        <button key={index} type="button" aria-label={`Step ${index + 1} of ${total}${names?.[index] ? `, ${names[index]}` : ""}`} aria-current={index === step ? "step" : undefined} onClick={() => go(index)}>
           {String(index + 1).padStart(2, "0")}
         </button>
       ))}
@@ -21,7 +21,7 @@ export function SceneCount({ step, total, go }: { step: number; total: number; g
 
 // The browser pins the visual. Only an intersecting track reads scroll, once per frame, and
 // React updates only when the reader crosses a step boundary.
-export function useScrollScene<T extends HTMLElement>(steps: number) {
+export function useScrollScene<T extends HTMLElement>(steps: number, { belowNav = false } = {}) {
   const ref = useRef<T>(null);
   const motion = useMedia(PIN_QUERY);
   const [step, setStep] = useState(0);
@@ -39,6 +39,7 @@ export function useScrollScene<T extends HTMLElement>(steps: number) {
     const stage = ref.current;
     const track = stage?.parentElement;
     if (!motion || !stage || !track?.classList.contains("bw-scroll-track")) return;
+    const nav = belowNav ? document.querySelector<HTMLElement>("[data-home-nav]") : null;
     let frame = 0;
     let watching = false;
     const sync = () => {
@@ -54,12 +55,24 @@ export function useScrollScene<T extends HTMLElement>(steps: number) {
     };
     const queue = () => { if (!frame) frame = requestAnimationFrame(sync); };
     const fit = () => {
-      const height = window.innerHeight;
-      const top = Math.min(0, height - stage.offsetHeight);
+      // Use the small viewport for the hero so the browser toolbar does not move the deck or its steps.
+      const stableHeight = belowNav ? parseFloat(getComputedStyle(track, "::before").height) : 0;
+      const height = stableHeight > 0 ? stableHeight : window.innerHeight;
+      const navBottom = (nav?.offsetHeight ?? 0) + 12;
+      const free = height - navBottom - stage.offsetHeight;
+      // Let the page flow normally if zoom or a very short viewport leaves no room to pin.
+      if (belowNav && free < 0) {
+        bounds.current = null;
+        selectionScroll.current = null;
+        delete track.dataset.scrollActive;
+        return;
+      }
+      const top = belowNav ? navBottom + Math.floor(free / 2) : Math.min(0, height - stage.offsetHeight);
       const travel = steps * Math.max(110, Math.min(205, height * 0.21));
       bounds.current = { track, top, travel };
       track.style.setProperty("--scene-top", `${top}px`);
       track.style.setProperty("--scene-travel", `${travel}px`);
+      track.dataset.scrollActive = "";
       if (watching) queue();
     };
     const view = new IntersectionObserver(([entry]) => {
@@ -75,7 +88,6 @@ export function useScrollScene<T extends HTMLElement>(steps: number) {
     const size = new ResizeObserver(fit);
     size.observe(stage);
     fit();
-    track.dataset.scrollActive = "";
     view.observe(track);
     window.addEventListener("resize", fit);
     return () => {
@@ -90,7 +102,7 @@ export function useScrollScene<T extends HTMLElement>(steps: number) {
       track.style.removeProperty("--scene-top");
       track.style.removeProperty("--scene-travel");
     };
-  }, [motion, show, steps]);
+  }, [belowNav, motion, show, steps]);
 
   const go = useCallback((next: number) => {
     show(next);
