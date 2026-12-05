@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ProfileViewSharingSetting } from "./profile-view-sharing";
 import { PersonalEmailForm } from "./personal-email-form";
 import { SchoolEmailForm } from "./school-email-form";
 import { redirect } from "next/navigation";
@@ -46,7 +47,7 @@ async function Settings() {
   const tokens = mcpOn ? await listApiTokens() : [];
   // What Torch remembers (supabase/ember-memory.sql): listed in the Torch section, each with Forget.
   const memories = (await dbFeatures()).emberMemory ? (((await supabase.from("ember_memories").select("id, body, created_at").order("created_at", { ascending: false }).limit(50)).data ?? []) as { id: string; body: string; created_at: string }[]) : undefined;
-  const [ms, blocks, chatCount, ep, gy, ea] = await Promise.all([
+  const [ms, blocks, chatCount, ep, gy, ea, viewSharing] = await Promise.all([
     supabase.from("message_settings").select("requests_on, who_can_message").eq("user_id", user.id).maybeSingle(),
     supabase.from("message_blocks").select("blocked, created_at").eq("blocker", user.id).order("created_at", { ascending: false }),
     saving ? supabase.from("copilot_chats").select("id", { count: "exact", head: true }).eq("user_id", user.id) : Promise.resolve({ count: 0 }),
@@ -55,6 +56,7 @@ async function Settings() {
     gradYearOn ? supabase.from("profiles").select("grad_year").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     // Before email-alerts.sql these columns don't exist; the alert switches stay hidden.
     supabase.from("email_prefs").select("alert_messages, alert_requests, alert_comments").eq("user_id", user.id).maybeSingle(),
+    supabase.rpc("my_profile_view_sharing"),
   ]);
   // Before daily-triage.sql there's no daily_drafts column; the switch stays hidden.
   const dd = (await dbFeatures()).dailyTriage ? await supabase.from("email_prefs").select("daily_drafts").eq("user_id", user.id).maybeSingle() : null;
@@ -87,7 +89,7 @@ async function Settings() {
         </Section>
         <Section id="appearance" title="Appearance" desc="Light or dark, and the colour theme."><AppearanceSettings /></Section>
         {emailOn && <Section id="email" title="Email" desc="What Brazework sends to your inbox. Sign-in emails always come."><EmailSettings weekly={ep.data ? Boolean(ep.data.weekly_digest) : true} alerts={alerts} dailyDrafts={dailyDrafts} /></Section>}
-        <Section id="messaging" title="Messaging and privacy" desc="Who can message you, and whether you show as online."><OnlineStatusSetting /><div className="my-6 border-t border-line" /><MessagingSettings requestsOn={ms.data ? Boolean(ms.data.requests_on) : true} who={(ms.data?.who_can_message as "everyone" | "communities" | "connections") ?? "everyone"} /></Section>
+        <Section id="messaging" title="Messaging and privacy" desc="Who can contact you and what others can see."><OnlineStatusSetting />{!viewSharing.error && <div className="mt-6 border-t border-line pt-6"><ProfileViewSharingSetting enabled={viewSharing.data === true} /></div>}<div className="my-6 border-t border-line" /><MessagingSettings requestsOn={ms.data ? Boolean(ms.data.requests_on) : true} who={(ms.data?.who_can_message as "everyone" | "communities" | "connections") ?? "everyone"} /></Section>
         <Section id="blocked" title="Blocked people" desc="People who can't message you or see your activity."><BlockedList people={blocked} /></Section>
         <Section id="ember" title="Torch and your data" desc="What Brazework's AI teammate can see, what it can do, and your chats with it."><EmberSettings saving={saving} chats={chatCount.count ?? 0} memories={memories} /></Section>
         {mcpOn && <Section id="ai-tools" title="Your tools" desc="Use your Brazework from Claude Code, Cursor, VS Code, Codex and other AI tools."><AiToolsSettings connected={tokens.filter((t) => !t.revoked_at && isConnected(t)).length} total={tokens.filter((t) => !t.revoked_at).length} /></Section>}

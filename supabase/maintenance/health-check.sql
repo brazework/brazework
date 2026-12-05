@@ -117,7 +117,13 @@ from (values
   (117, 'capstone-sponsors', to_regprocedure('public.capstone_sponsors_ready()') is not null),
   (118, 'first-session-funnel', to_regprocedure('public.first_session_funnel_ready()') is not null),
   (119, 'class-signoffs', to_regprocedure('public.class_signoffs_ready()') is not null),
-  (120, 'vouch-links', to_regprocedure('public.vouch_links_ready()') is not null)
+  (120, 'vouch-links', to_regprocedure('public.vouch_links_ready()') is not null),
+  (121, 'profile-view-sharing',
+    to_regclass('public.profile_view_sharing') is not null
+    and to_regprocedure('public.my_named_profile_viewers(timestamptz)') is not null
+    and to_regprocedure('public.share_profile_visit(uuid)') is not null
+    and to_regprocedure('public.set_profile_view_sharing(boolean)') is not null
+    and to_regprocedure('public.my_profile_view_sharing()') is not null)
 ) as s(step, file, present)
 order by step;
 

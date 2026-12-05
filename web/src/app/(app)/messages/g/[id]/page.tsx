@@ -44,16 +44,12 @@ async function Group({ params }: { params: PageProps<"/messages/g/[id]">["params
       : c.community_id ? supabase.from("community_members").select("uid, first_name, last_name").eq("community_id", c.community_id).order("joined_at", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
   ]);
   const msgs = ((msgRes.data ?? []) as unknown as GroupMsg[]).reverse();
-  // The senders' profile photos, in one read.
-  const senders = [...new Set(msgs.map((m) => m.sender_id).filter(Boolean))];
-  const { data: picRows } = senders.length ? await supabase.from("profiles").select("id, avatar_path").in("id", senders) : { data: [] };
-  const pics: Record<string, string | null> = Object.fromEntries(((picRows ?? []) as { id: string; avatar_path?: string | null }[]).map((p) => [p.id, avatarSrc(p)]));
   const { data: rxRows } = extras && msgs.length ? await supabase.from("chat_message_reactions").select("message_id, user_id, emoji").in("message_id", msgs.map((m) => m.id)) : { data: [] };
   const role = (roleRes.data as { role?: string } | null)?.role ?? "";
   const officer = ["owner", "admin", "moderator"].includes(role);
   const canAnnounce = c.kind === "club" && officer;
   type MemberRow = { uid: string; first_name?: string; last_name?: string; profiles?: { first_name: string; last_name: string } | null };
-  const people: Face[] = ((memberRes.data ?? []) as MemberRow[]).map((m) => ({ uid: m.uid, first: m.first_name ?? m.profiles?.first_name ?? "", last: m.last_name ?? m.profiles?.last_name ?? "" }));
+  const roster: Face[] = ((memberRes.data ?? []) as MemberRow[]).map((m) => ({ uid: m.uid, first: m.first_name ?? m.profiles?.first_name ?? "", last: m.last_name ?? m.profiles?.last_name ?? "" }));
 
   // The Teams menu (FIX-248): this club's main chat and the team chats you can see (row-level security
   // shows a team chat only to its members), and, inside a team chat, the whole club to start a new one with.
@@ -65,7 +61,18 @@ async function Group({ params }: { params: PageProps<"/messages/g/[id]">["params
       ])
     : [{ data: [] }, { data: null }];
   const clubChats = (clubChatRes.data ?? []) as ClubChatLink[];
-  const clubPeople: Face[] = clubPeopleRes.data ? (clubPeopleRes.data as MemberRow[]).map((m) => ({ uid: m.uid, first: m.first_name ?? "", last: m.last_name ?? "" })) : people;
+  const clubRoster: Face[] = clubPeopleRes.data ? (clubPeopleRes.data as MemberRow[]).map((m) => ({ uid: m.uid, first: m.first_name ?? "", last: m.last_name ?? "" })) : roster;
+
+  // Use the same profile photo in messages, the chat header, the member list and the team picker.
+  const ids = [...new Set([...msgs.map((m) => m.sender_id), ...roster.map((m) => m.uid), ...clubRoster.map((m) => m.uid)].filter(Boolean))];
+  const batches = Array.from({ length: Math.ceil(ids.length / 150) }, (_, i) => ids.slice(i * 150, (i + 1) * 150));
+  const photos = await Promise.all(batches.map((batch) => supabase.from("profiles").select("id, avatar_path").in("id", batch)));
+  const pics: Record<string, string | null> = Object.fromEntries(
+    photos.flatMap(({ data }) => (data ?? []).map((p) => [p.id, avatarSrc(p)]))
+  );
+  const withPhoto = (m: Face): Face => ({ ...m, avatar: pics[m.uid] ?? null });
+  const people = roster.map(withPhoto);
+  const clubPeople = clubRoster === roster ? people : clubRoster.map(withPhoto);
 
   // Club officers see how many members have seen each announcement.
   let seen: Seen = {};

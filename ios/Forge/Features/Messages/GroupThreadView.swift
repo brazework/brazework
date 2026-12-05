@@ -11,6 +11,8 @@ struct GroupThreadView: View {
   @Environment(Session.self) private var session
   @Environment(\.palette) private var p
   @State private var messages: [ChatMessage]?
+  @State private var photos: [UUID: String] = [:]
+  @State private var loadedSenders: Set<UUID> = []
   @State private var draft = ""
   @State private var announce = false
   @State private var officer = false
@@ -79,7 +81,7 @@ struct GroupThreadView: View {
         if !mine {
           if first {
             if m.ember { Icon("sparkles").font(.caption).foregroundStyle(p.onAccent).frame(width: 28, height: 28).background(Palette.brand, in: Circle()) }
-            else { NavigationLink(value: PersonRoute(id: m.senderId)) { Avatar(first: m.senderFirst, last: m.senderLast, size: 28) } }
+            else { NavigationLink(value: PersonRoute(id: m.senderId)) { Avatar(first: m.senderFirst, last: m.senderLast, path: photos[m.senderId], size: 28) } }
           } else { Color.clear.frame(width: 28, height: 1) }
         }
         VStack(alignment: mine ? .trailing : .leading, spacing: 2) {
@@ -137,8 +139,12 @@ struct GroupThreadView: View {
 
   private func load() async {
     do {
-      messages = try await API.chatMessages(route.id)
-      await reactions.load(messages?.map(\.id) ?? [])
+      let latest = try await API.chatMessages(route.id)
+      messages = latest
+      let newSenders = Set(latest.filter { !$0.ember && $0.senderId != session.userId }.map(\.senderId)).subtracting(loadedSenders)
+      loadedSenders.formUnion(newSenders)
+      photos.merge(await API.profilePhotos(newSenders)) { _, new in new }
+      await reactions.load(latest.map(\.id))
     } catch { if messages == nil { messages = [] }; self.error = friendly(error) }
   }
 

@@ -243,6 +243,7 @@ struct ClubMember: Codable, Identifiable, Hashable, Sendable {
   var lastName: String
   var headline: String
   var role: String
+  var avatarPath: String? = nil
   var id: UUID { uid }
   var name: String { "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces) }
 }

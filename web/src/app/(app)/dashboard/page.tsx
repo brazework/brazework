@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lock } from "lucide-react";
 import { WhoLooked } from "./who-looked";
+import { ProfileViewers } from "./profile-viewers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton, Tabs } from "@/components/app/page-ui";
@@ -130,6 +131,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     .filter((x): x is { id: string; report: ClubReport } => !!x.report);
 
   // Who looked, by company (supabase/money.sql): 7 days on Free, 90 with Plus.
-  return <>{head}<DashboardView bare r={r} range={range} likes={likes} comments={comments} follows={follows} views={views} reports={reports} userId={user.id} />{looked}</>;
+  return <>{head}<DashboardView bare r={r} range={range} likes={likes} comments={comments} follows={follows} views={views} reports={reports} userId={user.id} />{features.profileViewSharing && <ProfileViewers supabase={supabase} since={since} period={period} />}{looked}</>;
 }
 

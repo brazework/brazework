@@ -6,6 +6,7 @@ import { copiesOf, stillSending } from "@/lib/chat-pending";
 import { ArrowUp, Check, ChevronDown, Eye, Hash, Loader2, Megaphone, Plus, Search, SmilePlus, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import type { Face } from "@/components/network/member-faces";
 import { Avatar } from "@/components/ui";
 import { cn } from "@/lib/forge";
 import { useTimeZone } from "../../../events/local-time";
@@ -275,7 +276,7 @@ export function GroupComposer({ chatId, canAnnounce = false, placeholder = "Writ
 // The club's chats in one menu (FIX-248): its main chat, the team chats you're in, and "New team chat".
 // Switching opens that chat in this same screen; the list on the left keeps one row per club.
 export type ClubChatLink = { id: string; kind: "club" | "team"; name: string };
-export function TeamSwitcher({ communityId, current, chats, members, me }: { communityId: string; current: string; chats: ClubChatLink[]; members: { uid: string; first: string; last: string }[]; me: string }) {
+export function TeamSwitcher({ communityId, current, chats, members, me }: { communityId: string; current: string; chats: ClubChatLink[]; members: Face[]; me: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<"closed" | "menu" | "new">("closed");
   const box = useRef<HTMLDivElement>(null);
@@ -319,7 +320,7 @@ export function TeamSwitcher({ communityId, current, chats, members, me }: { com
 }
 
 // Start a team chat inside the club: name it, pick people from the club, go.
-export function NewTeamChat({ communityId, members, me, defaultOpen = false, onClose }: { communityId: string; members: { uid: string; first: string; last: string }[]; me: string; defaultOpen?: boolean; onClose?: () => void }) {
+export function NewTeamChat({ communityId, members, me, defaultOpen = false, onClose }: { communityId: string; members: Face[]; me: string; defaultOpen?: boolean; onClose?: () => void }) {
   const router = useRouter();
   const [open, setOpenState] = useState(defaultOpen);
   const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClose?.(); };
@@ -345,7 +346,7 @@ export function NewTeamChat({ communityId, members, me, defaultOpen = false, onC
           return (
             <li key={m.uid}>
               <button type="button" aria-pressed={on} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== m.uid) : [...p, m.uid]))} className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-hover">
-                <Avatar first={m.first} last={m.last} size={24} className="text-[9px]" /> <span className="flex-1 truncate">{m.first} {m.last}</span>
+                <Avatar first={m.first} last={m.last} src={m.avatar} size={24} className="text-[9px]" /> <span className="flex-1 truncate">{m.first} {m.last}</span>
                 {on && <Check className="size-4" />}
               </button>
             </li>

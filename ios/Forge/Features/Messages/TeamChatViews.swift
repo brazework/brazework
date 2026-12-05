@@ -31,7 +31,7 @@ struct NewTeamChatView: View {
           ForEach(others) { m in
             Button { if picked.contains(m.uid) { picked.remove(m.uid) } else { picked.insert(m.uid) } } label: {
               HStack(spacing: 12) {
-                Avatar(first: m.firstName, last: m.lastName, size: 36)
+                Avatar(first: m.firstName, last: m.lastName, path: m.avatarPath, size: 36)
                 VStack(alignment: .leading, spacing: 1) {
                   Text(m.name).foregroundStyle(p.text)
                   if !m.headline.isEmpty { Text(m.headline).font(.caption).foregroundStyle(p.muted).lineLimit(1) }
@@ -119,7 +119,7 @@ struct TeamMembersView: View {
 
   private func row(_ m: ClubMember, trailing: String?, adding: Bool = false) -> some View {
     HStack(spacing: 12) {
-      Avatar(first: m.firstName, last: m.lastName, size: 34)
+      Avatar(first: m.firstName, last: m.lastName, path: m.avatarPath, size: 34)
       Text(m.name).foregroundStyle(p.text)
       Spacer()
       if let trailing { Text(trailing).font(.caption).foregroundStyle(p.faint) }

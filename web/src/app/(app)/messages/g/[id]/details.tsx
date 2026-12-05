@@ -2,6 +2,7 @@
 import { emberCreditCost } from "@/lib/ember-credits";
 import { Ellipsis, Loader2, LogOut, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
+import type { Face } from "@/components/network/member-faces";
 import { Avatar } from "@/components/ui";
 import { WithPresence, useOnlineCount } from "@/components/presence/presence";
 import { useRouter } from "next/navigation";
@@ -25,7 +26,7 @@ export function CatchMeUp({ chatId }: { chatId: string }) {
   );
 }
 
-export function MemberList({ people }: { people: { uid: string; first: string; last: string }[] }) {
+export function MemberList({ people }: { people: Face[] }) {
   const online = useOnlineCount(people.map((p) => p.uid));
   return (
     <div>
@@ -34,7 +35,7 @@ export function MemberList({ people }: { people: { uid: string; first: string; l
         {people.slice(0, 100).map((p) => (
           <li key={p.uid}>
             <a href={`/u/${p.uid}`} className="flex items-center gap-2 rounded-xl px-1.5 py-1 text-sm transition hover:bg-hover/70">
-              <WithPresence id={p.uid} dot="size-2"><Avatar first={p.first} last={p.last} size={26} className="text-[9px]" /></WithPresence>
+              <WithPresence id={p.uid} dot="size-2"><Avatar first={p.first} last={p.last} src={p.avatar} size={26} className="text-[9px]" /></WithPresence>
               <span className="truncate">{p.first} {p.last}</span>
             </a>
           </li>

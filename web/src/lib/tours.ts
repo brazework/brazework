@@ -177,7 +177,7 @@ export const UPDATES: ForgeUpdate[] = [
     points: [
       "The bell in the top bar shows how many notifications are new. Each one links to what it's about.",
       "Analytics, from your profile, shows profile views over 7, 30 and 90 days or 12 months, plus likes, comments, followers and connections.",
-      "Only you can see your dashboard, and nobody can see who viewed a profile.",
+      "Only you can see your dashboard. Profile visits are private unless the visitor chooses to share their name and photo.",
     ],
     tour: [
       { route: ROUTES.feed, target: "bell", title: "Notifications", body: "Likes, comments, follows and requests show up here. The number shows what's new." },
