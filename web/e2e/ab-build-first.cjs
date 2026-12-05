@@ -199,7 +199,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, p3);
   await step("Plus explains the waitlist and its Torch balance", async () => {
     await go(p3, "/plus");
-    await p3.getByText(/Plus also includes 50 Torch credits a day/).waitFor();
+    await p3.getByText(/50 Torch credits a day/).waitFor();
     await p3.getByRole("link", { name: "Log in to join the waitlist" }).waitFor();
   }, p3);
   await ctx3.close();
