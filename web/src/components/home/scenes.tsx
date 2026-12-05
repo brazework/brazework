@@ -9,10 +9,10 @@ import { SceneCount, useScrollScene } from "./scene-stack";
 // for, one at a time, each with what it would see, across the whole campus. The school pays;
 // students and clubs never do (docs/strategy.md). Numbers are examples.
 const OUTCOMES = [
-  { office: "Admissions", title: "A public showcase", body: "Your students' signed builds, live, for prospective students, parents and donors.", soon: false },
-  { office: "Career center", title: "Placement data", body: "Which employers looked at your students' work, and who they hired.", soon: true },
-  { office: "Partners", title: "Sponsors and placement sites", body: "Capstone sponsors and employers sign off results by email, with no account.", soon: false },
-  { office: "Student life", title: "Club engagement", body: "Which clubs are active, how many students do the work and what they made this semester.", soon: false },
+  { office: "Admissions", title: "A public showcase", body: "Show signed student projects to prospective students, families and donors.", soon: false },
+  { office: "Career center", title: "Placement data", body: "See which employers are exploring student work. Placement reporting is in development.", soon: true },
+  { office: "Partners", title: "Sponsors and placement sites", body: "Capstone sponsors and internship hosts can review and sign results straight from their email.", soon: false },
+  { office: "Student life", title: "Club engagement", body: "See which clubs are active, who's participating and how much work gets signed each semester.", soon: false },
 ];
 
 const DEPTS = [
@@ -29,7 +29,7 @@ export function SchoolsScene() {
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div>
             <p className="text-[15px] text-white/60">For schools</p>
-            <h2 id="schools-h" className="bw-h2 mt-3 text-white">Your engineering school&apos;s best work, signed and shown.</h2>
+            <h2 id="schools-h" className="bw-h2 mt-3 text-white">Help students leave with proof of their work.</h2>
             <ul className="mt-7 hidden flex-col gap-1 lg:flex">
               {OUTCOMES.map((o, k) => (
                 <li key={o.title}>
@@ -123,8 +123,8 @@ export function CompareScene() {
     <section id="compare" ref={ref} data-step={step} aria-labelledby="compare-h" className="pin bw-paper">
       <div className="pin-stage flex items-center">
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
-          <h2 id="compare-h" className="bw-h2 max-w-[20ch]">The proof behind your LinkedIn.</h2>
-          <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Anyone can write a great résumé now. A name standing behind your work is much harder to fake.</p>
+          <h2 id="compare-h" className="bw-h2 max-w-[20ch]">Bring proof to your LinkedIn and résumé.</h2>
+          <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Give someone reviewing your application a way to see the result, check the evidence and see who signed it.</p>
           <div className="bw-compare-steps mt-6 flex flex-wrap gap-2" role="group" aria-label="Compare types of proof">
             {COLS.map((c, k) => (
               <button key={c.id} type="button" className="bw-chip" aria-pressed={k === step} onClick={() => go(k)}>{c.name}</button>
@@ -150,7 +150,7 @@ export function CompareScene() {
               );
             })}
           </div>
-          <p className="mt-6 max-w-[46rem] text-[14px] leading-relaxed text-[var(--bw-muted)]">One click puts a signed piece under Licenses &amp; certifications on LinkedIn, with a link back to who signed it. The same link works on a résumé, Handshake or any application.</p>
+          <p className="mt-6 max-w-[46rem] text-[14px] leading-relaxed text-[var(--bw-muted)]">Add a signed result to Licenses &amp; certifications on LinkedIn. Use the same verification link on your résumé, Handshake or a job application.</p>
         </div>
       </div>
       <SceneCount step={step} total={COLS.length} go={go} />
