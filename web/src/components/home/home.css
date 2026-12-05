@@ -115,14 +115,6 @@
 .bw-rail-label { opacity: 0; transform: translateX(-4px); transition: opacity 0.25s, transform 0.25s; white-space: nowrap; }
 .bw-rail-mark:hover .bw-rail-label, .bw-rail-mark:focus-visible .bw-rail-label, .bw-rail-mark[aria-current] .bw-rail-label { opacity: 0.7; transform: none; }
 
-/* The hero's forge band (BRA-96): the deck below rises across its seam. The pull-up is on the deck's
-   track, not the sticky deck, so the deck still holds its place to its last step. */
-.bw-forge + .bw-scroll-track { margin-top: -6rem; }
-@media (min-width: 768px) { .bw-forge + .bw-scroll-track { margin-top: -8rem; } }
-.bw-forge .bw-ask { box-shadow: 0 0 0 1px rgb(255 170 110 / 0.22), 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 0 60px -10px rgb(255 140 50 / 0.25); }
-.bw-forge .bw-ask:focus-within { box-shadow: 0 0 0 1px rgb(255 170 110 / 0.4), 0 0 0 5px rgb(255 150 70 / 0.22), 0 24px 60px -20px rgb(0 0 0 / 0.7); }
-.bw-forge .bw-btn { background: var(--ink) linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 60%); color: #fff; }
-
 /* Diffused steel and copper give the open hero a frosted finish. */
 .bw-hero { background: var(--bw-paper); color: var(--bw-text); overflow: clip; }
 .bw-hero-glow {
@@ -415,10 +407,7 @@
 .bw-choice[aria-pressed="true"] { background: var(--bw-text); color: var(--bw-paper); box-shadow: none; }
 
 /* Finale: ink over a copper horizon, the seam of a brazed joint seen edge on, glowing. */
-/* BRA-96: lit by the same forge as the hero, the log-in page and the app (globals.css .forge-band),
-   banked low so the horizon's seam stays the brightest line. */
-.bw-finale { background: radial-gradient(60% 50% at 82% 100%, rgb(255 132 44 / 0.32), transparent 70%), radial-gradient(50% 45% at 16% 104%, rgb(214 72 22 / 0.28), transparent 70%), linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #24120a 100%); }
-.bw-finale .forge-spark { bottom: 6rem; }
+.bw-finale { background: radial-gradient(70% 60% at 30% 20%, var(--ink-2), var(--ink) 70%); }
 .bw-finale h2 { color: #fff; }
 .bw-horizon { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .bw-horizon::before {

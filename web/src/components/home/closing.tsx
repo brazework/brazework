@@ -74,10 +74,6 @@ export function Finale() {
   return (
     <section id="start" ref={ref} data-step={step} data-tone="ink" aria-labelledby="start-h" className="bw-ink bw-finale relative isolate overflow-hidden">
       <div aria-hidden="true" className="bw-horizon" />
-      {/* Sparks off the horizon's seam, as off the hero's band (BRA-96). */}
-      {[[12, 10, 6.4, 0.6], [29, -12, 7, 2.8], [47, 12, 6, 1.4], [63, -10, 6.8, 3.9], [81, 8, 6.2, 0.2]].map(([x, dx, d, delay], i) => (
-        <span key={i} aria-hidden="true" className="forge-spark" style={{ left: `${x}%`, "--dx": `${dx}px`, animationDuration: `${d}s`, animationDelay: `${delay}s` } as React.CSSProperties} />
-      ))}
       <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-14 px-5 pt-28 pb-36 sm:px-6 md:pt-36 md:pb-44 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
         <div>
           <p className="flex items-center gap-2 text-[15px] text-white/60"><Seal size={20} className="text-[var(--glow)]" />Your turn</p>

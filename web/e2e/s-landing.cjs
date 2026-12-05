@@ -552,9 +552,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       if (saved) await ctx.addInitScript((t) => localStorage.setItem("forge-theme", t), saved);
       const p = await ctx.newPage();
       await go(p, "/");
-      // The headline sits in the forge band, which is dark in both themes (BRA-96); the deck of signed
-      // work under it follows the theme.
-      const home = await p.evaluate(() => ["top", "work"].map((id) => getComputedStyle(document.getElementById(id)).backgroundColor).concat(getComputedStyle(document.querySelector(".bw-deck-card")).color));
+      const home = await p.evaluate(() => ["top", "work"].map((id) => getComputedStyle(document.getElementById(id)).backgroundColor).concat(getComputedStyle(document.querySelector("#top-h")).color));
       await p.goto(BASE + "/schools", { waitUntil: "networkidle" });
       look[name] = home.concat(await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
       await ctx.close();
