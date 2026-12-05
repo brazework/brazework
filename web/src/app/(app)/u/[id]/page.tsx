@@ -33,6 +33,7 @@ import { ConnectButtons } from "@/components/network/connect-buttons";
 import { getNetworkCounts, getRelationship } from "@/components/network/queries";
 import { type Post, type Profile } from "@/lib/forge";
 import { recordProfileView } from "@/lib/network";
+import { ShareProfileVisit } from "./share-profile-visit";
 import { dbFeatures, postSelect, milestoneCols } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
 import { cardReplies } from "@/lib/card-replies";
@@ -99,7 +100,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
     supabase.from("follows").select("follower, follower_info").eq("target", id).order("created_at", { ascending: false }).limit(5),
     supabase.from("community_members").select("communities(id, name)").eq("uid", user.id).limit(50),
     own ? Promise.resolve({ data: [] }) : supabase.from("follows").select("target").eq("follower", user.id).limit(500),
-    own ? Promise.resolve() : recordProfileView(id),
+    own || f.profileViewSharing ? Promise.resolve() : recordProfileView(id),
     own ? copilotEnabled() : Promise.resolve(false),
   ]);
   if (!pr.data) notFound();
@@ -221,6 +222,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
 
   return (
     <div id="top" className="scroll-mt-24">
+      {!own && f.profileViewSharing && <ShareProfileVisit key={p.id} profileId={p.id} />}
       {/* Record redesign (2026-11-30, Linear and Mercury in spirit): no banner. One slim bar says where
           you are, the person sits in one compact row, and their proof reads as a ledger. */}
       <PlaceBar

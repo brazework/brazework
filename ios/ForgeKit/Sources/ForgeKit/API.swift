@@ -367,7 +367,25 @@ enum API {
   }
   // Team chats: a named chat inside a club, for the people you pick (up to 50).
   static func clubMembers(_ clubId: String) async throws -> [ClubMember] {
-    try await supabase.from("community_members").select("uid, first_name, last_name, headline, role").eq("community_id", value: clubId).order("first_name").limit(500).execute().value
+    let members: [ClubMember] = try await supabase.from("community_members").select("uid, first_name, last_name, headline, role").eq("community_id", value: clubId).order("first_name").limit(500).execute().value
+    let photos = await profilePhotos(Set(members.map(\.uid)))
+    return members.map { member in
+      var member = member
+      member.avatarPath = photos[member.uid]
+      return member
+    }
+  }
+
+  static func profilePhotos(_ memberIds: Set<UUID>) async -> [UUID: String] {
+    struct Photo: Decodable { let id: UUID; let avatarPath: String? }
+    let ids = memberIds.map { $0.uuidString.lowercased() }
+    var paths: [UUID: String] = [:]
+    for start in stride(from: 0, to: ids.count, by: 100) {
+      let batch = Array(ids[start..<min(start + 100, ids.count)])
+      let rows: [Photo] = (try? await supabase.from("profiles").select("id, avatar_path").in("id", values: batch).execute().value) ?? []
+      for row in rows { paths[row.id] = row.avatarPath }
+    }
+    return paths
   }
   static func createTeamChat(clubId: String, name: String, members: [UUID]) async throws -> String {
     struct P: Encodable, Sendable { let p_community: String; let p_name: String; let p_members: [String] }
