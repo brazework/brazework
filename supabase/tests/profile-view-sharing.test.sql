@@ -16,7 +16,6 @@ $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'maya', true);
 select pg_temp.assert_sharing(not public.my_profile_view_sharing(), 'defaults to private');
-select public.record_profile_view(:'ben');
 select public.share_profile_visit(:'ben');
 select set_config('request.jwt.claim.sub', :'ben', true);
 select pg_temp.assert_sharing((select count(*) = 0 from public.my_named_profile_viewers(now() - interval '7 days')), 'private visit has no name');
@@ -26,6 +25,13 @@ select set_config('request.jwt.claim.sub', :'maya', true);
 select public.set_profile_view_sharing(true);
 select set_config('request.jwt.claim.sub', :'ben', true);
 select pg_temp.assert_sharing((select count(*) = 0 from public.my_named_profile_viewers(now() - interval '7 days')), 'opt-in does not expose past views');
+
+-- The server could have rendered the page yesterday before the tab became visible.
+reset role;
+update public.profile_views
+   set day = day - 1, viewed_at = viewed_at - interval '1 day'
+ where profile_id = :'ben' and viewer = :'maya';
+set local role authenticated;
 
 select set_config('request.jwt.claim.sub', :'maya', true);
 select public.share_profile_visit(:'ben');

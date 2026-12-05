@@ -100,7 +100,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
     supabase.from("follows").select("follower, follower_info").eq("target", id).order("created_at", { ascending: false }).limit(5),
     supabase.from("community_members").select("communities(id, name)").eq("uid", user.id).limit(50),
     own ? Promise.resolve({ data: [] }) : supabase.from("follows").select("target").eq("follower", user.id).limit(500),
-    own ? Promise.resolve() : recordProfileView(id),
+    own || f.profileViewSharing ? Promise.resolve() : recordProfileView(id),
     own ? copilotEnabled() : Promise.resolve(false),
   ]);
   if (!pr.data) notFound();

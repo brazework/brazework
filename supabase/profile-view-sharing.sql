@@ -31,16 +31,18 @@ begin
 end;
 $$;
 
--- The profile calls this after it becomes visible. The legacy recorder still owns counts and
--- company notifications. A same-day return can share its new visit without adding to the count.
+-- The browser calls this after the profile becomes visible. Record the daily view and its
+-- optional named timestamp in one transaction, using the same UTC day as the legacy recorder.
 create or replace function public.share_profile_visit(p_profile uuid) returns void
-language sql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.record_profile_view(p_profile);
   update public.profile_views v
      set named_viewed_at = greatest(v.named_viewed_at, statement_timestamp())
     from public.profile_view_sharing s
    where v.profile_id = p_profile
      and v.viewer = auth.uid()
-     and v.day = (statement_timestamp() at time zone 'utc')::date
+     and v.day = (now() at time zone 'utc')::date
      and s.member_id = v.viewer
      and s.enabled_at <= statement_timestamp()
      and not exists (
@@ -48,6 +50,7 @@ language sql security definer set search_path = '' as $$
         where (b.blocker = v.viewer and b.blocked = v.profile_id)
            or (b.blocked = v.viewer and b.blocker = v.profile_id)
      );
+end;
 $$;
 
 -- Only the owner of the viewed profile can read these rows. Revocation and blocking hide
