@@ -15,6 +15,7 @@ import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
 import { launchTiles, weekLabel, type LaunchMetrics } from "@/lib/launch-metrics";
 import { torchTiles, type TorchMetrics } from "@/lib/torch-metrics";
 import { biggestLeak, funnelRows, type FirstSessionFunnel, type FunnelCohort } from "@/lib/first-session";
+import { rateRows, rateVerdict, type SigningRate } from "@/lib/signing-rate";
 
 export const metadata: Metadata = { title: "Brazework admin" };
 
@@ -48,7 +49,7 @@ async function Admin() {
   const { data: isAdmin } = await supabase.rpc("is_forge_admin");
   if (!isAdmin) notFound();
   const features = await dbFeatures();
-  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: schoolRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }] = await Promise.all([
+  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: schoolRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }, { data: rateRow }] = await Promise.all([
     supabase.rpc("admin_metrics"),
     supabase.from("challenges").select("id, title, prize, deadline, organizations(name)").eq("sponsorship", "requested").order("created_at", { ascending: true }).limit(50),
     supabase.from("admin_queue").select("id, kind, subject_id, detail, created_at").eq("status", "open").order("created_at", { ascending: true }).limit(50),
@@ -64,6 +65,8 @@ async function Admin() {
     supabase.rpc("admin_torch_metrics"),
     // How far new members get (step 118, Linear BRA-34). Hidden until it runs.
     features.firstSessionFunnel ? supabase.rpc("admin_first_session") : Promise.resolve({ data: null }),
+    // The signing rate (step 122, Linear BRA-114). Until it runs, this errors and the panel stays hidden.
+    supabase.rpc("admin_signing_rate"),
   ]);
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
   const claims = claimRows as unknown as Claim[] | null;
@@ -92,6 +95,7 @@ async function Admin() {
   const launch = launchRow as LaunchMetrics | null;
   const torch = torchRow as TorchMetrics | null;
   const firstSession = firstRow as FirstSessionFunnel | null;
+  const signing = rateRow as SigningRate | null;
   const reqs = (requests ?? []) as unknown as { id: string; title: string; prize: string; organizations: { name: string } | null }[];
 
   // The loop, as a funnel: each step's share of members.
@@ -113,6 +117,7 @@ async function Admin() {
     <div className="mx-auto max-w-3xl xl:max-w-5xl">
       <PageHeader title="Brazework admin" subtitle="Whether the loop works, and what's waiting on the Brazework team." />
 
+      {signing && <SigningRateNumbers m={signing} />}
       {launch && <LaunchNumbers m={launch} />}
       {firstSession && <FirstSessionNumbers m={firstSession} />}
       {torch && <TorchNumbers m={torch} />}
@@ -326,6 +331,46 @@ function TorchNumbers({ m }: { m: TorchMetrics }) {
           ))}
         </ol>
       </figure>
+    </Panel>
+  );
+}
+
+// The signing rate (supabase/signing-rate.sql, Linear BRA-114): of the asks to sign a result in the last
+// 30 days, the share signed within 7 days, the change from the 30 days before, and how fast, by who was
+// asked. Counts only. A row with too few asks to mean much is marked, and the line under says so plainly.
+function SigningRateNumbers({ m }: { m: SigningRate }) {
+  const rows = rateRows(m);
+  return (
+    <Panel className="mt-6 p-5">
+      <Kicker>Signing rate, last {m.days} days</Kicker>
+      <p data-signing-verdict className="mt-1 text-sm text-text-2">{rateVerdict(m)}</p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-sm">
+          <thead className="text-left text-xs text-faint">
+            <tr>
+              <th scope="col" className="py-1 font-normal">Who was asked</th>
+              <th scope="col" className="py-1 pl-4 text-right font-normal">Asks</th>
+              <th scope="col" className="py-1 pl-4 text-right font-normal">Signed in 7 days</th>
+              <th scope="col" className="py-1 pl-4 text-right font-normal">vs the 30 before</th>
+              <th scope="col" className="py-1 pl-4 text-right font-normal">Median time</th>
+              <th scope="col" className="py-1 pl-4 text-right font-normal">Declined · ran out · open</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.who} data-rate-row={r.who} className="border-t border-line">
+                <th scope="row" className={r.who === "all" ? "py-1.5 pr-2 text-left font-medium" : "py-1.5 pr-2 text-left font-normal text-text-2"}>{r.label}</th>
+                <td className="py-1.5 pl-4 text-right tabular-nums">{r.asked}</td>
+                <td className="py-1.5 pl-4 text-right tabular-nums">{r.rate}{r.thin && r.rate !== "–" && <span className="ml-1 text-xs text-faint" title="Too few asks to mean much yet">· few</span>}</td>
+                <td className="py-1.5 pl-4 text-right text-muted tabular-nums">{r.trend}</td>
+                <td className="py-1.5 pl-4 text-right text-muted tabular-nums">{r.median}</td>
+                <td className="py-1.5 pl-4 text-right text-muted tabular-nums">{r.declined} · {r.expired} · {r.open}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-faint">Signed in 7 days counts asks at least a week old, or already signed. A withdrawn ask (another one on the same result was answered) isn&apos;t counted.</p>
     </Panel>
   );
 }
