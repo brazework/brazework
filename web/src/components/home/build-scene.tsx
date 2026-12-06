@@ -5,11 +5,10 @@ import { CadStage, type Mode } from "@/components/landing/cad-stage";
 import { EXAMPLES, type Example } from "@/components/landing/journey-data";
 import { cn } from "@/lib/forge";
 import { Seal } from "./braid";
-import { SceneCount, useScrollScene } from "./scene-stack";
+import { useScrollScene } from "./scene-stack";
 
-// The work itself (redesign 2026-12), scroll-locked: the 3D simulation from the first landing page
-// as a clean viewer. The section locks once, and while it's held the scroll turns the build (BRA-80:
-// one clean lock, not a stop for every view). Pick a build, and a view: how it was modeled (Render),
+// The work itself (redesign 2026-12): the 3D simulation as a centered studio stage (BRA-118: the page
+// scrolls on; the views play by themselves while it's on screen and stop once you pick one). Pick a build, and a view: how it was modeled (Render),
 // cut open (Section), or where it's loaded (Stress; software names its own three views). Each view has its own
 // controls under the model: the specs and the CAD edges; a section plane you slide through it; the
 // load, with the peak and the safety factor that follow it. The line under that is the signed record
@@ -72,31 +71,22 @@ export function BuildScene() {
   const peak = l ? l.peak * load : 0;
 
   return (
-    <section id="build" ref={ref} aria-labelledby="build-h" className="pin bw-paper bw-paper-2" data-step={step}>
-      <div className="pin-stage flex items-center">
-        <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-12">
-          <div className="min-w-0">
-            <h2 id="build-h" className="bw-h2">Show what you built.</h2>
-            <p className="mt-4 max-w-[26rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)] max-lg:hidden">Keep the files that show how it worked, from models and code to test results. Pick an example below and drag to explore it.</p>
-            <div role="group" aria-label="Example builds" className="bw-chips mt-4 lg:mt-7">
-              {PICKS.map((id) => {
-                const e = EXAMPLES.find((x) => x.id === id)!;
-                return <button key={id} type="button" aria-pressed={pick === id} onClick={() => choose(id)} className="bw-chip">{e.chip}</button>;
-              })}
-            </div>
-            <ol className="bw-view-steps mt-8 flex flex-col gap-1 max-lg:hidden" aria-label="The three views">
-              {VIEWS.map((v, k) => (
-                <li key={v.id} data-state={k === step ? "now" : k < step ? "done" : "ahead"}>
-                  <button type="button" onClick={() => go(k)} className="flex w-full items-start gap-3 text-left">
-                    <v.icon className="mt-0.5 size-4.5 shrink-0" aria-hidden="true" />
-                    <span><span className="block text-[17px] tracking-[-0.01em]">{names[k]}</span><span className="bw-view-body"><span className="overflow-hidden"><span className="block pt-1 text-[14.5px] leading-relaxed text-[var(--bw-muted)]">{v.say}</span></span></span></span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+    <section id="build" ref={ref} aria-labelledby="build-h" className="pin bw-paper bw-paper-2 bw-build-scene" data-step={step}>
+      <div className="pin-stage">
+        <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="bw-eyebrow"><span>01</span>Build it</p>
+            <h2 id="build-h" className="bw-h2 mt-3">Show what you built.</h2>
+            <p className="mx-auto mt-4 max-w-[34rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">Keep the files that show how it worked, from models and code to test results. Pick a build, then turn it, cut it open and load it.</p>
+          </div>
+          <div role="group" aria-label="Example builds" className="bw-picks mt-8">
+            {PICKS.map((id) => {
+              const e = EXAMPLES.find((x) => x.id === id)!;
+              return <button key={id} type="button" aria-pressed={pick === id} onClick={() => choose(id)} className="bw-chip">{e.chip}</button>;
+            })}
           </div>
 
-          <figure ref={stage} className="bw-build relative min-w-0">
+          <figure ref={stage} className="bw-build bw-build-stage relative mx-auto mt-6 min-w-0 max-w-5xl">
             <div className="bw-cad-bar">
               <span className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--bw-muted)]">
                 {ex.repo ? <Code2 className="size-4 shrink-0" aria-hidden="true" /> : <FileBox className="size-4 shrink-0" aria-hidden="true" />}
@@ -104,7 +94,7 @@ export function BuildScene() {
               </span>
               <div role="radiogroup" aria-label="View" className="bw-seg">
                 {VIEWS.map((v, k) => (
-                  <button key={v.id} type="button" role="radio" aria-checked={k === step} onClick={() => go(k)} className="bw-seg-btn">
+                  <button key={v.id} type="button" role="radio" aria-checked={k === step} onClick={() => go(k)} className="bw-seg-btn" title={v.say}>
                     <v.icon className="size-3.5 max-sm:hidden" aria-hidden="true" />{names[k]}
                   </button>
                 ))}
@@ -112,7 +102,7 @@ export function BuildScene() {
             </div>
 
             <CadStage build={ex.id} mode={mode} callouts={ex.callouts} active={seen} fit={1.16} cut={cut} load={load} edges={edges} spin={spin} turn={turn}
-              className="bw-cad h-[clamp(10.5rem,calc(100svh-33rem),17rem)] sm:h-[clamp(13rem,calc(100svh-30rem),21rem)] lg:h-[clamp(15rem,calc(100svh-24rem),27rem)]">
+              className="bw-cad h-[clamp(16rem,62vw,22rem)] sm:h-[clamp(20rem,46vw,28rem)] lg:h-[clamp(26rem,40vw,34rem)]">
               <span aria-hidden="true" className="bw-cad-hint"><Move3d className="size-3.5" />Drag to turn</span>
               {mode === "stress" && <span aria-hidden="true" className="bw-heat-key"><span>{lo}</span><span className="bw-heat-bar" /><span>{hi}</span></span>}
             </CadStage>
@@ -164,9 +154,9 @@ export function BuildScene() {
             </div>
             <figcaption className="sr-only">An example build in 3D, with the signed record that carries it.</figcaption>
           </figure>
+          <p aria-live="polite" className="mx-auto mt-4 max-w-xl text-center text-[14px] leading-relaxed text-[var(--bw-muted)]">{VIEWS[step].say}</p>
         </div>
       </div>
-      <SceneCount step={step} total={VIEWS.length} go={go} />
     </section>
   );
 }
