@@ -10,8 +10,9 @@ declare r jsonb;
 begin
   if not public.is_forge_admin() then raise exception 'Brazework admins only.' using errcode = '42501'; end if;
   with asks as (
-    -- Asks by email. A withdrawn ask was closed because another ask on the same result was answered,
-    -- so it isn't counted for or against anyone.
+    -- Asks by email. A withdrawn ask was closed by the app, not answered (another ask on the result was
+    -- answered, a sponsor was removed, the email never went out, the result was made private, or a class
+    -- ask was never sent), so it isn't counted for or against anyone.
     select case when v.class_id is not null or v.relationship in ('professor', 'ta', 'pi') then 'professor' else 'person' end as who,
       v.created_at as asked_at,
       case when v.state = 'vouched' then v.answered_at end as signed_at,
@@ -20,14 +21,20 @@ begin
     from public.milestone_vouches v
     where v.state <> 'withdrawn' and v.created_at > now() - interval '60 days'
     union all
-    -- Asks to a club (or a class): each time a result was sent for signing, and what the club did next.
+    -- Asks to a club (or a class): each time a result was sent for signing, and what the club did with
+    -- that ask, up to the next time it was sent. Only "verified" is a signature: when a club needs more
+    -- than one officer, each officer's "approved" is a step toward it, not the signature.
     select case when c.type = 'class' then 'professor' else 'club' end,
       e.created_at,
-      (select min(x.created_at) from public.verification_events x where x.milestone_id = e.milestone_id and x.action in ('verified', 'approved') and x.created_at >= e.created_at),
-      exists (select 1 from public.verification_events x where x.milestone_id = e.milestone_id and x.action = 'refused' and x.created_at >= e.created_at),
+      (select min(x.created_at) from public.verification_events x where x.milestone_id = e.milestone_id and x.action = 'verified'
+         and x.created_at >= e.created_at and (nx.at is null or x.created_at < nx.at)),
+      exists (select 1 from public.verification_events x where x.milestone_id = e.milestone_id and x.action = 'refused'
+         and x.created_at >= e.created_at and (nx.at is null or x.created_at < nx.at)),
       false
     from public.verification_events e
     left join public.communities c on c.id = e.community_id
+    cross join lateral (select min(y.created_at) as at from public.verification_events y
+      where y.milestone_id = e.milestone_id and y.action = 'submitted' and y.created_at > e.created_at) nx
     where e.action = 'submitted' and e.created_at > now() - interval '60 days'
   ),
   windowed as (

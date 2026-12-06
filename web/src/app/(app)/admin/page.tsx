@@ -370,7 +370,7 @@ function SigningRateNumbers({ m }: { m: SigningRate }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-faint">Signed in 7 days counts asks at least a week old, or already signed. A withdrawn ask (another one on the same result was answered) isn&apos;t counted.</p>
+      <p className="mt-2 text-xs text-faint">Signed in 7 days counts asks at least a week old, or already signed. An ask the app withdrew (another ask on the result was answered, a sponsor was removed, the email never went out, or the result was made private) isn&apos;t counted.</p>
     </Panel>
   );
 }

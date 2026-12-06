@@ -38,7 +38,7 @@ select t.ok((select (v->>'days')::int = 30 and v ? 'current' and v ? 'prior' and
 -- ---------- Known asks ----------
 set local session_replication_role = replica;
 insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, status, created_at)
-select 'sr-m' || n, 'p1', :'ben', 'rkt', 'Rocketry Club', 'Signing rate ' || n, 'pending', now() - interval '45 days' from generate_series(1, 8) n;
+select 'sr-m' || n, 'p1', :'ben', 'rkt', 'Rocketry Club', 'Signing rate ' || n, 'pending', now() - interval '45 days' from generate_series(1, 10) n;
 insert into public.milestone_vouches (milestone_id, requested_by, email, relationship, token_hash, state, created_at, expires_at, answered_at) values
   -- Last 30 days: signed the next day by a mentor (a person), within 7 days.
   ('sr-m1', :'ben', 'sr1@example.com', 'mentor', t.hex('sr1'), 'vouched', now() - interval '10 days', now() + interval '4 days', now() - interval '9 days'),
@@ -58,7 +58,15 @@ insert into public.verification_events (milestone_id, community_id, actor_id, ac
   ('sr-m7', 'rkt', :'ben', 'submitted', now() - interval '5 days'),
   ('sr-m7', 'rkt', :'maya', 'verified', now() - interval '4 days'),
   ('sr-m8', 'rkt', :'ben', 'submitted', now() - interval '8 days'),
-  ('sr-m8', 'rkt', :'maya', 'refused', now() - interval '7 days');
+  ('sr-m8', 'rkt', :'maya', 'refused', now() - interval '7 days'),
+  -- A club that needs two officers: one approved, the second hasn't yet. Not signed, still open.
+  ('sr-m9', 'rkt', :'ben', 'submitted', now() - interval '3 days'),
+  ('sr-m9', 'rkt', :'maya', 'approved', now() - interval '2 days'),
+  -- Refused, then sent again and signed: the first ask is refused, only the second is signed.
+  ('sr-m10', 'rkt', :'ben', 'submitted', now() - interval '20 days'),
+  ('sr-m10', 'rkt', :'maya', 'refused', now() - interval '19 days'),
+  ('sr-m10', 'rkt', :'ben', 'submitted', now() - interval '15 days'),
+  ('sr-m10', 'rkt', :'maya', 'verified', now() - interval '14 days');
 set local session_replication_role = origin;
 
 select t.as_('maya'); set local role authenticated;
@@ -71,8 +79,11 @@ select t.ok(t.moved('current', 'person', 'signed') = 1 and t.moved('current', 'p
 select t.ok(t.moved('current', 'person', 'declined') = 1 and t.moved('current', 'person', 'expired') = 1 and t.moved('current', 'person', 'open') = 1, 'one declined, one ran out, one still open');
 select t.ok(t.moved('current', 'person', 'settled') = 3, 'the ask from two days ago isn''t settled yet');
 select t.ok(t.moved('current', 'professor', 'asked') = 1 and t.moved('current', 'professor', 'signed') = 1 and t.moved('current', 'professor', 'signed_7d') = 0, 'the professor signed, but after 7 days');
-select t.ok(t.moved('current', 'club', 'asked') = 2 and t.moved('current', 'club', 'signed_7d') = 1 and t.moved('current', 'club', 'declined') = 1, 'two club asks: one signed the next day, one refused');
-select t.ok(t.moved('current', 'all', 'asked') = 7 and t.moved('current', 'all', 'signed') = 3, 'all together: seven asks, three signed');
+select t.ok(t.moved('current', 'club', 'asked') = 5, 'five club asks (a result sent twice is two asks)');
+select t.ok(t.moved('current', 'club', 'signed') = 2 and t.moved('current', 'club', 'signed_7d') = 2, 'two club asks signed, each within a day');
+select t.ok(t.moved('current', 'club', 'declined') = 2, 'two refused: one result, and the first ask of the result sent again (the later signature isn''t carried back to it)');
+select t.ok(t.moved('current', 'club', 'open') = 1, 'one officer''s approval of two needed isn''t a signature: that ask is still open');
+select t.ok(t.moved('current', 'all', 'asked') = 10 and t.moved('current', 'all', 'signed') = 4, 'all together: ten asks, four signed');
 -- ---------- The 30 days before ----------
 select t.ok(t.moved('prior', 'person', 'asked') = 1 and t.moved('prior', 'person', 'signed_7d') = 1, 'the earlier window has its own ask, signed within 7 days');
 -- ---------- Counts only ----------
