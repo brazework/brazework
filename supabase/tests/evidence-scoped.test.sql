@@ -69,4 +69,5 @@ select set_config('request.jwt.claim.sub', :'maya', true);
 select t.must_fail($$select * from public.school_evidence('evx.edu')$$, 'Only your school''s admins see this');
 reset role;
 
+select 'evidence-scoped: all passed' as passed;
 rollback;
