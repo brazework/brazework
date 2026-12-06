@@ -10,6 +10,7 @@ import { createApiToken, listApiTokens, revokeApiToken, setTokenCanPost, type Ap
 import { cn, timeAgo } from "@/lib/forge";
 import { TOOLS, draftsOnly, isConnected, setupSteps, toolFor, type Step, type ToolInfo } from "@/lib/tool-setup";
 import { FieldRecipes } from "./recipes";
+import { BrandLogo } from "@/components/brand-logos";
 
 // What an agent can do with Brazework today (the MCP server's read tools, lib/mcp.ts).
 const CAN = ["Your profile and club-verified work", "Your clubs and this week's events", "Your projects and their milestones", "Your notifications", "Search clubs and people"];
@@ -84,7 +85,7 @@ export function ToolsHub({ tokens, endpoint, writes = false, drafts = false, pro
               <li key={t.id}>
                 <button type="button" onClick={() => setOpen(t)} aria-label={`Connect ${t.name}`}
                   className="group border border-line bg-surface flex h-full w-full items-start gap-3 rounded-2xl p-4 text-left transition hover:border-line-strong active:scale-[0.99]">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 font-mono text-sm font-semibold tracking-tight">{t.monogram}</span>
+                  <ToolMark tool={t} />
                   <span className="min-w-0 flex-1">
                     {/* The status wraps under the name rather than squeezing it onto two lines. */}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -175,7 +176,7 @@ function SetupSheet({ tool, endpoint, tokens, writes, projects, clubs, onClose, 
         className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-2xl sm:max-w-xl sm:rounded-3xl sm:p-7">
         <div className="flex items-start gap-3">
           <button type="button" onClick={onClose} aria-label="Back" className="grid size-9 shrink-0 place-items-center rounded-full border border-line text-muted transition hover:text-text sm:hidden"><ArrowLeft className="size-4" /></button>
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 font-mono text-sm font-semibold">{tool.monogram}</span>
+          <ToolMark tool={tool} />
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold tracking-tight">Connect {tool.name}</h2>
             <p className="text-xs text-faint">{tool.maker}</p>
@@ -318,4 +319,11 @@ function PostSwitch({ on, onChange, tool, compact, disabled, className }: { on: 
       )}
     </label>
   );
+}
+
+// A tool's tile: its real logo on a white card (how the brands are meant to be seen), or its monogram.
+function ToolMark({ tool }: { tool: ToolInfo }) {
+  return tool.logo
+    ? <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"><BrandLogo mark={tool.logo} className="size-6" /></span>
+    : <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 font-mono text-sm font-semibold tracking-tight">{tool.monogram}</span>;
 }

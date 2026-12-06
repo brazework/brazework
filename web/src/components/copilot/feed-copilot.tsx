@@ -7,6 +7,7 @@ import { Lookups } from "@/app/(app)/copilot/copilot-client";
 import { EmberReply, Thinking } from "@/components/copilot/reply";
 import type { Proposal, Segment } from "@/lib/copilot-agent";
 import { clubUpdateAsk, clubUpdatePreset, type Preset } from "@/lib/copilot-presets";
+import { TorchMeter } from "@/components/copilot/torch-meter";
 
 // Pieces of "Ask Torch" in the feed's create box (feed/composer.tsx): example prompts typed into
 // the placeholder, the one-tap actions, and the answer area with lookups and confirm cards.
@@ -58,7 +59,7 @@ export function EmberAnswer({ a, busy, error, remaining, onClear }: { a: EmberAn
             <div className="mt-3 flex items-center gap-3 text-xs">
               <Link href="/copilot" className="inline-flex items-center gap-1 font-medium text-text hover:underline">Continue with Torch <ArrowRight className="size-3.5" /></Link>
               <button type="button" onClick={onClear} className="inline-flex items-center gap-1 text-muted hover:text-text"><RotateCcw className="size-3.5" /> Clear</button>
-              {remaining !== null && <span className="ml-auto text-faint">{remaining} credits left today</span>}
+              {remaining !== null && <TorchMeter remaining={remaining} className="ml-auto" />}
             </div>
           </div>
         </motion.div>

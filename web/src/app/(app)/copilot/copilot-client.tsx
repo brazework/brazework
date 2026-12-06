@@ -1,5 +1,4 @@
 "use client";
-import { emberCreditCost } from "@/lib/ember-credits";
 import type { Preset } from "@/lib/copilot-presets";
 import { ArrowRight, BadgeCheck, CalendarCheck, Check, CircleSlash, Compass, Copy, CornerDownRight, FileText, FolderKanban, GitBranch, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Waypoints, X } from "lucide-react";
 import Link from "next/link";
@@ -205,7 +204,7 @@ function NextSteps({ steps, busy, onAsk }: { steps: NextStep[]; busy: boolean; o
             <>
               <span aria-hidden="true" className="w-5 shrink-0 text-[1.375rem] leading-none font-[300] text-faint tabular-nums">{i + 1}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium text-pretty text-text group-hover:underline group-hover:underline-offset-4">{s.label}{"text" in s && !s.finish && <span className="text-[13px] font-normal text-muted"> · {emberCreditCost("ask")}</span>}</span>
+                <span className="block text-[15px] font-medium text-pretty text-text group-hover:underline group-hover:underline-offset-4">{s.label}</span>
                 <span className="mt-0.5 block text-[13px] text-pretty text-muted">{s.hint}</span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" aria-hidden="true" />
@@ -458,13 +457,13 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
               })}
               {/* Torch is waiting on an answer: the ones it offered, as buttons. */}
               {!busy && openChoice(lastAnswer) ? (
-                <div className="-mt-4 pl-[2.125rem]"><ChoiceButtons options={openChoice(lastAnswer)!.options} onPick={(o) => void send(o, undefined, o, follows > 0)} typeHint="type your own answer below" cost={follows > 0 ? emberCreditCost("follow") : emberCreditCost("ask")} /></div>
+                <div className="-mt-4 pl-[2.125rem]"><ChoiceButtons options={openChoice(lastAnswer)!.options} onPick={(o) => void send(o, undefined, o, follows > 0)} typeHint="type your own answer below" /></div>
               ) : null}
               {/* No free follow-up was left after a confirmed card: carry on for a credit. */}
               {!busy && carryPaid.length > 0 ? (
                 <div className="-mt-4 pl-[2.125rem]">
                   <button type="button" onClick={() => void send(`Carry on: ${carryPaid.join("; then ")}`)} className="min-h-10 rounded-full border border-line-strong bg-surface px-4 py-2 text-left text-sm font-medium text-text transition hover:bg-hover active:scale-[0.98]">
-                    Carry on: {carryPaid.join("; then ")} <span className="text-xs font-normal text-muted">· {emberCreditCost("ask")}</span>
+                    Carry on: {carryPaid.join("; then ")}
                   </button>
                 </div>
               ) : null}
@@ -479,7 +478,7 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
                         <button type="button" onClick={() => void send(n)} className="group flex w-full items-center gap-3 py-2.5 text-left text-[14px] text-text-2 transition hover:text-text">
                           <CornerDownRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
                           <span className="min-w-0 flex-1">{n}</span>
-                          <span className="shrink-0 text-[12px] text-muted">{emberCreditCost("ask")}</span>
+                          
                           <ArrowRight className="size-3.5 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" aria-hidden="true" />
                         </button>
                       </li>

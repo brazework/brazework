@@ -190,16 +190,16 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     if ((await p3.getByRole("link", { name: "See Plus" }).getAttribute("href")) !== "/plus") throw new Error("Plus isn't on the price list");
     await p3.getByText(/For professionals and independent builders.*Students never pay/).waitFor();
     if (await p3.getByText(/\bPro\b/).count()) throw new Error("the price list says Pro, which means pro verification");
-    const allowance = p3.getByText(/Free includes 15 credits a day/);
+    const allowance = p3.getByText(/Free includes 15 Torch a day/);
     await allowance.waitFor();
     const details = await allowance.innerText();
-    for (const text of ["1 credit", "2 credits", "3 credits", "Web and iPhone share one balance"]) {
+    for (const text of ["counts as 1", "count 2", "write-up 3", "web and iPhone share it"]) {
       if (!details.includes(text)) throw new Error(`Torch pricing is missing ${text}`);
     }
   }, p3);
   await step("Plus explains the waitlist and its Torch balance", async () => {
     await go(p3, "/plus");
-    await p3.getByText(/50 Torch credits a day/).waitFor();
+    await p3.getByText(/use Torch 50 times a day/).waitFor();
     await p3.getByRole("link", { name: "Log in to join the waitlist" }).waitFor();
   }, p3);
   await ctx3.close();

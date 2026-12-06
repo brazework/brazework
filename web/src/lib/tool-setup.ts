@@ -1,3 +1,4 @@
+import type { BrandMark } from "@/components/brand-logos";
 // How to connect each AI coding tool to Brazework's MCP server (Linear FIX-78). Pure, so every
 // command, link and snippet is unit-tested (tests/tool-setup.test.ts). Formats checked against each
 // tool's own docs in November 2026: Claude Code (code.claude.com/docs/en/mcp), Cursor
@@ -13,17 +14,18 @@ export type Step =
   | { kind: "link"; label: string; href: string; note?: string }
   | { kind: "command"; label: string; text: string; note?: string }
   | { kind: "file"; label: string; path: string; text: string; note?: string };
-export type ToolInfo = { id: ToolId; name: string; maker: string; blurb: string; monogram: string; tokenName: string };
+// logo: the tool's real mark (components/brand-logos.tsx); without one, the monogram shows.
+export type ToolInfo = { id: ToolId; name: string; maker: string; blurb: string; monogram: string; tokenName: string; logo?: BrandMark };
 
 export const TOOLS: ToolInfo[] = [
-  { id: "claude-code", name: "Claude Code", maker: "Anthropic", blurb: "One command in your terminal.", monogram: "CC", tokenName: "Claude Code" },
-  { id: "cursor", name: "Cursor", maker: "Anysphere", blurb: "One tap opens Cursor and adds it.", monogram: "Cu", tokenName: "Cursor" },
-  { id: "vscode", name: "VS Code", maker: "GitHub Copilot agent mode", blurb: "One tap opens VS Code and adds it.", monogram: "VS", tokenName: "VS Code" },
+  { id: "claude-code", name: "Claude Code", maker: "Anthropic", blurb: "One command in your terminal.", monogram: "CC", tokenName: "Claude Code", logo: "claude" },
+  { id: "cursor", name: "Cursor", maker: "Anysphere", blurb: "One tap opens Cursor and adds it.", monogram: "Cu", tokenName: "Cursor", logo: "cursor" },
+  { id: "vscode", name: "VS Code", maker: "GitHub Copilot agent mode", blurb: "One tap opens VS Code and adds it.", monogram: "VS", tokenName: "VS Code", logo: "githubcopilot" },
   { id: "codex", name: "Codex", maker: "OpenAI · CLI and IDE", blurb: "Two lines in your terminal.", monogram: "Cx", tokenName: "Codex" },
-  { id: "windsurf", name: "Windsurf", maker: "Cascade", blurb: "Paste into its MCP config.", monogram: "Ws", tokenName: "Windsurf" },
-  { id: "zed", name: "Zed", maker: "Agent panel", blurb: "Paste into your Zed settings.", monogram: "Ze", tokenName: "Zed" },
+  { id: "windsurf", name: "Windsurf", maker: "Cascade", blurb: "Paste into its MCP config.", monogram: "Ws", tokenName: "Windsurf", logo: "windsurf" },
+  { id: "zed", name: "Zed", maker: "Agent panel", blurb: "Paste into your Zed settings.", monogram: "Ze", tokenName: "Zed", logo: "zed" },
   // An automation, not an assistant: its token can only read and leave drafts (supabase/mcp-workflows.sql).
-  { id: "github-actions", name: "GitHub Actions", maker: "Automation · leaves drafts for you", blurb: "A merged pull request becomes a milestone draft.", monogram: "GA", tokenName: "GitHub Actions" },
+  { id: "github-actions", name: "GitHub Actions", maker: "Automation · leaves drafts for you", blurb: "A merged pull request becomes a milestone draft.", monogram: "GA", tokenName: "GitHub Actions", logo: "githubactions" },
 ];
 /** Tools that run unattended: they only ever leave drafts for you to approve. */
 export const draftsOnly = (tool: ToolId) => tool === "github-actions";
