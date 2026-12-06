@@ -68,7 +68,7 @@ export function buildWeek(w: WeekInput): WeekItem[] {
   // The one next step.
   if (!w.hasClub && !w.working) items.push({ id: "join", tone: "nudge", text: "Join your club so its officers can verify your work", href: "/communities?tab=discover", action: "Find it" });
   else if (!w.hasProject) items.push({ id: "project", tone: "nudge", text: "Add what you're building: a robot, a rig, a model, an app", href: "/projects", action: "Add" });
-  else if (solo(w) && !w.hasMilestone) items.push({ id: "ask", tone: "nudge", text: "Ask someone who saw your work to sign it", href: "/projects", action: "Ask" });
+  else if (solo(w) && !w.hasMilestone) items.push({ id: "ask", tone: "nudge", text: "Ask someone who saw your work to sign it", href: "/ask", action: "Ask" });
   else if (w.quietProject && w.quietProject.days >= 7)
     items.push({ id: "quiet", tone: "nudge", text: `No update on ${w.quietProject.title} in ${w.quietProject.days} days`, href: `/feed?project=${w.quietProject.id}#composer`, action: "Post an update" });
   return items;
@@ -84,7 +84,7 @@ export function weekGoal(w: WeekInput, shownThisWeek: boolean): WeekGoal {
     return { id: "verify", text: `Verify ${plural(w.toVerify.n, "milestone")} for your club`, href: `/c/${w.toVerify.clubId}/manage?tab=verify`, action: "Review", done: false };
   if (!w.hasClub && !w.working) return { id: "join", text: "Join your club, so its officers can verify your work", href: "/communities?tab=discover", action: "Find it", done: false };
   if (!w.hasProject) return { id: "project", text: "Add what you're building", href: "/projects", action: "Add", done: false };
-  if (!w.hasMilestone) return { id: "ask", text: solo(w) ? "Ask someone who saw your work to sign it" : "Ask your club to verify your first milestone", href: "/projects", action: "Ask", done: false };
+  if (!w.hasMilestone) return { id: "ask", text: solo(w) ? "Ask someone who saw your work to sign it" : "Ask your club to verify your first milestone", href: "/ask", action: "Ask", done: false };
   if (shownThisWeek) return { id: "done", text: "You've shown your work this week", href: "/profile", action: "", done: true };
   if (w.quietProject) return { id: "update", text: `Post an update on ${w.quietProject.title}`, href: `/feed?project=${w.quietProject.id}#composer`, action: "Post", done: false };
   return { id: "share", text: "Share what you built this week", href: "/feed#composer", action: "Post", done: false };
@@ -110,7 +110,7 @@ export function buildLoopSteps(w: WeekInput, s: { shownThisWeek: boolean; verifi
         : w.myPending > 0 ? `${plural(w.myPending, "milestone")} waiting ${solo(w) ? "to be signed" : "for your club"}`
         : solo(w) ? "Ask someone who saw your work to sign it" : !w.hasClub ? "Join your club, so its officers can verify your work" : "Ask your club to verify a milestone",
       cta: s.verified > 0 || w.myPending > 0 ? { label: "See your record", href: `/u/${s.me}#proof` }
-        : solo(w) ? { label: "Ask for a signature", href: "/projects" } : !w.hasClub ? { label: "Find your club", href: "/communities?tab=discover" } : { label: "Ask your club", href: "/projects" },
+        : solo(w) ? { label: "Ask for a signature", href: "/ask" } : !w.hasClub ? { label: "Find your club", href: "/communities?tab=discover" } : { label: "Ask your club", href: "/ask" },
     },
     {
       id: "found", title: "Get found",

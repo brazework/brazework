@@ -19,8 +19,10 @@ export function logSummary(items: LogItem[], now = new Date(), own = false): str
   const n = items.length;
   const s = items.filter(signed).length;
   const waiting = own ? items.filter((m) => m.status === "pending").length : 0;
+  // Logged with nobody asked yet (BRA-110): the owner's nudge to ask. Visitors never see these.
+  const unsigned = own ? items.filter((m) => m.status === "draft").length : 0;
   const latest = items.reduce((a, m) => (m.achieved_on > a ? m.achieved_on : a), items[0].achieved_on);
-  return [`${n} ${n === 1 ? "milestone" : "milestones"}`, ...(s ? [`${s} signed`] : []), ...(waiting ? [`${waiting} waiting`] : []), `latest ${shortDay(latest, now)}`].join(" · ");
+  return [`${n} ${n === 1 ? "milestone" : "milestones"}`, ...(s ? [`${s} signed`] : []), ...(waiting ? [`${waiting} waiting`] : []), ...(unsigned ? [`${unsigned} not signed yet`] : []), `latest ${shortDay(latest, now)}`].join(" · ");
 }
 
 // The most recent signed one, shown under the summary so the proof is visible without opening anything.

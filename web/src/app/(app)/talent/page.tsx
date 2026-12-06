@@ -61,7 +61,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
           <span className="bg-text grid size-12 place-items-center rounded-2xl text-surface"><Building2 className="size-5" /></span>
           <div>
             <h2 className="text-lg font-semibold">For verified companies and schools</h2>
-            <p className="mt-1 max-w-xl text-sm text-muted">Register your organization with a work email on its domain. Then search members by verified projects, the clubs that vouched for them and what they&apos;re open to. Messages you send land in their Requests, so they choose whether to reply.</p>
+            <p className="mt-1 max-w-xl text-sm text-muted">Register your organization with a work email on its domain. Then search members by verified projects, the clubs that verified them and what they&apos;re open to. Messages you send land in their Requests, so they choose whether to reply.</p>
           </div>
           <Button href="/org">Register your organization</Button>
         </Panel>

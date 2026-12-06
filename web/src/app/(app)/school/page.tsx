@@ -529,7 +529,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
           {!runs && !isFaculty && myMs.length > 0 && (
             <section id="your-record" aria-label="Your record" className="scroll-mt-24">
               <StudentHome weeks={myWeeks} total={mySignedAll} waiting={myWaitingAll} now={now}
-                askHref={myMs[0] ? `/projects/${myMs[0].project_id}#log` : undefined}
+                askHref={myMs[0] ? "/ask" : undefined}
                 accounts={myWhere.map((r) => ({ key: r.key, label: String(r.key), signed: r.signed, waiting: r.waiting ?? 0, href: r.href,
                   kind: r.key === "On your own" ? "On your own" : studying.some((c) => r.href === `/c/${c.id}`) ? "Class" : "Club" }))}
                 activity={[...myMs].sort((a, b) => (b.reviewed_at ?? b.created_at).localeCompare(a.reviewed_at ?? a.created_at)).slice(0, 8)

@@ -7,11 +7,11 @@ import type { Email } from "@/lib/email";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function buildProofSharedEmail(p: { to: string; member: string; title: string; cardUrl: string; signupUrl: string }): Email {
-  const who = p.member.trim() || "Someone you vouched for";
-  const subject = `${who} shared the work you vouched for`;
+  const who = p.member.trim() || "Someone whose work you signed";
+  const subject = `${who} shared the work you signed`;
   const text = [
     "Hi,", "",
-    `${who} shared a result you vouched for on Brazework, with your name on it:`, "",
+    `${who} shared a result you signed on Brazework, with your name on it:`, "",
     `  "${p.title}"`, `  ${p.cardUrl}`, "",
     "Want a record like this for your own work? It's free, and the people who saw it can sign it:",
     `  ${p.signupUrl}`, "",
@@ -19,7 +19,7 @@ export function buildProofSharedEmail(p: { to: string; member: string; title: st
   ].join("\n");
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">
 <p>Hi,</p>
-<p><b>${esc(who)}</b> shared a result you vouched for on Brazework, with your name on it:</p>
+<p><b>${esc(who)}</b> shared a result you signed on Brazework, with your name on it:</p>
 <blockquote style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #111;background:#f6f6f6"><b>${esc(p.title)}</b></blockquote>
 <p><a href="${esc(p.cardUrl)}" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">See the card</a></p>
 <p>Want a record like this for your own work? It's free, and the people who saw it can sign it: <a href="${esc(p.signupUrl)}">start your record</a>.</p>

@@ -19,7 +19,7 @@ test("the plan email asks the professor, by class, and carries the link once", (
 
 test("the result email names one result, or the first and how many more", () => {
   const one = buildClassResultEmail({ member: "Ben Cho", project: "Wind tunnel balance", className: "ME 410", first: "Drag within 0.5%", count: 1, link: "https://brazework.com/vouch/r1" });
-  assert.equal(one.subject, "Ben Cho asked you to sign the result of their ME 410 project");
+  assert.equal(one.subject, "ME 410: Ben Cho asked you to sign \"Drag within 0.5%\"");
   assert.match(one.text, /\n {2}"Drag within 0\.5%"\n/);
   assert.ok(!/more result/.test(one.text) && !/same page/.test(one.text));
   const three = buildClassResultEmail({ member: "Ben Cho", project: "Wind tunnel balance", className: "ME 410", first: "Drag within 0.5%", count: 3, link: "https://brazework.com/vouch/r1" });
@@ -64,4 +64,15 @@ test("the export's Class sign-off column", () => {
   assert.equal(signoffLabel("result"), "Result, signed at the end");
   assert.equal(signoffLabel(""), "");
   assert.equal(signoffLabel(undefined), "");
+});
+
+test("BRA-53: a class result's email shows the first result's date, details and evidence before the button", () => {
+  const e = buildClassResultEmail({ member: "Ben Cho", project: "Wind tunnel", className: "ME 410", first: "Drag within 0.5%", count: 1, link: "https://brazework.com/vouch/x",
+    facts: { date: "2026-12-05", detail: "Three runs at 20 m/s.", evidence: ["https://example.com/run.mp4", "nope"] } });
+  assert.match(e.text, /December 5, 2026/);
+  assert.match(e.text, /Three runs at 20 m\/s\./);
+  assert.match(e.text, /https:\/\/example\.com\/run\.mp4/);
+  assert.ok(!e.text.includes("nope"));
+  assert.ok(e.html.indexOf("Three runs") < e.html.indexOf("See the result and sign"));
+  assert.match(e.text, /about a minute/);
 });

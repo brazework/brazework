@@ -302,7 +302,7 @@ export function goalLine(s: Scopes): string {
 // After a milestone with no club: who signs it. Only a token that can post may email someone.
 function signLine(s: Scopes): string {
   if (s.canPost) return "If there's no club, offer to ask the person who saw it to sign (request_signature), and only send it after I say who and yes.";
-  return "If there's no club, tell me to ask the person who saw it from the milestone in Brazework (“Ask someone to vouch”): this token can't email anyone for me.";
+  return "If there's no club, tell me to ask the person who saw it from the milestone in Brazework (“Ask them to sign”): this token can't email anyone for me.";
 }
 
 /** The message a prompt sends, for this member's field and what their token may do. */
@@ -370,7 +370,7 @@ export function promptText(name: string, args: Record<string, string | undefined
           : `3. ${READ_ONLY}`,
       ].join("\n");
     case "ask_signature":
-      if (!s.canPost) return `I want someone who saw my work to sign one of my Brazework milestones. This token can't send asks (it would email someone for me), so tell me to open the milestone in Brazework and use “Ask someone to vouch”, or to turn on “Can post” for this token in Settings → Your tools.`;
+      if (!s.canPost) return `I want someone who saw my work to sign one of my Brazework milestones. This token can't send asks (it would email someone for me), so tell me to open the milestone in Brazework and use “Ask them to sign”, or to turn on “Can post” for this token in Settings → Your tools.`;
       return [
         `I want someone who saw my work to sign one of my Brazework milestones${args.who?.trim() ? `: ${args.who.trim().slice(0, 120)}` : ""}.`,
         "1. Call my_projects and list my open_milestones (waiting for a club or a signature). Ask me which one.",

@@ -169,15 +169,15 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
     await first.getByLabel(/Your role/).fill("Professor");
     await first.getByLabel("What did you see them do?").fill("I watched the calibration in the lab and checked the readings against the reference loads.");
     await first.getByLabel("How do you know their work?").fill("I teach their ME 410 capstone");
-    await first.getByRole("button", { name: "Vouch", exact: true }).click();
-    await p.getByText("Your vouch is on their record").waitFor({ timeout: 15000 });
+    await first.getByRole("button", { name: "Sign it", exact: true }).click();
+    await p.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
     const more = p.locator('section[aria-labelledby="more-h"]');
     // Other asks to the same address may be waiting too (other specs on the stack); these two are ours.
     await more.getByText(/more asks? (is|are) waiting for you/).waitFor();
     await more.getByLabel("Your name").fill("Maya Patel");
     for (const m of results.slice(1)) {
       const li = more.getByRole("listitem", { name: m.title });
-      await li.getByText("Vouch", { exact: true }).click();
+      await li.getByText("Sign", { exact: true }).click();
       await li.getByLabel("What did you see them do?").fill("I was there for this one and saw it work myself in the lab.");
       await li.getByLabel("How do you know their work?").fill("I teach their ME 410 capstone");
     }
@@ -250,6 +250,32 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
     await phoneFits(p);
     await ctx.close();
   });
+
+  // Home's "Ask for a signature" (BRA-103) and the professor as a one-tap signer (BRA-104): /ask lists
+  // Ben's projects; the class project opens Add milestone with Maya picked, no email to type, and the
+  // result lands on the class with the professor asked.
+  await step("/ask picks the project, and on a class project the professor is one tap: no email, asked on the class", async () => {
+    await go(page, "/ask");
+    const row = page.getByRole("list", { name: "Your projects" }).getByRole("link", { name: new RegExp(projectTitle) });
+    if ((await row.getAttribute("href")) !== `/projects/${project}?ask=1#milestones`) throw new Error(`the class project's row: ${await row.getAttribute("href")}`);
+    await row.click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("radio", { name: /Maya Patel/, checked: true }).waitFor({ timeout: 15000 });
+    if (await dialog.locator('input[name="vouchEmail"]').count()) throw new Error("the professor path asks for an email");
+    const title = `One-tap result ${run}`;
+    await dialog.locator('input[name="title"]').fill(title);
+    await dialog.locator('input[name="evidence"]').fill("https://github.com/acme/balance/pull/7");
+    const before = outboxLines().length;
+    await dialog.getByRole("button", { name: "Ask them to sign" }).click();
+    await dialog.getByRole("heading", { name: "Sent for signing" }).waitFor({ timeout: 15000 });
+    const m = psql(`select community_id || '|' || status from public.milestones where owner_id = '${ben}' and title = '${title}'`);
+    if (m !== `${cls}|pending`) throw new Error(`the result: ${m}`);
+    if (OUTBOX) {
+      const ask = psql(`select count(*) from public.milestone_vouches v join public.milestones m on m.id = v.milestone_id where m.title = '${title}' and v.class_id = '${cls}' and v.state = 'asked' and v.email = 'maya@forge.test'`);
+      if (ask !== "1") throw new Error(`the professor's ask: ${ask}`);
+      linkFromOutbox(before, /\/vouch\/([A-Za-z0-9_-]{43})/);
+    }
+  }, page);
 
   psql(`delete from public.notifications where project_id = '${project}';
     delete from public.projects where id = '${project}'; delete from public.communities where id = '${cls}';

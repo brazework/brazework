@@ -5,6 +5,11 @@
 // 2. The member sees "Signed by …" on their profile.
 // 3. Asking from the app: a throwaway inbox is refused, and when the email can't go out (it's off in this
 //    stack), nothing is left waiting.
+// 4. Log it now, ask later (BRA-110): "Just log it" saves a draft with no evidence and nobody asked; a
+//    visitor doesn't see it; /ask lists it under "Not signed yet"; on the milestone, add evidence, then ask.
+//    With email off (CI) the ask is refused and it stays not signed; with the local outbox on
+//    (E2E_OUTBOX) it waits for the signer. A teammate's own draft, on a project they don't own, gets
+//    the same ask.
 // The ask is seeded straight into the database with a known link, because the real link only ever
 // exists in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
@@ -26,6 +31,26 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     psql(`insert into public.milestone_vouches (milestone_id, requested_by, email, relationship, token_hash) values ('${ms}', '${ben}', 'prof.lee@utexas.edu', 'professor', '${hash}');`);
   });
 
+  // BRA-105: a chip puts the cursor at the end of its own field, so typing continues the sentence there,
+  // even when another field had the cursor. On a desktop and on a phone-sized screen; nothing is sent.
+  for (const [label, viewport] of [["desktop", { width: 1280, height: 900 }], ["phone", { width: 375, height: 812 }]]) {
+    await step(`a quick-answer chip types into its own field (${label})`, async () => {
+      const ctx = await b.newContext({ viewport, hasTouch: label === "phone" });
+      const page = await ctx.newPage();
+      await page.goto(`${BASE}/vouch/${token}`, { waitUntil: "networkidle" });
+      const saw = page.getByLabel("What did you see them do?"), knows = page.getByLabel("How do you know their work?");
+      await knows.click();
+      await page.getByRole("button", { name: "I saw them…" }).click();
+      await page.keyboard.type("run the thrust stand");
+      if ((await saw.inputValue()) !== "I saw them run the thrust stand") throw new Error(`the saw field reads "${await saw.inputValue()}"`);
+      if ((await knows.inputValue()) !== "") throw new Error(`typing landed in "How do you know their work?": "${await knows.inputValue()}"`);
+      await page.getByRole("button", { name: "I'm their professor…" }).click();
+      await page.keyboard.type("in ME 410");
+      if ((await knows.inputValue()) !== "I'm their professor in ME 410") throw new Error(`the knows field reads "${await knows.inputValue()}"`);
+      await ctx.close();
+    });
+  }
+
   await step("the person asked opens the link signed out and vouches", async () => {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
@@ -38,12 +63,12 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await page.getByLabel("Your role").fill("Assistant Professor");
     await page.getByLabel("What did you see them do?").fill("I watched the calibration run in the propulsion lab; the readings matched the reference weights.");
     await page.getByLabel("How do you know their work?").fill("I'm his research advisor");
-    await page.getByRole("button", { name: "Vouch", exact: true }).click();
-    await page.getByText("Your vouch is on their record").waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: "Sign it", exact: true }).click();
+    await page.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
     const row = psql(`select status || '|' || vouched_by from public.milestones where title = '${title}'`);
     if (row !== "verified|Dr. Priya Lee, Assistant Professor · utexas.edu") throw new Error("milestone after vouching: " + row);
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByText("You've already vouched for this").waitFor({ timeout: 10000 });
+    await page.getByText("You've already signed this").waitFor({ timeout: 10000 });
     await ctx.close();
   });
 
@@ -87,8 +112,8 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await signer.getByLabel("Your role").fill("Staff Engineer");
     await signer.getByLabel("What did you see them do?").fill("I reviewed the PRs and watched p95 drop on the dashboard after the deploy.");
     await signer.getByLabel("How do you know their work?").fill("I'm his tech lead");
-    await signer.getByRole("button", { name: "Vouch", exact: true }).click();
-    await signer.getByText("Your vouch is on their record").waitFor({ timeout: 15000 });
+    await signer.getByRole("button", { name: "Sign it", exact: true }).click();
+    await signer.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
     await ctx.close();
     await go(page, `/u/${ben}`);
     await page.getByText("Signed by Sam Rivera, Staff Engineer · northwind-payments.io (company not verified)").first().waitFor({ timeout: 15000 });
@@ -103,16 +128,103 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await dialog.locator('input[name="title"]').fill(t2);
     await dialog.locator('input[name="evidence"]').fill("https://github.com/acme/rig/pull/11");
     await dialog.locator('input[name="vouchEmail"]').fill("prof.lee@mailinator.com");
-    await dialog.getByRole("button", { name: "Ask them to vouch" }).click();
+    await dialog.getByRole("button", { name: "Ask them to sign" }).click();
     await dialog.getByRole("alert").waitFor({ timeout: 15000 });
     const msg1 = await dialog.getByRole("alert").innerText();
     if (!/throwaway inbox|isn't available/.test(msg1)) throw new Error("unexpected message for a throwaway inbox: " + msg1);
     await dialog.locator('input[name="vouchEmail"]').fill("prof.lee@utexas.edu");
-    await dialog.getByRole("button", { name: "Ask them to vouch" }).click();
+    await dialog.getByRole("button", { name: "Ask them to sign" }).click();
     await page.waitForTimeout(1500);
     const left = psql(`select count(*) from public.milestones where title = '${t2}'`);
     if (left !== "0") throw new Error(`a milestone was left waiting on an ask that never went out (${left})`);
   }, page);
+
+  const later = `Log-later e2e: first spin of the reaction wheel (${Date.now()})`;
+  await step("just log it: no evidence, nobody asked, only Ben sees it", async () => {
+    await go(page, "/projects/p1");
+    await page.getByRole("button", { name: "Add milestone" }).first().click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("radio", { name: /Just log it/ }).click();
+    await dialog.locator("[data-later-note]").waitFor();
+    await dialog.locator('input[name="title"]').fill(later);
+    await dialog.getByRole("button", { name: "Log it" }).click();
+    await dialog.getByRole("heading", { name: "Logged" }).waitFor({ timeout: 15000 });
+    const row = psql(`select status || '|' || coalesce(community_id, '') || '|' || evidence from public.milestones where title = '${later}'`);
+    if (row !== "draft||") throw new Error(`logged for later: ${row}`);
+    await dialog.getByRole("button", { name: "Done" }).click();
+  }, page);
+
+  await step("a visitor doesn't see what isn't signed yet", async () => {
+    const maya = await as(b, "maya@forge.test");
+    await go(maya, `/u/${ben}`);
+    await maya.getByRole("heading").first().waitFor({ timeout: 15000 });
+    if (await maya.getByText(later).count()) throw new Error("a visitor sees a milestone nobody signed");
+    await go(maya, "/projects/p1");
+    if (await maya.getByText(later).count()) throw new Error("a visitor sees it on the project");
+    await maya.context().close();
+  });
+
+  await step("/ask lists it under Not signed yet; on the milestone, evidence first, then the ask", async () => {
+    await go(page, "/ask");
+    await page.getByText("Getting ready to apply?").waitFor({ timeout: 15000 });
+    await page.getByRole("list", { name: "Not signed yet" }).getByRole("link", { name: new RegExp(later.replace(/[()]/g, "\\$&")) }).click();
+    await page.waitForURL(/\/projects\/p1#milestone-/, { timeout: 15000 });
+    const row = page.locator('li[id^="milestone-"]', { has: page.getByText(later, { exact: true }) });
+    await row.locator("[data-unsigned]").getByText("Not signed yet · only you see it").waitFor({ timeout: 15000 });
+    await row.getByRole("button", { name: "Add evidence" }).click();
+    await row.getByLabel("Evidence link").fill("https://github.com/acme/rig/pull/12");
+    await row.getByRole("button", { name: "Save evidence" }).click();
+    await row.getByRole("button", { name: "Ask someone to sign", exact: true }).click();
+    await row.getByLabel("Signer’s email").fill("prof.lee@utexas.edu");
+    await row.getByRole("button", { name: "Send signature request" }).click();
+    if (process.env.E2E_OUTBOX) {
+      await row.getByText("Signature request sent.").waitFor({ timeout: 15000 });
+      await row.getByText("Waiting for a signature").waitFor();
+      const st = psql(`select m.status || '|' || v.state from public.milestones m join public.milestone_vouches v on v.milestone_id = m.id where m.title = '${later}'`);
+      if (st !== "pending|asked") throw new Error(`after asking: ${st}`);
+    } else {
+      await row.getByRole("alert").getByText(/Email isn't available/).waitFor({ timeout: 15000 });
+      // Evidence added after logging goes with the milestone's other links (milestone-late-evidence.sql).
+      const st = psql(`select status || '|' || (evidence || coalesce(evidence_items -> 0 ->> 'url', '')) from public.milestones where title = '${later}'`);
+      if (st !== "draft|https://github.com/acme/rig/pull/12") throw new Error(`with email off it should stay not signed, with its evidence: ${st}`);
+    }
+    psql(`delete from public.milestones where title = '${later}'`);
+  }, page);
+
+  await step("a teammate logs one on Ben's project and can ask about it later", async () => {
+    const josh = psql("select id from auth.users where email = 'josh@forge.test'");
+    const t4 = `Log-later e2e: teammate bench test (${Date.now()})`;
+    // Only a membership this step adds is removed after.
+    const had = psql(`select count(*) from public.project_members where project_id = 'p1' and uid = '${josh}'`) !== "0";
+    if (!had) psql(`insert into public.project_members (project_id, uid, role) values ('p1', '${josh}', 'member')`);
+    const jp = await as(b, "josh@forge.test");
+    try {
+      await go(jp, "/projects/p1");
+      await jp.getByRole("button", { name: "Add milestone" }).first().click();
+      const dialog = jp.locator("dialog[open]");
+      await dialog.getByRole("radio", { name: /Just log it/ }).click();
+      await dialog.locator('input[name="title"]').fill(t4);
+      await dialog.locator('input[name="evidence"]').fill("https://github.com/acme/rig/pull/14");
+      await dialog.getByRole("button", { name: "Log it" }).click();
+      await dialog.getByRole("heading", { name: "Logged" }).waitFor({ timeout: 15000 });
+      await dialog.getByRole("button", { name: "Done" }).click();
+      await jp.reload({ waitUntil: "networkidle" });
+      const row = jp.locator('li[id^="milestone-"]', { has: jp.getByText(t4, { exact: true }) });
+      await row.getByRole("button", { name: "Ask someone to sign", exact: true }).click();
+      await row.getByLabel("Signer’s email").fill("prof.lee@utexas.edu");
+      await row.getByRole("button", { name: "Send signature request" }).click();
+      if (process.env.E2E_OUTBOX) await row.getByText("Signature request sent.").waitFor({ timeout: 15000 });
+      else await row.getByRole("alert").getByText(/Email isn't available/).waitFor({ timeout: 15000 });
+      // Ben, who owns the project, doesn't see his teammate's unsigned log.
+      await go(page, "/projects/p1");
+      await page.getByRole("button", { name: "Add milestone" }).first().waitFor({ timeout: 15000 });
+      if (await page.getByText(t4).count()) throw new Error("the project owner sees a teammate's unsigned log");
+    } finally {
+      try { psql(`delete from public.milestones where title = '${t4}'`); } catch { /* the membership still goes */ }
+      if (!had) psql(`delete from public.project_members where project_id = 'p1' and uid = '${josh}'`);
+      await jp.context().close();
+    }
+  });
 
   await b.close();
   summary();

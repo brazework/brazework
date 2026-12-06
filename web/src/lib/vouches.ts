@@ -71,7 +71,7 @@ export async function answerVouch(input: { token: string; vouch: boolean; name: 
   const d = v.data;
   const { data, error } = await supabase.rpc("answer_vouch", { p_token_hash: hash(d.token), p_vouch: d.vouch, p_name: d.name, p_title: d.title, p_saw: d.saw, p_knows_from: d.knowsFrom });
   if (error) return { ok: false, message: reason(error) };
-  return { ok: true, message: data === "vouched" ? "Thank you. Your vouch is on their record, with your name on it." : "Done. We've let them know, and nothing was added to their record." };
+  return { ok: true, message: data === "vouched" ? "Thank you. Your signature is on their record, with your name on it." : "Done. We've let them know, and nothing was added to their record." };
 }
 
 /** For the vouch page: what the link is about (null when it isn't a live link). */
@@ -116,7 +116,7 @@ export async function answerVouches(input: { token: string; name: string; title:
   const { data, error } = await supabase.rpc("answer_vouches", { p_token_hash: hash(v.data.token), p_name: v.data.name, p_title: v.data.title, p_items: items });
   if (error) return { ok: false, message: reason(error) };
   const rows = (data ?? []) as { id: number; ok: boolean; result?: string; message?: string }[];
-  const results = rows.map((r) => ({ id: Number(r.id), ok: r.ok, message: r.ok ? (r.result === "vouched" ? "Vouched." : "Declined.") : r.message ?? "That one didn't go through." }));
+  const results = rows.map((r) => ({ id: Number(r.id), ok: r.ok, message: r.ok ? (r.result === "vouched" ? "Signed." : "Declined.") : r.message ?? "That one didn't go through." }));
   const done = results.filter((r) => r.ok).length;
   return { ok: done > 0, results, message: done === results.length ? `Done: ${done} answered. Thank you.` : `${done} of ${results.length} answered. The rest say why below.` };
 }
