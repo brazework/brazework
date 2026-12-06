@@ -4,12 +4,13 @@ import { dbFeatures } from "@/lib/db-features";
 import { friendlyError } from "@/lib/forge";
 import { mediaUrl } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
+import { photosOf } from "@/lib/photos";
 
 // Sending a post to people: into your direct conversations and group chats, as a message carrying
 // the post's link, which chat bubbles turn into a preview card (postPreview). Nothing new in the
 // database: each send is an ordinary message, under every rule messages already have.
 
-export type ShareTarget = { kind: "dm" | "group"; id: string; title: string; subtitle: string; first?: string; last?: string };
+export type ShareTarget = { kind: "dm" | "group"; id: string; title: string; subtitle: string; first?: string; last?: string; photo?: string | null };
 
 export async function shareTargets(): Promise<ShareTarget[]> {
   const { supabase, user } = await getViewer();
@@ -20,10 +21,12 @@ export async function shareTargets(): Promise<ShareTarget[]> {
     (await dbFeatures()).groupChats ? supabase.rpc("my_chats") : Promise.resolve({ data: [] }),
   ]);
   type Row = { id: string; user_a: string; user_b: string; people: Record<string, { firstName?: string; lastName?: string; headline?: string }> };
-  const people: ShareTarget[] = ((dms.data ?? []) as Row[]).map((c) => {
+  const dmRows = (dms.data ?? []) as Row[];
+  const pics = await photosOf(supabase, dmRows.map((c) => (c.user_a === me ? c.user_b : c.user_a)));
+  const people: ShareTarget[] = dmRows.map((c) => {
     const other = c.user_a === me ? c.user_b : c.user_a;
     const p = c.people?.[other] ?? {};
-    return { kind: "dm", id: c.id, title: `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim() || "Brazework member", subtitle: p.headline ?? "", first: p.firstName ?? "", last: p.lastName ?? "" };
+    return { kind: "dm", id: c.id, title: `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim() || "Brazework member", subtitle: p.headline ?? "", first: p.firstName ?? "", last: p.lastName ?? "", photo: pics[other] ?? null };
   });
   const chats: ShareTarget[] = ((groups.data ?? []) as { id: string; kind: string; title: string; subtitle: string }[]).map((g) => ({ kind: "group", id: g.id, title: g.title, subtitle: g.subtitle }));
   return [...people, ...chats];

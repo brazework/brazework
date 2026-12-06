@@ -1,6 +1,7 @@
 // Chats and pictures: the sidebar calls Messages "Chats"; the connections list shows each person's
 // profile photo; a club's picture shows on its club page, in the Groups list and in the chat header,
-// and its owner can change it from the club page. A chat opens at its newest message, centred in its
+// and its owner can change it from the club page. Profile photos show everywhere a person does: on a
+// comment, in the projects list, and on a project's "Built by". A chat opens at its newest message, centred in its
 // pane; hovering a message shows only its tools; scrolled back, Latest takes you down.
 const { execSync } = require("child_process");
 const { step, browser, as, go, summary } = require("./lib.cjs");
@@ -12,10 +13,14 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
   const josh = id("josh@forge.test"), cara = id("cara@forge.test"), ben = id("ben@forge.test");
   const caraWas = psql(`select avatar_path from public.profiles where id = '${cara}'`);
   const logoWas = psql("select logo_path from public.communities where id = 'rkt'");
+  const benWas = psql(`select avatar_path from public.profiles where id = '${ben}'`);
+  const benPost = psql(`select id from public.posts where author_id = '${ben}' and body like 'Static fire #3%' limit 1`);
   const hadPair = psql(`select count(*) from public.connections where least(from_id, to_id) = least('${josh}'::uuid, '${cara}'::uuid) and greatest(from_id, to_id) = greatest('${josh}'::uuid, '${cara}'::uuid)`) !== "0";
   if (!hadPair) psql(`insert into public.connections (from_id, to_id, status, accepted_at) values ('${cara}', '${josh}', 'accepted', now())`);
   psql(`update public.profiles set avatar_path = '${cara}/e2e-face.webp' where id = '${cara}'`);
   psql(`update public.communities set logo_path = '${ben}/e2e-club.webp' where id = 'rkt'`);
+  psql(`update public.profiles set avatar_path = '${ben}/e2e-ben.webp' where id = '${ben}'`);
+  psql(`insert into public.comments (post_id, author_id, author_first, author_last, body) values ('${benPost}', '${cara}', 'Cara', 'Nguyen', 'e2e-look comment with a face')`);
   const b = await browser();
   const page = await as(b, "josh@forge.test");
   try {
@@ -31,6 +36,23 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
       await row.waitFor({ timeout: 15000 });
       const src = await row.locator("img").first().getAttribute("src");
       if (!src || !src.includes("e2e-face.webp")) throw new Error(`the photo isn't Cara's (${src})`);
+    }, page);
+
+    await step("a comment shows its writer's photo, not just initials", async () => {
+      await go(page, `/post/${benPost}`);
+      const comments = page.getByRole("region", { name: "Comments" });
+      await comments.getByText("e2e-look comment with a face").waitFor({ timeout: 15000 });
+      const srcs = await comments.locator("img").evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? ""));
+      if (!srcs.some((s) => s.includes("e2e-face.webp"))) throw new Error(`no photo on Cara's comment (${srcs.join(", ")})`);
+    }, page);
+
+    await step("the projects list and a project's Built by show the owner's photo", async () => {
+      await go(page, "/projects");
+      const row = page.locator("article, li, div").filter({ has: page.getByRole("link", { name: "Liquid engine test stand" }) }).filter({ has: page.locator('img[src*="e2e-ben.webp"]') }).last();
+      await row.waitFor({ timeout: 15000 });
+      await go(page, "/projects/p1");
+      const by = page.locator('a[href^="/u/"]').filter({ has: page.locator('img[src*="e2e-ben.webp"]') }).first();
+      await by.waitFor({ timeout: 15000 });
     }, page);
 
     await step("the club's picture shows in the Groups list and the chat header", async () => {
@@ -90,6 +112,8 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
   } finally {
     psql(`update public.profiles set avatar_path = '${caraWas}' where id = '${cara}'`);
     psql(`update public.communities set logo_path = '${logoWas}' where id = 'rkt'`);
+    psql(`update public.profiles set avatar_path = '${benWas}' where id = '${ben}'`);
+    psql(`delete from public.comments where body = 'e2e-look comment with a face'`);
     if (!hadPair) psql(`delete from public.connections where from_id = '${cara}' and to_id = '${josh}'`);
   }
 

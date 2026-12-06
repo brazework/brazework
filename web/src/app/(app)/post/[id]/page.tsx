@@ -8,6 +8,7 @@ import { EmptyState, Skeleton } from "@/components/app/page-ui";
 import { type Post } from "@/lib/forge";
 import { projectsForPosts } from "@/lib/project-posts";
 import { dbFeatures, postSelect } from "@/lib/db-features";
+import { photosOf } from "@/lib/photos";
 import { getViewer } from "@/lib/supabase/server";
 import { PostCard } from "../../feed/post-card";
 import { CommentForm, CommentThread, type ThreadComment } from "./comments-client";
@@ -46,7 +47,9 @@ async function PostView({ params }: { params: PageProps<"/post/[id]">["params"] 
     supabase.from("likes").select("post_id").eq("post_id", id).eq("user_id", user.id),
     supabase.from("comments").select(threads ? "id, author_id, author_first, author_last, body, created_at, parent_id, edited_at, like_count" : "id, author_id, author_first, author_last, body, created_at").eq("post_id", id).order("created_at", { ascending: true }).limit(200),
   ]);
-  const list = (comments.data ?? []) as unknown as ThreadComment[];
+  const raw = (comments.data ?? []) as unknown as ThreadComment[];
+  const pics = await photosOf(supabase, raw.map((c) => c.author_id));
+  const list = raw.map((c) => ({ ...c, photo: pics[c.author_id] ?? null }));
   // Which of these comments you liked.
   const { data: myLikes } = threads && list.length ? await supabase.from("comment_likes").select("comment_id").eq("user_id", user.id).in("comment_id", list.map((c) => c.id)) : { data: [] };
   const projects = await projectsForPosts(supabase, [post]);
