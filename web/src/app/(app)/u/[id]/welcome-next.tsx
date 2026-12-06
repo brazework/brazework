@@ -6,7 +6,8 @@ import { addMilestoneEvidence } from "@/lib/milestones";
 import { RELATIONSHIPS } from "@/lib/vouch-email";
 import { requestVouch } from "@/lib/vouches";
 
-export function WelcomeNext({ id, hasEvidence, student }: { id: string; hasEvidence: boolean; student: boolean }) {
+// Also on a project's milestone that isn't signed yet (BRA-110): `onSent` lets the row show it's waiting.
+export function WelcomeNext({ id, hasEvidence, student, onSent, onEvidence }: { id: string; hasEvidence: boolean; student: boolean; onSent?: () => void; onEvidence?: (url: string) => void }) {
   const [added, setAdded] = useState(false);
   const [open, setOpen] = useState(false);
   const [linkedin, setLinkedin] = useState(false);
@@ -27,6 +28,7 @@ export function WelcomeNext({ id, hasEvidence, student }: { id: string; hasEvide
         const result = await addMilestoneEvidence(id, String(data.get("evidence") ?? ""));
         if (!result.ok) { setError(result.message); return; }
         setAdded(true);
+        onEvidence?.(String(data.get("evidence") ?? ""));
         setOpen(false);
         return;
       }
@@ -37,6 +39,7 @@ export function WelcomeNext({ id, hasEvidence, student }: { id: string; hasEvide
         return;
       }
       setSent(true);
+      onSent?.();
     });
   }
 

@@ -2,7 +2,7 @@
 // (id 501) and linked bencho/flight-computer to his project p1 (inserted here, as the server does).
 // A stand-in GitHub on :3999 answers for that repo: PR #12 is his and merged, PR #13 is someone
 // else's, commit c0ffee1 is his but only on a branch, release v1.0 was published by a CI bot from
-// his commit. Checks: "No one yet" backs his own merged work and shows "Backed by GitHub", never
+// his commit. Checks: "Back it with GitHub" backs his own merged work and shows "Backed by GitHub", never
 // "Verified", and names the reviewers who approved that pull request on GitHub (approved-by.sql);
 // someone else's work, an unmerged commit and the same PR twice are refused in plain
 // words and nothing is saved; Maya sees the backed milestone on his profile; a company sees it only
@@ -74,7 +74,7 @@ function startGitHub() {
     const card = page.locator("article, li, div").filter({ hasText: "Liquid engine test stand" }).filter({ has: page.getByRole("button", { name: /Add milestone/ }) }).last();
     await card.getByRole("button", { name: /Add milestone/ }).click();
     const dlg = page.locator("dialog[open]");
-    await dlg.getByRole("radio", { name: /No one yet/ }).click();
+    await dlg.getByRole("radio", { name: /Back it with GitHub/ }).click();
     await dlg.locator('input[name="title"]').fill(title);
     await dlg.locator('input[name="evidence"]').fill(evidence);
     await dlg.getByRole("button", { name: "Back it with GitHub" }).click();

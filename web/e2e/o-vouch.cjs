@@ -5,6 +5,10 @@
 // 2. The member sees "Signed by …" on their profile.
 // 3. Asking from the app: a throwaway inbox is refused, and when the email can't go out (it's off in this
 //    stack), nothing is left waiting.
+// 4. Log it now, ask later (BRA-110): "Just log it" saves a draft with no evidence and nobody asked; a
+//    visitor doesn't see it; /ask lists it under "Not signed yet"; on the milestone, add evidence, then ask.
+//    With email off (CI) the ask is refused and it stays not signed; with the local outbox on
+//    (E2E_OUTBOX) it waits for the signer.
 // The ask is seeded straight into the database with a known link, because the real link only ever
 // exists in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
@@ -132,6 +136,57 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await page.waitForTimeout(1500);
     const left = psql(`select count(*) from public.milestones where title = '${t2}'`);
     if (left !== "0") throw new Error(`a milestone was left waiting on an ask that never went out (${left})`);
+  }, page);
+
+  const later = `Log-later e2e: first spin of the reaction wheel (${Date.now()})`;
+  await step("just log it: no evidence, nobody asked, only Ben sees it", async () => {
+    await go(page, "/projects/p1");
+    await page.getByRole("button", { name: "Add milestone" }).first().click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("radio", { name: /Just log it/ }).click();
+    await dialog.locator("[data-later-note]").waitFor();
+    await dialog.locator('input[name="title"]').fill(later);
+    await dialog.getByRole("button", { name: "Log it" }).click();
+    await dialog.getByRole("heading", { name: "Logged" }).waitFor({ timeout: 15000 });
+    const row = psql(`select status || '|' || coalesce(community_id, '') || '|' || evidence from public.milestones where title = '${later}'`);
+    if (row !== "draft||") throw new Error(`logged for later: ${row}`);
+    await dialog.getByRole("button", { name: "Done" }).click();
+  }, page);
+
+  await step("a visitor doesn't see what isn't signed yet", async () => {
+    const maya = await as(b, "maya@forge.test");
+    await go(maya, `/u/${ben}`);
+    await maya.getByRole("heading").first().waitFor({ timeout: 15000 });
+    if (await maya.getByText(later).count()) throw new Error("a visitor sees a milestone nobody signed");
+    await go(maya, "/projects/p1");
+    if (await maya.getByText(later).count()) throw new Error("a visitor sees it on the project");
+    await maya.context().close();
+  });
+
+  await step("/ask lists it under Not signed yet; on the milestone, evidence first, then the ask", async () => {
+    await go(page, "/ask");
+    await page.getByText("Getting ready to apply?").waitFor({ timeout: 15000 });
+    await page.getByRole("list", { name: "Not signed yet" }).getByRole("link", { name: new RegExp(later.replace(/[()]/g, "\\$&")) }).click();
+    await page.waitForURL(/\/projects\/p1#milestone-/, { timeout: 15000 });
+    const row = page.locator('li[id^="milestone-"]', { has: page.getByText(later, { exact: true }) });
+    await row.locator("[data-unsigned]").getByText("Not signed yet · only you see it").waitFor({ timeout: 15000 });
+    await row.getByRole("button", { name: "Add evidence" }).click();
+    await row.getByLabel("Evidence link").fill("https://github.com/acme/rig/pull/12");
+    await row.getByRole("button", { name: "Save evidence" }).click();
+    await row.getByRole("button", { name: "Ask someone to sign", exact: true }).click();
+    await row.getByLabel("Signer’s email").fill("prof.lee@utexas.edu");
+    await row.getByRole("button", { name: "Send signature request" }).click();
+    if (process.env.E2E_OUTBOX) {
+      await row.getByText("Signature request sent.").waitFor({ timeout: 15000 });
+      const st = psql(`select m.status || '|' || v.state from public.milestones m join public.milestone_vouches v on v.milestone_id = m.id where m.title = '${later}'`);
+      if (st !== "pending|asked") throw new Error(`after asking: ${st}`);
+    } else {
+      await row.getByRole("alert").getByText(/Email isn't available/).waitFor({ timeout: 15000 });
+      // Evidence added after logging goes with the milestone's other links (milestone-late-evidence.sql).
+      const st = psql(`select status || '|' || (evidence || coalesce(evidence_items -> 0 ->> 'url', '')) from public.milestones where title = '${later}'`);
+      if (st !== "draft|https://github.com/acme/rig/pull/12") throw new Error(`with email off it should stay not signed, with its evidence: ${st}`);
+    }
+    psql(`delete from public.milestones where title = '${later}'`);
   }, page);
 
   await b.close();

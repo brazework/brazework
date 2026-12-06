@@ -37,6 +37,11 @@ test("only the owner sees the waiting count in the summary", () => {
   assert.equal(logSummary(log, now), "5 milestones · 3 signed · latest Nov 18");
 });
 
+test("only the owner sees what isn't signed yet: logged now, to ask later (BRA-110)", () => {
+  const withDraft = [...log, ms("f", "draft", "2026-11-20"), ms("g", "draft", "2026-11-01")];
+  assert.equal(logSummary(withDraft, now, true), "7 milestones · 3 signed · 1 waiting · 2 not signed yet · latest Nov 20");
+});
+
 test("a single milestone isn't folded under a summary of itself", () => {
   assert.equal(logFolds([ms("x", "verified", "2026-01-01")]), false);
   assert.equal(logFolds(log), true);
