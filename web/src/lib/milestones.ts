@@ -28,14 +28,17 @@ export type MilestoneState = { ok: boolean; message: string; linkedin?: boolean;
 const add = z.object({
   projectId: z.string().min(1).max(64),
   // Either the club that saw it, or someone who saw it (any real address; throwaway inboxes are refused).
-  verifyBy: z.enum(["club", "vouch", "data"]),
+  // "later" (BRA-110): just log it, nobody asked yet. It's a draft only the member sees (backed.sql's
+  // read rule), and they ask someone to sign it later.
+  verifyBy: z.enum(["club", "vouch", "data", "later"]),
   communityId: z.string().max(64),
   vouchEmail: z.string().trim().max(254),
   vouchRelationship: z.string().max(20),
   title: z.string().trim().min(1, "Say what happened.").max(120, "Keep the title under 120 characters."),
   detail: z.string().trim().max(600, "Keep the details under 600 characters."),
   // Evidence is required (supabase/verification.sql): a link to a photo, video, file, commit or the event.
-  evidence: z.string().trim().min(1, "Add evidence: a link to a photo, video, file, commit or the club event where it happened.").max(300).refine((v) => /^https:\/\/\S+$/i.test(v), "Evidence has to be a secure web link (https://…)."),
+  // Logged for later, it can come later too (it's needed before anyone is asked).
+  evidence: z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/\S+$/i.test(v), "Evidence has to be a secure web link (https://…)."),
   showOnProfile: z.boolean(),
   achievedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the date it happened."),
 });
@@ -47,7 +50,7 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
   // Every link from the proof picker (components/projects/proof-picker.tsx): the cards, then the box.
   const links = evidenceLinks(String(form.get("evidence") ?? ""), form.get("evidenceMore"));
   const v = add.safeParse({
-    projectId: form.get("projectId"), verifyBy: form.get("verifyBy") === "vouch" ? "vouch" : form.get("verifyBy") === "data" ? "data" : "club",
+    projectId: form.get("projectId"), verifyBy: ["vouch", "data", "later"].includes(String(form.get("verifyBy"))) ? form.get("verifyBy") : "club",
     communityId: form.get("communityId") ?? "", vouchEmail: form.get("vouchEmail") ?? "", vouchRelationship: form.get("vouchRelationship") ?? "", title: form.get("title"),
     detail: form.get("detail") ?? "", evidence: links[0] ?? String(form.get("evidence") ?? ""), achievedOn: form.get("achievedOn"),
     showOnProfile: form.get("showOnProfile") === "on",
@@ -59,6 +62,8 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again to add milestones." };
   const d = v.data;
+  if (d.verifyBy !== "later" && !d.evidence) return { ok: false, message: "Add evidence: a link to a photo, video, file, commit or the club event where it happened." };
+  if (d.verifyBy === "later") return logForLater(d, links);
   if (d.verifyBy === "club" && !d.communityId) return { ok: false, message: "Pick the club that saw it happen." };
   if (d.verifyBy === "vouch" && !d.vouchEmail) return { ok: false, message: "Enter the email of the person who saw it." };
   // Asking a person to sign: a working account adds its LinkedIn link first. The form can carry it;
@@ -109,6 +114,22 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
   }
   revalidatePath(`/u/${user.id}`);
   return { ok: true, message: "Sent to the club for verification.", id: made.id };
+}
+
+// "Just log it" from the Add milestone form (BRA-110): a draft, nobody asked, with whatever proof it has.
+// Only the member sees it until someone signs (supabase/backed.sql's read rule); "Show it on my profile"
+// is remembered for when it's signed.
+async function logForLater(d: z.infer<typeof add>, links: string[]): Promise<MilestoneState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again to add milestones." };
+  const row: Record<string, unknown> = { project_id: d.projectId, community_id: null, title: d.title, detail: d.detail, evidence: d.evidence, achieved_on: d.achievedOn, status: "draft" };
+  if (links.length > 1) row.evidence_items = links.slice(1).map(evidenceItem);
+  if (d.showOnProfile) row.private = false;
+  let { data: made, error } = await supabase.from("milestones").insert(row).select("id").single();
+  if (error && /private/.test(error.message ?? "")) ({ data: made, error } = await supabase.from("milestones").insert({ ...row, private: undefined }).select("id").single());
+  if (error || !made) return { ok: false, message: error?.code === "42501" ? "You can only add milestones to your own project." : reason(error ?? {}) };
+  revalidatePath(`/u/${user.id}`);
+  return { ok: true, message: d.evidence ? "Only you can see it until someone signs it." : "Only you can see it. Add evidence before you ask someone to sign.", id: made.id };
 }
 
 // Saved with nobody asked yet (Home's first-session card, Linear BRA-34; onboarding's wizard does the

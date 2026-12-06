@@ -259,7 +259,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
               <span className="text-xs text-muted">{own ? "Verified ones show to everyone; pending and declined ones only to you." : "Each one signed by someone who saw it happen: a club officer, a professor or a coworker."}</span>
             </div>
             <ProjectDrafts drafts={drafts} projectTitle={p.title} clubName={new Map(myClubs.map((c) => [c.id, c.name]))} />
-            {milestones.length > 0 && <MilestoneTimeline items={milestones} own={own} projectPrivate={!!p.private} />}
+            {milestones.length > 0 && <MilestoneTimeline items={milestones} own={own} projectPrivate={!!p.private} professional={p.profiles?.account_type === "professional"} />}
             {/* Everyone building it adds milestones here (the Next strip has the button when it's the first). */}
             {addMilestone && next?.kind !== "first_milestone" && <div className="mt-4">{addMilestone}</div>}
           </Panel>
