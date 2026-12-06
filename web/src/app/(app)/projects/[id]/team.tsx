@@ -8,7 +8,7 @@ import { Avatar, selectPillCls } from "@/components/ui";
 import { setProjectPrivate } from "@/lib/projects";
 import { addTeammate, removeTeammate, setTeamRole, type TeamRole } from "@/lib/project-team";
 
-type Person = { id: string; first: string; last: string; headline?: string; role?: TeamRole };
+type Person = { id: string; first: string; last: string; headline?: string; role?: TeamRole; photo?: string | null };
 const ROLE_LABEL: Record<TeamRole, string> = { admin: "Admin", member: "Teammate", viewer: "Viewer" };
 
 // Who's on the project, after the owner: admins and teammates (who build it) and, for the people
@@ -30,7 +30,7 @@ export function TeamList({ projectId, people, candidates, manage, isOwner, roles
   const row = (t: Person) => (
     <div key={t.id} className="flex items-center gap-3">
       <Link href={`/u/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-        <Avatar first={t.first} last={t.last} size={32} />
+        <Avatar first={t.first} last={t.last} src={t.photo} size={32} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium hover:underline">{`${t.first} ${t.last}`.trim()}{t.id === me && <span className="font-normal text-faint"> (you)</span>}</span>
           {roles && !canTouch(t) && t.role !== "member" ? <span className="block truncate text-xs text-muted">{ROLE_LABEL[t.role ?? "member"]}</span> : t.headline && <span className="block truncate text-xs text-muted">{t.headline}</span>}

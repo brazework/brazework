@@ -1,4 +1,3 @@
-import { emberCreditCost } from "@/lib/ember-credits";
 import { ProjectSignoff } from "./signoff";
 import { ClassSignoffs, type ClassSignoffData } from "./class-signoffs";
 import { SponsorPanel, type SponsorView } from "./sponsor-panel";
@@ -27,6 +26,7 @@ import { PostUpdate } from "./post-update";
 import { buildLog, inThirtySeconds, lastActivity, liveStatus, weeklyActivity, type BuildEvent } from "@/lib/build-log";
 import { AboutBuild, ActivityStrip, BuildLogTimeline, ThirtySeconds } from "./build-log-view";
 import { MakePublic, TeamList } from "./team";
+import { photosOf } from "@/lib/photos";
 import { GitHubConnect } from "./github-connect";
 import { RecentWork } from "./recent-work";
 import { loadRecentWork } from "@/lib/recent-work-load";
@@ -109,7 +109,9 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const files: ProjectFileItem[] = fileRows.map(({ path, ...f }) => ({ ...f, src: path ? srcByPath.get(path) ?? null : null }));
   const filesByPost = files.reduce((m, f) => (f.post_id ? m.set(f.post_id, [...(m.get(f.post_id) ?? []), f]) : m), new Map<string, ProjectFileItem[]>());
   type TM = { uid: string; role?: "admin" | "member" | "viewer"; profiles: { first_name: string; last_name: string; headline: string } | null };
-  const everyone = ((teamRes.data ?? []) as unknown as TM[]).map((t) => ({ id: t.uid, role: t.role ?? "member", first: t.profiles?.first_name ?? "", last: t.profiles?.last_name ?? "", headline: t.profiles?.headline ?? "" }));
+  const teamRows = (teamRes.data ?? []) as unknown as TM[];
+  const pics = await photosOf(supabase, [p.owner_id, ...teamRows.map((t) => t.uid)]);
+  const everyone = teamRows.map((t) => ({ id: t.uid, role: t.role ?? "member", first: t.profiles?.first_name ?? "", last: t.profiles?.last_name ?? "", headline: t.profiles?.headline ?? "", photo: pics[t.uid] ?? null }));
   // The builders show as the team; viewers only to the people managing it.
   const team = everyone.filter((t) => t.role !== "viewer");
   // Who the owner or an admin can add: people in their clubs. (Your clubs also fill the milestone form.)
@@ -305,7 +307,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
         <Panel>
           <Kicker>{team.length ? "Built by the team" : "Built by"}</Kicker>
           <Link href={`/u/${p.owner_id}`} className="mt-3 flex items-center gap-3">
-            <Avatar first={owner?.first_name ?? ""} last={owner?.last_name ?? ""} size={44} />
+            <Avatar first={owner?.first_name ?? ""} last={owner?.last_name ?? ""} src={pics[p.owner_id]} size={44} />
             <span className="min-w-0"><span className="block truncate font-medium hover:underline">{ownerName}</span><span className="block truncate text-xs text-muted">{owner?.headline || owner?.field || "Brazework member"}</span></span>
           </Link>
           {(team.length > 0 || canManage) && <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} me={user.id} />}
@@ -327,7 +329,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
         )}
         {!own && <Link href={`/copilot?q=${encodeURIComponent(ask)}`} className="glass-card flex items-center gap-3 rounded-3xl p-4 transition">
           <Ember size={36} />
-          <span className="min-w-0"><span className="block text-sm font-medium">Ask Torch about this project</span><span className="block text-xs text-muted">{emberCreditCost("ask")} · What it is, what&apos;s impressive, what to ask.</span></span>
+          <span className="min-w-0"><span className="block text-sm font-medium">Ask Torch about this project</span><span className="block text-xs text-muted">What it is, what&apos;s impressive, what to ask.</span></span>
         </Link>}
         {(more.data ?? []).length > 0 && (
           <Panel>

@@ -10,7 +10,7 @@ import { LocalTime, useTimeZone } from "./local-time";
 
 // One event: date tile (filled once you're going), how soon it is, whether it fits your interests,
 // where and who's hosting, with RSVP, save and send-to-friends.
-export function EventCard({ event: e, going, saved, now, match = "", friends = [], mine = false }: { event: HostedEvent; going: boolean; saved: boolean; now: number; match?: string; friends?: { id: string; first: string; last: string }[]; mine?: boolean }) {
+export function EventCard({ event: e, going, saved, now, match = "", friends = [], mine = false }: { event: HostedEvent; going: boolean; saved: boolean; now: number; match?: string; friends?: { id: string; first: string; last: string; photo?: string | null }[]; mine?: boolean }) {
   const tz = useTimeZone();
   const { marks, rsvp, save, error } = useEventMarks(e.id, { going, saved, count: e.rsvp_count });
   const d = dateParts(e.starts_at, tz);
@@ -43,7 +43,7 @@ export function EventCard({ event: e, going, saved, now, match = "", friends = [
         </div>
         {friends.length > 0 && (
           <div className="mt-2 flex items-center gap-2 text-xs text-text-2">
-            <span className="flex -space-x-1.5">{friends.slice(0, 3).map((f) => <Avatar key={f.id} first={f.first} last={f.last} size={20} className="ring-2 ring-bg" />)}</span>
+            <span className="flex -space-x-1.5">{friends.slice(0, 3).map((f) => <Avatar key={f.id} first={f.first} last={f.last} src={f.photo} size={20} className="ring-2 ring-bg" />)}</span>
             <span className="truncate">{friends.length === 1 ? `${f1(friends)} is going` : `${f1(friends)} and ${pluralize(friends.length - 1, "connection")} going`}</span>
           </div>
         )}

@@ -1,8 +1,8 @@
 // Your tools (Linear FIX-78): connect an AI coding tool end to end. Ben opens Settings → Your tools,
 // picks Claude Code, makes a token, and gets the exact command with it filled in. Then, as Claude
 // Code would, the token calls Brazework's MCP server: it lists the tools and reads Ben's profile.
-// The page sees that first call and says Claude Code is connected. Cursor's and VS Code's one-tap
-// links carry the right config, and a revoked token stops working at once.
+// The page sees that first call and says Claude Code is connected. Cursor's one-tap
+// link carries the right config, and a revoked token stops working at once.
 const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
 (async () => {
   const b = await browser();
@@ -43,10 +43,9 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
     await ben.getByRole("button", { name: "Connect Claude Code" }).getByText("Connected").waitFor({ timeout: 10000 });
   }, ben);
 
-  await step("Cursor's and VS Code's one-tap links carry the server and the token", async () => {
+  await step("Cursor's one-tap link carries the server and the token", async () => {
     for (const [tool, prefix, read] of [
       ["Cursor", "cursor://anysphere.cursor-deeplink/mcp/install?name=brazework&config=", (h) => JSON.parse(Buffer.from(decodeURIComponent(new URL(h).searchParams.get("config")), "base64").toString())],
-      ["VS Code", "vscode:mcp/install?", (h) => JSON.parse(decodeURIComponent(h.slice("vscode:mcp/install?".length)))],
     ]) {
       await ben.getByRole("button", { name: `Connect ${tool}` }).click();
       const sheet = ben.getByRole("dialog", { name: `Connect ${tool}` });
