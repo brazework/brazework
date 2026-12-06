@@ -27,13 +27,21 @@ async function within(page, id, p) {
 async function scrollStep(page, selector, index, count) {
   const scene = page.locator(selector);
   await page.waitForFunction((selector) => document.querySelector(selector)?.parentElement.hasAttribute("data-scroll-active"), selector);
-  await scene.evaluate((el, point) => {
-    const track = el.parentElement, css = getComputedStyle(track);
-    const distance = parseFloat(css.getPropertyValue("--scene-travel"));
-    const top = parseFloat(css.getPropertyValue("--scene-top"));
-    scrollTo({ top: track.getBoundingClientRect().top + scrollY - top + distance * point, behavior: "instant" });
-  }, (index + 0.5) / count);
-  await page.waitForFunction(([selector, index]) => document.querySelector(selector)?.getAttribute("data-step") === String(index), [selector, index], { timeout: 5000 });
+  // Measured again on each try: on a slow runner the page can still move under the scroll (images and
+  // fonts landing), so one measurement can put it on the wrong step. Same step, same 5 seconds in all.
+  const atStep = ([selector, index]) => document.querySelector(selector)?.getAttribute("data-step") === String(index);
+  const deadline = Date.now() + 5000;
+  for (let reached = false; !reached;) {
+    await scene.evaluate((el, point) => {
+      const track = el.parentElement, css = getComputedStyle(track);
+      const distance = parseFloat(css.getPropertyValue("--scene-travel"));
+      const top = parseFloat(css.getPropertyValue("--scene-top"));
+      scrollTo({ top: track.getBoundingClientRect().top + scrollY - top + distance * point, behavior: "instant" });
+    }, (index + 0.5) / count);
+    const left = deadline - Date.now();
+    if (left <= 0) throw new Error(`${selector} didn't reach step ${index + 1} in 5 seconds`);
+    reached = await page.waitForFunction(atStep, [selector, index], { timeout: Math.min(1000, left) }).then(() => true, () => false);
+  }
   const pinned = await scene.evaluate((el) => Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).top)) < 2);
   if (!pinned) throw new Error(`${selector} moved off its sticky position during step ${index + 1}`);
 }
