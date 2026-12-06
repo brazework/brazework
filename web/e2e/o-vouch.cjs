@@ -12,6 +12,8 @@
 //    the same ask.
 // 5. Shown as not signed (BRA-112): logged with "Show it on my profile now", a visitor sees it on the
 //    public project labeled "Not signed"; hidden again, they don't; it never counts as signed.
+// 6. Owner controls follow the milestone (BRA-119): on a teammate's shown, pending milestone, the
+//    teammate gets Share and the project owner gets none of the owner controls.
 // The ask is seeded straight into the database with a known link, because the real link only ever
 // exists in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
@@ -262,6 +264,35 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     } finally {
       psql(`delete from public.milestones where title = '${t5}'`);
       await maya.context().close();
+    }
+  }, page);
+
+  // BRA-119: the owner controls follow who logged the milestone, not who owns the project. A teammate's
+  // shown, pending milestone on Ben's project: Josh gets Share on it; Ben, the project owner, gets none.
+  await step("a project owner gets no owner controls on a teammate's milestone", async () => {
+    const josh = psql("select id from auth.users where email = 'josh@forge.test'");
+    const t6 = `Owner-controls e2e: teammate load test (${Date.now()})`;
+    const had = psql(`select count(*) from public.project_members where project_id = 'p1' and uid = '${josh}'`) !== "0";
+    if (!had) psql(`insert into public.project_members (project_id, uid, role) values ('p1', '${josh}', 'member')`);
+    psql(`select set_config('request.jwt.claim.sub', '${josh}', false);
+      insert into public.milestones (project_id, community_id, title, evidence, private, show_unsigned)
+      values ('p1', null, '${t6}', 'https://github.com/acme/rig/pull/15', false, true);`);
+    const owner = /^(Share|Shared · Link|Hide until it's signed|Show it on my profile|Dispute this|Ask someone to sign|Add evidence|Remove milestone)/;
+    const jp = await as(b, "josh@forge.test");
+    try {
+      if (psql(`select status || '|' || show_unsigned from public.milestones where title = '${t6}'`) !== "pending|true") throw new Error("the seeded milestone isn't pending and shown");
+      await go(jp, "/projects/p1");
+      const his = jp.locator('li[id^="milestone-"]', { has: jp.getByText(t6, { exact: true }) });
+      await his.getByRole("button", { name: "Share", exact: true }).waitFor({ timeout: 15000 });
+      await go(page, "/projects/p1");
+      const theirs = page.locator('li[id^="milestone-"]', { has: page.getByText(t6, { exact: true }) });
+      await theirs.waitFor({ timeout: 15000 });
+      const got = await theirs.getByRole("button", { name: owner }).allInnerTexts();
+      if (got.length) throw new Error(`the project owner gets owner controls on a teammate's milestone: ${got.join(", ")}`);
+    } finally {
+      try { psql(`delete from public.milestones where title = '${t6}'`); } catch { /* the membership still goes */ }
+      if (!had) psql(`delete from public.project_members where project_id = 'p1' and uid = '${josh}'`);
+      await jp.context().close();
     }
   }, page);
 
