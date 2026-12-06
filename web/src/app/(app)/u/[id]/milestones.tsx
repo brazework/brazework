@@ -40,6 +40,8 @@ export type Milestone = {
   evidence_items?: EvidenceItem[];
 };
 export type Backing = { kind: "commit" | "pull_request" | "release"; repo_full_name: string; ref: string; url: string; checked_at: string; approvals?: number | null; approvers?: string[] | null };
+// Any proof at all: the first link, or one added after logging (evidence_items).
+const hasProof = (m: Milestone) => !!m.evidence || !!m.evidence_items?.some((e) => e.url);
 const backingOf = (m: Milestone): Backing | null => (Array.isArray(m.milestone_backings) ? m.milestone_backings[0] ?? null : m.milestone_backings ?? null);
 // "PR #12 in bencho/test-stand": what was checked, in a few words.
 const backedWhat = (b: Backing) => `${b.kind === "commit" ? `Commit ${b.ref.slice(0, 7)}` : b.kind === "pull_request" ? `PR #${b.ref}` : `Release ${b.ref}`} in ${b.repo_full_name}`;
@@ -58,6 +60,8 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const [adding, setAdding] = useState<string | null>(null);
+  // Asked from a "Not signed yet" row (BRA-110): its ask control stays, to say the request went out.
+  const [askedHere, setAskedHere] = useState<Set<string>>(new Set());
   const [evidenceDraft, setEvidenceDraft] = useState("");
   const [addPending, startAdd] = useTransition();
   const [, start] = useTransition();
@@ -65,7 +69,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
   if (!shown.length) return null;
   // More evidence after logging (FIX-238): at most 8 extra items, not while it's revoked or disputed.
   // A draft with no evidence yet gets it through its own ask control below (BRA-110), not twice.
-  const canAddEvidence = (m: Milestone) => own && m.evidence_items !== undefined && m.evidence_items.length < 8 && m.status !== "revoked" && m.status !== "disputed" && !(m.status === "draft" && !m.evidence);
+  const canAddEvidence = (m: Milestone) => own && m.evidence_items !== undefined && m.evidence_items.length < 8 && m.status !== "revoked" && m.status !== "disputed" && !(m.status === "draft" && !hasProof(m));
   const addEvidence = (m: Milestone) => startAdd(async () => {
     const r = await addMilestoneEvidence(m.id, evidenceDraft);
     setMsg(r.message);
@@ -153,11 +157,11 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                     {m.status === "verified" && <p className="text-[11px] text-faint">It&apos;s already signed: the signature stays, and this shows as added after signing.</p>}
                   </form>
                 )}
-                {own && m.status === "draft" && (
+                {own && (m.status === "draft" || askedHere.has(m.id)) && (
                   <div data-ask-later className="[&>div]:mt-2">
-                    <WelcomeNext key={m.id} id={m.id} hasEvidence={!!m.evidence || !!m.evidence_items?.some((e) => e.url)} student={!professional}
+                    <WelcomeNext key={m.id} id={m.id} hasEvidence={hasProof(m)} student={!professional}
                       onEvidence={(url) => setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], evidence: m.evidence || url } }))}
-                      onSent={() => setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], status: "pending" } }))} />
+                      onSent={() => { setAskedHere((a) => new Set(a).add(m.id)); setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], status: "pending" } })); }} />
                   </div>
                 )}
                 {refused(m.status) && m.review_note && <p className="mt-1 rounded-lg bg-surface-2 px-2 py-1 text-[11px] text-text-2">&ldquo;{m.review_note}&rdquo;</p>}

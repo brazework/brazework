@@ -178,6 +178,7 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await row.getByRole("button", { name: "Send signature request" }).click();
     if (process.env.E2E_OUTBOX) {
       await row.getByText("Signature request sent.").waitFor({ timeout: 15000 });
+      await row.getByText("Waiting for a signature").waitFor();
       const st = psql(`select m.status || '|' || v.state from public.milestones m join public.milestone_vouches v on v.milestone_id = m.id where m.title = '${later}'`);
       if (st !== "pending|asked") throw new Error(`after asking: ${st}`);
     } else {
