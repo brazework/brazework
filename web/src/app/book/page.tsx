@@ -5,12 +5,14 @@ import { Suspense } from "react";
 import { SALES, SALES_KINDS, type SalesKind } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { BookForm } from "./book-form";
+import { GuestBookForm } from "./guest-form";
 
 export const metadata: Metadata = { title: "Book a pilot", description: "Talk to the Brazework founders about a school pilot, hiring tools, chapter sponsorships or challenges." };
 
 // /book?kind=talent|chapter|challenge|school|plus[&club=<id>]: a request for the founders, from the
 // pricing cards, a club's "Sponsor this chapter" and Find builders. Signed in, so it carries the
-// account's email; signed out, it asks to log in and comes back here.
+// account's email; signed out, it takes a name and work email (guest-form.tsx, BRA-109). The Plus
+// waitlist still asks to log in and comes back here.
 export default function BookPage({ searchParams }: PageProps<"/book">) {
   return (
     <BwSite>
@@ -33,10 +35,15 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
   return (
     <>
       <h1 className="text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{kind === "school" ? "Start a pilot" : kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Book a pilot"}</h1>
-      <p className="mt-3 text-[15px] leading-relaxed text-muted">Tell us what you want to set up. A founder will reply to the email on your Brazework account.</p>
+      <p className="mt-3 text-[15px] leading-relaxed text-muted">Tell us what you want to set up. A founder will reply within a day.</p>
       <div className="mt-8">
         {user ? (
           <BookForm kind={kind} club={club} clubName={(c?.name as string | undefined) ?? ""} email={user.email ?? ""} />
+        ) : kind !== "plus" ? (
+          <>
+            <GuestBookForm kind={kind} />
+            <p className="mt-4 text-sm text-muted">Already on Brazework? <Link href={`/login?next=${encodeURIComponent(here)}`} className="underline underline-offset-2">Log in</Link> and we’ll use your account email.</p>
+          </>
         ) : (
           <div className="rounded-2xl border border-line bg-surface p-5">
             <p className="font-medium">{SALES[kind].label}</p>
