@@ -16,6 +16,7 @@ import { newestModels, newestOfKind } from "@/lib/project-file-types";
 import { signedUrls } from "@/lib/signed-urls";
 import { SpotlightStrip } from "../feed/discover";
 import { StripSkeleton } from "@/components/app/discover-cards";
+import { photosOf } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Projects" };
 
@@ -64,7 +65,8 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
     : [{ data: [] }, { data: [] }];
   const count = (rs: { project_id: string }[] | null) => (rs ?? []).reduce((m, r) => m.set(r.project_id, (m.get(r.project_id) ?? 0) + 1), new Map<string, number>());
   const verified = count(ms.data as { project_id: string }[] | null), updates = count(ups.data as { project_id: string }[] | null);
-  let list: ExploreProject[] = rows.map((r) => ({ ...r, owner: r.profiles, verified: verified.get(r.id) ?? 0, updates: updates.get(r.id) ?? 0 }));
+  const pics = await photosOf(supabase, rows.map((r) => r.owner_id));
+  let list: ExploreProject[] = rows.map((r) => ({ ...r, owner: r.profiles, photo: pics[r.owner_id] ?? null, verified: verified.get(r.id) ?? 0, updates: updates.get(r.id) ?? 0 }));
   if (verifiedOnly) list = list.filter((p) => p.verified > 0);
   // Your interests first among the topic chips.
   const interests = profile.interests ?? [];

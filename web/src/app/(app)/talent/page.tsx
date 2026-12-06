@@ -18,6 +18,7 @@ import { SignedResult } from "@/components/app/signed-result";
 import { evidenceHref } from "@/lib/signed-result";
 import { buildBuilders, classYears, rankBuilders, type Person, type VerifiedRow } from "@/lib/talent";
 import { GOAL_KINDS, goalTitle, isGoalKind, type GoalKind } from "@/lib/goals";
+import { photosOf } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Find builders" };
 
@@ -113,6 +114,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   const years = classYears(rankBuilders(all, { q, club, openTo, min, backed: backedOn }));
   // Challenge wins (public once announced) next to the verified work.
   const shownIds = list.slice(0, 60).map((b) => b.person.id);
+  const pics = await photosOf(supabase, shownIds);
   const { data: winRows } = f.challenges && shownIds.length
     ? await supabase.from("challenge_entries").select("uid, placement, challenges(status, organizations(name))").in("uid", shownIds).not("placement", "is", null).limit(300)
     : { data: [] };
@@ -216,7 +218,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
           return (
             <article key={b.person.id} aria-label={name} className="border border-line bg-surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <Avatar first={b.person.first_name} last={b.person.last_name} size={44} />
+                <Avatar first={b.person.first_name} last={b.person.last_name} src={pics[b.person.id]} size={44} />
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate font-semibold"><Link href={`/u/${b.person.id}`} className="hover:underline">{name}</Link></h2>
                   <p className="truncate text-sm text-muted">{b.person.headline || b.person.field || "Builder"}{b.person.grad_year ? ` · ${classOf(b.person.grad_year)}` : ""}</p>

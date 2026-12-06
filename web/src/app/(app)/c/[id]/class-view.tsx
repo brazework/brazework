@@ -23,6 +23,7 @@ import { RosterForm } from "../../school/portal-forms";
 import { termStart } from "./builders";
 import { ClubProjects } from "./club-projects";
 import { VerifyQueue, type QueueItem } from "./manage/verify";
+import { photosOf } from "@/lib/photos";
 
 // A class (supabase/school-portal.sql), drawn around Brazework's loop and nothing else: students log
 // milestones on their group's project, faculty sign them here, and signed work goes on each
@@ -79,6 +80,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
     const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
     return { uid: m.uid, role: m.role, first: p?.first_name ?? "", last: p?.last_name ?? "", name: p ? `${p.first_name} ${p.last_name}`.trim() : "A student" };
   });
+  const pics = await photosOf(supabase, [...members.map((m) => m.uid), ...((queue.data ?? []) as unknown as QueueItem[]).map((m) => m.owner_id)]);
   const nameOf = new Map(members.map((m) => [m.uid, m.name]));
   const staff = members.filter((m) => FACULTY.includes(m.role));
   const students = members.filter((m) => !FACULTY.includes(m.role));
@@ -88,7 +90,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
   const board = classBoard(projects, milestones, (team ?? []) as { project_id: string; uid: string }[], members);
   const titleOf = new Map(projects.map((p) => [p.id, p.title]));
   const signedTerm = milestones.filter((m) => m.status === "verified" && m.reviewed_at && Date.parse(m.reviewed_at) >= termStart(now).getTime()).length;
-  const toSign = (queue.data ?? []) as unknown as QueueItem[];
+  const toSign = ((queue.data ?? []) as unknown as QueueItem[]).map((m) => ({ ...m, photo: pics[m.owner_id] ?? null }));
   const professor = staff.find((s) => s.role === "owner") ?? staff[0];
   const profName = professor ? `${professor.first} ${professor.last}`.trim() : "your professor";
   const roster = Math.max(ros.count ?? 0, students.length);
@@ -316,7 +318,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                       <span className="font-medium text-text-2">Not on a project yet</span>
                       {board.unassigned.map((u) => {
                         const s = members.find((m) => m.uid === u);
-                        return <Link key={u} href={`/u/${u}`} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-1.5 py-0.5 text-text-2 hover:border-line-strong hover:text-text"><Avatar first={s?.first ?? "?"} last={s?.last ?? ""} size={16} />{s?.name ?? "A student"}</Link>;
+                        return <Link key={u} href={`/u/${u}`} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-1.5 py-0.5 text-text-2 hover:border-line-strong hover:text-text"><Avatar first={s?.first ?? "?"} last={s?.last ?? ""} src={pics[u]} size={16} />{s?.name ?? "A student"}</Link>;
                       })}
                     </div>
                   )}
@@ -362,7 +364,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
               <PropertyGroup title="Faculty">
                 <ul className="space-y-1.5 text-[13px]">
                   {staff.map((s) => (
-                    <li key={s.uid}><Link href={`/u/${s.uid}`} className="flex items-center gap-2 text-text-2 hover:text-text"><Avatar first={s.first} last={s.last} size={20} /><span className="truncate">{s.name}</span><span className="ml-auto text-[12px] text-faint">{s.role === "owner" ? "Professor" : "Staff"}</span></Link></li>
+                    <li key={s.uid}><Link href={`/u/${s.uid}`} className="flex items-center gap-2 text-text-2 hover:text-text"><Avatar first={s.first} last={s.last} src={pics[s.uid]} size={20} /><span className="truncate">{s.name}</span><span className="ml-auto text-[12px] text-faint">{s.role === "owner" ? "Professor" : "Staff"}</span></Link></li>
                   ))}
                 </ul>
               </PropertyGroup>
