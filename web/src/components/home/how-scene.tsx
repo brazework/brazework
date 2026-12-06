@@ -20,7 +20,8 @@ export function HowScene() {
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
           <div>
-            <h2 id="how-h" className="bw-h2">How to get your work signed.</h2>
+            <p className="bw-eyebrow"><span>02</span>Prove it</p>
+            <h2 id="how-h" className="bw-h2 mt-3">How to get your work signed.</h2>
             <ol className="bw-steps mt-7 lg:mt-9">
               {STEPS.map((s, k) => (
                 <li key={s.title} data-state={k < step ? "done" : k === step ? "now" : "ahead"} className="bw-step">

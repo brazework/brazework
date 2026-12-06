@@ -3,7 +3,7 @@
 // sign-up; Build it, the 3D build with its views and proof; Prove it, the person who saw it approves
 // it by typing their name and it becomes their signature; Own it, every kind of work on one record;
 // Torch on the iPhone; who it's for; the band for schools and /schools; why it counts; the pilot
-// form; the numbered visuals follow scroll in both directions (BRA-92); the reading layout stays within fourteen
+// form; the page always scrolls and the numbered visuals change by tap (BRA-118); the reading layout stays within fourteen
 // screens outside the extra distance for animations; light first; with reduced motion, nothing plays by itself or waits on an animation.
 const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
 // The page keeps loading (the 3D stage, the iPhone), so lib.cjs's go() (which waits for network
@@ -24,23 +24,25 @@ async function within(page, id, p) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
+// The page always scrolls (BRA-118): a scene never locks, and its step changes by a tap (or by
+// itself on a laptop). Bring the scene into view, pick the step, and check it isn't pinned.
 async function scrollStep(page, selector, index, count) {
   const scene = page.locator(selector);
-  await page.waitForFunction((selector) => document.querySelector(selector)?.parentElement.hasAttribute("data-scroll-active"), selector);
-  await scene.evaluate((el, point) => {
-    const track = el.parentElement, css = getComputedStyle(track);
-    const distance = parseFloat(css.getPropertyValue("--scene-travel"));
-    const top = parseFloat(css.getPropertyValue("--scene-top"));
-    scrollTo({ top: track.getBoundingClientRect().top + scrollY - top + distance * point, behavior: "instant" });
-  }, (index + 0.5) / count);
+  await scene.scrollIntoViewIfNeeded();
+  const pick = selector === "#build"
+    ? scene.getByRole("radiogroup", { name: "View", exact: true }).getByRole("radio").nth(index)
+    : scene.getByRole("group", { name: "Scene steps" }).first().getByRole("button", { name: new RegExp(`^Step ${index + 1} of ${count}\\b`) });
+  await pick.scrollIntoViewIfNeeded();
+  await pick.click();
   await page.waitForFunction(([selector, index]) => document.querySelector(selector)?.getAttribute("data-step") === String(index), [selector, index], { timeout: 5000 });
-  const pinned = await scene.evaluate((el) => Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).top)) < 2);
-  if (!pinned) throw new Error(`${selector} moved off its sticky position during step ${index + 1}`);
+  const pinned = await scene.evaluate((el) => [el, el.firstElementChild].some((x) => x && getComputedStyle(x).position === "sticky"));
+  if (pinned) throw new Error(`${selector} still pins to the scroll`);
 }
 
 // Bring the section entrance into view before clicking its original controls.
 async function tap(page, id, loc) {
   await within(page, id, 0);
+  await loc.scrollIntoViewIfNeeded();
   const b = await loc.boundingBox();
   if (!b) throw new Error(`#${id}: nothing to click`);
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
@@ -70,7 +72,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("the page runs Build it, Prove it, Own it, then Torch, who it's for, schools, why it counts, questions, the pilot and the end", async () => {
     await go(page, "/");
     const order = await page.locator("main > section, main > .bw-scroll-track > section").evaluateAll((els) => els.map((el) => el.id));
-    if (order.join(",") !== "top,build,how,work,torch,for,schools,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
+    if (order.join(",") !== "top,with,build,how,work,torch,for,schools,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
   }, page);
 
   await step("Build it: the 3D build draws, the views also respond to direct controls, and each example carries its proof and who signed it", async () => {
@@ -85,8 +87,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     // The first view is ready at the entrance to the scene.
     await within(page, "build", 0);
     await views.getByRole("radio", { name: "Render", checked: true }).waitFor({ timeout: 5000 });
+    await page.locator("#cad-stage").scrollIntoViewIfNeeded();
     const box = await page.locator("#cad-stage").boundingBox();
-    if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error("the build isn't on screen");
+    if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error("the build doesn't fit on screen");
     // Every build draws in every view (the engine's section plane and stress field changed in BRA-77),
     // with no page errors; each view's control moves the model once.
     for (const chip of await builds.getByRole("button").all()) {
@@ -145,6 +148,15 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await sec.getByText("The professor, sponsor or manager who saw it").waitFor();
     // Beside the LMS, never against it (BRA-8).
     if (await sec.getByText(/Blackboard|Canvas/).count()) throw new Error("the comparison still pits Brazework against an LMS");
+    // A step changes what you see: the picked column is at full strength, the others step back.
+    await sec.scrollIntoViewIfNeeded();
+    for (const name of ["A résumé", "LinkedIn with Brazework"]) {
+      await sec.getByRole("button", { name, exact: true }).click();
+      await page.waitForTimeout(800);
+      const looks = await sec.locator(".bw-col").evaluateAll((cols) => cols.map((c) => ({ on: c.hasAttribute("data-on"), opacity: Number(getComputedStyle(c).opacity) })));
+      const on = looks.find((c) => c.on), off = looks.filter((c) => !c.on);
+      if (!on || on.opacity < 0.99 || !off.every((c) => c.opacity < on.opacity)) throw new Error(`picking ${name} doesn't change the columns: ${JSON.stringify(looks)}`);
+    }
   }, page);
 
   await step("for schools: the band names each office's outcome, marks what's still being built, and leads to /schools", async () => {
@@ -288,10 +300,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("the landing stays within fourteen reading screens and a chosen step holds without scrolling", async () => {
     await go(page, "/");
-    await page.waitForFunction(() => document.querySelectorAll(".bw-scroll-track[data-scroll-active]").length === 8);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    const travel = await page.locator(".bw-scroll-track[data-scroll-active]").evaluateAll((tracks) => tracks.reduce((sum, track) => sum + parseFloat(getComputedStyle(track).getPropertyValue("--scene-travel")), 0));
-    if (height - travel > 950 * 14) throw new Error(`the reading layout is ${height - travel}px tall, more than fourteen screens`);
+    if (height > 950 * 14) throw new Error(`the page is ${height}px tall, more than fourteen screens`);
+    if (await page.locator(".bw-scroll-track[data-scroll-active]").count()) throw new Error("a scene still locks the scroll");
     await scrollStep(page, "#how", 0, 3);
     await page.locator("#how").getByRole("button", { name: "Step 3 of 3" }).click();
     await page.waitForFunction(() => document.getElementById("how")?.getAttribute("data-step") === "2");
@@ -426,7 +437,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   }, phone);
 
   for (const [reader, name] of [[page, "desktop"], [phone, "iPhone"]]) {
-    await step(`${name}: each visual holds as scrolling advances and reverses its steps`, async () => {
+    await step(`${name}: each visual's steps go forward and back by tap, and nothing pins`, async () => {
       await go(reader, "/");
       for (const [selector, count] of [[".bw-showcase", 6], ["#build", 3], ["#how", 3], ["#work", 6], ["#torch", 4], ["#schools", 4], ["#compare", 3], ["#start", 3]]) {
         for (const index of [0, 1, count - 1, 0]) await scrollStep(reader, selector, index, count);
@@ -437,7 +448,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }, reader);
   }
 
-  await step("the signed work deck stays in one frame below the bar and releases after all six examples", async () => {
+  await step("the signed work deck stays in one frame below the bar through all six examples", async () => {
     const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
     try {
       for (const reader of [page, compact]) {
@@ -450,21 +461,19 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
             const card = document.querySelector('.bw-deck-card[data-pos="0"]').getBoundingClientRect();
             const buttons = document.querySelector(".bw-showcase .bw-scene-count").getBoundingClientRect();
             const nav = document.querySelector("header").getBoundingClientRect();
-            return { x: card.left, y: card.top, width: card.width, height: card.height,
-              fits: card.top >= nav.bottom && card.left >= 0 && card.right <= innerWidth && card.bottom <= buttons.top && buttons.bottom <= innerHeight && buttons.right <= innerWidth };
+            // The page scrolls, so what matters is that the card and its controls fit under the bar together.
+            return { x: card.left, width: card.width, height: card.height,
+              fits: card.left >= 0 && card.right <= innerWidth && card.bottom <= buttons.top && buttons.bottom - card.top <= innerHeight - nav.height && buttons.right <= innerWidth };
           });
-          if (!frame.fits) throw new Error(`hero card or controls are clipped in step ${index + 1}: ${JSON.stringify(frame)}`);
-          if (position && ["x", "y", "width", "height"].some((key) => Math.abs(position[key] - frame[key]) > 1)) throw new Error(`hero card moved during step ${index + 1}`);
+          if (!frame.fits) throw new Error(`hero card and controls don't fit under the bar in step ${index + 1}: ${JSON.stringify(frame)}`);
+          if (position && ["x", "width", "height"].some((key) => Math.abs(position[key] - frame[key]) > 1)) throw new Error(`hero card changed size during step ${index + 1}`);
           position = frame;
         }
-        await reader.evaluate(() => document.getElementById("build").scrollIntoView({ block: "start", behavior: "instant" }));
-        const released = await reader.locator(".bw-showcase").evaluate((el) => el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).top) - 10);
-        if (!released) throw new Error("hero deck did not release into Build");
       }
     } finally { await compact.context().close(); }
   }, page);
 
-  await step("short phone: the pinned Torch preview fits between the nav and the step controls", async () => {
+  await step("short phone: the Torch preview fits between the nav and the step controls", async () => {
     const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
     try {
       await go(compact, "/");
@@ -475,8 +484,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
         const controls = document.querySelector("#torch .bw-scene-count").getBoundingClientRect();
         return { previewTop: preview.top, previewBottom: preview.bottom, navBottom: nav.bottom, controlsTop: controls.top, controlsBottom: controls.bottom, viewport: innerHeight };
       });
-      if (bounds.previewTop < bounds.navBottom || bounds.previewBottom > bounds.controlsTop || bounds.controlsBottom > bounds.viewport) {
-        throw new Error(`the pinned phone is clipped (${JSON.stringify(bounds)})`);
+      if (bounds.previewBottom > bounds.controlsTop || bounds.controlsBottom - bounds.previewTop > bounds.viewport - bounds.navBottom) {
+        throw new Error(`the phone and its controls don't fit under the bar (${JSON.stringify(bounds)})`);
       }
       await compact.getByRole("button", { name: "Review result", exact: true }).tap();
       await compact.getByText("Add a milestone", { exact: true }).waitFor();
@@ -500,8 +509,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       });
       if (!heroFits) throw new Error("the hero deck is under the navigation or home indicator on a notched iPhone");
       for (const id of ["build", "how", "work", "torch", "schools"]) {
-        // Schools is a vertical journey on mobile; check its heading as the scene enters.
-        await within(phone, id, 0);
+        // Arriving at a section (a link, or the bar's own links) puts its heading below the bar.
+        await phone.evaluate((id) => document.getElementById(id).scrollIntoView({ block: "start", behavior: "instant" }), id);
         await phone.waitForTimeout(300);
         const r = await phone.evaluate((id) => {
           const bar = document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom;
