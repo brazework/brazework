@@ -139,4 +139,5 @@ select t.ok(not has_function_privilege('anon', 'public.org_sponsorships(text)', 
   and not has_function_privilege('anon', 'public.offer_club_sponsor(text, text, text, date, date)', 'execute')
   and not has_function_privilege('authenticated', 'public.relink_project_sponsor(text)', 'execute'), 'only the badge is open signed out; the link is the server''s');
 
+select 'sponsor-listings: all passed' as passed;
 rollback;
