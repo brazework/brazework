@@ -8,7 +8,8 @@
 // 4. Log it now, ask later (BRA-110): "Just log it" saves a draft with no evidence and nobody asked; a
 //    visitor doesn't see it; /ask lists it under "Not signed yet"; on the milestone, add evidence, then ask.
 //    With email off (CI) the ask is refused and it stays not signed; with the local outbox on
-//    (E2E_OUTBOX) it waits for the signer.
+//    (E2E_OUTBOX) it waits for the signer. A teammate's own draft, on a project they don't own, gets
+//    the same ask.
 // The ask is seeded straight into the database with a known link, because the real link only ever
 // exists in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
@@ -189,6 +190,41 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     }
     psql(`delete from public.milestones where title = '${later}'`);
   }, page);
+
+  await step("a teammate logs one on Ben's project and can ask about it later", async () => {
+    const josh = psql("select id from auth.users where email = 'josh@forge.test'");
+    const t4 = `Log-later e2e: teammate bench test (${Date.now()})`;
+    // Only a membership this step adds is removed after.
+    const had = psql(`select count(*) from public.project_members where project_id = 'p1' and uid = '${josh}'`) !== "0";
+    if (!had) psql(`insert into public.project_members (project_id, uid, role) values ('p1', '${josh}', 'member')`);
+    const jp = await as(b, "josh@forge.test");
+    try {
+      await go(jp, "/projects/p1");
+      await jp.getByRole("button", { name: "Add milestone" }).first().click();
+      const dialog = jp.locator("dialog[open]");
+      await dialog.getByRole("radio", { name: /Just log it/ }).click();
+      await dialog.locator('input[name="title"]').fill(t4);
+      await dialog.locator('input[name="evidence"]').fill("https://github.com/acme/rig/pull/14");
+      await dialog.getByRole("button", { name: "Log it" }).click();
+      await dialog.getByRole("heading", { name: "Logged" }).waitFor({ timeout: 15000 });
+      await dialog.getByRole("button", { name: "Done" }).click();
+      await jp.reload({ waitUntil: "networkidle" });
+      const row = jp.locator('li[id^="milestone-"]', { has: jp.getByText(t4, { exact: true }) });
+      await row.getByRole("button", { name: "Ask someone to sign", exact: true }).click();
+      await row.getByLabel("Signer’s email").fill("prof.lee@utexas.edu");
+      await row.getByRole("button", { name: "Send signature request" }).click();
+      if (process.env.E2E_OUTBOX) await row.getByText("Signature request sent.").waitFor({ timeout: 15000 });
+      else await row.getByRole("alert").getByText(/Email isn't available/).waitFor({ timeout: 15000 });
+      // Ben, who owns the project, doesn't see his teammate's unsigned log.
+      await go(page, "/projects/p1");
+      await page.getByRole("button", { name: "Add milestone" }).first().waitFor({ timeout: 15000 });
+      if (await page.getByText(t4).count()) throw new Error("the project owner sees a teammate's unsigned log");
+    } finally {
+      try { psql(`delete from public.milestones where title = '${t4}'`); } catch { /* the membership still goes */ }
+      if (!had) psql(`delete from public.project_members where project_id = 'p1' and uid = '${josh}'`);
+      await jp.context().close();
+    }
+  });
 
   await b.close();
   summary();

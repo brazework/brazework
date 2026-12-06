@@ -157,7 +157,10 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                     {m.status === "verified" && <p className="text-[11px] text-faint">It&apos;s already signed: the signature stays, and this shows as added after signing.</p>}
                   </form>
                 )}
-                {own && (m.status === "draft" || askedHere.has(m.id)) && (
+                {/* Not `own`: a teammate's draft is theirs to ask about, on a project they don't own. The
+                    database shows a draft only to whoever logged it (supabase/backed.sql), so a draft on
+                    screen is always the viewer's. */}
+                {(m.status === "draft" || askedHere.has(m.id)) && (
                   <div data-ask-later className="[&>div]:mt-2">
                     <WelcomeNext key={m.id} id={m.id} hasEvidence={hasProof(m)} student={!professional}
                       onEvidence={(url) => setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], evidence: m.evidence || url } }))}
@@ -193,7 +196,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
 // push the rest of the profile down: "8 milestones · 5 signed · latest Nov 18", with the most recent
 // signed one under it. The full log stays in the page while folded, so its state survives a toggle and
 // print shows it. A #milestone-… link (the proof list, a share card) opens it and scrolls there.
-export function MilestoneLog({ items, own, projectPrivate = false }: { items: Milestone[]; own: boolean; projectPrivate?: boolean }) {
+export function MilestoneLog({ items, own, projectPrivate = false, professional = false }: { items: Milestone[]; own: boolean; projectPrivate?: boolean; professional?: boolean }) {
   const folds = logFolds(items);
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -216,7 +219,7 @@ export function MilestoneLog({ items, own, projectPrivate = false }: { items: Mi
     return () => window.removeEventListener("hashchange", go);
   }, [ids]);
   if (!items.length) return null;
-  if (!folds) return <MilestoneTimeline items={items} own={own} projectPrivate={projectPrivate} />;
+  if (!folds) return <MilestoneTimeline items={items} own={own} projectPrivate={projectPrivate} professional={professional} />;
   const top = latestSigned(items);
   return (
     <div data-milestone-log className="mt-4">
@@ -233,7 +236,7 @@ export function MilestoneLog({ items, own, projectPrivate = false }: { items: Mi
         </p>
       )}
       <div id={listId} className={cn(!open && "hidden print:block")}>
-        <MilestoneTimeline items={items} own={own} projectPrivate={projectPrivate} />
+        <MilestoneTimeline items={items} own={own} projectPrivate={projectPrivate} professional={professional} />
       </div>
     </div>
   );
