@@ -104,9 +104,7 @@ export type FirstBuildSigner = { kind: "none" } | { kind: "email"; email: string
 export type FirstBuildInput = { text: string; field: string; achievedOn: string; evidence: string; signer: FirstBuildSigner; projectId?: string; linkedin?: string };
 export type FirstBuildResult = { ok: false; message: string; projectId?: string; step?: "build" | "proof" | "signer" };
 
-// The member picks their own local day (lib/local-day.ts), which east of UTC can be a day past the
-// server's UTC date: allow up to one day ahead so "today" is never refused.
-const today = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+const today = () => new Date().toISOString().slice(0, 10);
 const firstBuild = z.object({
   text: z.string().transform(cleanBuild).refine((t) => t.length >= 3, "Say what you built, in a few words."),
   field: z.string().refine((f) => FIELDS.includes(f), "Pick your field."),

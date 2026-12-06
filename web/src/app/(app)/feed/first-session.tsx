@@ -1,6 +1,5 @@
 "use client";
 import { ArrowLeft, ArrowRight, Check, Flag, Hourglass, Loader2, Mail, PenLine, Users } from "lucide-react";
-import { localDay as localToday } from "@/lib/local-day";
 import { Gem } from "@/components/app/gem";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,7 +30,7 @@ type Done = { kind: "asked" | "club" | "draft"; to: string; title: string; proje
 // "Skip for now": a cookie, like the checklist's (components/app/dismiss.tsx), so the server leaves the card out.
 const skipCard = () => { document.cookie = `${DISMISS_PREFIX}first-session=1; path=/; max-age=31536000; samesite=lax`; };
 
-const today = () => localToday();
+const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 // The day in the member's own time zone, read in the browser only (the server's would be UTC).
 const noStore = () => () => {};
 const isEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());

@@ -36,9 +36,7 @@ export async function RecordWeek() {
             : m.status === "draft" ? "Draft, not asked yet" : m.status === "logged" ? "Backed by GitHub" : "Disputed";
           return (
             <li key={m.id}>
-              {/* Not preloaded: rows below the fold would each cost a server render and an auth check as the
-                  feed scrolls past (e2e/k-feed-budget.cjs). A tap still opens the project at once. */}
-              <Link href={`/projects/${m.project_id}`} prefetch={false} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-hover max-sm:px-5">
+              <Link href={`/projects/${m.project_id}`} className="flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-hover max-sm:px-5">
                 <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", signed ? "bg-ok" : waiting ? "border-[1.5px] border-dashed border-wait" : "bg-line-strong")} />
                 <span className="min-w-0 flex-1 truncate">{m.title}</span>
                 <span className={cn("shrink-0 truncate text-xs", signed ? "text-ok" : waiting ? "text-text-2" : "text-muted")}>{state}</span>

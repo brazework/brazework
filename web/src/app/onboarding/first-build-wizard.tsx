@@ -1,6 +1,5 @@
 "use client";
 import { ProofPicker } from "@/components/projects/proof-picker";
-import { localDay } from "@/lib/local-day";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Building2, Camera, Check, ChevronDown, Clock, Link2, Loader2, Mail, Users, X } from "lucide-react";
 import Link from "next/link";
@@ -30,7 +29,7 @@ type State = {
 };
 
 const KEY = "brazework-first-build";
-const today = () => localDay();
+const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const isLink = (s: string) => /^https:\/\/\S+\.\S+/i.test(s.trim()) && s.trim().length <= 300;
 
 function initial(student: boolean): State {

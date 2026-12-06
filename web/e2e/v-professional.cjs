@@ -158,7 +158,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await dialog.locator('input[name="title"]').fill(title);
     await dialog.locator('input[name="evidence"]').fill("https://github.com/voltline/cell/pull/7");
     await dialog.locator('input[name="vouchEmail"]').fill("sam.rivera@northwind-payments.io");
-    await dialog.getByRole("button", { name: "Ask them to sign" }).click();
+    await dialog.getByRole("button", { name: "Ask them to vouch" }).click();
     // The ask goes (the dialog closes) or, on a stack that sends no email, the app says so. Never a LinkedIn stop.
     await Promise.race([
       page.locator("dialog[open]").waitFor({ state: "detached", timeout: 20000 }),

@@ -62,10 +62,7 @@ type Project = { tools?: string[]; id: string; title: string; summary: string; s
 // and who built it. The owner posts updates here; anyone can send it on or ask Torch about it.
 async function ProjectView({ params, searchParams }: { params: PageProps<"/projects/[id]">["params"]; searchParams: PageProps<"/projects/[id]">["searchParams"] }) {
   const { id } = await params;
-  const sp = await searchParams;
-  const ghNote = sp.github;
-  // /ask (Home's "Ask for a signature", BRA-103) lands here with ?ask=1: the milestone form opens.
-  const askNow = sp.ask === "1";
+  const ghNote = (await searchParams).github;
   const { supabase, user, profile: viewerProfile } = await getViewer();
   if (!user) redirect("/login");
   const { milestones: msOn, projectTools: stackOn, projectSpecs: specsOn, projectFiles: filesOn, updateFiles: updFilesOn, github: ghOn, projectAccess: accessOn, clubProjects: clubOn } = await dbFeatures();
@@ -163,8 +160,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const asker = waitingOn ? officers.find((o) => o.community_id === waitingOn && o.uid !== user.id) : undefined;
   // Adding a milestone happens here, for the owner too (it used to send them to their profile).
   const addMilestone = builder && (myClubs.length > 0 || f.vouches)
-    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} professional={p.profiles?.account_type === "professional"}
-        professor={classSignoffs?.team ? { classId: classSignoffs.class.id, name: classSignoffs.professor, course: classSignoffs.class.course || classSignoffs.class.name } : null} startOpen={askNow} />
+    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} professional={p.profiles?.account_type === "professional"} />
     : null;
   const posts = (ups.data ?? []) as unknown as Post[];
   const ids = posts.map((x) => x.id);

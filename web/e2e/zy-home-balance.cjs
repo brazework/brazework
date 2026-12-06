@@ -65,7 +65,7 @@ async function newcomer() {
       if (await hero.locator(".curve-ghost").count()) throw new Error("the outline still shows once something is signed");
       await hero.getByText("1", { exact: true }).first().waitFor({ timeout: 5000 });
       const href = await hero.getByRole("link", { name: /Ask for a signature|Ask to sign/ }).getAttribute("href");
-      if (href !== "/ask") throw new Error(`Ask for a signature goes to ${href}`); // BRA-103: /ask opens the right project
+      if (href !== `/projects/${PID}#log`) throw new Error(`Ask for a signature goes to ${href}`);
     }, page);
 
     await step("reading the line moves nothing beside it: the buttons and heading hold still while the reading changes", async () => {
