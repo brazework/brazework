@@ -18,7 +18,7 @@ export type Step =
 export type ToolInfo = { id: ToolId; name: string; maker: string; blurb: string; monogram: string; tokenName: string; logo?: BrandMark };
 
 export const TOOLS: ToolInfo[] = [
-  { id: "claude-code", name: "Claude Code", maker: "Anthropic", blurb: "One command in your terminal.", monogram: "CC", tokenName: "Claude Code", logo: "claude" },
+  { id: "claude-code", name: "Claude Code", maker: "Anthropic", blurb: "One command in your terminal.", monogram: "CC", tokenName: "Claude Code", logo: "claudecode" },
   { id: "cursor", name: "Cursor", maker: "Anysphere", blurb: "One tap opens Cursor and adds it.", monogram: "Cu", tokenName: "Cursor", logo: "cursor" },
   { id: "vscode", name: "VS Code", maker: "GitHub Copilot agent mode", blurb: "One tap opens VS Code and adds it.", monogram: "VS", tokenName: "VS Code", logo: "githubcopilot" },
   { id: "codex", name: "Codex", maker: "OpenAI · CLI and IDE", blurb: "Two lines in your terminal.", monogram: "Cx", tokenName: "Codex" },

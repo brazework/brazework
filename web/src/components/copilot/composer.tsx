@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUp, BookOpen, Check, ChevronDown, ShieldCheck, Sparkles, Square, type LucideIcon } from "lucide-react";
+import { ArrowUp, BookOpen, Check, ChevronDown, ShieldCheck, Sparkles, Square } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
