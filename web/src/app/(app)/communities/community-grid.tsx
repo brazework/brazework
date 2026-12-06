@@ -9,11 +9,13 @@ import { cn } from "@/lib/forge";
 import { CommunityBadge, MetaLine, RoleChip } from "./_components/badge";
 import { joinCommunity } from "./actions";
 import { MemberFaces, type Face } from "@/components/network/member-faces";
+import { SponsoredChip } from "@/components/sponsors/sponsored-chip";
 
 // A club's pulse: a few faces, member ids for the live online count, and posts this week.
 // For your own clubs: what's next on the calendar, and (officers) how many results wait for a signature.
 // `school`: the university that verified it as one of its clubs (school-links.sql), for the badge.
-export type Pulse = { faces: Face[]; ids: string[]; week: number; next?: { id: string; title: string; when: string } | null; verify?: number; school?: string };
+// `sponsor`: the company sponsoring it this term (sponsor-listings.sql, BRA-108), for "Sponsored by".
+export type Pulse = { faces: Face[]; ids: string[]; week: number; next?: { id: string; title: string; when: string } | null; verify?: number; school?: string; sponsor?: string };
 type Item = { c: Community; role?: Role; pulse?: Pulse };
 
 // Communities as a live grid: search and field filters apply as you type, cards glide into
@@ -90,6 +92,7 @@ export function ClubRow({ c, role, pulse }: { c: Community; role: Role; pulse?: 
           </div>
           <MetaLine parts={[membersLabel(c.member_count), c.field, TYPE_LABEL[c.type]]} />
           {pulse?.school && <p className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">{pulse.school} club</span></p>}
+          {pulse?.sponsor && <p className="mt-1.5"><SponsoredChip company={pulse.sponsor} compact /></p>}
         </div>
         {pulse && <MemberFaces faces={pulse.faces} ids={pulse.ids} total={c.member_count} size={26} className="hidden shrink-0 sm:flex" />}
       </div>
@@ -142,6 +145,7 @@ export function CommunityCard({ c, role, joinable, pulse }: { c: Community; role
         {pulse && pulse.week > 0 && <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-text-2 tabular-nums"><Flame className="size-3" /> {pulse.week} this week</span>}
       </div>
       {pulse?.school && <p className="mt-2 inline-flex max-w-full items-center gap-1 self-start rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-1.5 text-[11px] leading-5 font-medium text-ok"><GraduationCap className="size-3 shrink-0" /> <span className="truncate">{pulse.school} club</span></p>}
+      {pulse?.sponsor && <p className="mt-2 self-start"><SponsoredChip company={pulse.sponsor} compact /></p>}
       <p className="mt-2 line-clamp-2 flex-1 text-[13.5px] text-text-2">{c.tagline || c.about}</p>
       <div className="mt-3 flex items-center justify-between gap-3">
         {pulse ? <MemberFaces faces={pulse.faces} ids={pulse.ids} total={c.member_count} size={22} /> : <span />}

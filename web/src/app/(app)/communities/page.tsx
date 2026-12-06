@@ -15,6 +15,7 @@ import { CommunityCard, CommunityGrid, type Pulse } from "./community-grid";
 import { Carousel } from "@/components/app/carousel";
 import { CreateCommunity } from "./create-form";
 import { StartChapterCard } from "@/components/app/start-chapter";
+import { sponsorBadges } from "@/lib/sponsor-badges";
 
 export const metadata: Metadata = { title: "Communities" };
 
@@ -73,6 +74,11 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
   if (f.schoolLinks && pulseIds.length) {
     const links = await supabase.from("club_school_links").select("community_id, school_name").in("community_id", pulseIds).eq("status", "verified").limit(500);
     for (const l of (links.data ?? []) as { community_id: string; school_name: string }[]) at(l.community_id).school = l.school_name;
+  }
+  // And the company sponsoring it this term (sponsor-listings.sql, BRA-108).
+  if (f.sponsorListings && pulseIds.length) {
+    const sponsors = await sponsorBadges(supabase, { clubs: pulseIds });
+    for (const [id, company] of sponsors.clubs) at(id).sponsor = company;
   }
   const now = requestTime();
   const mineIds = joined.map((j) => j.c.id), officerIds = joined.filter((j) => rank(j.role) >= 3).map((j) => j.c.id);

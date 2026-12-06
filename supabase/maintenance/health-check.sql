@@ -123,7 +123,8 @@ from (values
     and to_regprocedure('public.my_named_profile_viewers(timestamptz)') is not null
     and to_regprocedure('public.share_profile_visit(uuid)') is not null
     and to_regprocedure('public.set_profile_view_sharing(boolean)') is not null
-    and to_regprocedure('public.my_profile_view_sharing()') is not null)
+    and to_regprocedure('public.my_profile_view_sharing()') is not null),
+  (122, 'sponsor-listings', to_regprocedure('public.sponsor_listings_ready()') is not null)
 ) as s(step, file, present)
 order by step;
 
