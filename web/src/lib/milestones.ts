@@ -4,6 +4,7 @@ import { z } from "zod";
 import { friendlyError } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { verifyTag } from "@/lib/verify-load";
+import { dbFeatures } from "@/lib/db-features";
 import { LINKEDIN_ADD_HERE } from "@/lib/linkedin";
 import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
 import { requestVouch } from "@/lib/vouches";
@@ -124,12 +125,17 @@ async function logForLater(d: z.infer<typeof add>, links: string[]): Promise<Mil
   if (!user) return { ok: false, message: "Log in again to add milestones." };
   const row: Record<string, unknown> = { project_id: d.projectId, community_id: null, title: d.title, detail: d.detail, evidence: d.evidence, achieved_on: d.achievedOn, status: "draft" };
   if (links.length > 1) row.evidence_items = links.slice(1).map(evidenceItem);
+  // Shown now, as not signed (unsigned-shown.sql, BRA-112): on a public project, anyone who can see the
+  // project sees it labeled "Not signed". Before that step has run, it's shown once it's signed.
+  const shownNow = d.showOnProfile && (await dbFeatures()).unsignedShown;
   if (d.showOnProfile) row.private = false;
+  if (shownNow) row.show_unsigned = true;
   let { data: made, error } = await supabase.from("milestones").insert(row).select("id").single();
   if (error && /private/.test(error.message ?? "")) ({ data: made, error } = await supabase.from("milestones").insert({ ...row, private: undefined }).select("id").single());
   if (error || !made) return { ok: false, message: error?.code === "42501" ? "You can only add milestones to your own project." : reason(error ?? {}) };
   revalidatePath(`/u/${user.id}`);
-  return { ok: true, message: d.evidence ? "Only you can see it until someone signs it." : "Only you can see it. Add evidence before you ask someone to sign.", id: made.id };
+  const seen = shownNow ? "It's on your profile as not signed." : "Only you can see it until someone signs it.";
+  return { ok: true, message: d.evidence ? seen : `${seen} Add evidence before you ask someone to sign.`, id: made.id };
 }
 
 // Saved with nobody asked yet (Home's first-session card, Linear BRA-34; onboarding's wizard does the
@@ -247,6 +253,20 @@ export async function shareMilestone(id: string, on: boolean): Promise<Milestone
   if (on && before && !before.shared_at && before.status === "verified" && before.vouched_by) await tellVoucher(id, user.id, before.title as string).catch(() => {});
   revalidatePath(`/u/${user.id}`);
   return { ok: true, message: on ? "Anyone with the link can see it now." : "Stopped sharing. The link no longer works." };
+}
+
+// Show or hide an unsigned milestone (unsigned-shown.sql, BRA-112). Only the owner can; while it's a
+// draft or waiting, anyone who can see the project sees it labeled "Not signed".
+export async function setUnsignedShown(id: string, shown: boolean): Promise<MilestoneState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const row: Record<string, unknown> = { show_unsigned: shown };
+  if (shown) row.private = false;
+  const { data, error } = await supabase.from("milestones").update(row).eq("id", id).eq("owner_id", user.id).in("status", ["draft", "pending"]).select("id");
+  if (error) return { ok: false, message: friendlyError(error) };
+  if (!data?.length) return { ok: false, message: "Only an unsigned milestone of yours can be shown or hidden here." };
+  revalidatePath(`/u/${user.id}`);
+  return { ok: true, message: shown ? "On your profile, as not signed." : "Hidden until it's signed." };
 }
 
 export async function setMilestoneVisible(id: string, visible: boolean): Promise<MilestoneState> {

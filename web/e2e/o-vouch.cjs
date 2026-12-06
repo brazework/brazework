@@ -10,6 +10,8 @@
 //    With email off (CI) the ask is refused and it stays not signed; with the local outbox on
 //    (E2E_OUTBOX) it waits for the signer. A teammate's own draft, on a project they don't own, gets
 //    the same ask.
+// 5. Shown as not signed (BRA-112): logged with "Show it on my profile now", a visitor sees it on the
+//    public project labeled "Not signed"; hidden again, they don't; it never counts as signed.
 // The ask is seeded straight into the database with a known link, because the real link only ever
 // exists in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
@@ -147,6 +149,8 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await dialog.getByRole("radio", { name: /Just log it/ }).click();
     await dialog.locator("[data-later-note]").waitFor();
     await dialog.locator('input[name="title"]').fill(later);
+    // Kept to himself: not shown as not signed (BRA-112's choice, on by default).
+    await dialog.getByLabel("Show it on my profile now, as not signed").uncheck();
     await dialog.getByRole("button", { name: "Log it" }).click();
     await dialog.getByRole("heading", { name: "Logged" }).waitFor({ timeout: 15000 });
     const row = psql(`select status || '|' || coalesce(community_id, '') || '|' || evidence from public.milestones where title = '${later}'`);
@@ -205,6 +209,7 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
       await dialog.getByRole("radio", { name: /Just log it/ }).click();
       await dialog.locator('input[name="title"]').fill(t4);
       await dialog.locator('input[name="evidence"]').fill("https://github.com/acme/rig/pull/14");
+      await dialog.getByLabel("Show it on my profile now, as not signed").uncheck();
       await dialog.getByRole("button", { name: "Log it" }).click();
       await dialog.getByRole("heading", { name: "Logged" }).waitFor({ timeout: 15000 });
       await dialog.getByRole("button", { name: "Done" }).click();
@@ -215,7 +220,7 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
       await row.getByRole("button", { name: "Send signature request" }).click();
       if (process.env.E2E_OUTBOX) await row.getByText("Signature request sent.").waitFor({ timeout: 15000 });
       else await row.getByRole("alert").getByText(/Email isn't available/).waitFor({ timeout: 15000 });
-      // Ben, who owns the project, doesn't see his teammate's unsigned log.
+      // Kept to himself: Ben, who owns the project, doesn't see his teammate's unsigned log.
       await go(page, "/projects/p1");
       await page.getByRole("button", { name: "Add milestone" }).first().waitFor({ timeout: 15000 });
       if (await page.getByText(t4).count()) throw new Error("the project owner sees a teammate's unsigned log");
@@ -225,6 +230,40 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
       await jp.context().close();
     }
   });
+
+  await step("shown as not signed: a visitor sees it labeled Not signed, until Ben hides it", async () => {
+    const t5 = `Shown e2e: gimbal holds 0.5 degrees (${Date.now()})`;
+    await go(page, "/projects/p1");
+    await page.getByRole("button", { name: "Add milestone" }).first().click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByRole("radio", { name: /Just log it/ }).click();
+    await dialog.locator('input[name="title"]').fill(t5);
+    if (!(await dialog.getByLabel("Show it on my profile now, as not signed").isChecked())) throw new Error("showing it as not signed isn't the default");
+    await dialog.getByRole("button", { name: "Log it" }).click();
+    await dialog.getByRole("heading", { name: "Logged" }).waitFor({ timeout: 15000 });
+    const row = psql(`select status || '|' || show_unsigned || '|' || private from public.milestones where title = '${t5}'`);
+    if (row !== "draft|true|false") throw new Error(`shown as not signed: ${row}`);
+    const maya = await as(b, "maya@forge.test");
+    try {
+      await go(maya, "/projects/p1");
+      const seen = maya.locator('li[id^="milestone-"]', { has: maya.getByText(t5, { exact: true }) });
+      await seen.locator("[data-unsigned]").getByText("Not signed", { exact: true }).waitFor({ timeout: 15000 });
+      if (await seen.getByRole("button", { name: /Ask someone to sign|Add evidence|Remove milestone/ }).count()) throw new Error("a visitor gets the owner's controls on an unsigned milestone");
+      if (await seen.locator(".text-ok").count()) throw new Error("an unsigned milestone carries a signed badge");
+      // Ben hides it: gone for Maya.
+      await go(page, "/projects/p1");
+      const mine = page.locator('li[id^="milestone-"]', { has: page.getByText(t5, { exact: true }) });
+      await mine.getByText("Not signed yet · on your profile").waitFor({ timeout: 15000 });
+      await mine.getByRole("button", { name: "Hide until it's signed" }).click();
+      await mine.getByText("Not signed yet · only you see it").waitFor({ timeout: 15000 });
+      await go(maya, "/projects/p1");
+      await maya.getByRole("heading").first().waitFor({ timeout: 15000 });
+      if (await maya.getByText(t5).count()) throw new Error("a hidden unsigned milestone still shows to a visitor");
+    } finally {
+      psql(`delete from public.milestones where title = '${t5}'`);
+      await maya.context().close();
+    }
+  }, page);
 
   await b.close();
   summary();
