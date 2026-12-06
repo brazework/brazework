@@ -163,8 +163,9 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const role = runs ? "Campus admin" : (isStaff && myTitle(scope)) || (isFaculty ? "Faculty" : classes.length ? "Student" : null);
   const admin = runs || (isStaff && scope.length > 0);
   // The accreditation export (BRA-102): campus admins as before; deans and department admins too, each
-  // getting only the classes and clubs placed in their unit (supabase/evidence-scoped.sql).
-  const canExport = runs || (evidenceScoped && admin);
+  // getting only the classes and clubs placed in their unit (supabase/evidence-scoped.sql). View-only
+  // staff don't: named records leave only through an admin.
+  const canExport = runs || (evidenceScoped && isStaff && scope.some((r) => r.my_role === "admin"));
   const tabs: { id: Tab; label: string; href: string; count?: number }[] = [
     { id: "overview", label: "Overview", href: "/school" },
     { id: "classes", label: "Classes", href: "/school?tab=classes" },
