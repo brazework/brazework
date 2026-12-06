@@ -479,7 +479,6 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
                         <button type="button" onClick={() => void send(n)} className="group flex w-full items-center gap-3 py-2.5 text-left text-[14px] text-text-2 transition hover:text-text">
                           <CornerDownRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
                           <span className="min-w-0 flex-1">{n}</span>
-                          
                           <ArrowRight className="size-3.5 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" aria-hidden="true" />
                         </button>
                       </li>

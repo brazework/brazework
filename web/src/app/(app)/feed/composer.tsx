@@ -168,7 +168,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
           ? <Ember size={40} mood={ai.busy ? "thinking" : answer.text ? "happy" : "idle"} />
           : <Avatar first={first} last={last} size={40} src={avatarSrc} />}
         {asking
-          ? <p className="min-w-0 text-sm font-medium">Ask Torch </p>
+          ? <p className="min-w-0 text-sm font-medium">Ask Torch</p>
           : <p className="min-w-0"><span className="block truncate text-sm font-medium">{first} {last}</span><span className="block truncate text-xs text-faint">Share what you built</span></p>}
         {/* The orb, on the first row's centre line: ask Torch in this same box, and back to writing. */}
         <button type="button" onClick={() => { setMode(asking ? "post" : "ask"); requestAnimationFrame(() => textRef.current?.focus()); }} aria-pressed={asking}
@@ -276,7 +276,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
               ? <button type="button" onClick={ai.stop} aria-label="Stop polishing" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted"><Loader2 className="size-4 animate-spin" /><span className="hidden sm:inline">Polishing…</span></button>
               : before !== null
                 ? <button type="button" onClick={() => { setBody(before); setBefore(null); }} aria-label="Undo polish" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-hover hover:text-text"><Undo2 className="size-4" /><span className="hidden sm:inline">Undo polish</span></button>
-                : <button type="button" onClick={() => void polish()} disabled={!body.trim()} aria-label="Polish with Torch" title={`Polish with Torch`} className="ai-chip inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-text-2 transition hover:text-text active:scale-95 disabled:pointer-events-none disabled:opacity-40"><Wand2 className="size-4 text-accent" /><span className="hidden sm:inline">Polish · </span></button>)}
+                : <button type="button" onClick={() => void polish()} disabled={!body.trim()} aria-label="Polish with Torch" title="Polish with Torch" className="ai-chip inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-text-2 transition hover:text-text active:scale-95 disabled:pointer-events-none disabled:opacity-40"><Wand2 className="size-4 text-accent" /><span className="hidden sm:inline">Polish</span></button>)}
             <span className="ml-auto flex shrink-0 items-center gap-2.5">
               <span className="hidden sm:block"><CharRing used={body.length} max={MAX} /></span>
               {remaining <= 200 && <span className={cn("text-xs tabular-nums", remaining < 0 ? "text-danger" : "text-faint")}>{remaining}</span>}

@@ -49,7 +49,7 @@ export function CommandPalette() {
     ];
     const match = text ? actions.filter((a) => a.label.toLowerCase().includes(text.toLowerCase())) : actions;
     const typed: Item[] = text ? [
-      { id: "ask", label: `Ask Torch: "${text}"`, hint: `$Checks Brazework and drafts for you`, icon: Sparkles, run: go(`/copilot?q=${encodeURIComponent(text)}`) },
+      { id: "ask", label: `Ask Torch: "${text}"`, hint: "Checks Brazework and drafts for you", icon: Sparkles, run: go(`/copilot?q=${encodeURIComponent(text)}`) },
       { id: "search", label: `Search Brazework for "${text}"`, hint: "People, clubs, projects, events", icon: Search, run: go(`/search?q=${encodeURIComponent(text)}`) },
     ] : [{ id: "ask-empty", label: "Ask Torch anything", hint: "Plan a meeting, draft an update, find people", icon: Sparkles, run: go("/copilot") }];
     return [...typed, ...match];
