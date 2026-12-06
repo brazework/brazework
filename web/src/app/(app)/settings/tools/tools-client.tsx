@@ -324,6 +324,6 @@ function PostSwitch({ on, onChange, tool, compact, disabled, className }: { on: 
 // A tool's tile: its real logo on a white card (how the brands are meant to be seen), or its monogram.
 function ToolMark({ tool }: { tool: ToolInfo }) {
   return tool.logo
-    ? <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"><BrandLogo mark={tool.logo} className="size-6" /></span>
+    ? <span data-tool-logo={tool.logo} className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"><BrandLogo mark={tool.logo} className="size-6" /></span>
     : <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-surface-2 font-mono text-sm font-semibold tracking-tight">{tool.monogram}</span>;
 }

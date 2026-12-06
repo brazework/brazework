@@ -19,7 +19,7 @@ export function TorchMeter({ remaining, className }: { remaining: number; classN
         <span className={cn("absolute inset-y-0 left-0 rounded-full transition-[width] duration-500", left === 0 ? "bg-transparent" : low ? "bg-[#d97706]" : "bg-accent")} style={{ width: `${pct}%` }} />
       </span>
       {left === 0
-        ? <span className="text-muted">Torch is used up for today. It refills at midnight UTC. <Link href="/plus" className="font-medium text-text underline-offset-2 hover:underline">More with Plus</Link></span>
+        ? <span className="text-muted">Used up today · refills at midnight UTC · <Link href="/plus" className="font-medium whitespace-nowrap text-text underline-offset-2 hover:underline">More with Plus</Link></span>
         : <span className="tabular-nums text-muted">{left} of {limit} left today</span>}
     </div>
   );

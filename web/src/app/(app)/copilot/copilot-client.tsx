@@ -1,6 +1,6 @@
 "use client";
 import type { Preset } from "@/lib/copilot-presets";
-import { ArrowRight, BadgeCheck, CalendarCheck, Check, CircleSlash, Compass, Copy, CornerDownRight, FileText, FolderKanban, GitBranch, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Waypoints, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck, Check, CircleSlash, Compass, Copy, CornerDownRight, FileText, FolderKanban, History, Hourglass, Loader2, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Search, ShieldCheck, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Waypoints, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCopilot } from "@/components/copilot/use-copilot";
@@ -19,6 +19,7 @@ import { CARD_LABEL, HISTORY_TURNS, MAX_TURN, cardsOf, type CardOutcome, type Of
 import { carryOnSteps, followsAfter, pickedFrom } from "@/lib/ember-bar";
 import { ChoiceButtons } from "@/components/copilot/choices";
 import { deleteAllChats, deleteChat, loadChat, rateAnswer, saveChat, type ChatSummary, type SavedMsg } from "@/lib/copilot-chats";
+import { GithubMark } from "@/components/brand-logos";
 
 // `outcomes`: a saved chat's cards and what happened to them (a live answer has `proposals` instead).
 type Msg = { role: "user" | "assistant"; content: string; tools?: string[]; proposals?: Proposal[]; segments?: Segment[]; cards?: string[]; next?: string[]; outcomes?: CardOutcome[]; choice?: OfferedChoice; follow?: boolean };
@@ -85,7 +86,7 @@ const PANE = "home-hero relative overflow-clip rounded-3xl border border-line bg
 
 const CAPS = [
   { icon: Compass, title: "Find and join", body: "Finds the clubs, events and people that fit you, then joins, RSVPs, follows or messages for you once you tap OK." },
-  { icon: GitBranch, title: "Build your record", body: "Imports your GitHub projects, writes them up from the README, and asks your club to verify milestones." },
+  { icon: GithubMark, title: "Build your record", body: "Imports your GitHub projects, writes them up from the README, and asks your club to verify milestones." },
   { icon: Megaphone, title: "Run your club", body: "Weekly reports, the verification queue, events and club updates, posted to your club on Brazework." },
 ];
 
@@ -219,7 +220,7 @@ function NextSteps({ steps, busy, onAsk }: { steps: NextStep[]; busy: boolean; o
 
 // The chat: a rail of your saved chats (when supabase/copilot-chats.sql has run), the conversation
 // with real Brazework cards under each answer, tap-to-ask follow-ups, and the confirm cards.
-const ACTION_ICON: Record<EmberAction["id"], ComposerAction["icon"]> = { log: BadgeCheck, post: FileText, github: GitBranch, sign: ShieldCheck, review: ScrollText, story: Waypoints, event: CalendarCheck, people: Users };
+const ACTION_ICON: Record<EmberAction["id"], ComposerAction["icon"]> = { log: BadgeCheck, post: FileText, github: GithubMark, sign: ShieldCheck, review: ScrollText, story: Waypoints, event: CalendarCheck, people: Users };
 
 export function CopilotChat({ first, field, student = true, initial = "", initialPreset = null, chats = [], chat = null, saving = false, drafts = null, steps = [], workspace = null }: { workspace?: Workspace | null; steps?: NextStep[]; first: string; field: string; student?: boolean; initial?: string; initialPreset?: Preset | null; chats?: ChatSummary[]; chat?: { id: string; title: string; messages: SavedMsg[] } | null; saving?: boolean; drafts?: React.ReactNode }) {
   const { run, stop, busy, error, remaining } = useCopilot();

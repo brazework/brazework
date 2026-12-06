@@ -24,3 +24,8 @@ export function BrandLogo({ mark, className, title }: { mark: BrandMark; classNa
     </svg>
   );
 }
+
+/** GitHub's mark, shaped like an icon component so it can stand in for one. */
+export function GithubMark({ className }: { className?: string }) {
+  return <BrandLogo mark="github" className={className} />;
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
 import { TorchMeter } from "@/components/copilot/torch-meter";
+import type { ComponentType } from "react";
 
 // Torch's composer (app/(app)/copilot): a roomy box to type in, with one row of controls along its
 // bottom edge (Linear FIX-219): "Asks first" (how Torch works: every step comes back as a card the
@@ -12,7 +13,7 @@ import { TorchMeter } from "@/components/copilot/torch-meter";
 // sentence and wait for you to finish it. On a phone the row keeps to one line: the labels shorten
 // and the hint goes. Torch never acts from here.
 
-export type ComposerAction = { id: string; label: string; icon: LucideIcon; text: string; finish?: string };
+export type ComposerAction = { id: string; label: string; icon: ComponentType<{ className?: string }>; text: string; finish?: string };
 
 export function EmberComposer({ value, onChange, onSend, onStop, busy, actions = [], hero = false, saving = false, remaining = null }: {
   value: string; onChange: (v: string) => void; onSend: (text: string) => void; onStop: () => void; busy: boolean;
