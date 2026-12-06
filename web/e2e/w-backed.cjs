@@ -176,7 +176,7 @@ function startGitHub() {
   const cara = await as(b, CARA);
   await step("company search: signed only by default; 'Signed or backed' adds it, marked not signed", async () => {
     await go(cara, "/talent?q=telemetry");
-    await cara.getByText(/0 people with verified work/).waitFor({ timeout: 15000 });
+    await cara.getByText(/0 people with signed work/).waitFor({ timeout: 15000 });
     await cara.getByRole("link", { name: "Signed or backed by GitHub" }).click();
     await cara.waitForURL(/level=backed/);
     const card = cara.locator("article").filter({ hasText: "Telemetry parser merged" }).first();
