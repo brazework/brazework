@@ -13,7 +13,7 @@ import { decide } from "./actions";
 export const metadata: Metadata = { title: "Connect an AI assistant" };
 
 // /oauth/consent?authorization_id=…: Supabase Auth's OAuth 2.1 server sends the member here when an AI
-// assistant (Claude, Cursor, VS Code…) asks to connect to their Brazework (one-click connect,
+// assistant (Claude, Cursor, Codex…) asks to connect to their Brazework (one-click connect,
 // lib/mcp-oauth.ts). They see which app, what it will be able to do, and say yes or no.
 export default function ConsentPage({ searchParams }: PageProps<"/oauth/consent">) {
   return (

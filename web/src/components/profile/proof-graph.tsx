@@ -210,9 +210,9 @@ function GraphNodeMark({ n, i, small, labels, photo, clip, lift }: { n: GraphNod
             <g className="pg-node" style={delay}>
               <circle cx={n.x} cy={n.y} r={r} style={{ fill: "var(--text)" }} />
               {photo && clip ? (
-                // Their face at the center of their record.
+                // Their face at the center of their record, ringed in ink like the other nodes.
                 <>
-                  <clipPath id={clip}><circle cx={n.x} cy={n.y} r={r} /></clipPath>
+                  <clipPath id={clip}><circle cx={n.x} cy={n.y} r={r - 2} /></clipPath>
                   <image href={photo} x={n.x - r} y={n.y - r} width={r * 2} height={r * 2} clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" data-member-photo />
                 </>
               ) : (

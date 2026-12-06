@@ -4,7 +4,7 @@ import { Check, Copy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/forge";
-import { ASSISTANTS, claudeCodeSignIn, cursorLink, setupPrompt, vscodeLink } from "@/lib/tool-setup";
+import { ASSISTANTS, claudeCodeSignIn, cursorLink, setupPrompt } from "@/lib/tool-setup";
 
 // Add Brazework to Claude (the landing page's Connect section and /ai): the connector address with a
 // copy button and the three steps in Claude, then one tap for the editors. Everything here is the
@@ -40,7 +40,6 @@ export function ConnectCard({ endpoint, on, className }: { endpoint: string; on:
           <p className="text-sm text-muted">Coding? One tap adds it to your editor; it asks you to log in the first time.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={cursorLink(endpoint)} className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium transition hover:bg-hover">Add to Cursor</a>
-            <a href={vscodeLink(endpoint)} className="inline-flex h-10 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium transition hover:bg-hover">Add to VS Code</a>
           </div>
           <div className="field-well mt-3 flex min-w-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
             <code className="min-w-0 flex-1 truncate font-mono text-xs text-text-2" title={claudeCodeSignIn(endpoint)}><span className="text-faint select-none">Claude Code $ </span>{claudeCodeSignIn(endpoint)}</code>
@@ -50,7 +49,7 @@ export function ConnectCard({ endpoint, on, className }: { endpoint: string; on:
       ) : (
         <p className="mt-5 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">
           One-click sign-in isn&apos;t switched on yet. Until it is, make an account and connect with a token from{" "}
-          <Link href="/settings/tools" className="font-medium text-text underline-offset-4 hover:underline">Settings → Your tools</Link>: Claude Code, Cursor, VS Code, Codex, Windsurf and Zed each get the exact command or link.
+          <Link href="/settings/tools" className="font-medium text-text underline-offset-4 hover:underline">Settings → Your tools</Link>: Claude Code, Cursor, Codex, Windsurf and Zed each get the exact command or link.
         </p>
       )}
     </div>
