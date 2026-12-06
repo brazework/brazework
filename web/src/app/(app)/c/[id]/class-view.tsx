@@ -135,7 +135,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
         actions={member ? <>
           {f.groupChats && <form action={openClubChat.bind(null, c.id)}><button className={btnCls}><MessagesSquare /> Class chat</button></form>}
           {faculty && <Link href={`/c/${c.id}/manage`} className={btnCls}><Settings /> Manage</Link>}
-          {!faculty && myRows[0] && <Link href={`/projects/${myRows[0].id}#log`} className={btnPrimaryCls}><PenLine /> Log a milestone</Link>}
+          {!faculty && myRows[0] && <Link href={`/projects/${myRows[0].id}?ask=1#milestones`} className={btnPrimaryCls}><PenLine /> Log a milestone</Link>}
         </> : undefined} />
 
       {/* Home's page head (components/app/record-chips.tsx): the course code and term as a quiet line,
@@ -212,7 +212,7 @@ export async function ClassView({ c, role, school, domain }: { c: Community; rol
                   {myWaiting === 1 ? "One milestone is" : `${myWaiting} milestones are`} waiting for {profName} to sign. Keep building: log the next one when it happens.
                 </NextStrip>
               ) : (
-                <NextStrip icon={<PenLine />} action={<Link href={`/projects/${myRows[0].id}#log`} className={nextButtonCls}>Log a milestone</Link>}>
+                <NextStrip icon={<PenLine />} action={<Link href={`/projects/${myRows[0].id}?ask=1#milestones`} className={nextButtonCls}>Log a milestone</Link>}>
                   Did something work, pass a test or ship? Log it with the proof and ask {profName} to sign it.
                 </NextStrip>
               )}
