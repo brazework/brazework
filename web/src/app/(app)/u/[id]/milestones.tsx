@@ -313,10 +313,12 @@ const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\.
 function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, professor, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; professor: ClassProfessor | null; onClose: () => void; onSent: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState(addMilestone, initial);
+  // On a class project the class is asked through its professor, so "Your club" lists only the others.
+  const others = professor ? clubs.filter((c) => c.id !== professor.classId) : clubs;
   const [by, setBy] = useState<By>(professor ? "professor" : clubs.length || !vouches ? "club" : "vouch");
   // Who can sign in the chosen club, said before you ask (not as an error after).
-  const [clubId, setClubId] = useState(clubs[0]?.id ?? "");
-  const club = clubs.find((c) => c.id === clubId);
+  const [clubId, setClubId] = useState(others[0]?.id ?? "");
+  const club = others.find((c) => c.id === clubId);
   const note = club?.signers ? signerNote(club.name, club.signers) : null;
   const today = localDay();
   // What the preview draws, as it's typed. The inputs themselves stay uncontrolled: the form posts them.
@@ -342,11 +344,12 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
   const steps = [title.trim().length > 0, links.length > 0, by === "professor" ? true : by === "club" ? !!club : by === "vouch" ? /\S+@\S+\.\S+/.test(email) : links.some((l) => /github\.com\//.test(l))];
   const ready = steps.filter(Boolean).length;
   const sendLabel = by === "club" ? "Ask for verification" : by === "data" ? "Back it with GitHub" : "Ask them to sign";
-  // A class project offers its professor first, one tap, no email to type (BRA-104); the class itself
-  // isn't offered as a "club" then, since its professor is who signs.
+  // A class project offers its professor first, one tap, no email to type (BRA-104). Your other clubs
+  // stay offered; the class itself isn't, since its professor is who signs. "Someone else" needs vouches.
   const options: [By, string, string][] = [
-    ...(professor ? [["professor", professor.name || "Your professor", `Professor, ${professor.course}. We email them`] as [By, string, string]] : [["club", "Your club", clubs.length ? "Its officers verify it" : "You're not in one yet"] as [By, string, string]]),
-    ["vouch", professor ? "Someone else" : "Someone who saw it", professional ? "A coworker, client or manager" : professor ? "A TA, PI or mentor: type their email" : "A professor, TA, PI or mentor"],
+    ...(professor ? [["professor", professor.name || "Your professor", `Professor, ${professor.course}. We email them`] as [By, string, string]] : []),
+    ...(!professor || others.length ? [["club", "Your club", others.length ? "Its officers verify it" : "You're not in one yet"] as [By, string, string]] : []),
+    ...(vouches ? [["vouch", professor ? "Someone else" : "Someone who saw it", professional ? "A coworker, client or manager" : professor ? "A TA, PI or mentor: type their email" : "A professor, TA, PI or mentor"] as [By, string, string]] : []),
     ...(backing ? [["data", "No one yet", "Back it with GitHub: your own commit, merged pull request or release"] as [By, string, string]] : []),
   ];
 
@@ -395,11 +398,11 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
               <legend className="sr-only">Who confirms it?</legend>
               <input type="hidden" name="verifyBy" value={by === "professor" ? "club" : by} />
               {by === "professor" && professor && <><input type="hidden" name="communityId" value={professor.classId} /><input type="hidden" name="askProfessor" value="1" /></>}
-              <div role="radiogroup" className={cn("grid grid-cols-1 gap-2", backing ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+              <div role="radiogroup" className={cn("grid grid-cols-1 gap-2", options.length > 3 ? "sm:grid-cols-4" : options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                 {options.map(([id, label, hint]) => {
                   const Icon = id === "club" ? Users : id === "data" ? GitMerge : UserRound;
                   return (
-                    <button key={id} type="button" role="radio" aria-checked={by === id} disabled={id === "club" && !clubs.length} onClick={() => setBy(id)}
+                    <button key={id} type="button" role="radio" aria-checked={by === id} disabled={id === "club" && !others.length} onClick={() => setBy(id)}
                       className={cn("ms-choice group rounded-2xl border p-3.5 text-left transition disabled:opacity-50", by === id ? "ms-choice-on border-text" : "border-line hover:border-line-strong")}>
                       <Icon className={cn("size-4", by === id ? "text-text" : "text-muted")} aria-hidden="true" />
                       <span className="mt-2 block text-sm font-medium">{label}</span>
@@ -411,10 +414,10 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
             </fieldset>}
             {by === "professor" && professor ? (
               <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs leading-relaxed text-text-2">It goes on {professor.course}, and we email {professor.name || "your professor"} a link to sign it. You don&apos;t need their email, and they don&apos;t need an account.</p>
-            ) : by === "club" ? (clubs.length > 0 && (
+            ) : by === "club" ? (others.length > 0 && (
               <Field label="Which club saw it happen?">
                 <select name="communityId" required value={clubId} onChange={(e) => setClubId(e.target.value)} className={inputCls}>
-                  {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
                 {note && (
                   <p role="status" className={cn("mt-2 rounded-xl px-3 py-2 text-xs leading-relaxed", note.ok ? "bg-surface-2 text-text-2" : "border border-[color-mix(in_oklab,var(--pro)_40%,transparent)] bg-[color-mix(in_oklab,var(--pro)_10%,transparent)] text-text")}>
