@@ -1,13 +1,13 @@
 "use client";
 import { BadgeCheck } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { answerVouch } from "@/lib/vouches";
 import { KNOWS_STARTERS, OWN_WORDS_MIN, SAW_STARTERS, ownWords, recallSigner, rememberSigner, startWith } from "@/lib/signer-ease";
 
-// The two questions that make a vouch mean something (what you saw, how you know their work), then
-// vouch or decline. What they write is shown on the member's record with their name and domain.
+// The two questions that make a signature mean something (what you saw, how you know their work), then
+// sign or decline. What they write is shown on the member's record with their name and domain.
 // Easier without being emptier (2026-11-29): your name and role are remembered on this device for the
 // next ask to the same address (filled in when you reach the name field), and a tap starts each answer with a phrase you finish in your own
 // words. The database still asks for a real sentence (20+ characters of what you saw).
@@ -30,11 +30,24 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
     if (r.ok && vouch) rememberSigner(email, f.name, f.title);
     setDone(r);
   });
+  // A chip fills its own field and puts the cursor at the end of it, ready to finish the sentence
+  // (BRA-105). Focus moves inside the tap itself, so a phone keeps its keyboard up on that field (focus
+  // from a later frame loses the tap, and a background tab may never run that frame); the caret goes to
+  // the end once the new text is drawn.
+  const caret = useRef<"saw" | "knowsFrom" | null>(null);
+  const fieldOf = (k: "saw" | "knowsFrom") => document.getElementById(`vouch-${k}`) as HTMLTextAreaElement | HTMLInputElement | null;
   const starter = (k: "saw" | "knowsFrom", phrase: string) => () => {
     setF((v) => ({ ...v, [k]: startWith(v[k], phrase) }));
-    // Put the cursor at the end, ready to finish the sentence.
-    requestAnimationFrame(() => { const el = document.getElementById(`vouch-${k}`) as HTMLTextAreaElement | HTMLInputElement | null; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+    caret.current = k;
+    fieldOf(k)?.focus();
   };
+  useLayoutEffect(() => {
+    const k = caret.current;
+    if (!k) return;
+    caret.current = null;
+    const el = fieldOf(k);
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }, [f]);
 
   if (done?.ok) return (
     <>
@@ -61,21 +74,21 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
         <label className="text-sm font-medium" htmlFor="vouch-saw">What did you see them do?</label>
         <textarea id="vouch-saw" required minLength={20} maxLength={600} rows={3} placeholder="e.g. I watched the calibration run in the lab; the readings matched the reference." value={f.saw} onChange={set("saw")} className={field} />
         <div role="group" aria-label="Start your answer" className="mt-2 flex flex-wrap gap-1.5">
-          {SAW_STARTERS.map((p) => <button key={p} type="button" onClick={starter("saw", p)} className={chip}>{p}…</button>)}
+          {SAW_STARTERS.map((p) => <button key={p} type="button" onMouseDown={(e) => e.preventDefault()} onClick={starter("saw", p)} className={chip}>{p}…</button>)}
         </div>
       </div>
       <div>
         <label className="text-sm font-medium" htmlFor="vouch-knowsFrom">How do you know their work?</label>
         <input id="vouch-knowsFrom" required minLength={3} maxLength={300} placeholder="e.g. I'm their research advisor" value={f.knowsFrom} onChange={set("knowsFrom")} className={field} />
         <div role="group" aria-label="Start your answer" className="mt-2 flex flex-wrap gap-1.5">
-          {KNOWS_STARTERS.map((p) => <button key={p} type="button" onClick={starter("knowsFrom", p)} className={chip}>{p}…</button>)}
+          {KNOWS_STARTERS.map((p) => <button key={p} type="button" onMouseDown={(e) => e.preventDefault()} onClick={starter("knowsFrom", p)} className={chip}>{p}…</button>)}
         </div>
       </div>
       <p className="text-xs text-faint">Shown on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote. You sign as yourself, as someone who saw it, not on behalf of your employer.</p>
       {done && !done.ok && <p role="alert" className="text-sm text-danger">{done.message}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}><BadgeCheck className="size-4" /> Vouch</Button>
-        <Button type="button" variant="outline" disabled={pending} onClick={() => send(false)}>I can&apos;t vouch for this</Button>
+        <Button type="submit" disabled={pending}><BadgeCheck className="size-4" /> Sign it</Button>
+        <Button type="button" variant="outline" disabled={pending} onClick={() => send(false)}>I can&apos;t sign this</Button>
       </div>
     </form>
   );

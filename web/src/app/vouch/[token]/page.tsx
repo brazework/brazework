@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
-import { SIGNER_ROLES } from "@/lib/vouch-email";
+import { SIGNER_ROLES, SIGN_TIME } from "@/lib/vouch-email";
 import { previewVouch, vouchInbox } from "@/lib/vouches";
 import { AnswerForm } from "./answer-form";
 import { MoreAsks } from "./more-asks";
@@ -16,8 +16,8 @@ import { MoreAsks } from "./more-asks";
 // the address they really use (a university or work one carries the most weight), is the proof. The URL is a secret, so it's never indexed and
 // never sent on as a referrer (evidence links open without one).
 export const metadata: Metadata = {
-  title: "Vouch for their work",
-  description: "Someone asked you to vouch for a milestone on Brazework.",
+  title: "Sign their work",
+  description: "Someone asked you to sign a milestone on Brazework.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -43,12 +43,12 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
   const [v, more] = await Promise.all([previewVouch(token), vouchInbox(token)]);
   const domain = v?.email.split("@")[1] ?? "";
   if (!v || v.state !== "asked") {
-    const why = !v ? "This link isn't valid." : v.state === "expired" ? "This link has expired." : v.state === "vouched" ? "You've already vouched for this. Thank you." : v.state === "declined" ? "You declined this one." : "This ask was closed.";
+    const why = !v ? "This link isn't valid." : v.state === "expired" ? "This link has expired." : v.state === "vouched" ? "You've already signed this. Thank you." : v.state === "declined" ? "You declined this one." : "This ask was closed.";
     return (
       <>
         <section className="rounded-2xl border border-line bg-surface p-7 shadow-[var(--shadow)]">
           <h1 className="text-xl font-semibold tracking-tight">{why}</h1>
-          <p className="mt-2 text-sm text-muted">If they still need a vouch, they can send you a new link from Brazework.</p>
+          <p className="mt-2 text-sm text-muted">If they still need a signature, they can send you a new link from Brazework.</p>
         </section>
         {more.length > 0 && <MoreAsks token={token} asks={more} domain={domain} />}
       </>
@@ -63,7 +63,7 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
         : v.relationship === "sponsor"
         ? <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "The team"}</b> logged this on the capstone project you sponsor. If you saw it, sign it off.</p>
         : <p className="text-sm text-muted"><b className="font-semibold text-text">{v.member || "Someone"}</b> listed you as {SIGNER_ROLES[v.relationship] ?? SIGNER_ROLES.other} who saw this happen.</p>}
-      <p className="mt-1 text-xs text-faint">About 30 seconds. No account needed: this link is how we know it&apos;s you.</p>
+      <p className="mt-1 text-xs text-faint">It takes {SIGN_TIME}. No account needed: this link is how we know it&apos;s you.</p>
       <div className="mt-4 rounded-xl border border-line bg-surface-2/60 p-4">
         {v.project && <p className="text-xs font-medium text-faint">{v.project}</p>}
         <h1 className="mt-0.5 text-lg font-semibold tracking-tight">{v.title}</h1>

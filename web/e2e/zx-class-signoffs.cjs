@@ -169,15 +169,15 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
     await first.getByLabel(/Your role/).fill("Professor");
     await first.getByLabel("What did you see them do?").fill("I watched the calibration in the lab and checked the readings against the reference loads.");
     await first.getByLabel("How do you know their work?").fill("I teach their ME 410 capstone");
-    await first.getByRole("button", { name: "Vouch", exact: true }).click();
-    await p.getByText("Your vouch is on their record").waitFor({ timeout: 15000 });
+    await first.getByRole("button", { name: "Sign it", exact: true }).click();
+    await p.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
     const more = p.locator('section[aria-labelledby="more-h"]');
     // Other asks to the same address may be waiting too (other specs on the stack); these two are ours.
     await more.getByText(/more asks? (is|are) waiting for you/).waitFor();
     await more.getByLabel("Your name").fill("Maya Patel");
     for (const m of results.slice(1)) {
       const li = more.getByRole("listitem", { name: m.title });
-      await li.getByText("Vouch", { exact: true }).click();
+      await li.getByText("Sign", { exact: true }).click();
       await li.getByLabel("What did you see them do?").fill("I was there for this one and saw it work myself in the lab.");
       await li.getByLabel("How do you know their work?").fill("I teach their ME 410 capstone");
     }

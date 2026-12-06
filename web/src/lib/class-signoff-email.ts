@@ -42,7 +42,8 @@ export function buildClassResultEmail(p: { member: string; project: string; clas
   const where = p.className || "your class";
   const more = p.count - 1;
   const what = more > 0 ? `"${p.first}" and ${more} more result${more === 1 ? "" : "s"}` : `"${p.first}"`;
-  const subject = `${who} asked you to sign the result of their ${where} project`;
+  // The subject names the course and the result (BRA-53), so it reads as the class, not a cold link.
+  const subject = `${where}: ${who} asked you to sign "${p.first.length > 80 ? `${p.first.slice(0, 79).trimEnd()}…` : p.first}"${more > 0 ? ` and ${more} more` : ""}`;
   const text = [
     "Hi,", "",
     `${who} asked you, as the professor of ${where}, to sign the result of their class project "${p.project}":`, "",

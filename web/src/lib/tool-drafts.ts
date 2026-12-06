@@ -42,7 +42,7 @@ export async function approveDraft(id: string, edit: { body?: string; title?: st
   // page that shows drafts is rendered per request, so the next visit is current.
   return {
     ok: true, url: r.url,
-    message: r.kind === "post" ? "Posted." : r.status === "pending" ? "Logged. Your club's officers have been asked to verify it." : "Logged. Ask the person who saw it to vouch for it from the project.",
+    message: r.kind === "post" ? "Posted." : r.status === "pending" ? "Logged. Your club's officers have been asked to verify it." : "Logged. Ask the person who saw it to sign it from the project.",
   };
   });
 }
