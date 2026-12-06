@@ -97,7 +97,7 @@ test("a working member with no club is asked to get work signed, never to join a
   assert.equal(buildWeek({ ...solo, hasProject: false }).at(-1)?.id, "project");
   // A project, nothing asked yet: ask someone who saw it.
   const ask = buildWeek({ ...solo, hasMilestone: false }).at(-1)!;
-  assert.deepEqual([ask.id, ask.text, ask.href, ask.action], ["ask", "Ask someone who saw your work to sign it", "/projects", "Ask"]);
+  assert.deepEqual([ask.id, ask.text, ask.href, ask.action], ["ask", "Ask someone who saw your work to sign it", "/ask", "Ask"]);
   // Already asked: no nudge to join, and what's waiting isn't "for your club".
   assert.deepEqual(buildWeek({ ...solo, hasMilestone: true }), []);
   assert.equal(buildWeek({ ...solo, hasMilestone: true, myPending: 2 })[0].text, "2 milestones of yours waiting to be signed");
@@ -112,7 +112,7 @@ test("a working member with no club is asked to get work signed, never to join a
   const verify = steps.find((s) => s.id === "verify")!;
   assert.equal(verify.title, "Get it signed");
   assert.equal(verify.line, "Ask someone who saw your work to sign it");
-  assert.deepEqual(verify.cta, { label: "Ask for a signature", href: "/projects" });
+  assert.deepEqual(verify.cta, { label: "Ask for a signature", href: "/ask" });
   assert.equal(buildLoopSteps({ ...solo, myPending: 1 }, { shownThisWeek: true, verified: 0, me: "u1" })[1].line, "1 milestone waiting to be signed");
   assert.equal(buildLoopSteps(solo, { shownThisWeek: true, verified: 3, me: "u1" })[1].line, "3 milestones signed");
 });

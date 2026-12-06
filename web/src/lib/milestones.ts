@@ -7,6 +7,7 @@ import { verifyTag } from "@/lib/verify-load";
 import { LINKEDIN_ADD_HERE } from "@/lib/linkedin";
 import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
 import { requestVouch } from "@/lib/vouches";
+import { askClassResults } from "@/lib/class-signoff";
 import { backingMessage } from "@/lib/backing";
 import { checkBacking, recordBacking } from "@/lib/backing-check";
 import { mailer } from "@/lib/email";
@@ -51,6 +52,9 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
     detail: form.get("detail") ?? "", evidence: links[0] ?? String(form.get("evidence") ?? ""), achievedOn: form.get("achievedOn"),
     showOnProfile: form.get("showOnProfile") === "on",
   });
+  // "Your professor" (BRA-104): logged on the class, then the class's professor is emailed the ask
+  // (askClassResults). The student never types or sees the address; the database picks it.
+  const askProfessor = form.get("askProfessor") === "1";
   if (!v.success) return { ok: false, message: v.error.issues[0]?.message ?? "Check the form." };
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again to add milestones." };
@@ -96,6 +100,12 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
     if (!asked.ok) { await supabase.from("milestones").delete().eq("id", made.id).eq("owner_id", user.id); return asked; }
     revalidatePath(`/u/${user.id}`);
     return { ...asked, id: made.id };
+  }
+  if (askProfessor && d.verifyBy === "club") {
+    const asked = await askClassResults({ supabase, user }, d.projectId, [made.id]);
+    revalidatePath(`/u/${user.id}`);
+    // The result stays on the class either way; the professor also sees it there.
+    return asked.ok ? { ok: true, message: asked.message, id: made.id } : { ok: true, message: `Logged on the class. ${asked.message}`, id: made.id };
   }
   revalidatePath(`/u/${user.id}`);
   return { ok: true, message: "Sent to the club for verification.", id: made.id };

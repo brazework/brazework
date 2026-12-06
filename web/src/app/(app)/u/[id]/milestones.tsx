@@ -1,5 +1,6 @@
 "use client";
 import { proofSource } from "@/lib/proof-source";
+import { localDay } from "@/lib/local-day";
 import { ProofPicker } from "@/components/projects/proof-picker";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Check, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Plus, Scale, Send, Share2, Trash2, UserRound, Users, X, XCircle } from "lucide-react";
@@ -289,8 +290,11 @@ const initial: MilestoneState = { ok: false, message: "" };
 // `vouches`: whether the database has vouches (supabase/vouches.sql); until then it's clubs only.
 // `backing`: whether "No one yet: back it with GitHub" is on (supabase/backed.sql run, GitHub App set up).
 // `professional`: a working account, so the words are a coworker, client or manager's.
-export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean }) {
-  const [open, setOpen] = useState(false);
+// `professor`: on a class project, the class's professor as a one-tap signer (BRA-104). `startOpen`: the
+// form opens on arrival, from Home's "Ask for a signature" (/ask, BRA-103).
+export type ClassProfessor = { classId: string; name: string; course: string };
+export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, professor = null, startOpen = false }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; professor?: ClassProfessor | null; startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   const [sent, setSent] = useState(false);
   return (
     <>
@@ -298,23 +302,23 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
         {sent && <Celebrate pieces={16} />}
         <Flag className="size-3.5" /> Add milestone
       </button>
-      {open && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} onClose={() => setOpen(false)} onSent={() => setSent(true)} />}
+      {open && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} professor={professor} onClose={() => setOpen(false)} onSent={() => setSent(true)} />}
     </>
   );
 }
 
-type By = "club" | "vouch" | "data";
+type By = "professor" | "club" | "vouch" | "data";
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
 
-function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; onClose: () => void; onSent: () => void }) {
+function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, professor, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; professor: ClassProfessor | null; onClose: () => void; onSent: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState(addMilestone, initial);
-  const [by, setBy] = useState<By>(clubs.length || !vouches ? "club" : "vouch");
+  const [by, setBy] = useState<By>(professor ? "professor" : clubs.length || !vouches ? "club" : "vouch");
   // Who can sign in the chosen club, said before you ask (not as an error after).
   const [clubId, setClubId] = useState(clubs[0]?.id ?? "");
   const club = clubs.find((c) => c.id === clubId);
   const note = club?.signers ? signerNote(club.name, club.signers) : null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   // What the preview draws, as it's typed. The inputs themselves stay uncontrolled: the form posts them.
   const [title, setTitle] = useState("");
   const [when, setWhen] = useState(today);
@@ -334,13 +338,15 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
   const askLinkedin = Boolean(state.linkedin);
   const done = state.ok;
 
-  const who = by === "club" ? club?.name ?? "your club" : by === "vouch" ? (email.trim() || "someone who saw it") : "GitHub";
-  const steps = [title.trim().length > 0, links.length > 0, by === "club" ? !!club : by === "vouch" ? /\S+@\S+\.\S+/.test(email) : links.some((l) => /github\.com\//.test(l))];
+  const who = by === "professor" ? professor?.name || "your professor" : by === "club" ? club?.name ?? "your club" : by === "vouch" ? (email.trim() || "someone who saw it") : "GitHub";
+  const steps = [title.trim().length > 0, links.length > 0, by === "professor" ? true : by === "club" ? !!club : by === "vouch" ? /\S+@\S+\.\S+/.test(email) : links.some((l) => /github\.com\//.test(l))];
   const ready = steps.filter(Boolean).length;
-  const sendLabel = by === "club" ? "Ask for verification" : by === "vouch" ? "Ask them to vouch" : "Back it with GitHub";
+  const sendLabel = by === "club" ? "Ask for verification" : by === "data" ? "Back it with GitHub" : "Ask them to sign";
+  // A class project offers its professor first, one tap, no email to type (BRA-104); the class itself
+  // isn't offered as a "club" then, since its professor is who signs.
   const options: [By, string, string][] = [
-    ["club", "Your club", clubs.length ? "Its officers verify it" : "You're not in one yet"],
-    ["vouch", "Someone who saw it", professional ? "A coworker, client or manager" : "A professor, TA, PI or mentor"],
+    ...(professor ? [["professor", professor.name || "Your professor", `Professor, ${professor.course}. We email them`] as [By, string, string]] : [["club", "Your club", clubs.length ? "Its officers verify it" : "You're not in one yet"] as [By, string, string]]),
+    ["vouch", professor ? "Someone else" : "Someone who saw it", professional ? "A coworker, client or manager" : professor ? "A TA, PI or mentor: type their email" : "A professor, TA, PI or mentor"],
     ...(backing ? [["data", "No one yet", "Back it with GitHub: your own commit, merged pull request or release"] as [By, string, string]] : []),
   ];
 
@@ -385,12 +391,13 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
 
           <Part n={3} done={steps[2]} title="Who saw it">
             {!vouches && !clubs.length && <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">Milestones are verified by a club you belong to. <Link href="/communities?tab=discover" className="font-medium text-text underline underline-offset-4">Join your club</Link> first.</p>}
-            {vouches && <fieldset>
+            {(vouches || professor) && <fieldset>
               <legend className="sr-only">Who confirms it?</legend>
-              <input type="hidden" name="verifyBy" value={by} />
+              <input type="hidden" name="verifyBy" value={by === "professor" ? "club" : by} />
+              {by === "professor" && professor && <><input type="hidden" name="communityId" value={professor.classId} /><input type="hidden" name="askProfessor" value="1" /></>}
               <div role="radiogroup" className={cn("grid grid-cols-1 gap-2", backing ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                 {options.map(([id, label, hint]) => {
-                  const Icon = id === "club" ? Users : id === "vouch" ? UserRound : GitMerge;
+                  const Icon = id === "club" ? Users : id === "data" ? GitMerge : UserRound;
                   return (
                     <button key={id} type="button" role="radio" aria-checked={by === id} disabled={id === "club" && !clubs.length} onClick={() => setBy(id)}
                       className={cn("ms-choice group rounded-2xl border p-3.5 text-left transition disabled:opacity-50", by === id ? "ms-choice-on border-text" : "border-line hover:border-line-strong")}>
@@ -402,7 +409,9 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
                 })}
               </div>
             </fieldset>}
-            {by === "club" ? (clubs.length > 0 && (
+            {by === "professor" && professor ? (
+              <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs leading-relaxed text-text-2">It goes on {professor.course}, and we email {professor.name || "your professor"} a link to sign it. You don&apos;t need their email, and they don&apos;t need an account.</p>
+            ) : by === "club" ? (clubs.length > 0 && (
               <Field label="Which club saw it happen?">
                 <select name="communityId" required value={clubId} onChange={(e) => setClubId(e.target.value)} className={inputCls}>
                   {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -445,7 +454,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
           <div className="flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center">
             <label className="flex items-center gap-2 text-sm text-text-2">
               <input type="checkbox" name="showOnProfile" defaultChecked className="size-4 accent-[var(--accent)]" />
-              Show it on my profile once it&apos;s {by === "data" ? "backed" : "verified"}
+              Show it on my profile once it&apos;s {by === "data" ? "backed" : by === "club" ? "verified" : "signed"}
             </label>
             <div className="flex justify-end gap-2 sm:ml-auto">
               <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -489,7 +498,7 @@ function Preview({ title, when, links, by, who, rel, projectTitle, ready }: { ti
       <p className="mb-3 text-[12.5px] text-muted">What they&apos;ll sign</p>
       <div className={cn("ms-card rounded-2xl border border-line bg-surface p-5 transition-shadow duration-500", ready && "ms-card-ready")}>
         <p className={cn("text-[17px] leading-snug font-medium tracking-[-0.015em] text-balance", !title.trim() && "text-faint")}>{title.trim() || "What happened, in one line"}</p>
-        <p className="mt-1 text-[12.5px] text-muted">{projectTitle} · {day(when || new Date().toISOString().slice(0, 10))}</p>
+        <p className="mt-1 text-[12.5px] text-muted">{projectTitle} · {day(when || localDay())}</p>
         {links.length > 0 ? (
           <ul aria-label="Proof in the preview" className="mt-3 flex flex-wrap gap-1.5">
             {links.slice(0, 4).map((l) => <li key={l} className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-surface-2 px-2.5 py-1 text-[11.5px] text-text-2"><ExternalLink className="size-3 shrink-0" aria-hidden="true" />{hostOf(l)}</li>)}
@@ -499,12 +508,12 @@ function Preview({ title, when, links, by, who, rel, projectTitle, ready }: { ti
           {by === "data" ? <GitMerge className="size-5 text-muted" aria-hidden="true" /> : <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-2 border-dashed border-wait" />}
           <span className="min-w-0">
             <span className="block truncate text-[13px] font-medium">{by === "data" ? "Checked with GitHub" : `Waiting for ${who}`}</span>
-            <span className="block text-[11.5px] text-muted">{by === "club" ? "An officer signs it" : by === "vouch" ? `As ${rel}` : "Your own commit, pull request or release"}</span>
+            <span className="block text-[11.5px] text-muted">{by === "professor" ? "Your professor signs it" : by === "club" ? "An officer signs it" : by === "vouch" ? `As ${rel}` : "Your own commit, pull request or release"}</span>
           </span>
         </div>
         {by !== "data" && <p aria-hidden="true" className="sig mt-3 text-[22px] leading-none text-faint/60">their signature</p>}
       </div>
-      <p className="mt-3 text-[11.5px] leading-relaxed text-faint">{by === "club" ? "Officers see it on Home and sign what they saw." : by === "vouch" ? "They get an email with this card and sign with one click. No account needed." : "Backed work reads as backed, never as signed."}</p>
+      <p className="mt-3 text-[11.5px] leading-relaxed text-faint">{by === "professor" ? "They get an email with this card and sign with one click. No account needed." : by === "club" ? "Officers see it on Home and sign what they saw." : by === "vouch" ? "They get an email with this card and sign with one click. No account needed." : "Backed work reads as backed, never as signed."}</p>
     </div>
   );
 }
