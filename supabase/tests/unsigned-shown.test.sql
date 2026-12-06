@@ -74,4 +74,5 @@ reset role;
 
 select t.ok(public.unsigned_shown_ready(), 'the ready check');
 
+\echo 'unsigned-shown tests: all passed'
 rollback;
