@@ -56,7 +56,7 @@ export function MoreAsks({ token, asks, domain }: { token: string; asks: InboxAs
                     {(["vouch", "decline", "skip"] as const).map((p) => (
                       <label key={p} className={cn("inline-flex h-9 cursor-pointer items-center rounded-lg border px-3 text-sm", r.pick === p ? "border-line-strong bg-hover font-medium" : "border-line text-muted")}>
                         <input type="radio" name={`pick-${a.id}`} value={p} checked={r.pick === p} onChange={() => set(a.id, { pick: p })} className="sr-only" />
-                        {p === "vouch" ? "Vouch" : p === "decline" ? "I can't vouch" : "Not now"}
+                        {p === "vouch" ? "Sign" : p === "decline" ? "I can't sign" : "Not now"}
                       </label>
                     ))}
                   </fieldset>
@@ -73,7 +73,7 @@ export function MoreAsks({ token, asks, domain }: { token: string; asks: InboxAs
           );
         })}
       </ul>
-      <p className="mt-4 text-xs text-faint">Each vouch shows on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote. You sign as yourself, not on behalf of your employer.</p>
+      <p className="mt-4 text-xs text-faint">Each signature shows on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote. You sign as yourself, not on behalf of your employer.</p>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       {res && <p role="status" className="mt-2 text-sm text-muted">{res.message}</p>}
       <Button className="mt-4" disabled={pending || chosen.length === 0} onClick={send}><BadgeCheck className="size-4" />{chosen.length > 1 ? `Answer these ${chosen.length}` : "Answer"}</Button>

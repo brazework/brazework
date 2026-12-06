@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "What you've signed" };
 export default function SignedPage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="What you've signed" subtitle="Everyone you've vouched for or verified, with what you wrote. Use it for recommendation letters and reviews." />
+      <PageHeader title="What you've signed" subtitle="Everyone whose work you've signed or verified, with what you wrote. Use it for recommendation letters and reviews." />
       <Suspense fallback={<Skeleton className="mt-6 h-64" />}>
         <Signed />
       </Suspense>
@@ -34,7 +34,7 @@ async function Signed() {
     return (
       <div className="mt-6">
         <EmptyState icon={<BadgeCheck className="size-5" />} title="Nothing signed yet"
-          body={`When you vouch for someone's work from an email sent to ${user.email ?? "your address"}, verify a milestone for your club, or sign off as a Pro, it's listed here.`} />
+          body={`When you sign someone's work from an email sent to ${user.email ?? "your address"}, verify a milestone for your club, or sign off as a Pro, it's listed here.`} />
       </div>
     );
   }

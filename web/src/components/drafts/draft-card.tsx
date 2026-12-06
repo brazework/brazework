@@ -18,7 +18,7 @@ export function DraftCard({ draft, project, club }: { draft: ToolDraft; project:
   const [done, setDone] = useState<{ message: string; url?: string; dismissed?: boolean } | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  const label = isPost ? `${KIND[p.kind ?? "update"] ?? "Update"} post` : club ? `Milestone for ${club} to verify` : "Milestone (waits for someone to vouch)";
+  const label = isPost ? `${KIND[p.kind ?? "update"] ?? "Update"} post` : club ? `Milestone for ${club} to verify` : "Milestone (waits for someone to sign)";
 
   const approve = () => start(async () => {
     setError("");

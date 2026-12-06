@@ -19,7 +19,7 @@ test("the plan email asks the professor, by class, and carries the link once", (
 
 test("the result email names one result, or the first and how many more", () => {
   const one = buildClassResultEmail({ member: "Ben Cho", project: "Wind tunnel balance", className: "ME 410", first: "Drag within 0.5%", count: 1, link: "https://brazework.com/vouch/r1" });
-  assert.equal(one.subject, "Ben Cho asked you to sign the result of their ME 410 project");
+  assert.equal(one.subject, "ME 410: Ben Cho asked you to sign \"Drag within 0.5%\"");
   assert.match(one.text, /\n {2}"Drag within 0\.5%"\n/);
   assert.ok(!/more result/.test(one.text) && !/same page/.test(one.text));
   const three = buildClassResultEmail({ member: "Ben Cho", project: "Wind tunnel balance", className: "ME 410", first: "Drag within 0.5%", count: 3, link: "https://brazework.com/vouch/r1" });
