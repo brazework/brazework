@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { friendlyError } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
+import { schoolOnlyAdmin } from "@/lib/school-landing";
 
 export type TourState = { firstName: string; joinedAt: string; seen: string[] };
 
@@ -11,6 +12,8 @@ export type TourState = { firstName: string; joinedAt: string; seen: string[] };
 export async function loadTourState(): Promise<TourState | null> {
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) return null;
+  // The student tour isn't for a dean or school admin who only runs the school (BRA-101).
+  if (await schoolOnlyAdmin(supabase, user.id)) return null;
   const { data, error } = await supabase.from("seen_tours").select("key").limit(500);
   if (error) return null;
   return {

@@ -50,7 +50,7 @@ const FAQ: [string, React.ReactNode][] = [
   ["I already have a job. Is this for me?", "Yes. Log what you ship, and a coworker, manager or client signs it from their work email, with no account. Nothing shows on your profile until you choose, so work for your employer is never public by accident."],
   ["What does Torch do?", "Torch is the AI built into Brazework. It can draft a write-up, suggest a reviewer and help plan your week. You review its suggestions, and a person signs your work."],
   ["Does this replace LinkedIn?", "Use both together. Add a signed result to LinkedIn so people can open the evidence and see who signed it."],
-  ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch credits and names verified companies that viewed your profile in the last 90 days. Schools pay per school, never per student. Every price is on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+  ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch each day and names verified companies that viewed your profile in the last 90 days. Schools pay per school, never per student. Every price is on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
 ];
 
 export function Faq() {

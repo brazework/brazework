@@ -15,6 +15,7 @@ import { CommunityCard, CommunityGrid, type Pulse } from "./community-grid";
 import { Carousel } from "@/components/app/carousel";
 import { CreateCommunity } from "./create-form";
 import { StartChapterCard } from "@/components/app/start-chapter";
+import { photosOf } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Communities" };
 
@@ -65,6 +66,8 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
     if (p.faces.length < 5) p.faces.push({ uid: m.uid, first: m.first_name, last: m.last_name });
   }
   for (const r of (weekRows.data ?? []) as { community_id: string }[]) at(r.community_id).week++;
+  const facePics = await photosOf(supabase, Object.values(pulse).flatMap((p) => p.faces.map((f) => f.uid)));
+  for (const p of Object.values(pulse)) p.faces = p.faces.map((f) => ({ ...f, avatar: facePics[f.uid] ?? null }));
 
   // Your clubs also show what's next on their calendar, and (where you're an officer) how many
   // results are waiting for a signature. Row-level security shows pending milestones to officers only.
@@ -112,7 +115,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
           sub={tab === "mine" ? "Your chapter, team or lab: what's happening, what's next, and what waits on you." : tab === "discover" ? "Clubs in your field first, then the biggest." : "For the chapter, team or lab that isn't here yet."}>
           {tab === "mine" ? (
             <HeroBalance ariaLabel="Your clubs this week" label={joined.length === 1 ? "Club you're in" : "Clubs you're in"} value={joined.length}
-              beside={faces.length > 0 && <span aria-hidden="true" className="mb-1.5 flex -space-x-2">{faces.map((m) => <Avatar key={m.uid} first={m.first} last={m.last} size={30} className="ring-2 ring-surface" />)}</span>}
+              beside={faces.length > 0 && <span aria-hidden="true" className="mb-1.5 flex -space-x-2">{faces.map((m) => <Avatar key={m.uid} first={m.first} last={m.last} src={m.avatar} size={30} className="ring-2 ring-surface" />)}</span>}
               stats={[
                 { value: weekPosts || "No", label: `post${weekPosts === 1 ? "" : "s"} this week` },
                 { value: upcoming || "No", label: `event${upcoming === 1 ? "" : "s"} coming up` },

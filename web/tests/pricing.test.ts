@@ -107,8 +107,8 @@ test("Plus leads with the review packet, says plainly it's free during launch, a
   assert.match(plus.points[1], /free for everyone during launch/, "it's a Plus preview today, and says so");
   assert.ok(plus.price.includes(`$${PLUS.everyoneYear}`), plus.price);
   assert.ok(PLUS.everyoneYear < PLUS.everyone * 12, "a year costs less than twelve months");
-  // Torch credits: a daily allowance, more with Plus, and nothing to buy on top.
-  assert.ok(plus.points.some((p) => /Torch: \d+ credits a day \(Free has \d+\)\. No packs to buy/.test(p)));
+  // Torch: a daily allowance, more with Plus, and nothing to buy on top.
+  assert.ok(plus.points.some((p) => /Torch: \d+ a day \(Free has \d+\)\. Nothing to buy or top up/.test(p)));
 });
 
 
@@ -123,6 +123,6 @@ test("company search excludes sponsorships and service fees never reduce club or
   const sponsor = TIERS.find((t) => t.id === "sponsor")!;
   assert.match(sponsor.note, /3,000 total/);
   assert.match(sponsor.points.join(" "), /5,500 total/);
-  assert.match(TIERS.find((t) => t.id === "free")!.points.join(" "), /15 credits a day/);
-  assert.match(PLUS_TIER.points.join(" "), /50 credits a day \(Free has 15\)/);
+  assert.match(TIERS.find((t) => t.id === "free")!.points.join(" "), /Torch: 15 a day/);
+  assert.match(PLUS_TIER.points.join(" "), /Torch: 50 a day \(Free has 15\)/);
 });

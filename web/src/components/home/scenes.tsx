@@ -108,8 +108,8 @@ export function SchoolsScene() {
   );
 }
 
-// Why it counts (redesign 2026-12), scroll-locked: the same piece of work as a résumé line, as a
-// LinkedIn entry, and as LinkedIn with Brazework, one column at a time.
+// Why it counts (redesign 2026-12): the same piece of work as a résumé line, as a
+// LinkedIn entry, and as LinkedIn with Brazework, one column at a time (it plays, or a chip picks one).
 const ROWS = ["Who confirms it", "What it shows", "After you leave"];
 const COLS = [
   { id: "resume", name: "A résumé", cells: ["Nobody, until the interview", "One line, in your words", "Out of date by spring"] },

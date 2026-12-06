@@ -1,7 +1,7 @@
 // Money paths (lib/money.ts, supabase/money.sql). Stripe is off in this stack, so every paid path
 // takes its request form, which is what launch looks like until the founders add the keys:
 // 1. /pricing: one primary call to action per audience, and a paid one for each.
-// 2. /book signed out asks to log in and comes back; signed in, a pilot request lands in the admin
+// 2. /book signed out takes a name and work email, no account (BRA-109); signed in, a pilot request lands in the admin
 //    queue with the account's email (none typed), and the founders see it on /admin.
 // 3. /plus: the waitlist, while Plus isn't on sale, for a builder who isn't a student; a student is
 //    told students never pay (2026-11-26).
@@ -24,10 +24,18 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     if ((await guest.getByRole("link", { name: "Start a pilot" }).first().getAttribute("href")) !== "/schools#pilot") throw new Error("Start a pilot goes to the wrong place");
   }, guest);
 
-  await step("/book signed out asks to log in, and the link comes back to the same request", async () => {
+  await step("/book signed out takes the request with no account (BRA-109), and its log-in link comes back to it", async () => {
     await go(guest, "/book?kind=talent");
-    const href = await guest.getByRole("link", { name: "Log in to continue" }).getAttribute("href");
+    const href = await guest.locator("main").getByRole("link", { name: "Log in", exact: true }).getAttribute("href");
     if (href !== `/login?next=${encodeURIComponent("/book?kind=talent")}`) throw new Error(`login link: ${href}`);
+    const email = `buyer-${Date.now()}@acme-robotics.test`;
+    await guest.getByLabel("Company").fill("Acme Robotics");
+    await guest.getByLabel("Your name").fill("Pat Buyer");
+    await guest.getByLabel("Work email").fill(email);
+    await guest.getByRole("button", { name: "Send request" }).click();
+    await guest.getByRole("status").filter({ hasText: "Thanks, Pat. A founder will email you within a day about Acme Robotics." }).waitFor({ timeout: 15000 });
+    const row = psql(`select type || '|' || name || '|' || role from public.org_interest where email = '${email}';`);
+    if (row !== "company|Acme Robotics|Search seats for my company") throw new Error(`org_interest row: ${row}`);
   }, guest);
 
   const cara = await as(b, "cara@forge.test");

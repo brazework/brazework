@@ -1,4 +1,4 @@
--- Tests for supabase/unsigned-reminder.sql (step 122): the weekly "not signed yet" email (BRA-115).
+-- Tests for supabase/unsigned-reminder.sql (step 125): the weekly "not signed yet" email (BRA-115).
 -- Runs in one transaction and rolls back. Needs the e2e seed (Ben owns p1; Cara owns nothing). Who's on
 -- the list, what's in it, the member's own switch, and the once-a-week claim.
 \set QUIET on
