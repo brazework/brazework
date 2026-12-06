@@ -13,6 +13,7 @@ import { EventEditor, EventRow, RegisterOrg } from "./org-client";
 import { SchoolLinkDecision } from "@/components/clubs/school-link-decision";
 import { dbFeatures } from "@/lib/db-features";
 import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
+import { SponsoredSection, type Sponsorships } from "./sponsored";
 
 export const metadata: Metadata = { title: "Your organization" };
 
@@ -55,6 +56,9 @@ async function Org() {
   const clubLinks = officialSchool
     ? (((await supabase.from("club_school_links").select("community_id, school_name, evidence_url, status, requester_at_school, requested_at, communities(name, member_count)").eq("school_domain", org.domain!).in("status", ["pending", "verified"]).order("requested_at", { ascending: true }).limit(200)).data ?? []) as unknown as ClubLink[])
     : [];
+  // What this company sponsors (sponsor-listings.sql, BRA-108).
+  const sponsoredOn = org.type === "company" && org.verification_status === "verified" && (await dbFeatures()).sponsorListings;
+  const sponsorships = sponsoredOn ? ((await supabase.rpc("org_sponsorships", { p_org: org.id })).data as Sponsorships | null) : null;
   const asking = clubLinks.filter((l) => l.status === "pending");
   const ourClubs = clubLinks.filter((l) => l.status === "verified").sort((a, b) => (b.communities?.member_count ?? 0) - (a.communities?.member_count ?? 0));
 
@@ -88,6 +92,7 @@ async function Org() {
           </ul>
         </section>
       )}
+      {sponsorships && <SponsoredSection s={sponsorships} orgName={org.name} />}
       <section className="mt-8">
         <Kicker>Upcoming</Kicker>
         <div className="mt-3 flex flex-col gap-3">

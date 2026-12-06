@@ -8,9 +8,11 @@ import { setProjectSponsor } from "@/lib/sponsors";
 // can read the project sees the company; the project's owner and admins and the class's faculty name
 // it and its people (up to 5 emails). Those people follow the team with no account: an email when a
 // milestone is logged (with a link to sign it off) or signed.
-export type SponsorView = { company: string; signed: number; can_edit: boolean; contacts: { email: string; stopped: boolean; last_sent: string | null }[] | null };
+// Once its company has a verified Brazework account (sponsor-listings.sql, BRA-108), the sponsor is linked to
+// it: the company sees the project in its portal, and a private project goes public only when both agree.
+export type SponsorView = { company: string; signed: number; can_edit: boolean; contacts: { email: string; stopped: boolean; last_sent: string | null }[] | null; org?: string | null; linked?: boolean; public_ok?: boolean };
 
-export function SponsorPanel({ projectId, sponsor, canEdit }: { projectId: string; sponsor: SponsorView | null; canEdit: boolean }) {
+export function SponsorPanel({ projectId, sponsor, canEdit, isPrivate = false }: { projectId: string; sponsor: SponsorView | null; canEdit: boolean; isPrivate?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [company, setCompany] = useState(sponsor?.company ?? "");
   const [emails, setEmails] = useState((sponsor?.contacts ?? []).map((c) => c.email).join("\n"));
@@ -32,6 +34,12 @@ export function SponsorPanel({ projectId, sponsor, canEdit }: { projectId: strin
         <>
           <p className="mt-3 flex items-center gap-2 font-medium"><Building2 className="size-4 text-muted" aria-hidden="true" /> {sponsor.company}</p>
           <p className="mt-1 text-xs text-muted">{sponsor.signed ? `${sponsor.signed} result${sponsor.signed === 1 ? "" : "s"} signed off by the sponsor` : "Follows the team by email and signs off results they saw."}</p>
+          {sponsor.linked && (
+            <p className="mt-2 text-xs text-text-2">
+              Linked to {sponsor.org ?? sponsor.company}&apos;s Brazework account: they see this project in their portal{isPrivate ? ", even while it's private" : ""}.
+              {isPrivate && (sponsor.public_ok ? " They've agreed it can go public when you're ready." : " It stays private until they agree to make it public.")}
+            </p>
+          )}
           {sponsor.contacts && (
             <ul className="mt-3 space-y-1 text-[13px]">
               {sponsor.contacts.map((c) => (

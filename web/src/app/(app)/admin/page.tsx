@@ -15,6 +15,7 @@ import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
 import { launchTiles, weekLabel, type LaunchMetrics } from "@/lib/launch-metrics";
 import { torchTiles, type TorchMetrics } from "@/lib/torch-metrics";
 import { biggestLeak, funnelRows, type FirstSessionFunnel, type FunnelCohort } from "@/lib/first-session";
+import { AdminClubSponsors, type AdminClubSponsor } from "./club-sponsors";
 
 export const metadata: Metadata = { title: "Brazework admin" };
 
@@ -65,6 +66,10 @@ async function Admin() {
     // How far new members get (step 118, Linear BRA-34). Hidden until it runs.
     features.firstSessionFunnel ? supabase.rpc("admin_first_session") : Promise.resolve({ data: null }),
   ]);
+  // Club sponsorships (step 122, BRA-108): waiting and live, and the verified companies to offer from.
+  const [clubSponsorRows, companyRows] = features.sponsorListings
+    ? await Promise.all([supabase.rpc("admin_club_sponsors"), supabase.from("organizations").select("id, name").eq("type", "company").eq("verification_status", "verified").order("name").limit(500)])
+    : [{ data: null }, { data: null }];
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
   const claims = claimRows as unknown as Claim[] | null;
   // Clubs asking to be verified as one of a school's clubs (step 56), while the school has no official account.
@@ -159,6 +164,8 @@ async function Admin() {
           {!reqs.length && <p className="text-sm text-muted">Nothing waiting.</p>}
         </div>
       </section>
+
+      {features.sponsorListings && <AdminClubSponsors rows={(clubSponsorRows.data ?? []) as AdminClubSponsor[]} companies={(companyRows.data ?? []) as { id: string; name: string }[]} />}
 
       {schoolAsks && (
         <section className="mt-8" aria-label="Clubs asking to be verified by their school">

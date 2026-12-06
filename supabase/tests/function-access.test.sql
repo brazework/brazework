@@ -39,7 +39,9 @@ insert into allowed values
   -- A school's public showcase (school-showcase.sql, step 116): public, signed work only, for an official school.
   ('public_school_showcase'),
   -- A class project's plan, signed by its professor by link (class-signoffs.sql, step 119): the link is the proof.
-  ('class_plan_preview'), ('answer_class_plan');
+  ('class_plan_preview'), ('answer_class_plan'),
+  -- The "Sponsored by" badge (sponsor-listings.sql, step 122): only on clubs and projects the caller can already see.
+  ('sponsor_badges');
 
 select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as extra from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype

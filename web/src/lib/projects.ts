@@ -143,7 +143,8 @@ export async function setProjectPrivate(id: string, value: boolean): Promise<Pro
   if (!user) return { ok: false, message: "Log in again." };
   // Its owner, or for a club project the club's owners and admins (row-level security).
   const { data, error } = await supabase.from("projects").update({ private: value }).eq("id", id).select("id");
-  if (error) return { ok: false, message: friendlyError(error) };
+  // A sponsored private project goes public only when its sponsor agrees too (sponsor-listings.sql, BRA-108).
+  if (error) return { ok: false, message: /sponsor hasn't agreed/i.test(error.message ?? "") ? error.message : friendlyError(error) };
   if (!data?.length) return { ok: false, message: "You don't have permission to do that." };
   revalidatePath("/c/[id]", "page");
   revalidatePath(`/u/${user.id}`);

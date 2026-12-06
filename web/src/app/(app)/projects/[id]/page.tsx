@@ -13,6 +13,7 @@ import { mediaUrl, type MediaItem } from "@/lib/media";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { SponsoredBadge } from "@/components/sponsors/sponsored-badge";
 import { CopyLink } from "@/components/app/copy-link";
 import { EmptyState, Panel, Skeleton } from "@/components/app/page-ui";
 import { Ember } from "@/components/ember/ember";
@@ -212,6 +213,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
             cover={cover ? { src: mediaUrl(cover.path), alt: cover.alt || "" } : null}
             facts={{ club: p.club?.name ?? milestones.find((m) => m.status === "verified" || m.status === "pending")?.community_name ?? myClubs[0]?.name ?? null, signed: verified.length, waiting: milestones.filter((m) => m.status === "pending").length, builders: team.length + 1, started: new Date(p.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) }} />
           <div className="p-5 sm:p-7">
+            <Suspense fallback={null}><div className="mb-2 empty:hidden"><SponsoredBadge kind="project" id={p.id} /></div></Suspense>
             {p.club && <p className="mb-2 text-sm text-muted">A <Link href={`/c/${p.club.id}`} className="font-medium text-text-2 hover:underline">{p.club.name}</Link> project</p>}
             {p.summary && <p className="text-lg leading-relaxed text-text-2">{p.summary}</p>}
             {p.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">{p.tags.map((t) => <Link key={t} href={`/projects?topic=${encodeURIComponent(t)}`} className="text-muted transition hover:text-text">#{t}</Link>)}</div>}
@@ -307,7 +309,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           {(team.length > 0 || canManage) && <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} me={user.id} />}
           {!own && <Link href={`/messages/new?to=${p.owner_id}`} className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-lg border border-line text-sm font-medium transition hover:bg-hover">Message {owner?.first_name || "them"}</Link>}
         </Panel>
-        {(sponsor || canSponsor) && <SponsorPanel projectId={p.id} sponsor={sponsor} canEdit={canSponsor} />}
+        {(sponsor || canSponsor) && <SponsorPanel projectId={p.id} sponsor={sponsor} canEdit={canSponsor} isPrivate={!!p.private} />}
         {/* For people reading someone else's build (less clutter, Nov 21): you know your own project, and
             Torch is in the bar at the top of every page. */}
         {!own && <ThirtySeconds lines={summary} ownerId={p.owner_id} />}
