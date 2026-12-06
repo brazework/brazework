@@ -56,7 +56,7 @@ export function SendPost({ postId, eventId, projectId, compact = true }: { postI
               return (
                 <li key={key(t)}>
                   <button type="button" aria-pressed={on} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== key(t)) : [...p, key(t)]))} className={cn("flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-hover", on && "bg-hover")}>
-                    {Icon ? <span className="nav-tile grid size-8 shrink-0 place-items-center rounded-lg"><Icon className="size-4" /></span> : <Avatar first={t.first ?? ""} last={t.last ?? ""} size={32} className="text-[11px]" />}
+                    {Icon ? <span className="nav-tile grid size-8 shrink-0 place-items-center rounded-lg"><Icon className="size-4" /></span> : <Avatar first={t.first ?? ""} last={t.last ?? ""} src={t.photo} size={32} className="text-[11px]" />}
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm">{t.title}</span>{t.subtitle && <span className="block truncate text-[11px] text-faint">{t.subtitle}</span>}</span>
                     <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", on ? "border-transparent bg-accent-grad text-on-accent" : "border-line-strong")}>{on && <Check className="size-3" />}</span>
                   </button>

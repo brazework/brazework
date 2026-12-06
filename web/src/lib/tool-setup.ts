@@ -1,29 +1,30 @@
+import type { BrandMark } from "@/components/brand-logos";
 // How to connect each AI coding tool to Brazework's MCP server (Linear FIX-78). Pure, so every
 // command, link and snippet is unit-tested (tests/tool-setup.test.ts). Formats checked against each
 // tool's own docs in November 2026: Claude Code (code.claude.com/docs/en/mcp), Cursor
-// (cursor.com/docs/context/mcp/install-links), VS Code (code.visualstudio.com/docs/copilot/reference/
-// mcp-configuration), Codex (learn.chatgpt.com/docs/extend/mcp), Windsurf (docs.devin.ai/windsurf/
+// (cursor.com/docs/context/mcp/install-links),
+// Codex (learn.chatgpt.com/docs/extend/mcp), Windsurf (docs.devin.ai/windsurf/
 // plugins/cascade/mcp), Zed (zed.dev/docs/ai/mcp).
 
 export const SERVER_NAME = "brazework";
 export const TOKEN_ENV = "BRAZEWORK_TOKEN";
 
-export type ToolId = "claude-code" | "cursor" | "vscode" | "codex" | "windsurf" | "zed" | "github-actions";
+export type ToolId = "claude-code" | "cursor" | "codex" | "windsurf" | "zed" | "github-actions";
 export type Step =
   | { kind: "link"; label: string; href: string; note?: string }
   | { kind: "command"; label: string; text: string; note?: string }
   | { kind: "file"; label: string; path: string; text: string; note?: string };
-export type ToolInfo = { id: ToolId; name: string; maker: string; blurb: string; monogram: string; tokenName: string };
+// logo: the tool's real mark (components/brand-logos.tsx); without one, the monogram shows.
+export type ToolInfo = { id: ToolId; name: string; maker: string; blurb: string; monogram: string; tokenName: string; logo?: BrandMark };
 
 export const TOOLS: ToolInfo[] = [
-  { id: "claude-code", name: "Claude Code", maker: "Anthropic", blurb: "One command in your terminal.", monogram: "CC", tokenName: "Claude Code" },
-  { id: "cursor", name: "Cursor", maker: "Anysphere", blurb: "One tap opens Cursor and adds it.", monogram: "Cu", tokenName: "Cursor" },
-  { id: "vscode", name: "VS Code", maker: "GitHub Copilot agent mode", blurb: "One tap opens VS Code and adds it.", monogram: "VS", tokenName: "VS Code" },
+  { id: "claude-code", name: "Claude Code", maker: "Anthropic", blurb: "One command in your terminal.", monogram: "CC", tokenName: "Claude Code", logo: "claudecode" },
+  { id: "cursor", name: "Cursor", maker: "Anysphere", blurb: "One tap opens Cursor and adds it.", monogram: "Cu", tokenName: "Cursor", logo: "cursor" },
   { id: "codex", name: "Codex", maker: "OpenAI · CLI and IDE", blurb: "Two lines in your terminal.", monogram: "Cx", tokenName: "Codex" },
-  { id: "windsurf", name: "Windsurf", maker: "Cascade", blurb: "Paste into its MCP config.", monogram: "Ws", tokenName: "Windsurf" },
-  { id: "zed", name: "Zed", maker: "Agent panel", blurb: "Paste into your Zed settings.", monogram: "Ze", tokenName: "Zed" },
+  { id: "windsurf", name: "Windsurf", maker: "Cascade", blurb: "Paste into its MCP config.", monogram: "Ws", tokenName: "Windsurf", logo: "windsurf" },
+  { id: "zed", name: "Zed", maker: "Agent panel", blurb: "Paste into your Zed settings.", monogram: "Ze", tokenName: "Zed", logo: "zed" },
   // An automation, not an assistant: its token can only read and leave drafts (supabase/mcp-workflows.sql).
-  { id: "github-actions", name: "GitHub Actions", maker: "Automation · leaves drafts for you", blurb: "A merged pull request becomes a milestone draft.", monogram: "GA", tokenName: "GitHub Actions" },
+  { id: "github-actions", name: "GitHub Actions", maker: "Automation · leaves drafts for you", blurb: "A merged pull request becomes a milestone draft.", monogram: "GA", tokenName: "GitHub Actions", logo: "githubactions" },
 ];
 /** Tools that run unattended: they only ever leave drafts for you to approve. */
 export const draftsOnly = (tool: ToolId) => tool === "github-actions";
@@ -40,11 +41,6 @@ const auth = (token?: string) => (token ? { headers: { Authorization: bearer(tok
 export function cursorLink(endpoint: string, token?: string): string {
   const config = { url: endpoint, ...auth(token) };
   return `cursor://anysphere.cursor-deeplink/mcp/install?name=${SERVER_NAME}&config=${encodeURIComponent(b64(JSON.stringify(config)))}`;
-}
-
-export function vscodeLink(endpoint: string, token?: string): string {
-  const config = { name: SERVER_NAME, type: "http", url: endpoint, ...auth(token) };
-  return `vscode:mcp/install?${encodeURIComponent(JSON.stringify(config))}`;
 }
 
 /** Claude Code with one-click sign-in: add the server, then /mcp in Claude Code opens the sign-in. */
@@ -100,11 +96,6 @@ export function setupSteps(tool: ToolId, endpoint: string, token: string, opts: 
       return [
         { kind: "link", label: "Add to Cursor", href: cursorLink(endpoint, token), note: "Cursor opens and asks you to confirm." },
         { kind: "file", label: "Or add it by hand", path: "~/.cursor/mcp.json", text: json({ mcpServers: { [SERVER_NAME]: { url: endpoint, headers: { Authorization: bearer(token) } } } }) },
-      ];
-    case "vscode":
-      return [
-        { kind: "link", label: "Add to VS Code", href: vscodeLink(endpoint, token), note: "VS Code opens a review screen; choose Install. Use it in Copilot's agent mode." },
-        { kind: "file", label: "Or add it to a workspace", path: ".vscode/mcp.json", text: json({ servers: { [SERVER_NAME]: { type: "http", url: endpoint, headers: { Authorization: bearer(token) } } } }), note: "Don't commit this file with the token in it." },
       ];
     case "codex":
       return [

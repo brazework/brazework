@@ -1,5 +1,4 @@
 "use client";
-import { emberCreditCost } from "@/lib/ember-credits";
 import { bubbleCls, dayPillCls, threadColCls } from "@/components/chat/bubble";
 import { JumpToLatest, useAutosize, useThreadScroll } from "@/components/chat/thread-scroll";
 import { copiesOf, stillSending } from "@/lib/chat-pending";
@@ -240,9 +239,8 @@ export function GroupComposer({ chatId, canAnnounce = false, placeholder = "Writ
       <div className={threadColCls}>
       {error && <p role="alert" className="mb-2 px-1 text-xs text-danger">{error}</p>}
       {ember && !body && (
-        <button type="button" onClick={() => { setBody("@Torch "); ref.current?.focus(); }} className="mb-2 mr-3 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-text-2 transition hover:bg-hover"><Ember size={16} /> Ask Torch · {emberCreditCost("group_ask")}</button>
+        <button type="button" onClick={() => { setBody("@Torch "); ref.current?.focus(); }} className="mb-2 mr-3 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-text-2 transition hover:bg-hover"><Ember size={16} /> Ask Torch</button>
       )}
-      {ember && /^@ember\b/i.test(body.trim()) && <p className="mb-2 px-1 text-xs text-muted">{emberCreditCost("group_ask")} to ask Torch</p>}
       {canAnnounce && (
         <label className="mb-2 inline-flex cursor-pointer items-center gap-2 px-1 text-xs text-muted">
           <input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} className="size-3.5 accent-[var(--text)]" />

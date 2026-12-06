@@ -1,5 +1,4 @@
-import { emberCreditCost } from "@/lib/ember-credits";
-import { BadgeCheck, Cpu, FlaskConical, GitBranch, Wrench } from "lucide-react";
+import { BadgeCheck, Cpu, FlaskConical, Wrench } from "lucide-react";
 import Link from "next/link";
 import { ProjectEditor } from "../u/[id]/profile-client";
 import { SectionHead } from "@/components/app/workspace";
@@ -7,6 +6,7 @@ import { HeroBalance, PageHero, WeekBars, heroPill } from "@/components/app/page
 import { weekSummary } from "@/lib/build-step";
 import { BenchCard } from "./bench-card";
 import { cn } from "@/lib/forge";
+import { BrandLogo } from "@/components/brand-logos";
 
 export type BenchProject = { id: string; title: string; summary: string; status: string; private: boolean; updated_at: string; verified: number; waiting: number; updates: number; weeks: number[]; cover?: { name: string; src: string } | null; model?: { name: string; src: string } | null; log: { id: string; body: string; status: string; created_at: string }[] };
 
@@ -14,7 +14,7 @@ export type BenchProject = { id: string; title: string; summary: string; status:
 export function Workbench({ projects, interests, copilot, stack, specsOn = false, filesOn = false, eyebrow }: { projects: BenchProject[]; interests: string[]; copilot: boolean; stack: boolean; specsOn?: boolean; filesOn?: boolean; eyebrow?: string }) {
   // BRA-84: the page opens like Home, the place's name in the forge and, under the seam, your
   // projects as a balance (signed, this week, waiting) with twelve weeks of work beside it.
-  const importLink = copilot && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className={heroPill}><GitBranch className="size-4" /> Import from GitHub</Link>;
+  const importLink = copilot && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className={heroPill}><BrandLogo mark="github" className="size-4" /> Import from GitHub</Link>;
   if (!projects.length) {
     // No projects yet (redesigned 2026-11-26: clean glass, no grid, dashes or tiles). One clear start,
     // the three kinds of work people bring, and the two ways in.
@@ -30,7 +30,7 @@ export function Workbench({ projects, interests, copilot, stack, specsOn = false
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ProjectEditor interests={interests} copilot={copilot} stack={stack} specsOn={specsOn} />
-            {copilot && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[color-mix(in_oklab,var(--text)_6%,transparent)] px-4 text-sm font-medium transition hover:bg-[color-mix(in_oklab,var(--text)_10%,transparent)]"><GitBranch className="size-4" /> Import from GitHub · {emberCreditCost("ask")}</Link>}
+            {copilot && <Link href="/copilot?q=Import%20my%20GitHub%20repo%20as%20a%20project" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[color-mix(in_oklab,var(--text)_6%,transparent)] px-4 text-sm font-medium transition hover:bg-[color-mix(in_oklab,var(--text)_10%,transparent)]"><BrandLogo mark="github" className="size-4" /> Import from GitHub</Link>}
           </div>
         </div>
         <ul className="mt-7 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dbFeatures } from "@/lib/db-features";
 import { VerifyQueue, type QueueItem } from "../c/[id]/manage/verify";
+import { photosOf } from "@/lib/photos";
 
 // Signatures waiting on you, on Home, in plain sight (it used to be three clicks down: Club, your
 // club, Manage, Verify). For officers (moderator and up): the milestones members have asked your
@@ -20,8 +21,10 @@ export async function loadVerifyInbox(supabase: SupabaseClient, me: string): Pro
   if (!clubs.length) return null;
   const cols = (f.verification ? "dispute_note, escalated, revoked_reason, evidence_items, " : "") + (f.mcpMilestones ? "via, " : "") + "id, owner_id, community_id, title, detail, evidence, achieved_on, created_at, status, reviewer_name, review_note, project:projects(title, summary), owner:profiles!milestones_owner_id_fkey(first_name, last_name, headline)";
   const { data } = await supabase.from("milestones").select(cols).in("community_id", clubs.map((c) => c.id)).eq("status", "pending").neq("owner_id", me).order("created_at", { ascending: true }).limit(SHOWN + 1);
-  const items = (data ?? []) as unknown as VerifyInboxData["items"];
-  if (!items.length) return null;
+  const rows = (data ?? []) as unknown as VerifyInboxData["items"];
+  if (!rows.length) return null;
+  const pics = await photosOf(supabase, rows.slice(0, SHOWN).map((m) => m.owner_id));
+  const items = rows.map((m) => ({ ...m, photo: pics[m.owner_id] ?? null }));
   return { items, club: clubs.find((c) => c.id === items[0].community_id) ?? clubs[0] };
 }
 

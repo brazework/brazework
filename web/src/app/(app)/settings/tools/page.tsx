@@ -13,7 +13,7 @@ import { ToolsHub } from "./tools-client";
 export const metadata: Metadata = { title: "Your tools" };
 
 // Settings → Your tools (Linear FIX-78): connect Brazework to the AI coding tools you already build
-// with (Claude Code, Cursor, VS Code, Codex, Windsurf, Zed) through Brazework's MCP server.
+// with (Claude Code, Cursor, Codex, Windsurf, Zed) through Brazework's MCP server.
 export default function ToolsPage() {
   return (
     <div className="mx-auto max-w-2xl lg:max-w-4xl">
