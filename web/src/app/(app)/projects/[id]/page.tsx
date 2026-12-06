@@ -124,7 +124,8 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const link = /^https?:\/\/\S+$/i.test(details.link) ? details.link : "";
   const milestones = (ms.data ?? []) as unknown as unknown as Milestone[];
   const verified = milestones.filter((m) => m.status === "verified");
-  const signoffResults = milestones.filter((m) => !m.community_id && (m.status === "draft" || m.status === "logged")).map((m) => ({ id: m.id, title: m.title }));
+  // Only the viewer's own: a teammate's shown, unsigned milestone (BRA-112) isn't theirs to send.
+  const signoffResults = milestones.filter((m) => !m.community_id && (m.status === "draft" || m.status === "logged") && (!m.owner_id || m.owner_id === user.id)).map((m) => ({ id: m.id, title: m.title }));
   // The flow redesign (lib/next-step.ts): the one step this project needs next (toward the member's
   // goal when they have one), the drafts Torch or their tools left for it, and who could sign a waiting
   // milestone, by name (lib/signers.ts).
@@ -163,7 +164,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const asker = waitingOn ? officers.find((o) => o.community_id === waitingOn && o.uid !== user.id) : undefined;
   // Adding a milestone happens here, for the owner too (it used to send them to their profile).
   const addMilestone = builder && (myClubs.length > 0 || f.vouches)
-    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} professional={p.profiles?.account_type === "professional"}
+    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} showUnsigned={f.unsignedShown} professional={p.profiles?.account_type === "professional"}
         professor={classSignoffs?.team ? { classId: classSignoffs.class.id, name: classSignoffs.professor, course: classSignoffs.class.course || classSignoffs.class.name } : null} startOpen={askNow} />
     : null;
   const posts = (ups.data ?? []) as unknown as Post[];
@@ -259,7 +260,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
               <span className="text-xs text-muted">{own ? "Verified ones show to everyone; pending and declined ones only to you." : "Each one signed by someone who saw it happen: a club officer, a professor or a coworker."}</span>
             </div>
             <ProjectDrafts drafts={drafts} projectTitle={p.title} clubName={new Map(myClubs.map((c) => [c.id, c.name]))} />
-            {milestones.length > 0 && <MilestoneTimeline items={milestones} own={own} projectPrivate={!!p.private} professional={p.profiles?.account_type === "professional"} />}
+            {milestones.length > 0 && <MilestoneTimeline items={milestones} own={own} projectPrivate={!!p.private} professional={p.profiles?.account_type === "professional"} viewer={user.id} />}
             {/* Everyone building it adds milestones here (the Next strip has the button when it's the first). */}
             {addMilestone && next?.kind !== "first_milestone" && <div className="mt-4">{addMilestone}</div>}
           </Panel>

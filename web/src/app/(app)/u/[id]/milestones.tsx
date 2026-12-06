@@ -13,7 +13,7 @@ import { cn } from "@/lib/forge";
 import { anchoredMilestone, latestSigned, logFolds, logSummary, milestoneAnchor } from "@/lib/milestone-log";
 import { signerNote } from "@/lib/signers";
 import { LINKEDIN_PLACEHOLDER, LINKEDIN_PRIVATE, LINKEDIN_WHY } from "@/lib/linkedin";
-import { addMilestone, addMilestoneEvidence, disputeMilestone, removeMilestone, setMilestoneVisible, shareMilestone, type EvidenceItem, type MilestoneState } from "@/lib/milestones";
+import { addMilestone, addMilestoneEvidence, disputeMilestone, removeMilestone, setMilestoneVisible, setUnsignedShown, shareMilestone, type EvidenceItem, type MilestoneState } from "@/lib/milestones";
 import { approvedLine } from "@/lib/backing";
 import { proofPostText, proofUrl, shareLinks } from "@/lib/proof-card";
 import { PublicLine } from "./public-line";
@@ -38,6 +38,9 @@ export type Milestone = {
   // With supabase/verification.sql: evidence beyond the first link; with milestone-late-evidence.sql, some
   // added later, and marked when that was after it was signed (FIX-238).
   evidence_items?: EvidenceItem[];
+  // With supabase/unsigned-shown.sql (BRA-112): who logged it, and whether an unsigned one shows to
+  // anyone who can see the project, labeled "Not signed".
+  owner_id?: string; show_unsigned?: boolean;
 };
 export type Backing = { kind: "commit" | "pull_request" | "release"; repo_full_name: string; ref: string; url: string; checked_at: string; approvals?: number | null; approvers?: string[] | null };
 // Any proof at all: the first link, or one added after logging (evidence_items).
@@ -52,7 +55,9 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US"
 
 // A project's milestones as a small timeline. Others only ever see verified ones and logged ones
 // GitHub backs (the database hides the rest); the owner also sees what's waiting and what was declined, with the club's note.
-export function MilestoneTimeline({ items, own, projectPrivate = false, professional = false }: { items: Milestone[]; own: boolean; projectPrivate?: boolean; professional?: boolean }) {
+// `viewer`: who's looking, on a project page, where a teammate's milestone can show beside the owner's
+// (BRA-112); without it (a profile, where every milestone is the profile's), `own` says it.
+export function MilestoneTimeline({ items, own, projectPrivate = false, professional = false, viewer }: { items: Milestone[]; own: boolean; projectPrivate?: boolean; professional?: boolean; viewer?: string }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [patch, setPatch] = useState<Record<string, Partial<Milestone>>>({});
   const [disputing, setDisputing] = useState<string | null>(null);
@@ -66,10 +71,12 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
   const [addPending, startAdd] = useTransition();
   const [, start] = useTransition();
   const shown = items.filter((m) => !gone.has(m.id)).map((m) => ({ ...m, ...patch[m.id] }));
+  // Logged by whoever's looking: only they can ask about it, add to it, show or hide it, or remove it.
+  const mine = (m: Milestone) => (viewer && m.owner_id ? m.owner_id === viewer : own);
   if (!shown.length) return null;
   // More evidence after logging (FIX-238): at most 8 extra items, not while it's revoked or disputed.
   // A draft with no evidence yet gets it through its own ask control below (BRA-110), not twice.
-  const canAddEvidence = (m: Milestone) => own && m.evidence_items !== undefined && m.evidence_items.length < 8 && m.status !== "revoked" && m.status !== "disputed" && !(m.status === "draft" && !hasProof(m));
+  const canAddEvidence = (m: Milestone) => mine(m) && m.evidence_items !== undefined && m.evidence_items.length < 8 && m.status !== "revoked" && m.status !== "disputed" && !(m.status === "draft" && !hasProof(m));
   const addEvidence = (m: Milestone) => startAdd(async () => {
     const r = await addMilestoneEvidence(m.id, evidenceDraft);
     setMsg(r.message);
@@ -106,7 +113,13 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                   )}
                   {m.status === "pending" && <span data-waiting className="inline-flex items-center gap-1 rounded-full border border-dashed border-wait/60 bg-[color-mix(in_oklab,var(--wait)_9%,transparent)] px-2 py-0.5 font-medium text-wait"><Clock className="size-3" /> {m.community_id ? `Waiting for ${m.community_name}` : "Waiting for a signature"}</span>}
                   {/* Logged with nobody asked (BRA-110). Only the owner ever sees it: visitors get signed and backed work only. */}
-                  {m.status === "draft" && <span data-unsigned className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-muted">Not signed yet · only you see it</span>}
+                  {m.status === "draft" && <span data-unsigned className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-muted">{!mine(m) ? "Not signed" : m.show_unsigned ? "Not signed yet · on your profile" : "Not signed yet · only you see it"}</span>}
+                  {/* Show or hide it while it isn't signed (unsigned-shown.sql); signed, the usual control takes over. */}
+                  {mine(m) && (m.status === "draft" || m.status === "pending") && m.show_unsigned !== undefined && (
+                    <button type="button" data-unsigned-toggle onClick={() => start(async () => { const r = await setUnsignedShown(m.id, !m.show_unsigned); setMsg(r.message); if (r.ok) setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], show_unsigned: !m.show_unsigned, ...(m.show_unsigned ? {} : { private: false }) } })); })} className="inline-flex items-center gap-1 text-muted hover:text-text">
+                      {m.show_unsigned ? <><EyeOff className="size-3" /> Hide until it&apos;s signed</> : <><Eye className="size-3" /> Show it as not signed</>}
+                    </button>
+                  )}
                   {/* Backed by data, never "verified": a different colour, the word "Backed", and what was checked. */}
                   {backingOf(m) && m.status !== "revoked" && (() => { const b = backingOf(m)!; return (
                     <a href={b.url} target="_blank" rel="noopener noreferrer" data-backed title={`Checked with GitHub on ${new Date(b.checked_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}: made by this member's own GitHub account.${approvedLine(b) ? " A reviewer approved this pull request on GitHub; that isn't a signature given to Brazework." : ""}`}
@@ -157,10 +170,8 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                     {m.status === "verified" && <p className="text-[11px] text-faint">It&apos;s already signed: the signature stays, and this shows as added after signing.</p>}
                   </form>
                 )}
-                {/* Not `own`: a teammate's draft is theirs to ask about, on a project they don't own. The
-                    database shows a draft only to whoever logged it (supabase/backed.sql), so a draft on
-                    screen is always the viewer's. */}
-                {(m.status === "draft" || askedHere.has(m.id)) && (
+                {/* Whoever logged it asks, even a teammate on a project they don't own (BRA-110). */}
+                {mine(m) && (m.status === "draft" || askedHere.has(m.id)) && (
                   <div data-ask-later className="[&>div]:mt-2">
                     <WelcomeNext key={m.id} id={m.id} hasEvidence={hasProof(m)} student={!professional}
                       onEvidence={(url) => setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], evidence: m.evidence || url } }))}
@@ -178,7 +189,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                   <button type="button" onClick={() => { setDisputing(m.id); setNote(""); }} className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-text-2 hover:text-text"><Scale className="size-3" /> Dispute this</button>
                 ))}
               </div>
-              {own && !["verified", "revoked", "disputed"].includes(m.status) && (
+              {mine(m) && !["verified", "revoked", "disputed"].includes(m.status) && (
                 <button type="button" aria-label={`Remove milestone ${m.title}`} onClick={() => confirm("Remove this milestone?") && start(async () => { const r = await removeMilestone(m.id); if (r.ok) setGone((g) => new Set(g).add(m.id)); })} className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-danger">
                   <Trash2 className="size-3.5" />
                 </button>
@@ -311,7 +322,7 @@ const initial: MilestoneState = { ok: false, message: "" };
 // form opens on arrival, from Home's "Ask for a signature" (/ask, BRA-103).
 const noStore = () => () => {};
 export type ClassProfessor = { classId: string; name: string; course: string };
-export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, professor = null, startOpen = false }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; professor?: ClassProfessor | null; startOpen?: boolean }) {
+export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, professor = null, startOpen = false, showUnsigned = false }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; professor?: ClassProfessor | null; startOpen?: boolean; showUnsigned?: boolean }) {
   // Opened after the page mounts, not on the server: the form's date is the member's own day, which the
   // server (in UTC) doesn't know (BRA-106).
   const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
@@ -325,7 +336,7 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
         {sent && <Celebrate pieces={16} />}
         <Flag className="size-3.5" /> Add milestone
       </button>
-      {shown && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} professor={professor} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
+      {shown && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} professor={professor} showUnsigned={showUnsigned} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
     </>
   );
 }
@@ -335,7 +346,8 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
 type By = "professor" | "club" | "vouch" | "data" | "later";
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
 
-function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, professor, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; professor: ClassProfessor | null; onClose: () => void; onSent: () => void }) {
+// `showUnsigned`: unsigned-shown.sql has run, so "Just log it" can show it now, as not signed (BRA-112).
+function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, professor, showUnsigned, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; professor: ClassProfessor | null; showUnsigned: boolean; onClose: () => void; onSent: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState(addMilestone, initial);
   // On a class project the class is asked through its professor, so "Your club" lists only the others.
@@ -379,7 +391,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
     ...(!professor || others.length ? [["club", "Your club", others.length ? "Its officers verify it" : "You're not in one yet"] as [By, string, string]] : []),
     ...(vouches ? [["vouch", professor ? "Someone else" : "Someone who saw it", professional ? "A coworker, client or manager" : professor ? "A TA, PI or mentor: type their email" : "A professor, TA, PI or mentor"] as [By, string, string]] : []),
     ...(backing ? [["data", "Back it with GitHub", "Your own commit, merged pull request or release"] as [By, string, string]] : []),
-    ["later", "Just log it", "Ask someone later. Only you see it until then"],
+    ["later", "Just log it", showUnsigned ? "Ask someone later. It shows as Not signed until then" : "Ask someone later. Only you see it until then"],
   ];
 
   return (
@@ -474,7 +486,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
               </div>
             ) : later ? (
               <p data-later-note className="rounded-xl bg-surface-2 px-3 py-2 text-xs leading-relaxed text-text-2">
-                Saved to your record for you only: nobody is asked, and visitors don&apos;t see it until someone signs. Signed work is what recruiters trust, so ask while they remember it{!vouches && !clubs.length && <> (<Link href="/communities?tab=discover" className="font-medium text-text underline underline-offset-2">join your club</Link> to have its officers sign)</>}.
+                {showUnsigned ? <>Nobody is asked. Shown on your profile, it reads <span className="font-medium text-text">Not signed</span> until someone signs it, and it never counts as signed. Signed work</> : <>Saved to your record for you only: nobody is asked, and visitors don&apos;t see it until someone signs. Signed work</>} is what recruiters trust, so ask while they remember it{!vouches && !clubs.length && <> (<Link href="/communities?tab=discover" className="font-medium text-text underline underline-offset-2">join your club</Link> to have its officers sign)</>}.
               </p>
             ) : (
               <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs leading-relaxed text-text-2">
@@ -489,7 +501,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
           <div className="flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center">
             <label className="flex items-center gap-2 text-sm text-text-2">
               <input type="checkbox" name="showOnProfile" defaultChecked className="size-4 accent-[var(--accent)]" />
-              Show it on my profile once it&apos;s {by === "data" ? "backed" : by === "club" ? "verified" : "signed"}
+              {later && showUnsigned ? "Show it on my profile now, as not signed" : <>Show it on my profile once it&apos;s {by === "data" ? "backed" : by === "club" ? "verified" : "signed"}</>}
             </label>
             <div className="flex justify-end gap-2 sm:ml-auto">
               <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
@@ -543,7 +555,7 @@ function Preview({ title, when, links, by, who, rel, projectTitle, ready }: { ti
           {by === "data" ? <GitMerge className="size-5 text-muted" aria-hidden="true" /> : <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-2 border-dashed border-wait" />}
           <span className="min-w-0">
             <span className="block truncate text-[13px] font-medium">{by === "data" ? "Checked with GitHub" : by === "later" ? "Not signed yet" : `Waiting for ${who}`}</span>
-            <span className="block text-[11.5px] text-muted">{by === "professor" ? "Your professor signs it" : by === "club" ? "An officer signs it" : by === "vouch" ? `As ${rel}` : by === "later" ? "Only you see it until someone signs" : "Your own commit, pull request or release"}</span>
+            <span className="block text-[11.5px] text-muted">{by === "professor" ? "Your professor signs it" : by === "club" ? "An officer signs it" : by === "vouch" ? `As ${rel}` : by === "later" ? "It reads Not signed until someone signs" : "Your own commit, pull request or release"}</span>
           </span>
         </div>
         {by !== "data" && <p aria-hidden="true" className="sig mt-3 text-[22px] leading-none text-faint/60">their signature</p>}
