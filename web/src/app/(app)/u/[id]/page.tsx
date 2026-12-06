@@ -154,10 +154,11 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   // Work verified in a class (supabase/school-portal.sql) says its term too: "ME 410 · Capstone Design · Fall 2026".
   const signedIn = [...new Set(ms.filter((m) => m.status === "verified" && m.community_id).map((m) => m.community_id as string))];
   const { data: classRows } = signedIn.length && f.schoolPortal ? await supabase.from("communities").select("id, term").eq("type", "class").in("id", signedIn) : { data: [] };
+  const classIds = new Set(((classRows ?? []) as { id: string }[]).map((c) => c.id));
   const termOf = new Map(((classRows ?? []) as { id: string; term: string }[]).filter((c) => c.term).map((c) => [c.id, c.term]));
   const where = (m: { community_id: string | null; community_name: string }) => (m.community_id && termOf.has(m.community_id) ? `${m.community_name} · ${termOf.get(m.community_id)}` : m.community_name);
   const signedForRecord = signedRecordMilestones(ms, titles);
-  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
+  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, reviewer_role: m.reviewer_role, in_class: !!m.community_id && classIds.has(m.community_id), reviewed_at: m.reviewed_at, private: m.private, project_private: byId[m.project_id] ? !!byId[m.project_id].private : true, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
   // Pro sign-offs (supabase/pro-verification.sql): an engineer's name, title, employer and note. Work
   // they signed comes first: Pro-verified, then club-verified (Linear FIX-72).
   type ProRow = { milestone_id: string; reviewer_name: string; reviewer_title: string; employer_name: string; note: string; created_at: string };

@@ -8,6 +8,8 @@ export type VerifiedRow = {
   owner_id: string;
   community_id: string | null;
   community_name: string;
+  /** The outcome in a line (BRA-100: shown on the signed result). */
+  detail?: string | null;
   title: string;
   reviewer_name: string;
   // Who vouched, when a person signed rather than a club (vouches.sql): "Dr. Elena Ruiz, Assistant Professor · stateu.edu".

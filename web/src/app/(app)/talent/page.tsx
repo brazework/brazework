@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SeatsLine } from "./seats-line";
-import { BadgeCheck, Building2, GitMerge, Search, Send, Trophy, UsersRound } from "lucide-react";
+import { BadgeCheck, Building2, ChevronDown, GitMerge, Search, Send, SlidersHorizontal, Trophy, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -14,6 +14,8 @@ import { getViewer } from "@/lib/supabase/server";
 import { freshMatches, savedFrom, toTalentFilters, searchHref, searchName, type SavedSearch } from "@/lib/talent-alert";
 import { Rows, Row, SectionHead } from "@/components/app/workspace";
 import { SaveSearch, SavedControls } from "./saved-searches";
+import { SignedResult } from "@/components/app/signed-result";
+import { evidenceHref } from "@/lib/signed-result";
 import { buildBuilders, classYears, rankBuilders, type Person, type VerifiedRow } from "@/lib/talent";
 import { GOAL_KINDS, goalTitle, isGoalKind, type GoalKind } from "@/lib/goals";
 
@@ -30,6 +32,17 @@ export default function TalentPage({ searchParams }: PageProps<"/talent">) {
 }
 
 const MINS = [1, 3, 5] as const;
+// The "open to" filters a recruiter reaches for first, always in view; the rest are under More filters.
+const QUICK_OPEN = ["internships", "full_time"] as const;
+
+function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-3">
+      <span className="w-28 shrink-0 text-[12px] font-medium text-muted">{label}</span>
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]">{children}</div>
+    </div>
+  );
+}
 
 async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["searchParams"] }) {
   const sp = await searchParams;
@@ -68,7 +81,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
 
   // Only verified work the member made public (the database enforces this for everyone).
   let mq = supabase.from("milestones")
-    .select(`id, owner_id, community_id, community_name, title, reviewer_name, reviewed_at${f.verification ? ", reviewer_role" : ""}, projects(title, tags, tools)`)
+    .select(`id, owner_id, community_id, community_name, title, detail, reviewer_name, reviewed_at${f.verification ? ", reviewer_role" : ""}, projects(title, tags, tools)`)
     .eq("status", "verified").order("reviewed_at", { ascending: false }).limit(1000);
   if (f.verification) mq = mq.eq("private", false);
   const { data: rowsData } = await mq;
@@ -76,7 +89,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   if (backedOn) {
     // Readable only while the member shows it and the project can be seen (supabase/backed.sql).
     const { data: backedData } = await supabase.from("milestones")
-      .select(`id, owner_id, community_id, community_name, title, reviewer_name, reviewed_at, projects(title, tags, tools), milestone_backings!inner(kind, repo_full_name, ref${approvedOn ? ", approvals, approvers" : ""})`)
+      .select(`id, owner_id, community_id, community_name, title, detail, reviewer_name, reviewed_at, projects(title, tags, tools), milestone_backings!inner(kind, repo_full_name, ref${approvedOn ? ", approvals, approvers" : ""})`)
       .eq("status", "logged").eq("private", false).limit(1000);
     const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] ?? null : v ?? null);
     rows = [...rows, ...((backedData ?? []) as unknown as (VerifiedRow & { milestone_backings: VerifiedRow["backing"] | VerifiedRow["backing"][] })[]).map((r) => ({ ...r, backed: true, backing: one(r.milestone_backings) }))];
@@ -85,6 +98,10 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   const { data: peopleData } = ids.length
     ? await supabase.from("profiles").select(`id, first_name, last_name, headline, field${f.profileExtras ? ", open_to" : ""}${f.gradYear ? ", grad_year" : ""}`).in("id", ids)
     : { data: [] };
+  // Which of these were signed in a class, so a professor's signature reads as faculty (lib/signed-result.ts).
+  const placeIds = [...new Set(rows.map((r) => r.community_id).filter((c): c is string => !!c))];
+  const { data: classData } = placeIds.length ? await supabase.from("communities").select("id").eq("type", "class").in("id", placeIds) : { data: [] };
+  const classIds = new Set(((classData ?? []) as { id: string }[]).map((c) => c.id));
   const all = buildBuilders(rows, (peopleData ?? []) as unknown as Person[]);
   // Goals (supabase/goals.sql): what each person is working toward, when they've made it visible, and
   // a filter by it ("Working toward grad school").
@@ -123,13 +140,15 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   const { data: savedData } = f.talentAlerts ? await supabase.from("talent_searches").select("id, name, filters, alert").eq("uid", user.id).order("created_at") : { data: [] };
   const saved = (savedData ?? []) as SavedSearch[];
   const weekAgo = requestTime() - 7 * 86_400_000;
+  // Filters under More filters that are on: it opens by itself when any is, and says how many.
+  const secondary = [openTo && !QUICK_OPEN.includes(openTo as (typeof QUICK_OPEN)[number]), goalKind, min > 1, club, year].filter(Boolean).length;
   const isSaved = !!current && saved.some((s) => searchHref(s.filters) === searchHref(current));
 
   return (
     <>
       <PageHeader
         title="Find builders"
-        subtitle={<>Searching as {org.name}. Every result has work a club officer verified, with who vouched and when.</>}
+        subtitle={<>Searching as {org.name}. Every result was signed by someone who saw the work: faculty, a club officer or a sponsor, with their role and the date. Members choose what shows here.</>}
       />
       <form action="/talent" className="mt-6 flex items-center gap-2 rounded-full border border-line bg-surface px-4 focus-within:border-line-strong">
         <Search className="size-4 shrink-0 text-faint" />
@@ -142,39 +161,103 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
         <button className="h-8 rounded-lg bg-accent px-3 text-xs font-medium text-on-accent">Search</button>
       </form>
       {f.money && <SeatsLine paid={sp.seats === "1"} />}
-      {/* Filter rows: on a phone each scrolls sideways and fades at the edge (it clipped mid-word with no cue);
-          wider screens wrap. */}
-      {f.backed && (
-        <div className="mt-3 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Proof">
-          <Link href={href({ level: "" })} className={chip(!backedOn)}>Signed only</Link>
-          <Link href={href({ level: "backed" })} className={chip(backedOn)}>Signed or backed by GitHub</Link>
-        </div>
-      )}
-      <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Open to">
-        <Link href={href({ open: "" })} className={chip(!openTo)}>Anyone</Link>
-        {OPEN_TO.map((o) => <Link key={o.id} href={href({ open: o.id })} className={chip(openTo === o.id)}>Open to {o.label.toLowerCase()}</Link>)}
+      {/* BRA-100: the search and the filters recruiters use most stay in view (what proof counts, and
+          who's open to a job); the rest fold under More filters, so signed results come right after.
+          On a phone the row scrolls sideways and fades at the edge; wider screens wrap. */}
+      <div className="mt-3 no-scrollbar flex items-center gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" role="group" aria-label="Main filters">
+        {f.backed && <>
+          <Link href={href({ level: "" })} aria-current={!backedOn ? "true" : undefined} className={chip(!backedOn)}>Signed only</Link>
+          <Link href={href({ level: "backed" })} aria-current={backedOn ? "true" : undefined} className={chip(backedOn)}>Signed or backed by GitHub</Link>
+          <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden="true" />
+        </>}
+        {QUICK_OPEN.map((id) => <Link key={id} href={href({ open: openTo === id ? "" : id })} aria-current={openTo === id ? "true" : undefined} className={chip(openTo === id)}>Open to {openToLabel(id).toLowerCase()}</Link>)}
+        {openTo && !QUICK_OPEN.includes(openTo as (typeof QUICK_OPEN)[number]) && <Link href={href({ open: "" })} aria-current="true" className={chip(true)}>Open to {openToLabel(openTo).toLowerCase()} ×</Link>}
       </div>
-      {f.goals && (
-        <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Working toward">
-          <Link href={href({ goal: "" })} className={chip(!goalKind)}>Any goal</Link>
-          {(Object.keys(GOAL_KINDS) as GoalKind[]).map((k) => <Link key={k} href={href({ goal: k })} className={chip(goalKind === k)}>Working toward {GOAL_KINDS[k].label.toLowerCase()}</Link>)}
+      <details className="group mt-2" open={secondary > 0 || undefined}>
+        <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium text-text-2 transition hover:border-line-strong hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text [&::-webkit-details-marker]:hidden">
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" /> More filters{secondary > 0 && <span className="rounded-full bg-text px-1.5 text-[10.5px] text-surface tabular-nums">{secondary}<span className="sr-only"> on</span></span>}
+          <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="mt-2 flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3">
+          <FilterRow label="Open to">
+            <Link href={href({ open: "" })} className={chip(!openTo)}>Anyone</Link>
+            {OPEN_TO.map((o) => <Link key={o.id} href={href({ open: o.id })} className={chip(openTo === o.id)}>{o.label}</Link>)}
+          </FilterRow>
+          {f.goals && (
+            <FilterRow label="Working toward">
+              <Link href={href({ goal: "" })} className={chip(!goalKind)}>Any goal</Link>
+              {(Object.keys(GOAL_KINDS) as GoalKind[]).map((k) => <Link key={k} href={href({ goal: k })} className={chip(goalKind === k)}>{GOAL_KINDS[k].label}</Link>)}
+            </FilterRow>
+          )}
+          <FilterRow label="Signed work">
+            {MINS.map((m) => <Link key={m} href={href({ min: m > 1 ? String(m) : "" })} className={chip(min === m)}>{m}+ signed</Link>)}
+          </FilterRow>
+          {clubs.length > 1 && (
+            <FilterRow label="Signed in">
+              {clubs.map((c) => <Link key={c.id} href={href({ club: club === c.id ? "" : c.id })} className={chip(club === c.id)}>{c.name}</Link>)}
+            </FilterRow>
+          )}
+          {(years.length > 0 || !!year) && (
+            <FilterRow label="Class year">
+              <Link href={href({ year: "" })} className={chip(!year)}>Any year</Link>
+              {years.map((y) => <Link key={y} href={href({ year: year === y ? "" : String(y) })} className={chip(year === y)}>{classOf(y)}</Link>)}
+            </FilterRow>
+          )}
         </div>
-      )}
-      <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Clubs and verified count">
-        {MINS.map((m) => <Link key={m} href={href({ min: m > 1 ? String(m) : "" })} className={chip(min === m)}>{m}+ verified</Link>)}
-        {clubs.length > 1 && <span className="mx-1 w-px shrink-0 bg-line" />}
-        {clubs.length > 1 && clubs.map((c) => <Link key={c.id} href={href({ club: club === c.id ? "" : c.id })} className={chip(club === c.id)}>{c.name}</Link>)}
-      </div>
+      </details>
 
-      {(years.length > 0 || !!year) && (
-        <div className="mt-2 no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]" aria-label="Class year">
-          <Link href={href({ year: "" })} className={chip(!year)}>Any year</Link>
-          {years.map((y) => <Link key={y} href={href({ year: year === y ? "" : String(y) })} className={chip(year === y)}>{classOf(y)}</Link>)}
-        </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-faint" role="status">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "signed or backed" : "signed"} work{q ? ` matching "${q}"` : ""}</p>
+        {current && <SaveSearch key={searchHref(current)} saved={isSaved} params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"))} name={searchName(current, clubName)} />}
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+        {list.slice(0, 60).map((b) => {
+          const name = `${b.person.first_name} ${b.person.last_name}`.trim() || "Brazework member";
+          return (
+            <article key={b.person.id} aria-label={name} className="border border-line bg-surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <Avatar first={b.person.first_name} last={b.person.last_name} size={44} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate font-semibold"><Link href={`/u/${b.person.id}`} className="hover:underline">{name}</Link></h2>
+                  <p className="truncate text-sm text-muted">{b.person.headline || b.person.field || "Builder"}{b.person.grad_year ? ` · ${classOf(b.person.grad_year)}` : ""}</p>
+                  {goals.get(b.person.id) ? <p className="mt-0.5 truncate text-xs text-text-2">Working toward {goalTitle(goals.get(b.person.id)!)}</p>
+                    : !!b.person.open_to?.length && <p className="mt-0.5 truncate text-xs text-text-2">Open to {b.person.open_to.map(openToLabel).join(", ").toLowerCase()}</p>}
+                </div>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  {b.verified > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-ok/12 px-2.5 py-1 text-xs font-medium text-ok"><BadgeCheck className="size-3.5" aria-hidden="true" /> {b.verified}<span className="sr-only sm:not-sr-only"> signed</span></span>}
+                  {backedOn && b.backed > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2.5 py-1 text-xs font-medium text-info"><GitMerge className="size-3.5" aria-hidden="true" /> {b.backed}<span className="sr-only sm:not-sr-only"> backed</span></span>}
+                </span>
+              </div>
+              {/* The signed results themselves (BRA-100), drawn as School and the Record draw them. View
+                  evidence opens that exact result's verify page, which shows only what the member made
+                  public; GitHub-backed work is drawn apart and says it isn't signed. */}
+              <div className="flex flex-col gap-2">
+                {cardWork(b).slice(0, 2).map((r) => r.backed
+                  ? <SignedResult key={r.id} kind="backed" title={r.title} outcome={r.detail} where={r.projects?.title}
+                      backing={r.backing ? `${r.backing.kind === "commit" ? `commit ${r.backing.ref.slice(0, 7)}` : r.backing.kind === "pull_request" ? `PR #${r.backing.ref}` : `release ${r.backing.ref}`} in ${r.backing.repo_full_name}${approvedLine(r.backing) ? ` · ${approvedLine(r.backing)}` : ""}` : null} />
+                  : <SignedResult key={r.id} title={r.title} outcome={r.detail} where={r.community_name} signer={r.reviewer_name} role={r.reviewer_role} inClass={!!r.community_id && classIds.has(r.community_id)} on={r.reviewed_at} evidenceHref={evidenceHref(r.id)} />)}
+              </div>
+              {wins.has(b.person.id) && <div className="flex flex-wrap gap-1">{wins.get(b.person.id)!.slice(0, 2).map((w) => <span key={w} className="inline-flex items-center gap-1 rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-medium"><Trophy className="size-3" aria-hidden="true" /> {w} challenge</span>)}</div>}
+              {b.skills.length > 0 && <div className="flex flex-wrap gap-1">{b.skills.slice(0, 6).map((s) => <span key={s} className={chipCls}>{s}</span>)}</div>}
+              <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-faint">
+                <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate"><UsersRound className="size-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{b.clubs.map((c) => c.name).join(", ")}</span></span>
+                <Link href={`/messages/new?to=${b.person.id}`} className="btn-ink inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium"><Send className="size-3.5" aria-hidden="true" /> Message<span className="sr-only"> {name}</span></Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {!list.length && (
+        <EmptyState
+          icon={<Search className="size-5" />}
+          title={all.length ? "No one matches that yet" : "No public signed work yet"}
+          body={all.length ? "Try fewer words, or clear a filter." : "As faculty and club officers sign their students' work and students show it on their Record, it shows up here."}
+          action={all.length ? <Button href="/talent" variant="outline">Clear search</Button> : undefined}
+        />
       )}
 
       {saved.length > 0 && (
-        <section className="mt-6" aria-labelledby="saved">
+        <section className="mt-10" aria-labelledby="saved">
           <SectionHead id="saved" title="Saved searches" count={saved.length} note="New signed work for each comes by email on Fridays" />
           <Rows label="Saved searches">
             {saved.map((s) => {
@@ -188,57 +271,6 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
             })}
           </Rows>
         </section>
-      )}
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-faint">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "verified or backed" : "verified"} work{q ? ` matching "${q}"` : ""}</p>
-        {current && <SaveSearch key={searchHref(current)} saved={isSaved} params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"))} name={searchName(current, clubName)} />}
-      </div>
-      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
-        {list.slice(0, 60).map((b) => {
-          const name = `${b.person.first_name} ${b.person.last_name}`.trim() || "Brazework member";
-          return (
-            <article key={b.person.id} className="border border-line bg-surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:p-5">
-              <div className="flex items-start gap-3">
-                <Avatar first={b.person.first_name} last={b.person.last_name} size={44} />
-                <div className="min-w-0 flex-1">
-                  <Link href={`/u/${b.person.id}`} className="block truncate font-semibold hover:underline">{name}</Link>
-                  <p className="truncate text-sm text-muted">{b.person.headline || b.person.field || "Builder"}{b.person.grad_year ? ` · ${classOf(b.person.grad_year)}` : ""}</p>
-                  {goals.get(b.person.id) ? <p className="mt-0.5 truncate text-xs text-text-2">Working toward {goalTitle(goals.get(b.person.id)!)}</p>
-                    : !!b.person.open_to?.length && <p className="mt-0.5 truncate text-xs text-text-2">Open to {b.person.open_to.map(openToLabel).join(", ").toLowerCase()}</p>}
-                </div>
-                <span className="flex shrink-0 flex-col items-end gap-1">
-                  {b.verified > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-ok/12 px-2.5 py-1 text-xs font-medium text-ok"><BadgeCheck className="size-3.5" /> {b.verified}<span className="hidden sm:inline"> verified</span></span>}
-                  {backedOn && b.backed > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2.5 py-1 text-xs font-medium text-info"><GitMerge className="size-3.5" /> {b.backed}<span className="hidden sm:inline"> backed</span></span>}
-                </span>
-              </div>
-              <ul className="flex flex-col gap-1.5">
-                {cardWork(b).slice(0, 2).map((r) => (
-                  <li key={r.id} className="rounded-2xl border border-line bg-surface px-3 py-2 text-sm">
-                    <span className="block truncate font-medium">{r.title}</span>
-                    {r.backed
-                      ? <span className="block truncate text-xs text-info">Backed by GitHub{r.backing ? ` · ${r.backing.kind === "commit" ? `commit ${r.backing.ref.slice(0, 7)}` : r.backing.kind === "pull_request" ? `PR #${r.backing.ref}` : `release ${r.backing.ref}`} in ${r.backing.repo_full_name}` : ""}{approvedLine(r.backing) ? ` · ${approvedLine(r.backing)}` : ""} · not signed</span>
-                      : <span className="block truncate text-xs text-faint">Verified by {r.reviewer_name || "an officer"}{r.reviewer_role ? ` (${r.reviewer_role})` : ""}, {r.community_name}{r.reviewed_at ? ` · ${new Date(r.reviewed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}</span>}
-                  </li>
-                ))}
-              </ul>
-              {wins.has(b.person.id) && <div className="flex flex-wrap gap-1">{wins.get(b.person.id)!.slice(0, 2).map((w) => <span key={w} className="inline-flex items-center gap-1 rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-medium"><Trophy className="size-3" /> {w} challenge</span>)}</div>}
-              {b.skills.length > 0 && <div className="flex flex-wrap gap-1">{b.skills.slice(0, 6).map((s) => <span key={s} className={chipCls}>{s}</span>)}</div>}
-              <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-faint">
-                <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate"><UsersRound className="size-3.5 shrink-0" /> <span className="truncate">{b.clubs.map((c) => c.name).join(", ")}</span></span>
-                <Link href={`/messages/new?to=${b.person.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm text-text transition hover:border-line-strong hover:bg-hover"><Send className="size-3.5" /> Message</Link>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      {!list.length && (
-        <EmptyState
-          icon={<Search className="size-5" />}
-          title={all.length ? "No one matches that yet" : "No public verified work yet"}
-          body={all.length ? "Try fewer words, or clear a filter." : "As clubs verify their members' milestones and members make them public, they show up here."}
-          action={all.length ? <Button href="/talent" variant="outline">Clear search</Button> : undefined}
-        />
       )}
     </>
   );
