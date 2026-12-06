@@ -143,17 +143,17 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                   {canAddEvidence(m) && adding !== m.id && (
                     <button type="button" onClick={() => { setAdding(m.id); setEvidenceDraft(""); }} className="inline-flex items-center gap-1 font-medium text-text-2 hover:text-text"><Plus className="size-3" /> Add evidence</button>
                   )}
-                  {own && (m.status === "verified" || (m.status === "logged" && backingOf(m))) && m.private !== undefined && (
+                  {mine(m) && (m.status === "verified" || (m.status === "logged" && backingOf(m))) && m.private !== undefined && (
                     <button type="button" onClick={() => start(async () => { const r = await setMilestoneVisible(m.id, !!m.private); setMsg(r.message); if (r.ok) setPatch((p) => ({ ...p, [m.id]: { private: !m.private } })); })} className="inline-flex items-center gap-1 text-muted hover:text-text">
                       {m.private ? <><EyeOff className="size-3" /> Only you · Show on profile</> : <><Eye className="size-3" /> On your profile · Hide</>}
                     </button>
                   )}
                   {/* Proof without revealing (redacted-proof.sql): one public line for private signed work. */}
-                  {own && m.status === "verified" && (m.private || projectPrivate) && m.public_line !== undefined && <PublicLine id={m.id} line={m.public_line} />}
+                  {mine(m) && m.status === "verified" && (m.private || projectPrivate) && m.public_line !== undefined && <PublicLine id={m.id} line={m.public_line} />}
                   {/* Résumé verify link (verify-links.sql): a public page and QR code for a signed, public milestone. */}
-                  {own && m.status === "verified" && m.private === false && <VerifyLinkButton id={m.id} title={m.title} signedAt={m.reviewed_at ?? m.achieved_on} />}
+                  {mine(m) && m.status === "verified" && m.private === false && <VerifyLinkButton id={m.id} title={m.title} signedAt={m.reviewed_at ?? m.achieved_on} />}
                   {/* Proof cards (FIX-128): share a signed or backed result as a public link. */}
-                  {own && m.shared_at !== undefined && (m.status === "verified" || m.status === "pending" || (m.status === "logged" && backingOf(m))) && (
+                  {mine(m) && m.shared_at !== undefined && (m.status === "verified" || m.status === "pending" || (m.status === "logged" && backingOf(m))) && (
                     <button type="button" onClick={() => setSharing(m.id)} className="inline-flex items-center gap-1 font-medium text-text-2 hover:text-text">
                       <Share2 className="size-3" /> {m.shared_at ? "Shared · Link" : "Share"}
                     </button>
@@ -180,7 +180,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                 )}
                 {refused(m.status) && m.review_note && <p className="mt-1 rounded-lg bg-surface-2 px-2 py-1 text-[11px] text-text-2">&ldquo;{m.review_note}&rdquo;</p>}
                 {m.status === "revoked" && m.revoked_reason && <p className="mt-1 rounded-lg bg-surface-2 px-2 py-1 text-[11px] text-text-2">&ldquo;{m.revoked_reason}&rdquo;</p>}
-                {own && (refused(m.status) || m.status === "revoked") && (disputing === m.id ? (
+                {mine(m) && (refused(m.status) || m.status === "revoked") && (disputing === m.id ? (
                   <form className="mt-2 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await disputeMilestone(m.id, note); setMsg(r.message); if (r.ok) { setPatch((p) => ({ ...p, [m.id]: { status: "disputed", escalated: false } })); setDisputing(null); setNote(""); } }); }}>
                     <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} required placeholder="What happened? The club's owner decides first; if they disagree, Brazework admins look at it." className={cn(inputCls, "h-auto resize-none py-2 text-xs")} />
                     <div className="flex gap-2"><Button type="submit">Send dispute</Button><Button type="button" variant="ghost" onClick={() => setDisputing(null)}>Cancel</Button></div>
