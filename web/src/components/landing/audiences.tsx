@@ -47,7 +47,7 @@ export const PROFESSIONALS: Audience = {
     { title: "It moves with you", island: { lead: <Eye />, title: "Acme Robotics looked at your record", sub: "3 companies in the last 90 days", trail: "3" }, body: "Take your record when you change jobs. Plus shows which verified companies viewed your profile in the last 90 days.",
       screen: <Screen title="Companies that looked" sub="Last 90 days"><div className="flex flex-col gap-2">{["Acme Robotics", "Hartwell Labs", "Quarry Systems"].map((c, i) => <Row key={c}><Face name={c} tone={i + 1} /><span className="flex-1">{c}</span><Eye className="size-4 text-muted" aria-hidden="true" /></Row>)}<span className="mt-1"><Pill>With Plus</Pill></span></div></Screen> },
   ],
-  facts: ["Nothing is public until you choose, so work for your employer never shows by accident.", "The people who sign never pay and never need an account.", "Start free. Plus adds more Torch credits and names verified companies that viewed your profile in the last 90 days."],
+  facts: ["Nothing is public until you choose, so work for your employer never shows by accident.", "The people who sign never pay and never need an account.", "Start free. Plus adds more Torch each day and names verified companies that viewed your profile in the last 90 days."],
   close: "Start with one result from work.",
 };
 

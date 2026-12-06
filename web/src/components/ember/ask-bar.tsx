@@ -1,5 +1,4 @@
 "use client";
-import { emberCreditCost } from "@/lib/ember-credits";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +15,7 @@ import { splitNext } from "@/lib/copilot-text";
 import { TORCH_ASK, barHistory, carryOnSteps, followsAfter, pageContext, pickedFrom, type BarTurn } from "@/lib/ember-bar";
 import { ChoiceButtons } from "@/components/copilot/choices";
 import { CARD_LABEL, cardsOf, type CardOutcome, type OfferedChoice } from "@/lib/ember-thread";
+import { TorchMeter } from "@/components/copilot/torch-meter";
 
 // The Ask Torch bar, at the top of every signed-in page (the flow redesign,
 // docs/superpowers/specs/2026-11-19-app-flow-redesign-design.md). One bar: type to search people and
@@ -183,16 +183,16 @@ function AskAnswer({ turns, busy, error, remaining, chatId, follows, carryPaid, 
                       {thinking && <p className="flex items-center gap-2 text-sm text-muted"><Thinking label="Looking at this page" /> Looking at this page…</p>}
                       {(t.text || t.proposals.length > 0) && <EmberReply text={t.text} proposals={t.proposals} segments={t.segments} live={live} inline cardProps={{ onOutcome }} />}
                       {lastOne && error && <p role="alert" className="text-sm text-text-2">{error}</p>}
-                      {lastOne && !busy && t.choice && !t.choice.picked && <ChoiceButtons options={t.choice.options} onPick={(o) => onAsk(o, o, follows > 0)} typeHint="type your own in the bar" cost={follows > 0 ? emberCreditCost("follow") : emberCreditCost("ask")} />}
+                      {lastOne && !busy && t.choice && !t.choice.picked && <ChoiceButtons options={t.choice.options} onPick={(o) => onAsk(o, o, follows > 0)} typeHint="type your own in the bar" />}
                       {lastOne && !busy && carryPaid.length > 0 && (
                         <button type="button" onClick={() => onAsk(`Carry on: ${carryPaid.join("; then ")}`)} className="mt-3 min-h-10 rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-left text-sm font-medium whitespace-normal text-text transition hover:bg-hover active:scale-[0.98]">
-                          Carry on: {carryPaid.join("; then ")} <span className="text-xs font-normal text-muted">· {emberCreditCost("ask")}</span>
+                          Carry on: {carryPaid.join("; then ")}
                         </button>
                       )}
                       {lastOne && notice && <p className="mt-2 text-xs whitespace-normal text-muted">{notice}</p>}
                       {lastOne && !busy && !(t.choice && !t.choice.picked) && next.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-1.5 whitespace-normal">
-                          {next.map((n) => <button key={n} type="button" onClick={() => onAsk(n)} className="rounded-full border border-line px-3 py-1 text-left text-xs text-text-2 transition hover:border-line-strong hover:text-text">{n} · {emberCreditCost("ask")}</button>)}
+                          {next.map((n) => <button key={n} type="button" onClick={() => onAsk(n)} className="rounded-full border border-line px-3 py-1 text-left text-xs text-text-2 transition hover:border-line-strong hover:text-text">{n}</button>)}
                         </div>
                       )}
                     </div>
@@ -204,7 +204,7 @@ function AskAnswer({ turns, busy, error, remaining, chatId, follows, carryPaid, 
           {(!busy || remaining !== null) && (
             <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-xs sm:px-4">
               <Link href={chatId ? `/copilot?chat=${chatId}` : "/copilot"} className="font-medium text-text-2 underline-offset-4 hover:text-text hover:underline">Keep going on Torch&apos;s page</Link>
-              {remaining !== null && <span className="ml-auto text-faint">{remaining} credits left today</span>}
+              {remaining !== null && <TorchMeter remaining={remaining} className="ml-auto" />}
             </div>
           )}
         </motion.section>

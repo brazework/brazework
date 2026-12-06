@@ -1,5 +1,4 @@
 "use client";
-import { emberCreditCost } from "@/lib/ember-credits";
 import { ArrowRight, Briefcase, Building2, CalendarCheck, Check, ChevronLeft, Eye, FlaskConical, GraduationCap, HandCoins, Loader2, Lock, MoreHorizontal, PartyPopper, Pencil, Sparkles, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
@@ -90,9 +89,9 @@ function GoalSetup({ current, reached, accountType, onDone, compact }: { current
           <label className="sr-only" htmlFor={`${id}-words`}>Where are you headed?</label>
           <div className="flex gap-2">
             <input id={`${id}-words`} value={words} onChange={(e) => setWords(e.target.value)} maxLength={200} autoComplete="off" placeholder="e.g. a summer internship at a robotics startup" aria-describedby={`${id}-words-note`} className={cn(inputCls, "min-w-0 flex-1")} />
-            <Button type="submit" disabled={!torchGoalFrom(words)} aria-label={`Ask Torch to set it up, ${emberCreditCost("ask")}`}><Sparkles className="size-4" /><span className="hidden sm:inline">Ask Torch</span></Button>
+            <Button type="submit" disabled={!torchGoalFrom(words)} aria-label={`Ask Torch to set it up`}><Sparkles className="size-4" /><span className="hidden sm:inline">Ask Torch</span></Button>
           </div>
-          <p id={`${id}-words-note`} className="mt-1.5 text-xs text-faint">Torch drafts the goal as a card you approve · {emberCreditCost("ask")}</p>
+          <p id={`${id}-words-note`} className="mt-1.5 text-xs text-faint">Torch drafts the goal as a card you approve</p>
         </form>
         <p className="mt-4 flex items-center gap-3 text-xs text-faint" aria-hidden="true"><span className="h-px flex-1 bg-[var(--border)]" />or pick one<span className="h-px flex-1 bg-[var(--border)]" /></p>
         <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -277,7 +276,7 @@ function GoalPath({ goal, record, profileId, onEdit, returnFocus, compact }: { g
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-              <p className="text-xs text-faint">Torch drafts it; nothing happens until you approve · {emberCreditCost("ask")}</p>
+              <p className="text-xs text-faint">Torch drafts it; nothing happens until you approve</p>
               <button type="button" onClick={() => askTorch(week.prompt)} className={cn("-my-1 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-muted transition hover:bg-hover hover:text-text", focusCls)}>
                 <CalendarCheck className="size-3.5" /> {week.label}
               </button>

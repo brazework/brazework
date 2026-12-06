@@ -1,5 +1,6 @@
-import { Bot, FileUp, GitBranch, Plug } from "lucide-react";
+import { Bot, FileUp, Plug } from "lucide-react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logos";
 
 const EXAMPLES = [
   ["Design and media", "Figma prototypes, Canva designs, Behance projects or video edits"],
@@ -34,11 +35,11 @@ export function Integrations() {
       <div className="grid gap-4 md:grid-cols-2">
         <section className={card}>
           <h3 className="flex items-center gap-2 font-semibold"><Bot className="size-4" aria-hidden="true" /> Draft with a connected AI tool</h3>
-          <p className="mt-2 text-sm text-muted">Members can use Claude, Cursor, VS Code or Codex to turn their work into a draft update or milestone. They review the draft and choose who should sign it.</p>
+          <p className="mt-2 text-sm text-muted">Members can use Claude, Cursor or Codex to turn their work into a draft update or milestone. They review the draft and choose who should sign it.</p>
           <Link href="/settings/tools" className="mt-3 inline-block text-sm font-medium hover:underline">Connect an AI tool →</Link>
         </section>
         <section className={card}>
-          <h3 className="flex items-center gap-2 font-semibold"><GitBranch className="size-4" aria-hidden="true" /> Import from GitHub</h3>
+          <h3 className="flex items-center gap-2 font-semibold"><BrandLogo mark="github" className="size-4" /> Import from GitHub</h3>
           <p className="mt-2 text-sm text-muted">Members can start a project from a public GitHub repository. Brazework fills in project details for them to review.</p>
           <Link href="/projects" className="mt-3 inline-block text-sm font-medium hover:underline">Open projects →</Link>
         </section>
