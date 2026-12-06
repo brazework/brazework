@@ -44,7 +44,7 @@ const READ: Record<string, Read> = {
 
 export function BuildScene() {
   const turn = useRef(0);
-  const { ref, step, go } = useScrollScene(VIEWS.length);
+  const { ref, playing, step, go } = useScrollScene(VIEWS.length);
   const [pick, setPick] = useState<Example["id"]>("arm");
   const ex = EXAMPLES.find((e) => e.id === pick)!;
   const read = READ[pick];
@@ -107,8 +107,9 @@ export function BuildScene() {
               {mode === "stress" && <span aria-hidden="true" className="bw-heat-key"><span>{lo}</span><span className="bw-heat-bar" /><span>{hi}</span></span>}
             </CadStage>
 
-            {/* The view's own controls and readout. */}
-            <div className="bw-cad-read" aria-live="polite">
+            {/* The view's own controls and readout. Quiet while the scene plays by itself, so a screen
+                reader isn't read a new view every few seconds; it speaks once the visitor picks one. */}
+            <div className="bw-cad-read" aria-live={playing ? "off" : "polite"}>
               {mode === "render" && (
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                   <dl className="grid grid-cols-3 gap-x-5 gap-y-1 max-sm:gap-x-3">
@@ -154,7 +155,7 @@ export function BuildScene() {
             </div>
             <figcaption className="sr-only">An example build in 3D, with the signed record that carries it.</figcaption>
           </figure>
-          <p aria-live="polite" className="mx-auto mt-4 max-w-xl text-center text-[14px] leading-relaxed text-[var(--bw-muted)]">{VIEWS[step].say}</p>
+          <p className="mx-auto mt-4 max-w-xl text-center text-[14px] leading-relaxed text-[var(--bw-muted)]">{VIEWS[step].say}</p>
         </div>
       </div>
     </section>

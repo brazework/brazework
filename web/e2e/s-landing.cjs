@@ -148,6 +148,15 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await sec.getByText("The professor, sponsor or manager who saw it").waitFor();
     // Beside the LMS, never against it (BRA-8).
     if (await sec.getByText(/Blackboard|Canvas/).count()) throw new Error("the comparison still pits Brazework against an LMS");
+    // A step changes what you see: the picked column is at full strength, the others step back.
+    await sec.scrollIntoViewIfNeeded();
+    for (const name of ["A résumé", "LinkedIn with Brazework"]) {
+      await sec.getByRole("button", { name, exact: true }).click();
+      await page.waitForTimeout(800);
+      const looks = await sec.locator(".bw-col").evaluateAll((cols) => cols.map((c) => ({ on: c.hasAttribute("data-on"), opacity: Number(getComputedStyle(c).opacity) })));
+      const on = looks.find((c) => c.on), off = looks.filter((c) => !c.on);
+      if (!on || on.opacity < 0.99 || !off.every((c) => c.opacity < on.opacity)) throw new Error(`picking ${name} doesn't change the columns: ${JSON.stringify(looks)}`);
+    }
   }, page);
 
   await step("for schools: the band names each office's outcome, marks what's still being built, and leads to /schools", async () => {

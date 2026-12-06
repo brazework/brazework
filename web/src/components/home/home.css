@@ -244,8 +244,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .bw-scroll-track[data-scroll-active]::after { content: ""; display: block; height: var(--scene-travel); pointer-events: none; }
   .bw-scroll-track[data-scroll-active] > :first-child { position: sticky; top: var(--scene-top); }
-  .bw-scroll-track[data-scroll-active] .bw-compare-steps { display: flex; }
-  .bw-scroll-track[data-scroll-active] .bw-col:not([data-on]) { opacity: 0.72; transform: translateY(8px); }
+  /* Why it counts: the chips pick a column and the others step back (BRA-118: no longer tied to pinning). */
+  .bw-compare-steps { display: flex; }
+  .bw-col:not([data-on]) { opacity: 0.72; transform: translateY(8px); }
   .bw-scroll-track[data-scroll-active] .bw-school-stop-card[data-current] { box-shadow: inset 0 0 0 1px rgb(255 192 106 / 0.48); }
   @supports (animation-timeline: view()) {
     .bw-person, .bw-faq > *, .bw-pilot, .bw-yours {
@@ -256,8 +257,8 @@
   }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  .bw-scroll-track[data-scroll-active] .bw-compare-cards > * { grid-area: 1 / 1; }
-  .bw-scroll-track[data-scroll-active] .bw-compare-cards > :not([data-on]) { visibility: hidden; opacity: 0; }
+  .bw-compare-cards > * { grid-area: 1 / 1; }
+  .bw-compare-cards > :not([data-on]) { visibility: hidden; opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bw-scene-count { display: none; }

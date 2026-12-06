@@ -25,6 +25,6 @@ export function SceneCount({ step, total, go, names }: { step: number; total: nu
 // the visitor points at it or works in it, and stops for good once they pick a step.
 export function useScrollScene<T extends HTMLElement>(steps: number, _opts: { belowNav?: boolean } = {}) {
   void _opts;
-  const { ref, step, go } = usePin(steps, DESKTOP_MOTION, 5200);
-  return { ref: ref as React.RefObject<T | null>, step, go };
+  const { ref, playing, step, go } = usePin(steps, DESKTOP_MOTION, 5200);
+  return { ref: ref as React.RefObject<T | null>, playing, step, go };
 }
