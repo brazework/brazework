@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, Building2, ClipboardCheck, Download, FolderGit2, Globe, GraduationCap, Layers, Lock, PenLine, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ClipboardCheck, Download, FolderGit2, Globe, GraduationCap, Layers, Lock, PenLine, ShieldCheck, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -8,6 +8,9 @@ import { SchoolSponsors } from "@/components/app/sponsors-engaged";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
 import { RecordChip } from "@/components/app/record-chips";
+import { SignedResult } from "@/components/app/signed-result";
+import { classesNeedingAttention, awaitingTotal } from "@/lib/school-attention";
+import { evidenceHref } from "@/lib/signed-result";
 import { Ledger, PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
@@ -101,13 +104,23 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
   // A student's own record: every milestone they've asked to be signed, in classes, clubs or on their
   // own. Their standing in each class comes from the same rows.
-  type MyMs = Mark & { id: string; title: string; project_id: string; community_id: string | null; community_name: string | null };
-  const { data: myMsData } = await supabase.from("milestones").select("id, title, project_id, community_id, community_name, status, created_at, reviewed_at").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).limit(1000);
+  type MyMs = Mark & { id: string; title: string; detail?: string; project_id: string; community_id: string | null; community_name: string | null; reviewer_name?: string; reviewer_role?: string | null; private?: boolean };
+  const { data: myMsData } = await supabase.from("milestones").select("id, title, detail, project_id, community_id, community_name, status, created_at, reviewed_at, reviewer_name, reviewer_role, private").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).limit(1000);
   const myMs = (myMsData ?? []) as MyMs[];
   // Faculty: every milestone asked in the classes they teach (row-level security lets faculty read them).
   const teachIds = classes.filter((c) => TEACHES.includes(c.role)).map((c) => c.id);
   const { data: teachMsData } = teachIds.length ? await supabase.from("milestones").select("id, title, project_id, community_id, status, created_at, reviewed_at").in("community_id", teachIds).neq("status", "draft").limit(3000) : { data: [] };
   const teachMs = (teachMsData ?? []) as (Mark & { id: string; title: string; project_id: string; community_id: string })[];
+  // A student's path from class project to Record (BRA-100): their newest signed class result, and
+  // whether a verified employer could see it (the milestone and its project both public; the database
+  // enforces the same, supabase/project-access.sql).
+  const classIds = new Set(studying.map((c) => c.id));
+  const myClassMs = myMs.filter((m) => m.community_id && classIds.has(m.community_id));
+  const myClassSigned = myClassMs.filter((m) => m.status === "verified").sort((a, b) => (b.reviewed_at ?? "").localeCompare(a.reviewed_at ?? ""));
+  const { data: myProjRows } = myClassSigned.length ? await supabase.from("projects").select("id, private").in("id", [...new Set(myClassSigned.map((m) => m.project_id))]) : { data: [] };
+  const projPrivate = new Map(((myProjRows ?? []) as { id: string; private: boolean }[]).map((r) => [r.id, r.private]));
+  const sharedOf = (m: MyMs) => m.private === false && projPrivate.get(m.project_id) === false;
+  const myLatestClass = myClassSigned[0];
   const standing = new Map<string, { signed: number; waiting: number }>();
   for (const m of myMs.filter((x) => x.community_id && studying.some((c) => c.id === x.community_id)) as { community_id: string; status: string }[]) {
     const s = standing.get(m.community_id) ?? { signed: 0, waiting: 0 };
@@ -160,6 +173,11 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const colleges = tree.find((u) => u.kind === "campus") ? tree.filter((u) => u.kind !== "campus") : [];
   const placedClasses = placeable.filter((p) => p.kind === "class");
 
+  // Which classes need attention, from the school's totals only (lib/school-attention.ts).
+  const attention = runs && overview ? classesNeedingAttention(overview.by_class) : [];
+  const awaitingEnd = awaitingTotal(attention);
+  // Still setting up: nobody is on the faculty list, so no one can start a class or sign yet.
+  const settingUp = runs && faculty.length === 0;
   const role = runs ? "Campus admin" : (isStaff && myTitle(scope)) || (isFaculty ? "Faculty" : classes.length ? "Student" : null);
   const admin = runs || (isStaff && scope.length > 0);
   const tabs: { id: Tab; label: string; href: string; count?: number }[] = [
@@ -233,7 +251,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   // The latest signature at the school, for the people who run it (from the evidence export).
   const newest = runs ? evidence.filter((e) => e.verified_on && e.verified_by).sort((a, b) => (b.verified_on ?? "").localeCompare(a.verified_on ?? ""))[0] : undefined;
   const roleName = (r: string | null) => r === "faculty" ? "Faculty" : r === "officer" ? "Club officer" : r === "sponsor" ? "Sponsor" : r ?? undefined;
-  const latest: LatestSigned | null = newest ? { title: newest.milestone, who: newest.student, where: newest.setting, signer: newest.verified_by!, role: roleName(newest.verifier_role), on: newest.verified_on, href: placeHref(newest.setting) } : null;
+  const latest: LatestSigned | null = newest ? { title: newest.milestone, outcome: null, who: newest.student, where: newest.setting, signer: newest.verified_by!, role: roleName(newest.verifier_role), on: newest.verified_on, href: placeHref(newest.setting) } : null;
 
   return (
     <>
@@ -273,9 +291,19 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
           {/* The one next step, by what waits on you first. */}
           {(official || runs || isFaculty) && (
-            toSign > 0 && firstToSign ? (
+            settingUp ? (
+              <NextStrip icon={<UserPlus />} action={<Link href="/school?tab=admin#school-faculty" className={nextButtonCls}>Add faculty</Link>}>
+                Start with your faculty list. Only people on it can start a class and sign what their students build, and each signature goes on that student&apos;s Record.
+              </NextStrip>
+            ) : toSign > 0 && firstToSign ? (
               <NextStrip icon={<ClipboardCheck />} action={<Link href={`/c/${firstToSign.id}#to-sign`} className={nextButtonCls}>Review and sign</Link>}>
                 {toSign === 1 ? "One milestone is" : `${toSign} milestones are`} waiting for your signature{teaching.filter((c) => c.waiting).length > 1 ? " across your classes" : ` in ${courseOf(firstToSign)}`}.
+              </NextStrip>
+            ) : runs && attention.length > 0 ? (
+              <NextStrip icon={<ClipboardCheck />} action={<a href="#awaiting-classes" className={nextButtonCls}>See which classes</a>}>
+                {awaitingEnd > 0
+                  ? <>{awaitingEnd === 1 ? "One team result is" : `${awaitingEnd} team results are`} awaiting a signature at the end of term, in {plural(attention.filter((a) => a.awaiting).length, "class", "classes")}.</>
+                  : <>{attention.length === 1 ? "One class needs" : `${attention.length} classes need`} attention: nothing signed there yet.</>}
               </NextStrip>
             ) : actionable.length > 0 ? (
               <NextStrip icon={<ShieldCheck />} action={<Link href="/school?tab=clubs#club-requests" className={nextButtonCls}>{toPlace ? "Place them" : "Review"}</Link>}>
@@ -292,6 +320,87 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                 {myWaiting === 1 ? "One milestone is" : `${myWaiting} milestones are`} waiting for your professor to sign. Keep building and log the next one.
               </NextStrip>
             ) : null
+          )}
+
+          {/* Results awaiting signatures (BRA-100), by what you are. Faculty: each result waiting for
+              them, by class, signed in place on the class page. The people who run the school: which
+              classes need attention, from totals only (class work stays with its students and faculty). */}
+          {teaching.length > 0 && toSign > 0 && (
+            <section id="awaiting" aria-labelledby="awaiting-h" className="scroll-mt-24">
+              <SectionHead id="awaiting-h" title="Results awaiting your signature" count={toSign} note="Each one goes on the student's Record once you sign it" />
+              <div className="flex flex-col gap-4">
+                {teaching.filter((c) => c.waiting > 0).map((c) => (
+                  <div key={c.id} className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[13px] font-medium text-text-2"><span className="font-mono text-[12px]">{courseOf(c)}</span> · {titleOf(c.name)} <span className="text-muted">· {c.waiting} waiting</span></p>
+                      <Link href={`/c/${c.id}#to-sign`} className={nextButtonCls}>Review and sign<span className="sr-only"> in {courseOf(c)}</span></Link>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                      {teachMs.filter((m) => m.community_id === c.id && (m.status === "pending" || m.status === "disputed")).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(0, 4).map((m) => (
+                        <SignedResult key={m.id} kind="waiting" title={m.title} where={courseOf(c)} signer="you" on={m.created_at} href={`/c/${c.id}#to-sign`} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {runs && overview && !settingUp && (
+            <section id="awaiting-classes" aria-labelledby="attention-h" className="scroll-mt-24">
+              <SectionHead id="attention-h" title="Results awaiting signatures" count={awaitingEnd || undefined}
+                note="Totals only. Each team's result is signed by its professor at the end of term"
+                action={<a href="/school/evidence" className={btnCls}><Download /> Export evidence</a>} />
+              {attention.length ? (
+                <Rows label="Classes that need attention">
+                  {attention.map((a) => (
+                    <Row key={a.id} href={`/c/${a.id}`}
+                      leading={<span className="grid h-7 min-w-12 place-items-center rounded-md border border-line bg-surface-2/60 px-1.5 font-mono text-[11px] text-text-2">{courseOf(a)}</span>}
+                      title={titleOf(a.name)} meta={`${a.term} · ${plural(a.projects, "project")} · ${a.reason}`}
+                      columns={a.awaiting ? <Waiting n={a.awaiting} label="awaiting" /> : <Signed n={a.verified} />} />
+                  ))}
+                </Rows>
+              ) : (
+                <p className="text-[13px] text-muted">Every class is on track: each team&apos;s result is signed. The export lists every signature with its proof.</p>
+              )}
+            </section>
+          )}
+
+          {/* A student's path, from class project to Record (BRA-100): log it, the professor signs it,
+              and they choose whether verified employers see it. Sharing stays theirs, on their Record. */}
+          {!runs && !isFaculty && studying.length > 0 && (
+            <section id="class-to-record" aria-labelledby="class-to-record-h" className="scroll-mt-24">
+              <SectionHead id="class-to-record-h" title="From your class project to your Record" note="You choose what verified employers see" />
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
+                <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1" aria-label="Steps">
+                  {[
+                    { done: myClassMs.length > 0, title: "Log a milestone with its proof", body: "In your group's class project, when something works or passes a test.", href: notStarted ? `/c/${notStarted.id}#projects` : myClassMs[0] ? `/projects/${myClassMs[0].project_id}#log` : `/c/${studying[0].id}#projects` },
+                    { done: myClassSigned.length > 0, title: "Your professor signs it", body: "It goes on your Record with their name, role and the date.", href: "/profile#proof" },
+                    { done: myClassSigned.some(sharedOf), title: "Choose who sees it", body: "Class work starts private. Show a result on your Record and verified employers can find it.", href: myLatestClass ? `/u/${user.id}#milestone-${myLatestClass.id}` : "/profile#proof" },
+                  ].map((s, i) => (
+                    <li key={s.title}>
+                      <Link href={s.href} className="group flex h-full items-start gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+                        <span aria-hidden="true" className={s.done ? "grid size-6 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--ok)_14%,transparent)] text-[12px] font-semibold text-ok" : "grid size-6 shrink-0 place-items-center rounded-full border border-line text-[12px] font-semibold text-muted"}>{s.done ? "✓" : i + 1}</span>
+                        <span className="min-w-0">
+                          <span className="block text-[14px] font-medium text-text">{s.title}<span className="sr-only">{s.done ? ", done" : ", to do"}</span></span>
+                          <span className="mt-0.5 block text-[12.5px] text-muted">{s.body}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+                {myLatestClass ? (
+                  <SignedResult variant="card" eyebrow="Your latest class result" title={myLatestClass.title} outcome={myLatestClass.detail} where={myLatestClass.community_name}
+                    signer={myLatestClass.reviewer_name} role={myLatestClass.reviewer_role} inClass on={myLatestClass.reviewed_at} href={`/projects/${myLatestClass.project_id}#log`}
+                    visibility={sharedOf(myLatestClass) ? "shared" : "private"} evidenceHref={sharedOf(myLatestClass) ? evidenceHref(myLatestClass.id) : null}
+                    actions={<Link href={`/u/${user.id}#milestone-${myLatestClass.id}`} className="inline-flex h-8 items-center rounded-full px-2 text-[12.5px] font-medium text-text-2 underline-offset-4 hover:text-text hover:underline">{sharedOf(myLatestClass) ? "Manage on your Record" : "Choose who sees it"}</Link>} />
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-line p-5 text-[13px] text-muted">
+                    <p className="font-medium text-text-2">No signed class result yet</p>
+                    <p className="mt-1">{myClassMs.length ? "Your professor hasn't signed one yet. You'll be notified when they do." : "Log your first milestone in your class project and ask your professor to sign it."}</p>
+                  </div>
+                )}
+              </div>
+            </section>
           )}
 
           {/* The school's numbers, for its admins. */}

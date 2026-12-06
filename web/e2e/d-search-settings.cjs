@@ -126,12 +126,16 @@ const pw = require("playwright-core");
   await step("a verified company finds Ben by verified work, never his private milestone", async () => {
     await go(cara, "/talent?q=labview");
     const card = cara.locator("article").filter({ hasText: "Ben Cho" });
-    await card.getByText("Static fire at 1.2 kN").waitFor({ timeout: 15000 });
-    await card.getByText(/Verified by Maya Patel/).first().waitFor();
+    await card.getByRole("heading", { name: "Static fire at 1.2 kN" }).waitFor({ timeout: 15000 });
+    // Each result reads as the signed-result card School and the Record use (BRA-100): signer, role, date, View evidence.
+    await card.getByText(/Signed by Maya Patel/).first().waitFor();
+    await card.getByRole("link", { name: /View evidence for Static fire at 1\.2 kN/ }).waitFor();
     if (await cara.getByText("Private milestone").count()) throw new Error("private milestone shown");
     // Class year: Ben's card says it, the chip filters to it, and another year finds no one.
     await card.getByText(/Class of 2026/).waitFor();
-    await cara.getByRole("link", { name: "Class of 2026" }).click();
+    // Class year is a secondary filter: it sits under More filters, which opens by itself when one is on.
+    await cara.getByText("More filters").click();
+    await cara.getByRole("group", { name: "Class year" }).getByRole("link", { name: "Class of 2026" }).click();
     await cara.waitForURL(/year=2026/);
     await cara.locator("article").filter({ hasText: "Ben Cho" }).waitFor();
     await go(cara, "/talent?year=2031");
