@@ -65,3 +65,14 @@ test("the export's Class sign-off column", () => {
   assert.equal(signoffLabel(""), "");
   assert.equal(signoffLabel(undefined), "");
 });
+
+test("BRA-53: a class result's email shows the first result's date, details and evidence before the button", () => {
+  const e = buildClassResultEmail({ member: "Ben Cho", project: "Wind tunnel", className: "ME 410", first: "Drag within 0.5%", count: 1, link: "https://brazework.com/vouch/x",
+    facts: { date: "2026-12-05", detail: "Three runs at 20 m/s.", evidence: ["https://example.com/run.mp4", "nope"] } });
+  assert.match(e.text, /December 5, 2026/);
+  assert.match(e.text, /Three runs at 20 m\/s\./);
+  assert.match(e.text, /https:\/\/example\.com\/run\.mp4/);
+  assert.ok(!e.text.includes("nope"));
+  assert.ok(e.html.indexOf("Three runs") < e.html.indexOf("See the result and sign"));
+  assert.match(e.text, /about a minute/);
+});
