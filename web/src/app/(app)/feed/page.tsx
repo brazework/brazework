@@ -10,6 +10,7 @@ import { firstSessionStep, type FirstSessionMilestone } from "@/lib/first-sessio
 import { loadGuide } from "@/lib/guide";
 import { needsLinkedin } from "@/lib/linkedin-gate";
 import { avatarSrc } from "@/lib/media";
+import { schoolOnlyAdmin } from "@/lib/school-landing";
 import { getViewer } from "@/lib/supabase/server";
 import { Composer } from "./composer";
 import { FirstSession } from "./first-session";
@@ -89,6 +90,9 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   // starts the build, logs its first milestone with proof, and asks someone who saw it to sign. With no
   // milestones in this database, it only starts the build (Linear FIX-71).
   const noProjects = !(myProjects ?? []).length;
+  // A dean or school admin who doesn't build or sign lands on School, not the student Home (BRA-101).
+  // Checked only for members with no projects and no clubs, so it costs most members nothing.
+  if (noProjects && !composeClubs.length && (await schoolOnlyAdmin(supabase, user.id))) redirect("/school");
   const student = profile.account_type !== "professional";
   type MsRow = { id: string; title: string; status: string; project_id: string; evidence: string | null; evidence_items?: unknown[] | null };
   const firstSession = milestonesOn
