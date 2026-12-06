@@ -7,7 +7,7 @@ import { toolInfo } from "@/lib/stack";
 
 export type ExploreProject = {
   id: string; title: string; summary: string; status: "in_progress" | "completed"; year: number | null; tags: string[]; updated_at: string;
-  owner_id: string; owner: { first_name: string; last_name: string; field: string } | null; verified: number; updates: number; tools?: string[];
+  owner_id: string; owner: { first_name: string; last_name: string; field: string } | null; verified: number; updates: number; tools?: string[]; photo?: string | null;
 };
 
 // The card's icon: the kind of work its first catalog tool belongs to (software, CAD, lab…).
@@ -40,7 +40,7 @@ export function ExploreRow({ p }: { p: ExploreProject }) {
         </span>
       </span>
       <span className="hidden w-40 shrink-0 items-center gap-2 text-[12.5px] text-text-2 md:flex">
-        <Avatar first={p.owner?.first_name ?? ""} last={p.owner?.last_name ?? ""} size={20} className="text-[8px]" />
+        <Avatar first={p.owner?.first_name ?? ""} last={p.owner?.last_name ?? ""} src={p.photo} size={20} className="text-[8px]" />
         <Link href={`/u/${p.owner_id}`} className="relative z-10 truncate hover:text-text hover:underline">{name}</Link>
       </span>
       <span className={`hidden w-20 shrink-0 items-center gap-1 text-[12.5px] sm:inline-flex ${p.verified ? "font-medium text-ok" : "text-faint"}`}>

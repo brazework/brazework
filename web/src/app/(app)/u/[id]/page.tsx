@@ -44,6 +44,7 @@ import { PostCard } from "../../feed/post-card";
 import { PeopleStrip } from "../../feed/discover";
 import { StripSkeleton } from "@/components/app/discover-cards";
 import { CoverBanner, ProfilePhoto } from "@/components/media/profile-media";
+import { avatarSrc } from "@/lib/media";
 import { OnlineLabel, WithPresence } from "@/components/presence/presence";
 import { EditProfile, ProjectEditor, ProjectGrid, type ProjectView } from "./profile-client";
 import type { Club, Milestone } from "./milestones";
@@ -334,7 +335,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           {(timeline || recordYears) && <RecordCard timeline={timeline} years={recordYears} own={mine} goal={mine ? goalText : null} ember={!!copilotOn} />}
           {msOn && <div id="proof" data-tour="proof" className="scroll-mt-24"><ProofTimeline items={proof} own={mine} led={led} /></div>}
           {/* Who stands behind the work, as a picture, with the same facts as a list (BRA-11). */}
-          {msOn && <ProofGraphCard member={{ id: p.id, name }} milestones={graphMs} own={mine} action={mine && f.proofGraph ? <ProofGraphShare token={(graphShare as { token?: string } | null)?.token ?? null} /> : undefined} />}
+          {msOn && <ProofGraphCard member={{ id: p.id, name, photo: avatarSrc(p) }} milestones={graphMs} own={mine} action={mine && f.proofGraph ? <ProofGraphShare token={(graphShare as { token?: string } | null)?.token ?? null} /> : undefined} />}
           {/* Projects, with their milestones, straight after the proof (they sat below everything else). */}
           <section id="projects" data-tour="projects-tab" className="scroll-mt-24">
             <SwitchTabs

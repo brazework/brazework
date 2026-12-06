@@ -259,7 +259,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
             )}
             {posts.map((p, i) => (
               <div key={p.id}>
-                <PostCard post={p} liked={liked.has(p.id)} own={p.author_id === user.id} index={i} replies={replies.get(p.id) ?? []} viewer={me ? { id: user.id, first: profile.first_name, last: profile.last_name } : undefined} />
+                <PostCard post={p} liked={liked.has(p.id)} own={p.author_id === user.id} index={i} replies={replies.get(p.id) ?? []} viewer={me ? { id: user.id, first: profile.first_name, last: profile.last_name, photo: avatarSrc(profile) } : undefined} />
                 {can(role, "removePosts") && p.author_id !== user.id && <ModRemove cid={c.id} postId={p.id} />}
               </div>
             ))}

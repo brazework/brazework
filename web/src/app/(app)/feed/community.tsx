@@ -9,6 +9,7 @@ import { rankForYou, scoreProof } from "@/lib/feed-rank";
 import { projectsForPosts } from "@/lib/project-posts";
 import { dbFeatures, postSelect } from "@/lib/db-features";
 import { avatarSrc } from "@/lib/media";
+import { photosOf } from "@/lib/photos";
 import { getViewer } from "@/lib/supabase/server";
 import { FeedHeader, TABS, type TabId } from "./header";
 import { SectionHead } from "./section-head";
@@ -132,7 +133,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     score: scoreProof(m.reviewed_at!, !!m.community_id && mineClubs.has(m.community_id), now),
   })).sort((a, b) => b.score - a.score).map((p) => ({ proof: p.proof, reason: p.reason, at: p.at }));
 
-  const viewer = { id: user.id, first: profile.first_name, last: profile.last_name };
+  const viewer = { id: user.id, first: profile.first_name, last: profile.last_name, photo: avatarSrc(profile) };
   // Page 1: one call (supabase/feed-pages.sql). The browser asks for the next pages as you scroll.
   let first: FirstPage = { items: [], next: null, as_of: new Date(now).toISOString() };
   let params: FeedParams | null = null;
@@ -217,6 +218,8 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
       const list = replies.get(c.post_id) ?? [];
       if (list.length < 2) replies.set(c.post_id, [c, ...list]);
     }
+    const replyPics = await photosOf(supabase, [...replies.values()].flat().map((c) => c.author_id));
+    for (const list of replies.values()) for (const c of list) c.photo = replyPics[c.author_id] ?? null;
     const liked = new Set((likes.data ?? []).map((l: { post_id: string }) => l.post_id));
     const own = (p: Post) => p.author_id === user!.id;
     return {

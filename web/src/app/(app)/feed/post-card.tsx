@@ -21,14 +21,14 @@ import { FeedComment } from "./feed-comment";
 type Opt = { liked: boolean };
 
 // The thread fields arrive once step 53/54 have run (supabase/comment-threads.sql, feed-comment-threads.sql).
-export type ReplyPreview = { id: string; author_id: string; author_first: string; author_last: string; body: string; created_at: string; parent_id?: string | null; edited_at?: string | null; like_count?: number; liked?: boolean };
+export type ReplyPreview = { id: string; author_id: string; author_first: string; author_last: string; body: string; created_at: string; parent_id?: string | null; edited_at?: string | null; like_count?: number; liked?: boolean; photo?: string | null };
 // Links in a card don't prefetch: every one scrolling past cost a server render and a sign-in check;
 // a feed is browsed, not clicked through in bulk (Linear FIX-77). A tap still opens it at once.
 const KIND_DOT: Record<string, string> = { result: "bg-ok", question: "bg-amber-500", project: "bg-sky-500" };
 
 // showFiles: the card draws what's attached (FIX-259); the project page draws an update's files itself.
 // sheet: on a phone the card is a full-width sheet (Home's feed); elsewhere it stays a hairline-ruled row.
-export function PostCard({ post, liked, own = false, index, project = null, reason = "", replies = [], viewer, showFiles = true, sheet = false }: { post: Post & { community_name?: string | null }; liked: boolean; own?: boolean; index: number; project?: PostProject | null; reason?: string; replies?: ReplyPreview[]; viewer?: { id: string; first: string; last: string }; showFiles?: boolean; sheet?: boolean }) {
+export function PostCard({ post, liked, own = false, index, project = null, reason = "", replies = [], viewer, showFiles = true, sheet = false }: { post: Post & { community_name?: string | null }; liked: boolean; own?: boolean; index: number; project?: PostProject | null; reason?: string; replies?: ReplyPreview[]; viewer?: { id: string; first: string; last: string; photo?: string | null }; showFiles?: boolean; sheet?: boolean }) {
   const [, start] = useTransition();
   const [error, setError] = useState("");
   // What you did here this session survives the card scrolling out of the (virtualized) feed and back.
@@ -75,7 +75,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
     const r = await addComment(post.id, text, replyTo?.parent).catch(() => ({ ok: false, message: "Couldn't send that. Check your connection." }));
     setSending(false);
     if (!r.ok) { setError(r.message); return; }
-    setMine((m) => [...m, { id: `me-${Date.now()}`, author_id: viewer.id, author_first: viewer.first, author_last: viewer.last, body: text, created_at: new Date().toISOString(), parent_id: replyTo?.parent ?? null }]);
+    setMine((m) => [...m, { id: `me-${Date.now()}`, author_id: viewer.id, author_first: viewer.first, author_last: viewer.last, photo: viewer.photo ?? null, body: text, created_at: new Date().toISOString(), parent_id: replyTo?.parent ?? null }]);
     setDraft("");
     setReplyTo(null);
   };
@@ -234,7 +234,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
           ))}
           {replyOpen && viewer && (
             <form onSubmit={(e) => { e.preventDefault(); void sendReply(); }} className="flex items-end gap-2.5">
-              <Avatar first={viewer.first} last={viewer.last} size={28} className="mb-1.5" />
+              <Avatar first={viewer.first} last={viewer.last} src={viewer.photo} size={28} className="mb-1.5" />
               <textarea
                 ref={replyRef}
                 value={draft}

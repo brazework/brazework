@@ -11,6 +11,7 @@ import { getViewer } from "@/lib/supabase/server";
 import { LocalTime } from "../../events/local-time";
 import { EnterForm, PlaceButtons, SponsorControls, WithdrawButton } from "../challenge-client";
 import { PLACE, SPONSOR_LABEL, STATUS_LABEL, daysLeft, type Challenge } from "../shared";
+import { photosOf } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Challenge" };
 
@@ -52,6 +53,7 @@ async function ChallengeView({ params }: { params: PageProps<"/challenges/[id]">
     pids.length ? supabase.from("milestones").select("project_id").eq("status", "verified").in("project_id", pids) : Promise.resolve({ data: [] }),
   ]);
   const who = new Map((people ?? []).map((p) => [p.id as string, p as { id: string; first_name: string; last_name: string; headline: string }]));
+  const pics = await photosOf(supabase, uids);
   const vcount = (pid: string) => (verified ?? []).filter((m) => m.project_id === pid).length;
   const now = requestTime();
   const left = daysLeft(c.deadline, now);
@@ -115,7 +117,7 @@ async function ChallengeView({ params }: { params: PageProps<"/challenges/[id]">
               return (
                 <article key={e.id} className="border border-line bg-surface flex flex-wrap items-center gap-3 rounded-2xl p-4">
                   {e.placement && <span className="bg-text grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold text-surface">{PLACE[e.placement - 1]}</span>}
-                  <Avatar first={p?.first_name ?? ""} last={p?.last_name ?? ""} size={36} />
+                  <Avatar first={p?.first_name ?? ""} last={p?.last_name ?? ""} src={pics[e.uid]} size={36} />
                   <div className="min-w-0 flex-1">
                     <Link href={`/projects/${e.project_id}`} className="block truncate font-medium hover:underline">{e.projects?.title ?? "Private project"}</Link>
                     <p className="truncate text-xs text-muted">

@@ -9,7 +9,7 @@ import { verifyDay } from "@/lib/verify-public";
 // organization names, and a compact one for phones whose initials stay readable at 375px.
 // Colour is proof only (docs/design/app.md): green for a signature, ink for everything else.
 
-export function ProofGraphCard({ member, milestones, own, action }: { member: { id: string; name: string }; milestones: GraphMilestone[]; own: boolean; action?: React.ReactNode }) {
+export function ProofGraphCard({ member, milestones, own, action }: { member: { id: string; name: string; photo?: string | null }; milestones: GraphMilestone[]; own: boolean; action?: React.ReactNode }) {
   const wide = buildProofGraph({ member, milestones, geometry: PROFILE_GEOMETRY });
   if (!wide.totals.milestones) return null;
   const phone = buildProofGraph({ member, milestones, geometry: PHONE_GEOMETRY });
@@ -24,8 +24,8 @@ export function ProofGraphCard({ member, milestones, own, action }: { member: { 
         {action}
       </div>
       <div className="mt-3">
-        <GraphSvg graph={wide} geometry={PROFILE_GEOMETRY} labels className="mx-auto hidden max-h-[22rem] sm:block" />
-        <GraphSvg graph={phone} geometry={PHONE_GEOMETRY} labels={false} className="sm:hidden" />
+        <GraphSvg graph={wide} geometry={PROFILE_GEOMETRY} labels photo={member.photo} className="mx-auto hidden max-h-[22rem] sm:block" />
+        <GraphSvg graph={phone} geometry={PHONE_GEOMETRY} labels={false} photo={member.photo} className="sm:hidden" />
       </div>
       <Legend />
       {(wide.hidden.projects > 0 || wide.hidden.milestones > 0) && <p className="mt-1 text-xs text-muted">The picture shows the first {wide.nodes.filter((n) => n.kind === "milestone").length} results; the list has all {wide.totals.milestones}.</p>}
@@ -49,7 +49,7 @@ function Legend() {
 const halo = { paintOrder: "stroke", stroke: "var(--surface)", strokeWidth: 5, strokeLinejoin: "round" } as const;
 
 /** The drawing. Hidden from screen readers (the list below says the same); its links are mouse-only. */
-export function GraphSvg({ graph, geometry, labels, className }: { graph: ProofGraph; geometry: Geometry; labels: boolean; className?: string }) {
+export function GraphSvg({ graph, geometry, labels, className, photo }: { graph: ProofGraph; geometry: Geometry; labels: boolean; className?: string; photo?: string | null }) {
   const at = new Map(graph.nodes.map((n) => [n.id, n]));
   const small = geometry.width < 600;
   // Cropped to what's drawn (lib/proof-graph.ts graphBounds), and never drawn bigger than life size, so
@@ -63,12 +63,12 @@ export function GraphSvg({ graph, geometry, labels, className }: { graph: ProofG
         const signed = b.kind === "person";
         return <line key={`${e.from}>${e.to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: signed ? "var(--ok)" : "var(--border-strong)", strokeWidth: signed ? 1.75 : 1.25, opacity: signed ? 0.75 : 1 }} />;
       })}
-      {graph.nodes.map((n) => <GraphNodeMark key={n.id} n={n} small={small} labels={labels} />)}
+      {graph.nodes.map((n) => <GraphNodeMark key={n.id} n={n} small={small} labels={labels} photo={photo} clip={`pg-face-${geometry.width}`} />)}
     </svg>
   );
 }
 
-function GraphNodeMark({ n, small, labels }: { n: GraphNode; small: boolean; labels: boolean }) {
+function GraphNodeMark({ n, small, labels, photo, clip }: { n: GraphNode; small: boolean; labels: boolean; photo?: string | null; clip?: string }) {
   const tip = [n.label, n.detail].filter(Boolean).join(" · ");
   const body = (() => {
     switch (n.kind) {
@@ -76,7 +76,15 @@ function GraphNodeMark({ n, small, labels }: { n: GraphNode; small: boolean; lab
         return (
           <g data-node="member">
             <circle cx={n.x} cy={n.y} r={small ? 24 : 30} style={{ fill: "var(--text)" }} />
-            <text x={n.x} y={n.y} textAnchor="middle" dominantBaseline="central" style={{ fill: "var(--surface)", fontSize: small ? 17 : 20, fontWeight: 600 }}>{initials(n.label)}</text>
+            {photo && clip ? (
+              // Their face at the center of their record, ringed in ink like the other nodes.
+              <>
+                <clipPath id={clip}><circle cx={n.x} cy={n.y} r={(small ? 24 : 30) - 2} /></clipPath>
+                <image href={photo} x={n.x - (small ? 24 : 30)} y={n.y - (small ? 24 : 30)} width={(small ? 24 : 30) * 2} height={(small ? 24 : 30) * 2} clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" data-member-photo />
+              </>
+            ) : (
+              <text x={n.x} y={n.y} textAnchor="middle" dominantBaseline="central" style={{ fill: "var(--surface)", fontSize: small ? 17 : 20, fontWeight: 600 }}>{initials(n.label)}</text>
+            )}
           </g>
         );
       case "project": {

@@ -17,6 +17,7 @@ export type QueueItem = {
   evidence_items?: { type: string; url?: string; path?: string; event_id?: string }[]; via?: string | null;
   project: { title: string; summary: string } | null;
   owner: { first_name: string; last_name: string; headline: string } | null;
+  photo?: string | null;
 };
 
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -54,7 +55,7 @@ function QueueCard({ m, result, onDone }: { m: QueueItem; result?: "verified" | 
     <motion.article layout exit={{ opacity: 0, height: 0 }} className={cn("relative rounded-xl border border-line bg-surface p-4 transition-colors", result === "verified" && "border-[color-mix(in_oklab,var(--ok)_40%,var(--border))]", result === "declined" && "opacity-70")}>
       {result === "verified" && <Celebrate />}
       <div className="flex items-center gap-2.5">
-        <Avatar first={m.owner?.first_name ?? "?"} last={m.owner?.last_name ?? ""} size={28} />
+        <Avatar first={m.owner?.first_name ?? "?"} last={m.owner?.last_name ?? ""} src={m.photo} size={28} />
         <div className="min-w-0 flex-1 truncate text-sm">
           <Link href={`/u/${m.owner_id}`} className="font-medium hover:underline">{name}</Link>
           <span className="text-muted"> on {m.project?.title ?? "a project"}</span>

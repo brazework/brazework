@@ -28,6 +28,7 @@ import { copilotEnabled } from "@/lib/copilot";
 import { BadgeCheck } from "lucide-react";
 import { SchoolLinkPanel } from "./school-link";
 import type { SchoolLink } from "@/lib/school-links";
+import { photosOf } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Manage community" };
 
@@ -90,6 +91,8 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
     tab === "verify" ? supabase.from("milestones").select(MS_COLS).eq("community_id", id).eq("status", "pending").order("created_at", { ascending: true }).limit(100) : Promise.resolve({ data: [] }),
     tab === "verify" ? supabase.from("milestones").select(MS_COLS).eq("community_id", id).neq("status", "pending").order("reviewed_at", { ascending: false }).limit(10) : Promise.resolve({ data: [] }),
   ]);
+  const queueItems = (queue.data ?? []) as unknown as QueueItem[];
+  const pics = await photosOf(supabase, [...queueItems.map((m) => m.owner_id), ...((reqs.data ?? []) as JoinRequest[]).map((r) => r.uid), ...((members.data ?? []) as Member[]).map((m) => m.uid)]);
   const memberList = ((members.data ?? []) as Member[]).sort((a, b) => rank(b.role) - rank(a.role) || a.first_name.localeCompare(b.first_name));
 
   return (
@@ -103,7 +106,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
         {tab === "report" && <Suspense fallback={<div className="mb-6 h-64 shimmer rounded-3xl" />}><Roster cid={id} /></Suspense>}
         {tab === "report" && report && <ReportView r={report} clubId={id} copilot={copilotOn} />}
         {tab === "report" && rank(role) >= 4 && <div className="mt-4"><ShareReport clubId={id} token={shareToken} /></div>}
-        {tab === "verify" && (((queue.data ?? []) as unknown as QueueItem[]).length ? <VerifyQueue items={(queue.data ?? []) as unknown as QueueItem[]} /> : (
+        {tab === "verify" && (((queue.data ?? []) as unknown as QueueItem[]).length ? <VerifyQueue items={queueItems.map((m) => ({ ...m, photo: pics[m.owner_id] ?? null }))} /> : (
           <EmptyState icon={<BadgeCheck className="size-6" />} title="Nothing to verify" body="When members ask the club to verify a milestone (a test, a build, a result), it shows up here. Members ask from a milestone on their project page." action={<Link href={`/c/${id}`} className="text-sm underline underline-offset-4">Remind the club in a post</Link>} />
         ))}
         {tab === "verify" && <RecentReviews items={(reviewed.data ?? []) as unknown as QueueItem[]} isOwner={rank(role) >= 5} />}
@@ -112,7 +115,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
           <Panel className="divide-y divide-line p-0">
             {((reqs.data ?? []) as JoinRequest[]).map((r) => (
               <div key={r.uid} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                <Avatar first={r.first_name} last={r.last_name} size={40} />
+                <Avatar first={r.first_name} last={r.last_name} src={pics[r.uid]} size={40} />
                 <div className="min-w-0 flex-1"><Link href={`/u/${r.uid}`} className="font-medium hover:underline">{r.first_name} {r.last_name}</Link><div className="truncate text-sm text-muted">{r.headline}</div><div className="text-xs text-faint">Asked {timeAgo(r.at)}</div></div>
                 <RequestActions cid={id} uid={r.uid} />
               </div>
@@ -124,7 +127,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
           <Panel className="divide-y divide-line p-0">
             {memberList.map((m) => (
               <div key={m.uid} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                <Avatar first={m.first_name} last={m.last_name} size={40} />
+                <Avatar first={m.first_name} last={m.last_name} src={pics[m.uid]} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2"><Link href={`/u/${m.uid}`} className="font-medium hover:underline">{m.first_name} {m.last_name}</Link><RoleChip role={m.role} /></div>
                   <div className="truncate text-sm text-muted">{m.headline}</div>

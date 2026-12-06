@@ -15,6 +15,7 @@ import { can } from "@/lib/communities";
 import { EventCard } from "./event-card";
 import { HostMenu } from "./host-menu";
 import { WeekStrip } from "./week-strip";
+import { photosOf } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Events" };
 
@@ -64,7 +65,8 @@ async function Events({ searchParams }: { searchParams: PageProps<"/events">["se
   const others = ids.length ? (await supabase.from("event_rsvps").select("event_id, user_id").in("event_id", ids).neq("user_id", user.id).limit(500)).data ?? [] : [];
   const uids = [...new Set(others.map((r) => r.user_id as string))];
   const people = uids.length ? (await supabase.from("profiles").select("id, first_name, last_name").in("id", uids)).data ?? [] : [];
-  const who = new Map(people.map((p) => [p.id as string, { id: p.id as string, first: (p.first_name as string) ?? "", last: (p.last_name as string) ?? "" }]));
+  const pics = await photosOf(supabase, uids);
+  const who = new Map(people.map((p) => [p.id as string, { id: p.id as string, first: (p.first_name as string) ?? "", last: (p.last_name as string) ?? "", photo: pics[p.id as string] ?? null }]));
   const friendsAt = (id: string) => others.filter((r) => r.event_id === id).map((r) => who.get(r.user_id as string)).filter((x) => !!x);
   const now = requestTime();
   // Your next event (the soonest you're going to that hasn't ended), shown up top.

@@ -6,7 +6,7 @@ import { Avatar, inputCls } from "@/components/ui";
 import { cn, timeAgo } from "@/lib/forge";
 import { addComment, deleteComment, editComment, toggleCommentLike } from "@/lib/posts";
 
-export type ThreadComment = { id: string; author_id: string; author_first: string; author_last: string; body: string; created_at: string; parent_id?: string | null; edited_at?: string | null; like_count?: number };
+export type ThreadComment = { id: string; author_id: string; author_first: string; author_last: string; body: string; created_at: string; parent_id?: string | null; edited_at?: string | null; like_count?: number; photo?: string | null };
 
 export function CommentForm({ postId, parentId, replyingTo, autoFocus = false, onDone, compact = false }: { postId: string; parentId?: string; replyingTo?: string; autoFocus?: boolean; onDone?: () => void; compact?: boolean }) {
   const [body, setBody] = useState("");
@@ -96,7 +96,7 @@ function CommentItem({ postId, c, me, postAuthor, liked, threads, small = false,
 
   return (
     <div className="group flex gap-3">
-      <Link href={`/u/${c.author_id}`} aria-hidden="true" tabIndex={-1}><Avatar first={c.author_first} last={c.author_last} size={small ? 26 : 32} /></Link>
+      <Link href={`/u/${c.author_id}`} aria-hidden="true" tabIndex={-1}><Avatar first={c.author_first} last={c.author_last} src={c.photo} size={small ? 26 : 32} /></Link>
       <div className="min-w-0 flex-1">
         <div className="rounded-2xl bg-surface-2 px-4 py-2.5">
           <div className="flex items-baseline gap-2 text-sm">

@@ -1,5 +1,6 @@
 import type { ReplyPreview } from "@/app/(app)/feed/post-card";
 import { dbFeatures } from "@/lib/db-features";
+import { photosOf } from "@/lib/photos";
 import type { createClient } from "@/lib/supabase/server";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
@@ -23,6 +24,8 @@ export async function cardReplies(supabase: Sb, me: string, postIds: string[]): 
     const list = out.get(c.post_id) ?? [];
     if (list.length < 2) out.set(c.post_id, [c, ...list]);
   }
+  const pics = await photosOf(supabase, [...out.values()].flat().map((c) => c.author_id));
+  for (const list of out.values()) for (const c of list) c.photo = pics[c.author_id] ?? null;
   if (threads) {
     const shown = [...out.values()].flat().map((c) => c.id);
     const { data: mine } = shown.length ? await supabase.from("comment_likes").select("comment_id").eq("user_id", me).in("comment_id", shown) : { data: [] };
