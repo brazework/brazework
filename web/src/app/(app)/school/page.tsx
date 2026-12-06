@@ -81,7 +81,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
   const domain = mine.domain;
   const name = mine.school || domain;
-  const { schoolLinks, schoolPortal, campusAdmins, campusAdminsB, schoolShowcase, evidenceScoped } = await dbFeatures();
+  const { schoolLinks, schoolPortal, campusAdmins, campusAdminsB, schoolShowcase } = await dbFeatures();
   // Join any class whose roster has your email before reading your classes.
   if (schoolPortal) await supabase.rpc("sync_my_classes");
   const [org, clubsRes, classesRes, facultyRes, runsRes, staffRes] = await Promise.all([
@@ -180,10 +180,6 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const settingUp = runs && faculty.length === 0;
   const role = runs ? "Campus admin" : (isStaff && myTitle(scope)) || (isFaculty ? "Faculty" : classes.length ? "Student" : null);
   const admin = runs || (isStaff && scope.length > 0);
-  // The accreditation export (BRA-102): campus admins as before; deans and department admins too, each
-  // getting only the classes and clubs placed in their unit (supabase/evidence-scoped.sql). View-only
-  // staff don't: named records leave only through an admin.
-  const canExport = runs || (evidenceScoped && isStaff && scope.some((r) => r.my_role === "admin"));
   const tabs: { id: Tab; label: string; href: string; count?: number }[] = [
     { id: "overview", label: "Overview", href: "/school" },
     { id: "classes", label: "Classes", href: "/school?tab=classes" },
@@ -260,11 +256,11 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   return (
     <>
       <PlaceBar place="school" label="School" tabs={tabs} active={tab}
-        actions={(canExport || (official && schoolShowcase)) ? (
+        actions={(runs || (official && schoolShowcase)) ? (
           <>
             {/* The public showcase (school-showcase.sql): what students made public and someone signed. */}
             {official && schoolShowcase && <Link href={`/showcase/${domain}`} target="_blank" className={btnCls}><Globe /> Public showcase</Link>}
-            {canExport && <a href="/school/evidence" download className={btnCls}><Download /> Export evidence</a>}
+            {runs && <a href="/school/evidence" className={btnCls}><Download /> Export evidence</a>}
           </>
         ) : undefined} />
 
