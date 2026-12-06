@@ -79,7 +79,7 @@ export function BenchCard({ p, attach = false }: { p: BenchProject; attach?: boo
         {logged ? (
           <p role="status" className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[12.5px] text-text-2">
             <Check className="size-3.5 shrink-0 text-ok" /> Logged.
-            <Link href={`/projects/${p.id}#milestones`} className="font-medium text-text underline decoration-line-strong underline-offset-4 hover:decoration-text">Ask someone who saw it to sign it</Link>
+            <Link href={`/projects/${p.id}?ask=1#milestones`} className="font-medium text-text underline decoration-line-strong underline-offset-4 hover:decoration-text">Ask someone who saw it to sign it</Link>
           </p>
         ) : (
           <p className="mt-2.5 flex items-start gap-1.5 px-1 text-[12.5px] text-muted">
