@@ -11,7 +11,7 @@ import { EMBER_DAILY_LIMIT, PLUS, PLUS_SOON, PLUS_TIER } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { PlusButton } from "./plus-button";
 
-export const metadata: Metadata = { title: "Plus", description: "Organize signed work for performance reviews, see verified companies that viewed your profile in the last 90 days, and get more Torch credits." };
+export const metadata: Metadata = { title: "Plus", description: "Organize signed work for performance reviews, see verified companies that viewed your profile in the last 90 days, and get more Torch each day." };
 
 // /plus: what Plus adds, and the one button. On sale (Stripe on and STRIPE_PRICE_PLUS set), it goes
 // to checkout; until then it takes a place on the waitlist (lib/money.ts startPlus()).
@@ -22,7 +22,7 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
     <BwSite>
       <main className="pb-24">
         <PageHero hid="plus-h" kicker="For professionals" title={PLUS.name}
-          lead={<>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and get {EMBER_DAILY_LIMIT.plus} Torch credits a day.</>}>
+          lead={<>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and use Torch {EMBER_DAILY_LIMIT.plus} times a day.</>}>
           <div className="relative mx-auto -mt-4 w-full max-w-[28rem] px-5 pb-20 sm:px-0 md:-mt-8">
             <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
               <Plus searchParams={searchParams} />

@@ -1,9 +1,10 @@
 "use client";
-import { emberCreditCost } from "@/lib/ember-credits";
-import { ArrowUp, BookOpen, Check, ChevronDown, ShieldCheck, Sparkles, Square, type LucideIcon } from "lucide-react";
+import { ArrowUp, BookOpen, Check, ChevronDown, ShieldCheck, Sparkles, Square } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
+import { TorchMeter } from "@/components/copilot/torch-meter";
+import type { ComponentType } from "react";
 
 // Torch's composer (app/(app)/copilot): a roomy box to type in, with one row of controls along its
 // bottom edge (Linear FIX-219): "Asks first" (how Torch works: every step comes back as a card the
@@ -12,7 +13,7 @@ import { cn } from "@/lib/forge";
 // sentence and wait for you to finish it. On a phone the row keeps to one line: the labels shorten
 // and the hint goes. Torch never acts from here.
 
-export type ComposerAction = { id: string; label: string; icon: LucideIcon; text: string; finish?: string };
+export type ComposerAction = { id: string; label: string; icon: ComponentType<{ className?: string }>; text: string; finish?: string };
 
 export function EmberComposer({ value, onChange, onSend, onStop, busy, actions = [], hero = false, saving = false, remaining = null }: {
   value: string; onChange: (v: string) => void; onSend: (text: string) => void; onStop: () => void; busy: boolean;
@@ -48,7 +49,7 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
             <li key={a.id} className="shrink-0">
               <button type="button" disabled={busy} onClick={() => pick(a)} aria-pressed={a.finish ? value.startsWith(a.text) : undefined}
                 className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-text-2 transition hover:border-line-strong hover:text-text active:scale-[0.97] disabled:opacity-50 aria-pressed:border-text aria-pressed:text-text">
-                <a.icon className="size-3.5 text-muted" aria-hidden="true" /> {a.label}{!a.finish && <span className="text-xs text-muted">· {emberCreditCost("ask")}</span>}
+                <a.icon className="size-3.5 text-muted" aria-hidden="true" /> {a.label}
               </button>
             </li>
           ))}
@@ -81,7 +82,6 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
             <ShieldCheck className="size-4 text-muted" aria-hidden="true" /> Asks first
           </Link>
           <Reads />
-          <span className="ml-auto shrink-0 text-xs text-muted">{emberCreditCost("ask")}</span>
           {busy ? (
             <button type="button" onClick={onStop} aria-label="Stop" className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-line text-text transition hover:bg-hover sm:ml-0"><Square className="size-3.5 fill-current" /></button>
           ) : (
@@ -89,7 +89,7 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
           )}
         </div>
       </form>
-      {remaining !== null && <p className="mt-2 px-1 text-right text-xs text-muted">{remaining} credits left today</p>}
+      {remaining !== null && <TorchMeter remaining={remaining} className="mt-2 justify-end px-1" />}
       {started ? (
         <p role="status" className="mt-2.5 px-1 text-xs text-muted">{started.finish}</p>
       ) : (

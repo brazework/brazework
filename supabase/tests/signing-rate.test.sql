@@ -1,4 +1,4 @@
--- Tests for supabase/signing-rate.sql (step 122): the signing rate on the admin page (BRA-114).
+-- Tests for supabase/signing-rate.sql (step 124): the signing rate on the admin page (BRA-114).
 -- Runs in one transaction and rolls back. Needs the e2e seed (Maya is a Brazework admin; Ben is a
 -- member with project p1 and the Rocketry Club). Known asks are added, and each count is checked by
 -- how much it moved, so whatever the seed already holds doesn't matter.

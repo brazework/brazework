@@ -25,7 +25,7 @@ type Msg = { jsonrpc?: string; id?: string | number | null; method?: string; par
 const rpc = (id: Msg["id"], body: { result?: unknown; error?: { code: number; message: string } }, status = 200) =>
   Response.json({ jsonrpc: "2.0", id: id ?? null, ...body }, { status, headers: { "Cache-Control": "no-store" } });
 // With the OAuth server on, a 401 also says where to sign in (RFC 9728), which is how clients like Claude,
-// Cursor and VS Code start one-click connect.
+// Cursor starts one-click connect.
 async function unauthorized(message: string, origin: string) {
   const meta = (await oauthEnabled()) ? `, resource_metadata="${resourceMetadataUrl(origin)}"` : "";
   return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message } }, { status: 401, headers: { "WWW-Authenticate": `Bearer realm="Brazework", error="invalid_token"${meta}` } });

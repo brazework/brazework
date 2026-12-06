@@ -24,7 +24,8 @@ export function WorkScene() {
       <div className="pin-stage flex items-center">
         <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-14">
           <div className="min-w-0">
-            <h2 id="work-h" className="bw-h2">One record for everything you build.</h2>
+            <p className="bw-eyebrow"><span>03</span>Own it</p>
+            <h2 id="work-h" className="bw-h2 mt-3">One record for everything you build.</h2>
             <p className="mt-4 max-w-[28rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">Keep class projects, research, club work and professional results together. Each piece shows what you did, what backs it up and who signed it.</p>
             <div ref={strip} role="tablist" aria-label="Kinds of work" aria-orientation="vertical" onKeyDown={onKey} className="bw-kinds mt-6 lg:mt-8">
               {KINDS.map((x, k) => (

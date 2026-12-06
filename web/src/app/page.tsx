@@ -8,6 +8,7 @@ import { HomeNav } from "@/components/home/nav";
 import { Faq, HomeFooter, People } from "@/components/home/quiet";
 import { CompareScene, SchoolsScene } from "@/components/home/scenes";
 import { WorkScene } from "@/components/home/work-scene";
+import { WorksWith } from "@/components/home/works-with";
 import { LegacyLinks } from "@/components/landing/legacy-links";
 import { Torch } from "@/components/landing/torch";
 import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
@@ -19,8 +20,8 @@ import "@/components/home/home.css";
 // becomes their signature), Own it (everything you build on one record), then Torch on the iPhone,
 // who it's for, schools, why it counts, the questions, the pilot, and the box to start again.
 // Engineering-led for the first schools, never closed to anyone. Brazework's colours (paper, ink,
-// brazed copper) and raised cards, laid out calmly in the manner of a modern fintech site, with the
-// visual scenes advancing through their steps as you scroll.
+// brazed copper) and raised cards, laid out calmly in the manner of a modern fintech site. The page always
+// scrolls (BRA-118): scenes play their steps by themselves while on screen and hold once picked.
 
 export default function Landing() {
   return (
@@ -31,6 +32,7 @@ export default function Landing() {
       <main>
         <ProductHuntWelcome place="landing" />
         <Hero />
+        <WorksWith />
         <ScrollTrack><BuildScene /></ScrollTrack>
         <ScrollTrack><HowScene /></ScrollTrack>
         <ScrollTrack><WorkScene /></ScrollTrack>

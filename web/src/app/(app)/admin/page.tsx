@@ -65,7 +65,7 @@ async function Admin() {
     supabase.rpc("admin_torch_metrics"),
     // How far new members get (step 118, Linear BRA-34). Hidden until it runs.
     features.firstSessionFunnel ? supabase.rpc("admin_first_session") : Promise.resolve({ data: null }),
-    // The signing rate (step 122, Linear BRA-114). Until it runs, this errors and the panel stays hidden.
+    // The signing rate (step 124, Linear BRA-114). Until it runs, this errors and the panel stays hidden.
     supabase.rpc("admin_signing_rate"),
   ]);
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
