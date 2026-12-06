@@ -65,10 +65,6 @@ export async function askClassPlan({ supabase, user }: Viewer, projectId: string
  * every rule it has), the email carries the first link, and the signing page lists the others to the same
  * address (supabase/signer-tools.sql), where the professor answers each one they saw.
  */
-// What the email shows of the first result before its button (BRA-53).
-const factsOf = (r?: { detail?: string | null; achieved_on?: string | null; evidence?: string | null; evidence_items?: { url?: string }[] | null }) =>
-  r ? { date: r.achieved_on ?? undefined, detail: r.detail || undefined, evidence: [r.evidence ?? "", ...(r.evidence_items ?? []).map((e) => e?.url ?? "")].filter(Boolean) } : undefined;
-
 export async function askClassResults({ supabase, user }: Viewer, projectId: string, milestoneIds: string[]): Promise<VouchState & { asked?: number }> {
   if (!user) return { ok: false, message: "Log in again." };
   const ids = [...new Set(milestoneIds)].slice(0, 5);
@@ -79,12 +75,10 @@ export async function askClassResults({ supabase, user }: Viewer, projectId: str
   const [{ data: me }, { data: project }, { data: rows }] = await Promise.all([
     supabase.from("profiles").select("first_name, last_name").eq("id", user.id).maybeSingle(),
     supabase.from("projects").select("title").eq("id", projectId).maybeSingle(),
-    supabase.from("milestones").select("id, title, detail, achieved_on, evidence, evidence_items").eq("project_id", projectId).eq("owner_id", user.id).in("id", ids),
+    supabase.from("milestones").select("id, title").eq("project_id", projectId).eq("owner_id", user.id).in("id", ids),
   ]);
   if (!project) return { ok: false, message: "That project isn't available." };
-  type Row = { id: string; title: string; detail?: string | null; achieved_on?: string | null; evidence?: string | null; evidence_items?: { url?: string }[] | null };
-  const byId = new Map(((rows ?? []) as Row[]).map((r) => [r.id, r]));
-  const titles = new Map([...byId].map(([id, r]) => [id, r.title]));
+  const titles = new Map(((rows ?? []) as { id: string; title: string }[]).map((r) => [r.id, r.title]));
   const made: { id: string; token: string; title: string }[] = [];
   const withdraw = async () => { if (made.length) await admin.from("milestone_vouches").update({ state: "withdrawn" }).in("id", made.map((m) => m.id)); };
   for (const id of ids) {
@@ -102,7 +96,7 @@ export async function askClassResults({ supabase, user }: Viewer, projectId: str
   if (!to) { await withdraw(); return { ok: false, message: "We couldn't reach your professor by email. Try again later." }; }
   const sent = await mail.send({
     to: to.email!,
-    ...buildClassResultEmail({ member: name(me), project: project.title, className: to.class_name, first: made[0].title, count: made.length, link: `${env.siteUrl}/vouch/${made[0].token}`, facts: factsOf(byId.get(ids.find((i) => titles.has(i))!)) }),
+    ...buildClassResultEmail({ member: name(me), project: project.title, className: to.class_name, first: made[0].title, count: made.length, link: `${env.siteUrl}/vouch/${made[0].token}` }),
   });
   if (!sent.ok) { await withdraw(); return { ok: false, message: "We couldn't send the email. Try again in a moment." }; }
   const who = to.professor || "your professor";

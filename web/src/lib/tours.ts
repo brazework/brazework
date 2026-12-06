@@ -76,7 +76,7 @@ export const UPDATES: ForgeUpdate[] = [
   {
     id: "2026-11-09-milestones", date: "2026-11-09", kind: "New",
     title: "Club-verified milestones and your guide",
-    summary: "Ask your club to verify what you built, and follow a short guide to a profile and club that get noticed.",
+    summary: "Ask your club to vouch for what you built, and follow a short guide to a profile and club that get noticed.",
     points: [
       "On any of your projects, add a milestone (what happened, when, a link to the evidence) and ask one of your clubs to verify it.",
       "Club moderators, admins and owners review requests in the club's Manage → Verify tab, and can decline with a note.",

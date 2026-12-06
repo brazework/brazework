@@ -199,7 +199,7 @@ function SetupSheet({ tool, endpoint, tokens, writes, projects, clubs, onClose, 
                   {clubs.length > 0 && (
                     <label className="mt-3 block text-sm"><span className="font-medium">Which club verifies them</span>
                       <select value={club} onChange={(e) => setClub(e.target.value)} aria-label="Club to verify" className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[15px]">
-                        <option value="">None: I&apos;ll ask someone to sign</option>
+                        <option value="">None: I&apos;ll ask someone to vouch</option>
                         {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
                     </label>

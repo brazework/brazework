@@ -8,7 +8,7 @@ import { buildProofSharedEmail, witnessCredit } from "@/lib/witness-invite";
 test("the email names who shared what, links the card, and invites them to start a record", () => {
   const e = buildProofSharedEmail({ to: "dana@voltline.com", member: "Maya Patel", title: "Cut the cycle from 9.4 to 7.1 seconds", cardUrl: "https://brazework.com/p/abc", signupUrl: "https://brazework.com/signup" });
   assert.equal(e.to, "dana@voltline.com");
-  assert.equal(e.subject, "Maya Patel shared the work you signed");
+  assert.equal(e.subject, "Maya Patel shared the work you vouched for");
   assert.ok(e.text.includes("https://brazework.com/p/abc") && e.text.includes("https://brazework.com/signup"));
   assert.ok(e.text.includes("Cut the cycle from 9.4 to 7.1 seconds"));
   assert.ok(/won't email you about it again/.test(e.text), "it says it's a one-off");

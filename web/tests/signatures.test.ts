@@ -12,7 +12,7 @@ const sig = (o: Partial<Signature>): Signature => ({
 
 test("the reminder says it's the only one, carries the link, and escapes names", () => {
   const e = buildVouchReminder({ member: "Ben Cho", title: "Static fire", project: "Liquid engine", relationship: "pi", link: "https://brazework.com/vouch/r", expiresAt: "2026-11-30T12:00:00Z" });
-  assert.equal(e.subject, "Reminder: Ben Cho asked you to sign \"Static fire\"");
+  assert.equal(e.subject, "Reminder: Ben Cho asked you to vouch for their work");
   assert.match(e.text, /as their lab's PI who saw it/);
   assert.match(e.text, /This is the only reminder\. The ask closes on November 30\./);
   assert.match(e.text, /answer them all from the same page/);

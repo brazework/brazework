@@ -26,26 +26,6 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     psql(`insert into public.milestone_vouches (milestone_id, requested_by, email, relationship, token_hash) values ('${ms}', '${ben}', 'prof.lee@utexas.edu', 'professor', '${hash}');`);
   });
 
-  // BRA-105: a chip puts the cursor at the end of its own field, so typing continues the sentence there,
-  // even when another field had the cursor. On a desktop and on a phone-sized screen; nothing is sent.
-  for (const [label, viewport] of [["desktop", { width: 1280, height: 900 }], ["phone", { width: 375, height: 812 }]]) {
-    await step(`a quick-answer chip types into its own field (${label})`, async () => {
-      const ctx = await b.newContext({ viewport, hasTouch: label === "phone" });
-      const page = await ctx.newPage();
-      await page.goto(`${BASE}/vouch/${token}`, { waitUntil: "networkidle" });
-      const saw = page.getByLabel("What did you see them do?"), knows = page.getByLabel("How do you know their work?");
-      await knows.click();
-      await page.getByRole("button", { name: "I saw them…" }).click();
-      await page.keyboard.type("run the thrust stand");
-      if ((await saw.inputValue()) !== "I saw them run the thrust stand") throw new Error(`the saw field reads "${await saw.inputValue()}"`);
-      if ((await knows.inputValue()) !== "") throw new Error(`typing landed in "How do you know their work?": "${await knows.inputValue()}"`);
-      await page.getByRole("button", { name: "I'm their professor…" }).click();
-      await page.keyboard.type("in ME 410");
-      if ((await knows.inputValue()) !== "I'm their professor in ME 410") throw new Error(`the knows field reads "${await knows.inputValue()}"`);
-      await ctx.close();
-    });
-  }
-
   await step("the person asked opens the link signed out and vouches", async () => {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
@@ -58,12 +38,12 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await page.getByLabel("Your role").fill("Assistant Professor");
     await page.getByLabel("What did you see them do?").fill("I watched the calibration run in the propulsion lab; the readings matched the reference weights.");
     await page.getByLabel("How do you know their work?").fill("I'm his research advisor");
-    await page.getByRole("button", { name: "Sign it", exact: true }).click();
-    await page.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: "Vouch", exact: true }).click();
+    await page.getByText("Your vouch is on their record").waitFor({ timeout: 15000 });
     const row = psql(`select status || '|' || vouched_by from public.milestones where title = '${title}'`);
     if (row !== "verified|Dr. Priya Lee, Assistant Professor · utexas.edu") throw new Error("milestone after vouching: " + row);
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByText("You've already signed this").waitFor({ timeout: 10000 });
+    await page.getByText("You've already vouched for this").waitFor({ timeout: 10000 });
     await ctx.close();
   });
 
@@ -107,8 +87,8 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await signer.getByLabel("Your role").fill("Staff Engineer");
     await signer.getByLabel("What did you see them do?").fill("I reviewed the PRs and watched p95 drop on the dashboard after the deploy.");
     await signer.getByLabel("How do you know their work?").fill("I'm his tech lead");
-    await signer.getByRole("button", { name: "Sign it", exact: true }).click();
-    await signer.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
+    await signer.getByRole("button", { name: "Vouch", exact: true }).click();
+    await signer.getByText("Your vouch is on their record").waitFor({ timeout: 15000 });
     await ctx.close();
     await go(page, `/u/${ben}`);
     await page.getByText("Signed by Sam Rivera, Staff Engineer · northwind-payments.io (company not verified)").first().waitFor({ timeout: 15000 });

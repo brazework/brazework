@@ -36,7 +36,7 @@ const HOW = [
 // being built with the pilot schools, so no school pays for something not there yet.
 const ADDS: [string, string, string, boolean][] = [
   ["Showcase", "A few photos on the department site", "Every verified class and club project the student makes public, for prospective students, families and donors", false],
-  ["Recruiting", "Students describe their projects on a résumé", "Recruiters search by signed work and see who signed it", false],
+  ["Recruiting", "Students describe their projects on a résumé", "Recruiters search by verified work and see who vouched for it", false],
   ["Capstone sponsors", "Slides emailed at the end of the semester", "Sponsors follow their team's verified milestones and sign off results by email, no account needed", false],
   ["Teams", "Whoever wrote the report gets the credit", "Each member's part on record, verified", false],
   ["Evidence", "Files in a shared drive", "CAD you can turn, test logs and video, with who verified it", false],

@@ -45,19 +45,14 @@ export async function askToVouch({ supabase, user }: Viewer, milestoneId: string
 
   const [{ data: me }, { data: m }] = await Promise.all([
     supabase.from("profiles").select("first_name, last_name").eq("id", user.id).maybeSingle(),
-    supabase.from("milestones").select("title, project_id, detail, achieved_on, evidence, evidence_items").eq("id", milestoneId).maybeSingle(),
+    supabase.from("milestones").select("title, project_id").eq("id", milestoneId).maybeSingle(),
   ]);
-  const { data: project } = m ? await supabase.from("projects").select("title, community:communities(name, course)").eq("id", m.project_id).maybeSingle() : { data: null };
-  // What the signer sees before they click (BRA-53): the class or club, the date, the details, the evidence.
-  const place = (project as { community?: { name?: string; course?: string | null } | null } | null)?.community;
-  const items = ((m as { evidence_items?: { url?: string }[] | null } | null)?.evidence_items ?? []).map((e) => e?.url ?? "").filter(Boolean);
+  const { data: project } = m ? await supabase.from("projects").select("title").eq("id", m.project_id).maybeSingle() : { data: null };
   const sent = await mail.send({
     to: email,
     ...buildVouchEmail({
       member: `${me?.first_name ?? ""} ${me?.last_name ?? ""}`.trim(), title: m?.title ?? "A milestone", project: project?.title ?? "",
       relationship, link: `${env.siteUrl}/vouch/${token}`,
-      where: place?.course || place?.name?.split("·")[0].trim() || undefined, date: m?.achieved_on ?? undefined,
-      detail: m?.detail || undefined, evidence: [m?.evidence ?? "", ...items].filter(Boolean),
     }),
   });
   if (!sent.ok) {
