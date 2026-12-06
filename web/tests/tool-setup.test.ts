@@ -2,7 +2,7 @@
 // against the formats each tool documents. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SERVER_NAME, TOOLS, cursorLink, isConnected, setupSteps, toolFor, vscodeLink } from "@/lib/tool-setup";
+import { SERVER_NAME, TOOLS, cursorLink, isConnected, setupSteps, toolFor } from "@/lib/tool-setup";
 
 const URL_ = "https://brazework.app/api/mcp";
 // Obviously fake (and low-entropy, so the secret scanner doesn't mistake it for a real key).
@@ -23,22 +23,12 @@ test("Cursor: the install link carries the server as base64 JSON (url + Authoriz
   assert.ok(file.kind === "file" && JSON.parse(file.text).mcpServers.brazework.url === URL_);
 });
 
-test("VS Code: vscode:mcp/install with a URL-encoded http server (type is required, or it's taken for a command)", () => {
-  const link = vscodeLink(URL_, TOKEN);
-  assert.ok(link.startsWith("vscode:mcp/install?"));
-  const config = JSON.parse(decodeURIComponent(link.slice("vscode:mcp/install?".length)));
-  assert.deepEqual(config, { name: "brazework", type: "http", url: URL_, headers: { Authorization: `Bearer ${TOKEN}` } });
-  const file = setupSteps("vscode", URL_, TOKEN)[1];
-  assert.ok(file.kind === "file" && JSON.parse(file.text).servers.brazework.type === "http", "workspace file uses \"servers\", not \"mcpServers\"");
-});
-
 test("Without a token (one-click sign-in): the links and the command carry only the address, so the assistant signs in", async () => {
   const { claudeCodeSignIn } = await import("@/lib/tool-setup");
   const cursor = JSON.parse(Buffer.from(decodeURIComponent(new URL(cursorLink(URL_)).searchParams.get("config")!), "base64").toString("utf8"));
   assert.deepEqual(cursor, { url: URL_ });
-  assert.deepEqual(JSON.parse(decodeURIComponent(vscodeLink(URL_).slice("vscode:mcp/install?".length))), { name: "brazework", type: "http", url: URL_ });
   assert.equal(claudeCodeSignIn(URL_), `claude mcp add --transport http brazework ${URL_} --scope user`);
-  for (const s of [cursorLink(URL_), vscodeLink(URL_), claudeCodeSignIn(URL_)]) assert.ok(!/Bearer|forge_/.test(s), "no token anywhere");
+  for (const s of [cursorLink(URL_), claudeCodeSignIn(URL_)]) assert.ok(!/Bearer|forge_/.test(s), "no token anywhere");
 });
 
 test("Codex: the token goes in an environment variable (Codex reads bearer tokens only from one)", () => {
@@ -66,7 +56,7 @@ test("connected means used since it was made", () => {
   assert.equal(isConnected({ created_at: "2026-11-11T10:00:00Z", last_used_at: "2026-11-11T10:01:00Z" }), true);
 });
 
-// Phase 2: what each MCP tool tells the client about itself, so Claude, Codex and VS Code ask before
+// Phase 2: what each MCP tool tells the client about itself, so Claude, Codex and other clients ask before
 // anything that writes (lib/mcp.ts).
 test("MCP tools are annotated honestly: reads are read-only; post_update writes but never destroys", async () => {
   const { MCP_TOOLS, annotationsFor } = await import("@/lib/mcp");

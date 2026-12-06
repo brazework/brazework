@@ -35,7 +35,7 @@ export function Integrations() {
       <div className="grid gap-4 md:grid-cols-2">
         <section className={card}>
           <h3 className="flex items-center gap-2 font-semibold"><Bot className="size-4" aria-hidden="true" /> Draft with a connected AI tool</h3>
-          <p className="mt-2 text-sm text-muted">Members can use Claude, Cursor, VS Code or Codex to turn their work into a draft update or milestone. They review the draft and choose who should sign it.</p>
+          <p className="mt-2 text-sm text-muted">Members can use Claude, Cursor or Codex to turn their work into a draft update or milestone. They review the draft and choose who should sign it.</p>
           <Link href="/settings/tools" className="mt-3 inline-block text-sm font-medium hover:underline">Connect an AI tool →</Link>
         </section>
         <section className={card}>

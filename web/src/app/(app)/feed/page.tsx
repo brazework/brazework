@@ -122,7 +122,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
         {noAiTool && !firstSession && (
           <Link href="/settings/tools" className="mt-2 flex items-center gap-2 px-1 text-xs text-muted transition hover:text-text">
             <Orb tone="auto" className="size-4 shrink-0" />
-            <span>Log from Claude, Cursor or VS Code too. It drafts the update and waits for your yes.</span>
+            <span>Log from Claude, Cursor or Codex too. It drafts the update and waits for your yes.</span>
             <span className="ml-auto shrink-0 font-medium text-text">Connect →</span>
           </Link>
         )}
