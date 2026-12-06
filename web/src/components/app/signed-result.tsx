@@ -1,4 +1,4 @@
-import { ArrowUpRight, EyeOff, GitMerge, Hourglass, Lock, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, EyeOff, GitMerge, Hourglass, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { Seal } from "@/components/app/verified-seal";
 import { cn } from "@/lib/forge";
@@ -23,8 +23,8 @@ export type SignedResultProps = {
   outcome?: string | null;
   /** The student, where the reader isn't them (School, Talent). */
   who?: string | null;
-  /** The class or club it was signed in. */
-  where?: string | null;
+  /** The class or club it was signed in (text, or links to them). */
+  where?: React.ReactNode;
   signer?: string | null;
   role?: string | null;
   /** Signed in a class: the signer's class role reads as faculty (lib/signed-result.ts). */
@@ -60,7 +60,7 @@ export function SignedResult(p: SignedResultProps) {
   const title = !p.href ? p.title
     : p.href.startsWith("#") ? <a href={p.href} className={linkCls}>{p.title}</a>
     : <Link href={p.href} className={linkCls}>{p.title}</Link>;
-  const place = [p.who, p.where].filter(Boolean).join(" · ");
+  const place = [p.who, p.where].filter(Boolean);
 
   return (
     <article aria-label={label} data-kind={kind}
@@ -77,7 +77,7 @@ export function SignedResult(p: SignedResultProps) {
         <div className="min-w-0 flex-1">
           <h3 className={cn("font-medium tracking-[-0.01em] text-text", card ? "line-clamp-2 text-[16px] leading-snug" : "text-[14.5px] leading-snug")}>{title}</h3>
           {p.outcome && <p className={cn("mt-0.5 text-text-2", card ? "line-clamp-3 text-[13.5px]" : "line-clamp-2 text-[13px]")}>{p.outcome}</p>}
-          {place && <p className="mt-1 truncate text-[12.5px] text-muted">{place}</p>}
+          {place.length > 0 && <p className="mt-1 truncate text-[12.5px] text-muted">{place.map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}</p>}
         </div>
       </div>
 
@@ -122,9 +122,4 @@ function Mark({ kind, size }: { kind: SignedResultKind; size: number }) {
   const cls = "grid shrink-0 place-items-center rounded-full border-2 border-dashed";
   if (kind === "backed") return <span aria-hidden="true" className={cn(cls, "border-info/60 text-info")} style={{ width: size, height: size }}><GitMerge className="size-2.5" /></span>;
   return <span aria-hidden="true" className={cn(cls, "border-wait text-wait")} style={{ width: size, height: size }}><Hourglass className="size-2.5" /></span>;
-}
-
-/** The note under private class work, so nobody wonders who else sees it. */
-export function PrivateNote({ children }: { children: React.ReactNode }) {
-  return <p className="inline-flex items-center gap-1.5 text-[12px] text-faint"><Lock className="size-3.5" aria-hidden="true" /> {children}</p>;
 }

@@ -108,7 +108,11 @@ function ProofRow({ m, own }: { m: ProofItem; own: boolean }) {
       {m.community_id ? <CommunityBadge id={m.community_id} name={m.community_name} size={32} className="relative shrink-0 rounded-full ring-4 ring-surface" /> : <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 ring-4 ring-surface"><Seal size={18} /></span>}
       <div className="min-w-0 flex-1">
         {/* The title opens the project's log below and scrolls to it (FIX-240). */}
-        <SignedResult title={m.title} href={`#milestone-${m.id}`} outcome={m.detail} where={[m.community_name, m.project.title].filter(Boolean).join(" · ")}
+        <SignedResult title={m.title} href={`#milestone-${m.id}`} outcome={m.detail} where={<>
+            {m.community_name && (m.community_id ? <Link href={`/c/${m.community_id}`} className="hover:text-text hover:underline">{m.community_name}</Link> : m.community_name)}
+            {m.community_name && m.project.title && " · "}
+            {m.project.title && <>On <Link href={`/projects/${m.project.id}`} className="hover:text-text hover:underline">{m.project.title}</Link></>}
+          </>}
           signer={m.vouched_by || m.reviewer_name} role={m.vouched_by ? null : m.reviewer_role} inClass={m.in_class} on={m.reviewed_at ?? m.achieved_on}
           visibility={own && m.private !== undefined ? (shared ? "shared" : "private") : null}
           evidenceHref={shared ? evidenceHref(m.id) : null} />
