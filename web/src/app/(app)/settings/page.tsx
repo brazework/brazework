@@ -61,6 +61,9 @@ async function Settings() {
   // Before daily-triage.sql there's no daily_drafts column; the switch stays hidden.
   const dd = (await dbFeatures()).dailyTriage ? await supabase.from("email_prefs").select("daily_drafts").eq("user_id", user.id).maybeSingle() : null;
   const dailyDrafts = dd && !dd.error ? Boolean((dd.data as { daily_drafts?: boolean } | null)?.daily_drafts) : undefined;
+  // Before unsigned-reminder.sql there's no unsigned_weekly column; the read fails and the switch stays hidden.
+  const uw = await supabase.from("email_prefs").select("unsigned_weekly").eq("user_id", user.id).maybeSingle();
+  const unsignedWeekly = uw.error ? undefined : (uw.data as { unsigned_weekly?: boolean } | null)?.unsigned_weekly ?? true;
   // The member's own LinkedIn link (supabase/linkedin-required.sql): undefined hides the field, "" means none.
   const li = linkedinOn ? await supabase.rpc("my_linkedin") : null;
   const linkedin = li && !li.error ? ((li.data as string | null) ?? "") : undefined;
@@ -88,7 +91,7 @@ async function Settings() {
           <ProfileSettings profile={profile} gradYear={gradYear} canSwitch={canSwitch} linkedin={linkedin} linkedinPublic={linkedinPublic} />
         </Section>
         <Section id="appearance" title="Appearance" desc="Light or dark, and the colour theme."><AppearanceSettings /></Section>
-        {emailOn && <Section id="email" title="Email" desc="What Brazework sends to your inbox. Sign-in emails always come."><EmailSettings weekly={ep.data ? Boolean(ep.data.weekly_digest) : true} alerts={alerts} dailyDrafts={dailyDrafts} /></Section>}
+        {emailOn && <Section id="email" title="Email" desc="What Brazework sends to your inbox. Sign-in emails always come."><EmailSettings weekly={ep.data ? Boolean(ep.data.weekly_digest) : true} alerts={alerts} dailyDrafts={dailyDrafts} unsignedWeekly={unsignedWeekly} /></Section>}
         <Section id="messaging" title="Messaging and privacy" desc="Who can contact you and what others can see."><OnlineStatusSetting />{!viewSharing.error && <div className="mt-6 border-t border-line pt-6"><ProfileViewSharingSetting enabled={viewSharing.data === true} /></div>}<div className="my-6 border-t border-line" /><MessagingSettings requestsOn={ms.data ? Boolean(ms.data.requests_on) : true} who={(ms.data?.who_can_message as "everyone" | "communities" | "connections") ?? "everyone"} /></Section>
         <Section id="blocked" title="Blocked people" desc="People who can't message you or see your activity."><BlockedList people={blocked} /></Section>
         <Section id="ember" title="Torch and your data" desc="What Brazework's AI teammate can see, what it can do, and your chats with it."><EmberSettings saving={saving} chats={chatCount.count ?? 0} memories={memories} /></Section>
