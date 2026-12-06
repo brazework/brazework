@@ -5,7 +5,7 @@ import { ProofPicker } from "@/components/projects/proof-picker";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Check, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Plus, Scale, Send, Share2, Trash2, UserRound, Users, X, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Celebrate } from "@/components/app/celebrate";
 import { FreshSeal } from "@/components/app/fresh-seal";
 import { Button, Field, inputCls } from "@/components/ui";
@@ -292,9 +292,15 @@ const initial: MilestoneState = { ok: false, message: "" };
 // `professional`: a working account, so the words are a coworker, client or manager's.
 // `professor`: on a class project, the class's professor as a one-tap signer (BRA-104). `startOpen`: the
 // form opens on arrival, from Home's "Ask for a signature" (/ask, BRA-103).
+const noStore = () => () => {};
 export type ClassProfessor = { classId: string; name: string; course: string };
 export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, professor = null, startOpen = false }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; professor?: ClassProfessor | null; startOpen?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+  // Opened after the page mounts, not on the server: the form's date is the member's own day, which the
+  // server (in UTC) doesn't know (BRA-106).
+  const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
+  const [open, setOpen] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const shown = open || (startOpen && inBrowser && !closed);
   const [sent, setSent] = useState(false);
   return (
     <>
@@ -302,7 +308,7 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
         {sent && <Celebrate pieces={16} />}
         <Flag className="size-3.5" /> Add milestone
       </button>
-      {open && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} professor={professor} onClose={() => setOpen(false)} onSent={() => setSent(true)} />}
+      {shown && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} professor={professor} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
     </>
   );
 }
