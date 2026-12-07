@@ -96,3 +96,35 @@ insert into public.organization_admins (org_id, uid)
 select o.id, u.id from public.organizations o, auth.users u
  where o.name = 'Acme Aerospace' and o.type = 'company' and u.email = 'rhea@acme.test'
 on conflict do nothing;
+
+-- Rhea's hiring home (BRA-126): a candidate who wrote back, one request still waiting, and a saved search.
+do $$
+declare rhea uuid := (select id from auth.users where email = 'rhea@acme.test');
+        ana uuid := (select id from auth.users where email = 'ana@forge.test');
+        leo uuid := (select id from auth.users where email = 'leo@forge.test');
+        c text;
+begin
+  if rhea is null or ana is null or leo is null then return; end if;
+  perform set_config('request.jwt.claim.sub', rhea::text, true);
+  c := public.start_conversation(ana);
+  if not exists (select 1 from public.messages where conversation_id = c) then
+    insert into public.messages (conversation_id, sender_id, body)
+    values (c, rhea, 'Hi Ana, the clinic check-in kiosk is exactly the kind of work our ground-systems team does. Free for a call this week?');
+    update public.conversations set status = 'active' where id = c;
+    -- Ana writes back as herself, so the chat shows her reply as new to Rhea.
+    perform set_config('request.jwt.claim.sub', ana::text, true);
+    insert into public.messages (conversation_id, sender_id, body) values (c, ana, 'Thanks Rhea, happy to. Thursday after 2 works for me.');
+    perform set_config('request.jwt.claim.sub', rhea::text, true);
+    -- The seed runs in one instant; Rhea last read the chat before Ana's reply, so it shows as new.
+    update public.conversation_reads set read_at = now() - interval '1 hour' where conversation_id = c and user_id = rhea;
+  end if;
+  c := public.start_conversation(leo);
+  if not exists (select 1 from public.messages where conversation_id = c) then
+    insert into public.messages (conversation_id, sender_id, body)
+    values (c, rhea, 'Hi Leo, your fin can held at Mach 0.8 with no flutter. We have a structures internship this summer. Interested?');
+  end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+  if not exists (select 1 from public.talent_searches where uid = rhea) then
+    insert into public.talent_searches (uid, name, filters, alert) values (rhea, '"rocketry", open to internships', '{"q": "rocketry", "open": "internships"}', true);
+  end if;
+end $$;

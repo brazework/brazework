@@ -11,6 +11,7 @@ import { loadGuide } from "@/lib/guide";
 import { needsLinkedin } from "@/lib/linkedin-gate";
 import { avatarSrc } from "@/lib/media";
 import { schoolOnlyAdmin } from "@/lib/school-landing";
+import { companyOnlyAdmin } from "@/lib/company-landing";
 import { getViewer } from "@/lib/supabase/server";
 import { Composer } from "./composer";
 import { FirstSession } from "./first-session";
@@ -93,6 +94,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   // A dean or school admin who doesn't build or sign lands on School, not the student Home (BRA-101).
   // Checked only for members with no projects and no clubs, so it costs most members nothing.
   if (noProjects && !composeClubs.length && (await schoolOnlyAdmin(supabase, user.id))) redirect("/school");
+  // A company's recruiter who doesn't build lands on the company's hiring home (BRA-126).
+  if (noProjects && !composeClubs.length && (await companyOnlyAdmin(supabase, user.id, profile.account_type))) redirect("/org");
   const student = profile.account_type !== "professional";
   type MsRow = { id: string; title: string; status: string; project_id: string; evidence: string | null; evidence_items?: unknown[] | null };
   const firstSession = milestonesOn
