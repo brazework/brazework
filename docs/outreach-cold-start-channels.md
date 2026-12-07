@@ -14,7 +14,7 @@ Brazework is a portfolio of work people can verify. Save what you built and the 
 
 | # | Place | Where promotion is allowed | Link |
 |---|---|---|---|
-| 1 | Club officers at UHart, UConn, WPI, CCSU, UNH | Email the club's address directly. The list is in [outreach-campuses.md](outreach-campuses.md). Best window: mid to late January, when clubs plan the term. | `brazework.com` |
+| 1 | Club officers at UHart, UConn, WPI, CCSU, UNH | Email the club's address directly. Use each club's own address from its university directory page, never a student's personal email. Best window: mid to late January, when clubs plan the term. | `brazework.com` |
 | 2 | Hacker News, Show HN | Title starts with "Show HN". People must be able to try it without signing up: link the "What did you build?" box on the homepage. | `brazework.com` |
 | 3 | r/SideProject | Title format "[Name] - [Short description]" | `brazework.com` |
 | 4 | r/indiehackers | Once, with the Self Promotion flair, written as a request for feedback | `brazework.com` |
@@ -54,7 +54,7 @@ Offer the organizers a "get your hackathon project signed by a judge" prize or t
 
 **Other club networks (one contact reaches many chapters):**
 - National societies' regional leaders: NSBE Region 1, SWE Region (Northeast) and SHPE Region 1. A regional officer can share Brazework with every chapter at once.
-- The UConn Vergnano Institute (engr-inclusion@uconn.edu) reaches NSBE, SHPE, SWE and EWB together (from [outreach-campuses.md](outreach-campuses.md)).
+- The UConn Vergnano Institute (engr-inclusion@uconn.edu) reaches NSBE, SHPE, SWE and EWB together.
 - Faculty advisors who cover two teams (WPI's rocketry and AIAA share one).
 
 Message for a meetup organizer or hackathon:
@@ -81,7 +81,7 @@ r/EngineeringStudents ("avoid self promotion/advertising"), r/marketing, r/SEO, 
 ### Show HN
 > **Title:** Show HN: Brazework – a portfolio where someone who saw the work signs it
 >
-> AI made claiming work cheap, so a résumé line or a polished repo says less every year. Brazework keeps one thing: what you built, the evidence, and a signature from someone who saw it (a professor, club officer or manager). They sign from an email link with no account. You can try it without signing up: type what you built on the homepage. It also works from Claude as a connector. We built it for engineering students first: rocketry, Formula SAE, capstones, research. I'd love hard questions, especially about how signatures stay trustworthy. Signers must use a work or university address and can't be on the project's team.
+> AI made claiming work cheap, so a résumé line or a polished repo says less every year. Brazework keeps one thing: what you built, the evidence, and a signature from someone who saw it (a professor, club officer or manager). They sign from an email link with no account. You can try it without signing up: type what you built on the homepage. It also works from Claude as a connector. We built it for engineering students first: rocketry, Formula SAE, capstones, research. I'd love hard questions, especially about how signatures stay trustworthy. A signature shows whether the signer used a work, university or personal address, and throwaway inboxes are refused.
 
 ### r/SideProject
 > **Title:** Brazework - a portfolio where the person who saw your work signs it
@@ -93,25 +93,8 @@ r/EngineeringStudents ("avoid self promotion/advertising"), r/marketing, r/SEO, 
 >
 > Brazework needs two people for every record: the builder and someone who signs. Our bet is to start with clubs (one officer can sign for a whole team) rather than with individual students. [Add one honest number or lesson from launch week.] Feedback welcome: brazework.com
 
-## CT club emails: sent 2026-12-06 from jmenzies@ Gmail
-
-The first send used long UTM links (`utm_source` below). The same day, each club got a reply in the same thread with plain brazework.com, which is the rule from now on.
-
-| Club | To | utm_source | Sent | Replied | Meeting |
-|---|---|---|---|---|---|
-| UHart NSBE | nsbe@hartford.edu | uhart-nsbe | 6 Dec | | |
-| UHart ASME | asme@hartford.edu | uhart-asme | 6 Dec | | |
-| UConn Formula SAE | uconnracing@gmail.com | uconn-fsae | 6 Dec | | |
-| UConn SWE | uconnswe@gmail.com | uconn-swe | 6 Dec | | |
-| UConn NSBE | UConnNSBE.Secretary@gmail.com | uconn-nsbe | 6 Dec | | |
-| UConn SHPE | uconnshpe.president@gmail.com | uconn-shpe | 6 Dec | | |
-| CCSU IEEE | IEEE.club@outlook.com | ccsu-ieee | 6 Dec | | |
-| New Haven Robotics | robotics@newhaven.edu | unh-robotics | 6 Dec | | |
-
-Left out because the address is marked "(check)": UHart Formula SAE and SWE.
-NY: there's no NY club on the campus list yet. The NY move is to attend NYC Code and Coffee 90 on Sun 13 Dec, 14:00, at Fractal Tech in Williamsburg (104 RSVPs).
-
-**Tracking limit:** Vercel can't break visits down by UTM on our plan (it needs the Web Analytics Plus add-on or Enterprise), and the site's `?ref=` value is never saved. So for now, replies are the reliable signal; per-link clicks need either Plus or a small change that saves the source at sign-up.
+## Club email log
+The log of which clubs were emailed, and their replies, lives in the team's private tracker, not in this public repo.
 
 ## How to track
-Weekly signups by `ref` in Vercel Analytics (team `brazework`). Keep the 2–3 places that bring signers, not just signups, and drop the rest.
+Count replies, and sign-ups that name the source. Vercel can't break visits down by UTM on our plan (that needs Web Analytics Plus), and the site doesn't save `?ref=`, so per-link counts need one of those first. Keep the 2–3 places that bring signers, not just signups, and drop the rest.
