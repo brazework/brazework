@@ -19,6 +19,7 @@ import { BarList, ChartCard, Figure, Legend, Ring, WeekChart, type BarRow, type 
 import { fmtHours, medianHoursToSign, weekHint, weekly, weeklySigned, type Mark } from "@/lib/school-analytics";
 import { getViewer } from "@/lib/supabase/server";
 import { CreateClassForm, FacultyForm, RemoveFaculty } from "./portal-forms";
+import { FacultyAskRow, FacultyRequestCard, type Department, type FacultyAsk, type MyFacultyRequest } from "@/components/app/faculty-requests";
 import { CampusAdmins, type Placeable } from "./campus-admins";
 import { ClubRequests, type QueueRow } from "./club-requests";
 import { StudentHome } from "./student-home";
@@ -81,7 +82,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
   const domain = mine.domain;
   const name = mine.school || domain;
-  const { schoolLinks, schoolPortal, campusAdmins, campusAdminsB, schoolShowcase, evidenceScoped } = await dbFeatures();
+  const { schoolLinks, schoolPortal, campusAdmins, campusAdminsB, schoolShowcase, evidenceScoped, facultyRequests } = await dbFeatures();
   // Join any class whose roster has your email before reading your classes.
   if (schoolPortal) await supabase.rpc("sync_my_classes");
   const [org, clubsRes, classesRes, facultyRes, runsRes, staffRes] = await Promise.all([
@@ -98,6 +99,24 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const isFaculty = facultyRes.data === true;
   const runs = runsRes.data === true;
   const isStaff = staffRes.data === true;
+  // Faculty requests (faculty-requests.sql, BRA-120): a member who isn't on the faculty list can ask to
+  // be; the school's admins see the requests they decide (row-level security keeps it to those).
+  const asking = facultyRequests && !isFaculty && !runs;
+  const [myAskRes, deptRes, asksRes, meRes] = await Promise.all([
+    asking ? supabase.rpc("my_faculty_request") : Promise.resolve({ data: null }),
+    asking ? supabase.rpc("school_departments") : Promise.resolve({ data: [] }),
+    facultyRequests && (runs || isStaff)
+      ? supabase.from("faculty_requests").select("id, domain, name, email, title, evidence_url, created_at, school_units(name)").eq("domain", domain).eq("status", "open").order("created_at", { ascending: true }).limit(100)
+      : Promise.resolve({ data: [] }),
+    asking ? supabase.from("profiles").select("account_type").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const myAsk = myAskRes.data as MyFacultyRequest | null;
+  const departments = (deptRes.data ?? []) as Department[];
+  const facultyAsks: FacultyAsk[] = ((asksRes.data ?? []) as unknown as (Omit<FacultyAsk, "unit"> & { school_units: { name: string } | null })[])
+    .map(({ school_units, ...a }) => ({ ...a, unit: school_units?.name ?? null }));
+  // The card leads the overview for someone likely to teach (a professional account) or with a request
+  // in; students find it under Classes.
+  const teachFirst = asking && ((meRes.data as { account_type?: string } | null)?.account_type === "professional" || !!myAsk);
   const terms = termsAround(new Date(requestTime()));
   const teaching = classes.filter((c) => TEACHES.includes(c.role));
   const studying = classes.filter((c) => !TEACHES.includes(c.role));
@@ -188,7 +207,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
     { id: "overview", label: "Overview", href: "/school" },
     { id: "classes", label: "Classes", href: "/school?tab=classes" },
     { id: "clubs", label: "Clubs", href: "/school?tab=clubs", count: actionable.length || undefined },
-    ...(admin ? [{ id: "admin" as const, label: "Admin", href: "/school?tab=admin" }] : []),
+    ...(admin ? [{ id: "admin" as const, label: "Admin", href: "/school?tab=admin", count: facultyAsks.length || undefined }] : []),
   ];
   const tab: Tab = tabs.some((t) => t.id === sp.tab) ? (sp.tab as Tab) : "overview";
   const toSign = teaching.reduce((n, c) => n + c.waiting, 0);
@@ -286,8 +305,10 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
       {tab === "overview" && (
         <div className="flex flex-col gap-8">
+          {teachFirst && <FacultyRequestCard school={name} domain={domain} departments={departments} mine={myAsk} />}
+
           {/* Not on Brazework yet: what the student's school would get. */}
-          {!official && !runs && !isFaculty && (
+          {!official && !runs && !isFaculty && !teachFirst && (
             <NextStrip icon={<GraduationCap />} action={<Link href="/schools" className={nextButtonCls}>What schools get <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}>
               {name} isn&apos;t on Brazework yet. Your record is already here with your school email; show a professor or your dean what they&apos;d get.
             </NextStrip>
@@ -308,6 +329,10 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
                 {awaitingEnd > 0
                   ? <>{awaitingEnd === 1 ? "One team result is" : `${awaitingEnd} team results are`} awaiting a signature at the end of term, in {plural(attention.filter((a) => a.awaiting).length, "class", "classes")}.</>
                   : <>{attention.length === 1 ? "One class needs" : `${attention.length} classes need`} attention: nothing signed there yet.</>}
+              </NextStrip>
+            ) : admin && facultyAsks.length > 0 ? (
+              <NextStrip icon={<UserPlus />} action={<Link href="/school?tab=admin#faculty-requests" className={nextButtonCls}>Review</Link>}>
+                {facultyAsks.length === 1 ? "One professor is" : `${facultyAsks.length} professors are`} asking to be on {name}&apos;s faculty list. Check their page on the school&apos;s site, then approve or decline.
               </NextStrip>
             ) : actionable.length > 0 ? (
               <NextStrip icon={<ShieldCheck />} action={<Link href="/school?tab=clubs#club-requests" className={nextButtonCls}>{toPlace ? "Place them" : "Review"}</Link>}>
@@ -575,7 +600,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
             </section>
           )}
 
-          {!classes.length && !runs && (
+          {!classes.length && !runs && !teachFirst && (
             <EmptyState icon={<GraduationCap className="size-6" />} title={isFaculty ? "Start your first class" : "No classes yet"}
               body={isFaculty ? "Start one and paste its roster: your students are in it with their school email. They log their project milestones; you sign what you saw."
                 : official || schoolPortal ? "When your professor adds your class with your school email, it shows up here and you're in it." : "When your school joins, your classes show up here, each with its projects and who signed them."}
@@ -583,7 +608,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
           )}
 
           {/* What the portal is, for a student whose school hasn't joined. */}
-          {!official && !runs && !isFaculty && classes.length === 0 && (
+          {!official && !runs && !isFaculty && !teachFirst && classes.length === 0 && (
             <section aria-labelledby="school-soon">
               <SectionHead id="school-soon" title="When your school joins" />
               <Rows label="What your school gets">
@@ -599,6 +624,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
       {tab === "classes" && (
         <div className="flex flex-col gap-8">
           {isFaculty && <CreateClassForm terms={terms} />}
+          {asking && !teachFirst && <FacultyRequestCard school={name} domain={domain} departments={departments} mine={myAsk} />}
           {(() => {
             const now = classes.filter((c) => c.term === terms[0]);
             const other = classes.filter((c) => c.term !== terms[0]);
@@ -667,6 +693,16 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
 
       {tab === "admin" && admin && (
         <div className="flex flex-col gap-8">
+          {facultyRequests && (facultyAsks.length > 0 || runs || scope.some((r) => r.my_role === "admin")) && (
+            <section aria-labelledby="faculty-requests">
+              <SectionHead id="faculty-requests" title="Faculty requests" count={facultyAsks.length} note="Approve people the school's own site lists" />
+              {facultyAsks.length ? (
+                <div className="flex flex-col divide-y divide-line rounded-xl border border-line">
+                  {facultyAsks.map((a) => <FacultyAskRow key={a.id} ask={a} />)}
+                </div>
+              ) : <p className="text-[13px] text-muted">No one is waiting. Professors ask from Your school with their school email.</p>}
+            </section>
+          )}
           {runs && (
             <section aria-labelledby="school-faculty">
               <SectionHead id="school-faculty" title="Faculty" count={faculty.length} note="Only people on this list can start a class and sign its projects" />

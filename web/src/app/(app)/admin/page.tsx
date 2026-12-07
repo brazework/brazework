@@ -12,6 +12,7 @@ import { ClaimDecision } from "@/components/clubs/claim";
 import { dbFeatures } from "@/lib/db-features";
 import { SchoolLinkDecision } from "@/components/clubs/school-link-decision";
 import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
+import { DepartmentPilotForm, FacultyAskRow, type FacultyAsk } from "@/components/app/faculty-requests";
 import { launchTiles, weekLabel, type LaunchMetrics } from "@/lib/launch-metrics";
 import { torchTiles, type TorchMetrics } from "@/lib/torch-metrics";
 import { biggestLeak, funnelRows, type FirstSessionFunnel, type FunnelCohort } from "@/lib/first-session";
@@ -73,6 +74,12 @@ async function Admin() {
   const backersOn = (await dbFeatures()).schoolLinkEmail;
   const schoolAsks = (await dbFeatures()).schoolLinks
     ? (((await supabase.from("club_school_links").select("community_id, school_name, school_domain, evidence_url, requester_at_school, requested_at, communities(name, member_count)").eq("status", "pending").order("requested_at", { ascending: true }).limit(50)).data ?? []) as unknown as SchoolAsk[])
+    : null;
+  // Professors asking to be on a school's faculty list (step 126, BRA-120): every open one, oldest first.
+  // A school's own admins see theirs on Your school; Brazework decides the rest.
+  const facultyAsks = (await dbFeatures()).facultyRequests
+    ? (((await supabase.from("faculty_requests").select("id, domain, name, email, title, evidence_url, created_at, school_units(name)").eq("status", "open").order("created_at", { ascending: true }).limit(50)).data ?? []) as unknown as (Omit<FacultyAsk, "unit"> & { school_units: { name: string } | null })[])
+        .map(({ school_units, ...a }) => ({ ...a, unit: school_units?.name ?? null }))
     : null;
   const r = ret as Retention | null;
   const schools = (schoolRows ?? []) as { id: number; domain: string; school: string; contact: string; asks: number; created_at: string }[];
@@ -159,6 +166,21 @@ async function Admin() {
           {!reqs.length && <p className="text-sm text-muted">Nothing waiting.</p>}
         </div>
       </section>
+
+      {facultyAsks && (
+        <section className="mt-8" aria-label="Professors asking to be faculty">
+          <Kicker>Faculty requests · {facultyAsks.length}</Kicker>
+          <p className="mt-1 text-xs text-faint">Open their page: the school&apos;s own site should list them with that title. A department&apos;s admins decide the ones placed in it from Your school.</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {facultyAsks.map((a) => <Panel key={a.id} className="p-0"><FacultyAskRow ask={a} showSchool /></Panel>)}
+            {!facultyAsks.length && <p className="text-sm text-muted">No one waiting.</p>}
+          </div>
+          <details className="mt-4">
+            <summary className="cursor-pointer text-sm font-medium">Start a department pilot</summary>
+            <Panel className="mt-3 p-5"><DepartmentPilotForm /></Panel>
+          </details>
+        </section>
+      )}
 
       {schoolAsks && (
         <section className="mt-8" aria-label="Clubs asking to be verified by their school">
