@@ -137,6 +137,19 @@ const pw = require("playwright-core");
     await m.getByRole("navigation", { name: "Main" }).first().waitFor();
     if (await m.getByTestId("sidebar-company").count()) throw new Error("Maya runs no company; she should see no Company group");
   }, cara);
+  await step("a company's page is its hiring home: search into Find builders, its chats and saved searches; a student admin keeps Home (BRA-126)", async () => {
+    // Cara is a student as well as Acme's admin, so Home stays hers (lib/company-landing.ts).
+    await go(cara, "/feed");
+    if (new URL(cara.url()).pathname !== "/feed") throw new Error("Cara is a student; she should keep Home, not land on " + cara.url());
+    await go(cara, "/org");
+    const home = cara.getByTestId("hiring-home");
+    await home.getByRole("heading", { name: "Candidates you're talking to" }).waitFor({ timeout: 15000 });
+    await home.getByRole("heading", { name: "Saved searches" }).waitFor();
+    await home.getByLabel("Search signed work").fill("labview");
+    await home.getByRole("button", { name: "Search" }).click();
+    await cara.waitForURL(/\/talent\?q=labview/, { timeout: 15000 });
+    await cara.locator("article").filter({ hasText: "Ben Cho" }).first().waitFor({ timeout: 15000 });
+  }, cara);
   await step("a verified company finds Ben by verified work, never his private milestone", async () => {
     await go(cara, "/talent?q=labview");
     const card = cara.locator("article").filter({ hasText: "Ben Cho" });

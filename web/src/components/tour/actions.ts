@@ -3,6 +3,7 @@ import { z } from "zod";
 import { friendlyError } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { schoolOnlyAdmin } from "@/lib/school-landing";
+import { companyOnlyAdmin } from "@/lib/company-landing";
 
 export type TourState = { firstName: string; joinedAt: string; seen: string[] };
 
@@ -14,6 +15,8 @@ export async function loadTourState(): Promise<TourState | null> {
   if (!user || !profile) return null;
   // The student tour isn't for a dean or school admin who only runs the school (BRA-101).
   if (await schoolOnlyAdmin(supabase, user.id)) return null;
+  // Nor for a company's recruiter who doesn't build (BRA-126).
+  if (await companyOnlyAdmin(supabase, user.id, profile.account_type)) return null;
   const { data, error } = await supabase.from("seen_tours").select("key").limit(500);
   if (error) return null;
   return {

@@ -13,6 +13,7 @@ import { EventEditor, EventRow, RegisterOrg } from "./org-client";
 import { SchoolLinkDecision } from "@/components/clubs/school-link-decision";
 import { dbFeatures } from "@/lib/db-features";
 import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
+import { HiringHome } from "./hiring";
 
 export const metadata: Metadata = { title: "Your organization" };
 
@@ -61,6 +62,7 @@ async function Org() {
   return (
     <>
       <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{org.verification_status === "verified" && <Link href="/talent" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Search className="size-4" /> Find builders</Link>}{org.verification_status === "verified" && <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Trophy className="size-4" /> Post a challenge</Link>}<EventEditor orgId={org.id} /></>} />
+      {org.type === "company" && <HiringHome orgName={org.name} verified={org.verification_status === "verified"} />}
       {officialSchool && (
         <section className="mt-8" aria-label="Your school's clubs">
           <Kicker>Clubs asking to be verified · {asking.length}</Kicker>
