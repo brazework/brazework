@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Bell, Building2, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Search, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
+import { BadgeCheck, Bell, Building2, ClipboardCheck, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Search, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ import { PLACE_ICON } from "@/components/app/workspace";
 
 export type Badges = Record<BadgeKey, number>;
 /** The company a member runs for Brazework (organization_admins), if any: BRA-125. */
-export type Company = { name: string; verified: boolean } | null;
+export type Company = { name: string; verified: boolean; checks?: boolean } | null;
 
 // The five places of the signed-in app, each answering one question: Home (what needs me?), Projects
 // (what am I making?), Clubs (what's my team doing?), Record (what have I done, and who signed it?),
@@ -134,8 +134,11 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
           {[
             { href: "/org", label: company.name, icon: Building2, show: true },
             { href: "/talent", label: "Find builders", icon: Search, show: company.verified },
+            // Work checks (BRA-133), once work-checks.sql has run and the company is verified.
+            { href: "/org/checks", label: "Work checks", icon: ClipboardCheck, show: company.verified && !!company.checks },
           ].filter((l) => l.show).map((l) => {
-            const active = path === l.href || path.startsWith(`${l.href}/`);
+            // /org/checks lights Work checks, not the company row above it.
+            const active = (path === l.href || path.startsWith(`${l.href}/`)) && !(l.href === "/org" && path.startsWith("/org/checks"));
             return (
               <Link key={l.href} href={l.href} title={collapsed ? l.label : undefined} aria-current={active ? "page" : undefined}
                 className={cn(ROW, collapsed ? "justify-center px-0" : "px-1.5", active ? "font-medium text-text" : "text-text-2 hover:bg-hover/70 hover:text-text")}>
@@ -316,7 +319,7 @@ export function MobileBar({ first, last, badges, avatar, atSchool = false, class
   }, [sheet]);
   // A company's admin gets its page and Find builders first in the menu, and Your school shows only
   // to someone at a school, as in the sidebar (BRA-125).
-  const companyPages = company ? [{ href: "/org", label: "Company", icon: Building2, badge: undefined }, ...(company.verified ? [{ href: "/talent", label: "Find builders", icon: Search, badge: undefined }] : [])] : [];
+  const companyPages = company ? [{ href: "/org", label: "Company", icon: Building2, badge: undefined }, ...(company.verified ? [{ href: "/talent", label: "Find builders", icon: Search, badge: undefined }] : []), ...(company.verified && company.checks ? [{ href: "/org/checks", label: "Work checks", icon: ClipboardCheck, badge: undefined }] : [])] : [];
   const rest = [...companyPages, ...MENU_PAGES.filter((m) => atSchool || m.href !== "/school").map((m) => ({ ...m, icon: MENU_ICON[m.href] ?? Settings }))];
   const restCount = badges.invites;
   const here = placeIdFor(path, navFor(atSchool), classIds);

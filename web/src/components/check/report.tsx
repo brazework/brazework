@@ -5,13 +5,15 @@ import { CHECKED, RESULT_COPY, accountLine, answersLine, authorshipLine, share, 
 // A work check's report (Linear BRA-130): the result and three plain reasons first, so a recruiter can
 // stop there, then the evidence under it in the order they'd ask: is the work theirs, who saw it, can
 // they explain it, anything off. The sample on /companies/sample uses it now; the real report at
-// /org/checks/<id> will (BRA-133). Colours keep their meaning: --ok green, --wait yellow, --danger red.
+// /org/checks/<id> does too (BRA-133), with each answer marked as matching the code or thin. Colours keep their meaning: --ok green, --wait yellow, --danger red.
 
 const TONE: Record<CheckResult, { text: string; ring: string; Icon: typeof CircleCheck }> = {
   green: { text: "text-ok", ring: "border-ok/40 bg-ok/[0.06]", Icon: CircleCheck },
   yellow: { text: "text-wait", ring: "border-wait/40 bg-wait/[0.07]", Icon: CircleHelp },
   red: { text: "text-danger", ring: "border-danger/40 bg-danger/[0.06]", Icon: CircleX },
 };
+
+const COUNT = ["no", "one", "two", "three", "four", "five"];
 
 function Section({ icon: Icon, title, children }: { icon: typeof Check; title: string; children: React.ReactNode }) {
   return (
@@ -49,7 +51,7 @@ export function WorkCheckReportView({ report: r, sample = false }: { report: Wor
 
       <Section icon={GitCommitHorizontal} title="Is the work theirs?">
         <p className="text-[15px] font-medium">{r.project.name}</p>
-        <p className="mt-0.5 text-sm text-muted">{r.project.summary}</p>
+        {r.project.summary && <p className="mt-0.5 text-sm text-muted">{r.project.summary}</p>}
         <p className="mt-0.5 text-xs text-faint">{r.project.where}</p>
         <div className="mt-3" aria-hidden="true">
           <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-ok" style={{ width: `${pct}%` }} /></div>
@@ -61,9 +63,9 @@ export function WorkCheckReportView({ report: r, sample = false }: { report: Wor
       <Section icon={UserCheck} title="Who saw them do it">
         {r.vouch ? (
           <>
-            <p className="text-[15px]"><span className="font-medium">{r.vouch.name}</span> <span className="text-muted">· {r.vouch.role}, {r.vouch.org}</span></p>
-            <p className="text-xs text-faint">Confirmed from a {r.vouch.domain} email address</p>
-            <blockquote className="mt-2 border-l-2 border-line pl-3 text-sm leading-relaxed text-text-2">&ldquo;{r.vouch.saw}&rdquo;</blockquote>
+            <p className="text-[15px]"><span className="font-medium">{r.vouch.name}</span>{(r.vouch.role || r.vouch.org) && <span className="text-muted"> · {[r.vouch.role, r.vouch.org].filter(Boolean).join(", ")}</span>}</p>
+            {r.vouch.domain && <p className="text-xs text-faint">Confirmed from a {r.vouch.domain} email address</p>}
+            {r.vouch.saw && <blockquote className="mt-2 border-l-2 border-line pl-3 text-sm leading-relaxed text-text-2">&ldquo;{r.vouch.saw}&rdquo;</blockquote>}
           </>
         ) : (
           <p className="text-sm text-muted">Nobody has vouched yet. The applicant can still ask someone who saw the work.</p>
@@ -71,16 +73,19 @@ export function WorkCheckReportView({ report: r, sample = false }: { report: Wor
       </Section>
 
       <Section icon={MessageSquareText} title="Can they explain it?">
-        <p className="text-sm text-muted">Torch asked three questions written from this project&apos;s own code. {answersLine(r.questions)}</p>
+        <p className="text-sm text-muted">Torch asked {COUNT[r.questions.length] ?? r.questions.length} question{r.questions.length === 1 ? "" : "s"} written from this project&apos;s own code. {answersLine(r.questions)}</p>
         <ol className="mt-3 flex flex-col gap-3">
           {r.questions.map((q, i) => (
             <li key={i} className="rounded-lg border border-line bg-surface-2/50 p-3.5">
               <p className="text-sm font-medium">{q.q}</p>
               <p className="mt-1.5 text-sm leading-relaxed text-text-2">&ldquo;{q.answer}&rdquo;</p>
-              <p className={cn("mt-2 flex items-start gap-1.5 text-xs", q.matches ? "text-ok" : "text-wait")}>
-                {q.matches ? <Check className="mt-px size-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
-                <span>{q.note}</span>
-              </p>
+              {/* No note from Torch on this answer: no label either way, rather than a finding it never made. */}
+              {q.matches !== null && (
+                <p className={cn("mt-2 flex items-start gap-1.5 text-xs", q.matches ? "text-ok" : "text-wait")}>
+                  {q.matches ? <Check className="mt-px size-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
+                  <span><span className="font-semibold">{q.matches ? "Matches the code" : "Thin"}</span>{q.note ? ` · ${q.note}` : ""}</span>
+                </p>
+              )}
             </li>
           ))}
         </ol>
