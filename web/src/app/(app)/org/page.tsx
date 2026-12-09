@@ -1,6 +1,6 @@
 import { eventCols } from "@/lib/db-features";
 import type { Metadata } from "next";
-import { BadgeCheck, Search, Trophy } from "lucide-react";
+import { BadgeCheck, ClipboardCheck, Search, Trophy } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -49,7 +49,10 @@ async function Org() {
   // An official school account (set up by Brazework, step 56) reviews the clubs that say they operate
   // under it, and sees the ones it has verified. That's the start of the school's view.
   // Which officers' confirmed school addresses back each request (step 89, FIX-237).
-  const backersOn = (await dbFeatures()).schoolLinkEmail;
+  const { schoolLinkEmail: backersOn, workChecks } = await dbFeatures();
+  // Work checks (BRA-133): a verified company's admins send them from /org/checks. Until the hiring home
+  // (BRA-126) is in, this is where they land.
+  const checksOn = workChecks && org.type === "company" && org.verification_status === "verified";
   const officialSchool = org.type === "school" && (org as Organization & { official?: boolean }).official === true && !!org.domain;
   type ClubLink = { community_id: string; school_name: string; evidence_url: string; status: string; requester_at_school: boolean; requested_at: string; communities: { name: string; member_count: number } | null };
   const clubLinks = officialSchool
@@ -60,7 +63,7 @@ async function Org() {
 
   return (
     <>
-      <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{org.verification_status === "verified" && <Link href="/talent" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Search className="size-4" /> Find builders</Link>}{org.verification_status === "verified" && <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Trophy className="size-4" /> Post a challenge</Link>}<EventEditor orgId={org.id} /></>} />
+      <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{checksOn && <Link href="/org/checks" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><ClipboardCheck className="size-4" /> Work checks</Link>}{org.verification_status === "verified" && <Link href="/talent" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Search className="size-4" /> Find builders</Link>}{org.verification_status === "verified" && <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Trophy className="size-4" /> Post a challenge</Link>}<EventEditor orgId={org.id} /></>} />
       {officialSchool && (
         <section className="mt-8" aria-label="Your school's clubs">
           <Kicker>Clubs asking to be verified · {asking.length}</Kicker>
