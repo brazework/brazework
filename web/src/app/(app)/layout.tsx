@@ -51,7 +51,7 @@ async function SignedInShell() {
 
   // What's waiting for you, shown as badges across the app (supabase/activity.sql, messages.sql).
   const { clubProfile, media, schoolPortal } = await dbFeatures();
-  const [counts, cl, pr, sc, cls, seen, og] = await Promise.all([
+  const [counts, cl, pr, sc, cls, seen] = await Promise.all([
     // Shared with the place tabs above the page (lib/badges.ts): one set of queries per render.
     loadBadges(),
     // Your clubs, as shortcuts in the sidebar.
@@ -66,17 +66,11 @@ async function SignedInShell() {
     // Every class this member can open (their own, and for a school's admins the school's), so a
     // class page lights up School in the sidebar, not Clubs (lib/places.ts placeIdFor).
     schoolPortal ? supabase.from("communities").select("id").eq("type", "class").limit(300) : Promise.resolve({ data: [] }),
-    // The company you run for Brazework (BRA-125): its page and Find builders, in the sidebar.
-    supabase.from("organization_admins").select("organizations!inner(name, type, verification_status)").eq("uid", user.id).eq("organizations.type", "company").limit(1),
   ]);
   const allClasses = (cls.data ?? []) as { id: string; course: string; name: string; term: string }[];
   const myClasses = allClasses.slice(0, 5);
   const classIds = [...new Set([...allClasses.map((c) => c.id), ...((seen.data ?? []) as { id: string }[]).map((c) => c.id)])];
   const school = (sc.data as { school?: string } | null)?.school ?? null;
-  type OrgRef = { name: string; verification_status: string };
-  const orgRow = ((og.data ?? []) as unknown as { organizations: OrgRef | OrgRef[] | null }[])[0]?.organizations;
-  const org = Array.isArray(orgRow) ? orgRow[0] : orgRow;
-  const company = org ? { name: org.name, verified: org.verification_status === "verified" } : null;
   const myBuilds = ((pr.data ?? []) as { id: string; title: string }[]).map((p) => ({ id: p.id, name: p.title }));
   type ClubRef = { id: string; name: string; logo_path?: string | null; cover_path?: string | null };
   const myClubs = ((cl.data ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])
@@ -91,11 +85,11 @@ async function SignedInShell() {
       <LiveRefresh tables={["notifications", "conversations", "connections", "chats"]} delay={800} quietOn={["/feed"]} />
       {/* Online status: who has Brazework open right now. */}
       <PresenceMount userId={user.id} />
-      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} school={school} classes={myClasses} classIds={classIds} company={company} />
+      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} school={school} classes={myClasses} classIds={classIds} />
       <CommandPalette />
       <ReportDialog />
       <ConfirmDialog />
-      <MobileBar first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} atSchool={!!school} classIds={classIds} company={company} />
+      <MobileBar first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} atSchool={!!school} classIds={classIds} />
       <ThemeChrome />
       <TourMount />
     </>

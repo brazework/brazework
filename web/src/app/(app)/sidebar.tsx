@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Bell, Building2, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Search, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
+import { BadgeCheck, Bell, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -14,8 +14,6 @@ import { NavTile, TILE } from "@/components/app/nav-tile";
 import { PLACE_ICON } from "@/components/app/workspace";
 
 export type Badges = Record<BadgeKey, number>;
-/** The company a member runs for Brazework (organization_admins), if any: BRA-125. */
-export type Company = { name: string; verified: boolean } | null;
 
 // The five places of the signed-in app, each answering one question: Home (what needs me?), Projects
 // (what am I making?), Clubs (what's my team doing?), Record (what have I done, and who signed it?),
@@ -63,7 +61,7 @@ export function SidebarSkeleton() {
 // Remembered in a cookie (not localStorage) so the server draws it at the right width: no jump on load.
 export const SIDEBAR_COOKIE = "forge-sidebar";
 
-export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [], classIds = [], company = null }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[]; classIds?: string[]; company?: Company }) {
+export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [], classIds = [] }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[]; classIds?: string[] }) {
   const path = usePathname();
   const nav = navFor(!!school);
   const here = placeIdFor(path, nav, classIds);
@@ -126,27 +124,6 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
       </nav>
       {/* Your clubs scroll on short screens, so the five places are always whole. */}
       <div className="no-scrollbar -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
-      {/* Your company (BRA-125): a recruiter's tools first, the same row and tile as the groups below.
-          Find builders shows once the company is verified, as the page itself requires. */}
-      {company && (
-        <div aria-label="Your company" role="group" data-testid="sidebar-company" className={cn("mt-5 flex flex-col gap-0.5", collapsed ? "items-center border-t border-line pt-4" : GROUP)}>
-          {!collapsed && <div className={GROUP_LABEL}>Company</div>}
-          {[
-            { href: "/org", label: company.name, icon: Building2, show: true },
-            { href: "/talent", label: "Find builders", icon: Search, show: company.verified },
-          ].filter((l) => l.show).map((l) => {
-            const active = path === l.href || path.startsWith(`${l.href}/`);
-            return (
-              <Link key={l.href} href={l.href} title={collapsed ? l.label : undefined} aria-current={active ? "page" : undefined}
-                className={cn(ROW, collapsed ? "justify-center px-0" : "px-1.5", active ? "font-medium text-text" : "text-text-2 hover:bg-hover/70 hover:text-text")}>
-                {active && <motion.span layoutId="club-active" className="nav-pill absolute inset-0 rounded-md" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-                <NavTile icon={l.icon} active={active} />
-                {!collapsed && <span className="relative truncate">{l.label}</span>}
-              </Link>
-            );
-          })}
-        </div>
-      )}
       {/* Your projects, one click away: the ones you touched last. */}
       {builds.length > 0 && (
         <div aria-label="Your projects" role="group" className={cn("mt-5 flex flex-col gap-0.5", collapsed ? "items-center border-t border-line pt-4" : GROUP)}>
@@ -215,7 +192,7 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
         );
       })()}
       </div>
-      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} school={school || company?.name} />
+      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} school={school} />
       </div>
     </motion.aside>
   );
@@ -297,7 +274,7 @@ function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { fir
 
 // Phones: a slim top bar (logo, create, notifications, menu) plus a bottom tab bar with the same
 // five places as the sidebar.
-export function MobileBar({ first, last, badges, avatar, atSchool = false, classIds = [], company = null }: { first: string; last: string; badges: Badges; avatar?: string | null; atSchool?: boolean; classIds?: string[]; company?: Company }) {
+export function MobileBar({ first, last, badges, avatar, atSchool = false, classIds = [] }: { first: string; last: string; badges: Badges; avatar?: string | null; atSchool?: boolean; classIds?: string[] }) {
   const path = usePathname();
   // Five slots: at a school, School takes Chats' slot and Chats moves up beside the bell.
   const TABS = phoneTabsFor(atSchool).map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
@@ -314,10 +291,7 @@ export function MobileBar({ first, last, badges, avatar, atSchool = false, class
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
-  // A company's admin gets its page and Find builders first in the menu, and Your school shows only
-  // to someone at a school, as in the sidebar (BRA-125).
-  const companyPages = company ? [{ href: "/org", label: "Company", icon: Building2, badge: undefined }, ...(company.verified ? [{ href: "/talent", label: "Find builders", icon: Search, badge: undefined }] : [])] : [];
-  const rest = [...companyPages, ...MENU_PAGES.filter((m) => atSchool || m.href !== "/school").map((m) => ({ ...m, icon: MENU_ICON[m.href] ?? Settings }))];
+  const rest = MENU_PAGES.map((m) => ({ ...m, icon: MENU_ICON[m.href] ?? Settings }));
   const restCount = badges.invites;
   const here = placeIdFor(path, navFor(atSchool), classIds);
   const tab = (t: (typeof TABS)[number]) => {
