@@ -1,11 +1,13 @@
 "use client";
-import { Check, DoorOpen, Eye, EyeOff, FileUp, Link2, Loader2, Megaphone, Plus, Send, Star, Trash2, X } from "lucide-react";
-import { useActionState, useId, useState, useTransition } from "react";
+import { Check, DoorOpen, FolderInput, MessageSquarePlus, Pin, Eye, EyeOff, FileUp, Link2, Loader2, Megaphone, Plus, Send, Star, Trash2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useId, useState, useTransition } from "react";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
 import { ABET_OUTCOMES, type RubricRow } from "@/lib/course-math";
-import { addItem, addModule, announce, checkIn, closeSession, gradeStudents, markAttendance, openSession, peerReview, releaseGrades, removeCourseThing, saveAssignment, setAccommodation, setExtension, setPublished, submitAssignment, takeQuiz, type CourseState } from "@/lib/courses";
+import { addItem, addModule, addToolItem, announce, checkIn, closeSession, gradeStudents, markAttendance, openSession, peerReview, releaseGrades, removeCourseThing, saveAssignment, importCourse, pinThread, replyThread, setAccommodation, setExtension, setPublished, startThread, submitAssignment, takeQuiz, type CourseState } from "@/lib/courses";
 import { storageUpload } from "@/lib/storage-upload";
+import { readCartridge, type Cartridge } from "@/lib/cartridge";
 import { submitWithoutReset } from "@/lib/submit";
 
 // Brazework Courses' forms (supabase/courses.sql, lib/courses.ts): staff build the course (modules,
@@ -86,22 +88,37 @@ export function AddModuleForm({ cid }: { cid: string }) {
   );
 }
 
-export function AddItemForm({ cid, moduleId }: { cid: string; moduleId: string }) {
+export function AddItemForm({ cid, moduleId, tools = false, origin = "" }: { cid: string; moduleId: string; tools?: boolean; origin?: string }) {
   const [state, action, pending] = useActionState(addItem, idle);
-  const [kind, setKind] = useState<"page" | "link" | "file">("page");
+  const [toolState, toolAction, toolPending] = useActionState(addToolItem, idle);
+  const [kind, setKind] = useState<"page" | "link" | "file" | "tool">("page");
   const [file, setFile] = useState<{ path: string; name: string; size: number } | null>(null);
   return (
     <Opener label="Add material" variant="ghost">
       {(close) => (
-        <FormShell title="Add material" onClose={close} onSubmit={submitWithoutReset(action)}>
+        <FormShell title="Add material" onClose={close} onSubmit={submitWithoutReset(kind === "tool" ? toolAction : action)}>
           <input type="hidden" name="cid" value={cid} />
           <input type="hidden" name="module_id" value={moduleId} />
           <input type="hidden" name="kind" value={kind} />
           <div role="radiogroup" aria-label="Kind" className="flex gap-1 rounded-lg bg-surface-2 p-1 text-sm">
-            {(["page", "link", "file"] as const).map((k) => (
+            {([...(["page", "link", "file"] as const), ...(tools ? (["tool"] as const) : [])]).map((k) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn("flex-1 rounded-md px-3 py-1.5 capitalize transition", kind === k ? "bg-surface font-medium text-text shadow-sm" : "text-muted hover:text-text")}>{k}</button>
             ))}
           </div>
+          {kind === "tool" ? (
+            <>
+              <p className="text-xs text-muted">A publisher&apos;s tool (homework, a simulation, a lab) over LTI 1.3. Give the publisher Brazework&apos;s details: issuer <code className="font-mono">{origin}</code>, login URL <code className="font-mono">{origin}/api/lti/authorize</code>, keys <code className="font-mono">{origin}/api/lti/jwks</code>. They give you a client ID and their login and launch URLs.</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field label="Tool name"><input name="name" required maxLength={80} placeholder="Fluids lab simulations" className={inputCls} /></Field>
+                <Field label="Client ID"><input name="client_id" required maxLength={200} className={inputCls} /></Field>
+                <Field label="Login URL"><input name="login_url" required inputMode="url" placeholder="https://" className={inputCls} /></Field>
+                <Field label="Launch URL"><input name="launch_url" required inputMode="url" placeholder="https://" className={inputCls} /></Field>
+              </div>
+              <Field label="Title in the module" optional><input name="title" maxLength={160} placeholder="Pipe flow simulation" className={inputCls} /></Field>
+              <div className="flex items-center gap-3"><Button type="submit" disabled={toolPending}>{toolPending && <Loader2 className="size-4 animate-spin" />} Add the tool</Button></div>
+              <Status state={toolState} />
+            </>
+          ) : <>
           <Field label="Title"><input name="title" required maxLength={160} placeholder={kind === "page" ? "How this course runs" : kind === "link" ? "Design review template" : "Lecture 1 slides"} defaultValue={kind === "file" ? file?.name ?? "" : undefined} key={kind + (file?.name ?? "")} autoComplete="off" className={inputCls} /></Field>
           {kind === "page" && <Field label="Page"><textarea name="body" rows={6} maxLength={20000} placeholder="Write it here. Blank lines start new paragraphs." className={areaCls} /></Field>}
           {kind === "link" && <Field label="Link"><input name="url" required inputMode="url" placeholder="https://cad.onshape.com/documents/…" className={inputCls} /></Field>}
@@ -114,6 +131,7 @@ export function AddItemForm({ cid, moduleId }: { cid: string; moduleId: string }
           )}
           <div className="flex items-center gap-3"><Button type="submit" disabled={pending || (kind === "file" && !file)}>{pending && <Loader2 className="size-4 animate-spin" />} Add it</Button></div>
           <Status state={state} />
+          </>}
         </FormShell>
       )}
     </Opener>
@@ -289,11 +307,12 @@ export function PublishToggle({ table, id, cid, published }: { table: "course_mo
   );
 }
 
-export function RemoveButton({ table, id, cid, what }: { table: "course_modules" | "course_items" | "assignments" | "course_announcements"; id: string; cid: string; what: string }) {
+export function RemoveButton({ table, id, cid, what, after }: { table: "course_modules" | "course_items" | "assignments" | "course_announcements" | "course_threads" | "course_replies" | "lti_tools"; id: string; cid: string; what: string; after?: string }) {
   const [pending, start] = useTransition();
+  const router = useRouter();
   return (
     <button type="button" aria-label={`Remove ${what}`} title={`Remove ${what}`} disabled={pending}
-      onClick={() => { if (confirm(`Remove ${what}? This can't be undone.`)) start(async () => { await removeCourseThing(table, id, cid); }); }}
+      onClick={() => { if (confirm(`Remove ${what}? This can't be undone.`)) start(async () => { const r = await removeCourseThing(table, id, cid); if (r.ok && after) router.push(after); }); }}
       className="grid size-8 place-items-center rounded-md text-faint transition hover:bg-hover hover:text-danger disabled:opacity-50">
       {pending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
     </button>
@@ -537,7 +556,7 @@ export function AttendancePicker({ cid, sid, uid, name, status }: { cid: string;
     <div role="radiogroup" aria-label={`${name}'s attendance`} className={cn("flex gap-1", pending && "opacity-60")}>
       {STATUSES.map(([k, l]) => (
         <button key={k} type="button" role="radio" aria-checked={now === k} onClick={() => start(async () => { const r = await markAttendance(cid, sid, uid, k); if (r.ok) setNow(k); })}
-          className={cn("rounded-lg px-2.5 py-1 text-xs font-medium transition", now === k ? (k === "present" ? "bg-ok text-white" : k === "absent" ? "bg-danger text-white" : "bg-text text-bg") : "bg-[color-mix(in_oklab,var(--text)_5%,transparent)] text-muted hover:text-text")}>{l}</button>
+          className={cn("rounded-lg px-2.5 py-1 text-xs font-medium transition", now === k ? (k === "present" ? "bg-ok text-bg" : k === "absent" ? "bg-danger text-bg" : "bg-text text-bg") : "bg-[color-mix(in_oklab,var(--text)_5%,transparent)] text-muted hover:text-text")}>{l}</button>
       ))}
     </div>
   );
@@ -594,5 +613,108 @@ export function PeerReviewForm({ cid, aid, mates, given }: { cid: string; aid: s
         <Status state={state} />
       </div>
     </form>
+  );
+}
+
+// ---------- Phase C: discussions ----------
+
+export function ThreadForm({ cid, modules }: { cid: string; modules: { id: string; title: string }[] }) {
+  const [state, action, pending] = useActionState(startThread, idle);
+  // Started: open the new discussion.
+  const router = useRouter();
+  useEffect(() => { if (state.ok && state.id) router.push(`/c/${cid}/course/d/${state.id}`); }, [state, cid, router]);
+  return (
+    <Opener label="Start a discussion" icon={<MessageSquarePlus className="size-4" />} variant="primary">
+      {(close) => (
+        <FormShell title="Start a discussion" onClose={close} onSubmit={submitWithoutReset(action)}>
+          <input type="hidden" name="cid" value={cid} />
+          <Field label="Title"><input name="title" required maxLength={160} placeholder="Do we assume steady flow on problem 3?" autoComplete="off" className={inputCls} /></Field>
+          <Field label="What you want to talk about"><textarea name="body" required rows={4} maxLength={10000} className={areaCls} /></Field>
+          {modules.length > 0 && <Field label="Module" optional><select name="module_id" defaultValue="" className={inputCls}><option value="">The whole course</option>{modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</select></Field>}
+          <div className="flex items-center gap-3"><Button type="submit" disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Start it</Button></div>
+          <Status state={state} />
+        </FormShell>
+      )}
+    </Opener>
+  );
+}
+
+export function ReplyForm({ cid, tid }: { cid: string; tid: string }) {
+  const [state, action, pending] = useActionState(replyThread, idle);
+  const [key, setKey] = useState(0);
+  const [seen, setSeen] = useState(state);
+  if (state !== seen) { setSeen(state); if (state.ok) setKey((k) => k + 1); }
+  return (
+    <form key={key} onSubmit={submitWithoutReset(action)} aria-label="Reply" className="glass-card flex flex-col gap-3 rounded-2xl p-5">
+      <input type="hidden" name="cid" value={cid} />
+      <input type="hidden" name="tid" value={tid} />
+      <textarea name="body" aria-label="Your reply" required rows={3} maxLength={10000} placeholder="Reply to the class" className={areaCls} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Reply</Button>
+        {!state.ok && <Status state={state} />}
+      </div>
+    </form>
+  );
+}
+
+export function PinButton({ cid, tid, pinned }: { cid: string; tid: string; pinned: boolean }) {
+  const [pending, start] = useTransition();
+  return (
+    <button type="button" disabled={pending} onClick={() => start(async () => { await pinThread(cid, tid, !pinned); })}
+      className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition disabled:opacity-50", pinned ? "bg-text text-bg" : "bg-[color-mix(in_oklab,var(--text)_6%,transparent)] text-text-2 hover:text-text")}>
+      {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Pin className="size-3.5" />} {pinned ? "Pinned" : "Pin"}
+    </button>
+  );
+}
+
+// Import a course exported from Canvas, Blackboard, Moodle or D2L (Common Cartridge, .imscc). Read in the
+// browser (lib/cartridge.ts), previewed, then saved as drafts.
+export function ImportCourseForm({ cid }: { cid: string }) {
+  const id = useId();
+  const [course, setCourse] = useState<Cartridge | null>(null);
+  const [state, setState] = useState<CourseState>(idle);
+  const [reading, setReading] = useState(false);
+  const [pending, start] = useTransition();
+  const counts = course ? course.modules.reduce((t, m) => { for (const i of m.items) t[i.kind] = (t[i.kind] ?? 0) + 1; return t; }, {} as Record<string, number>) : {};
+  return (
+    <Opener label="Import a course" icon={<FolderInput className="size-4" />}>
+      {(close) => (
+        <div role="form" aria-label="Import a course" className="glass-card flex flex-col gap-4 rounded-xl p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-semibold">Import a course from Canvas or Blackboard</h3>
+            <button type="button" onClick={close} aria-label="Close" className="grid size-8 place-items-center rounded-md text-muted hover:bg-hover hover:text-text"><X className="size-4" /></button>
+          </div>
+          <p className="text-sm text-muted">Export the course as a Common Cartridge (.imscc): in Canvas, Settings, then Export Course Content; in Blackboard, Export Package as Common Cartridge. Modules, pages, links, assignments and discussions come in as drafts.</p>
+          <label htmlFor={id} className={cn("inline-flex h-10 cursor-pointer items-center gap-2 self-start rounded-lg bg-[color-mix(in_oklab,var(--text)_6%,transparent)] px-4 text-sm font-medium transition hover:bg-[color-mix(in_oklab,var(--text)_10%,transparent)]", reading && "pointer-events-none opacity-60")}>
+            {reading ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />} Choose the .imscc file
+            <input id={id} type="file" accept=".imscc,.zip" className="sr-only" onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              setReading(true); setCourse(null); setState(idle);
+              try {
+                const { unzipSync } = await import("fflate");
+                const files = unzipSync(new Uint8Array(await f.arrayBuffer()));
+                const c = readCartridge(files, (xml) => new DOMParser().parseFromString(xml, "application/xml") as never);
+                setCourse(c);
+              } catch (err) {
+                setState({ ok: false, message: err instanceof Error ? err.message : "That file couldn't be read. Export the course as a .imscc file and try again." });
+              } finally { setReading(false); }
+            }} />
+          </label>
+          {course && (
+            <div className="rounded-xl bg-[color-mix(in_oklab,var(--text)_4%,transparent)] p-4 text-sm">
+              <p className="font-medium">{course.title || "The course"}: {course.modules.length} {course.modules.length === 1 ? "module" : "modules"}</p>
+              <p className="mt-1 text-text-2">{[["page", "page"], ["link", "link"], ["assignment", "assignment"], ["discussion", "discussion"]].map(([k, l]) => `${counts[k] ?? 0} ${l}${(counts[k] ?? 0) === 1 ? "" : "s"}`).join(" · ")}</p>
+              {(course.skipped.quizzes > 0 || course.skipped.files > 0) && <p className="mt-1 text-xs text-muted">Not imported: {[course.skipped.quizzes ? `${course.skipped.quizzes} ${course.skipped.quizzes === 1 ? "quiz" : "quizzes"} (rebuild with the quiz editor or Torch)` : "", course.skipped.files ? `${course.skipped.files} files (upload them again)` : ""].filter(Boolean).join(", ")}.</p>}
+              <ul className="mt-2 flex flex-col gap-0.5 text-xs text-muted">{course.modules.slice(0, 8).map((m, i) => <li key={i}>{m.title} · {m.items.length} {m.items.length === 1 ? "item" : "items"}</li>)}{course.modules.length > 8 && <li>and {course.modules.length - 8} more</li>}</ul>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" disabled={!course || pending} onClick={() => course && start(async () => { setState(await importCourse(cid, course)); setCourse(null); })}>{pending && <Loader2 className="size-4 animate-spin" />} Import as drafts</Button>
+            <Status state={state} />
+          </div>
+        </div>
+      )}
+    </Opener>
   );
 }

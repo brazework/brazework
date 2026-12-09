@@ -55,7 +55,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/((?!api/lti/authorize).*)", headers: securityHeaders },
+      // LTI 1.3 (lib/lti.ts): this one page posts the signed launch to the tool's own site.
+      { source: "/api/lti/authorize", headers: securityHeaders.map((h) => (h.key === "Content-Security-Policy" ? { ...h, value: h.value.replace("form-action 'self' https://checkout.stripe.com", "form-action 'self' https:") } : h)) },
+    ];
   },
   // One-click connect for AI assistants (lib/mcp-oauth.ts): the OAuth discovery documents live at
   // well-known paths, served by route handlers.

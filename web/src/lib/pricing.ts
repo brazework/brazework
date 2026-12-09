@@ -70,10 +70,10 @@ export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
 // (Faculty lists, class projects and the evidence export shipped with the portal, supabase/school-portal.sql;
 // the course core with courses.sql; quizzes, attendance, accommodations, peer evaluation and ABET
 // attainment with courses-b.sql.)
-export const SCHOOL_SOON = ["Discussion threads in each course", "Placement data: which employers viewed and contacted your students"];
+export const SCHOOL_SOON = ["Placement data: which employers viewed and contacted your students"];
 
 // What the campus license adds that's still being built, marked the same way.
-export const CAMPUS_SOON = ["Student life, career center and admissions views", "Single sign-on and roster sync from your student system", "Import Canvas and Blackboard courses; LTI for publisher tools"];
+export const CAMPUS_SOON = ["Student life, career center and admissions views", "LTI grade passback, and a scheduled sync with your student system", "An outside accessibility audit (VPAT) and the mobile app"];
 
 // Each audience has one primary call to action (featured); the other cards' are quieter.
 export const TIERS: Tier[] = [
@@ -86,12 +86,13 @@ export const TIERS: Tier[] = [
     id: "school", audience: "schools", name: "Department", price: usd(SCHOOL.department), note: `Per year, with ${SCHOOL.seatsIncluded} faculty seats. ${usd(SCHOOL.perSeat)} per extra seat.`, featured: true,
     points: ["Every student and every club in the department included", "Classes by course and semester, with rosters from a CSV", "Courses: modules, assignments, rubric grading, a private gradebook",
       "Quizzes, attendance, extensions and accommodations, peer evaluation",
-      "ABET attainment by outcome and course, as a download", "Faculty from your own list verify class projects", "Evidence export for accreditation: every verified milestone", "Your school's numbers: students, classes, verified work, active clubs", ...SCHOOL_SOON.map((x) => `${x} (building with pilot schools)`)],
+      "ABET attainment by outcome and course, as a download",
+      "Discussions, and importing your Canvas or Blackboard courses", "Faculty from your own list verify class projects", "Evidence export for accreditation: every verified milestone", "Your school's numbers: students, classes, verified work, active clubs", ...SCHOOL_SOON.map((x) => `${x} (building with pilot schools)`)],
     cta: { label: "Book a call", href: "/book?kind=school" },
   },
   {
     id: "campus", audience: "schools", name: "Campus", price: `From ${usd(CAMPUS_BANDS[0].price)}`, note: `Per year for the first ${FOUNDING.schools} founding schools, locked for ${FOUNDING.lockYears} years: ${usd(CAMPUS_BANDS[0].price)} up to ${CAMPUS_BANDS[0].upTo.toLocaleString("en-US")} students, ${usd(CAMPUS_BANDS[1].price)} up to ${CAMPUS_BANDS[1].upTo.toLocaleString("en-US")}, ${usd(CAMPUS_BANDS[2].price)} above. List price from ${usd(CAMPUS_BANDS[0].list)}.`,
-    points: ["Every department, unlimited faculty seats", `At ${CAMPUS_BANDS[1].upTo.toLocaleString("en-US")} students, ${perStudent(CAMPUS_BANDS[1].upTo)} a student a year`, "Every club on campus, verified as yours", "A data agreement for student privacy (FERPA)", ...CAMPUS_SOON.map((x) => `${x} (building with pilot schools)`)],
+    points: ["Every department, unlimited faculty seats", `At ${CAMPUS_BANDS[1].upTo.toLocaleString("en-US")} students, ${perStudent(CAMPUS_BANDS[1].upTo)} a student a year`, "Every club on campus, verified as yours", "Single sign-on, roster sync from your student system, LTI 1.3", "A data agreement for student privacy (FERPA)", ...CAMPUS_SOON.map((x) => `${x} (building with pilot schools)`)],
     cta: { label: "Talk to us", href: "/book?kind=school" },
   },
   {

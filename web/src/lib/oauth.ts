@@ -58,6 +58,8 @@ export function oauthMessage(code: unknown): string {
     case "expired": return "That sign-in expired. Start it again in this browser.";
     case "unavailable": return "That sign-in option isn't available right now. Use your email.";
     case "failed": return "That sign-in didn't work. Try again, or use your email.";
+    case "no-sso": return "Your school hasn't switched on single sign-on with Brazework yet. Log in with your school email below.";
+    case "sso-domain": return "Type your school email, like you@school.edu, to sign in with your school.";
     default: return "";
   }
 }

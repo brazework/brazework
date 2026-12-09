@@ -61,3 +61,19 @@ export async function removeFaculty(domain: string, email: string): Promise<Port
   revalidatePath("/school");
   return { ok: true, message: "Removed." };
 }
+
+// Roster sync from the student information system (supabase/courses-c.sql sync_roster; the browser
+// reads the OneRoster CSVs with lib/oneroster.ts). Only the school's admins.
+export async function syncRoster(domain: string, classes: { sourced_id: string; course: string; title: string; term: string; teacher_email: string; students: string[] }[]): Promise<PortalState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  if (!classes.length) return { ok: false, message: "No classes with a teacher in those files." };
+  let created = 0, waiting = 0;
+  for (let i = 0; i < classes.length; i += 500) {
+    const { data, error } = await supabase.rpc("sync_roster", { p_domain: domain, p_classes: classes.slice(i, i + 500) });
+    if (error) return { ok: false, message: said(error) };
+    created += (data as { created: number }).created; waiting += (data as { waiting: number }).waiting;
+  }
+  revalidatePath("/school");
+  return { ok: true, message: `Synced ${created + waiting} ${created + waiting === 1 ? "class" : "classes"}: ${created} ready now${waiting ? `, ${waiting} waiting for their teacher to sign in with their school email` : ""}. Every teacher is on your faculty list.` };
+}

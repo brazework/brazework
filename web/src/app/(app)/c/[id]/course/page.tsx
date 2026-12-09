@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BadgeCheck, ClipboardList, Download, FileText, GraduationCap, Link2, Megaphone, Paperclip, Users } from "lucide-react";
+import { Plug, MessagesSquare, Pin, BadgeCheck, ClipboardList, Download, FileText, GraduationCap, Link2, Megaphone, Paperclip, Users } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,7 +10,8 @@ import { rank } from "@/lib/communities";
 import { requestTime, timeAgo } from "@/lib/forge";
 import { signedUrls } from "@/lib/signed-urls";
 import { loadCommunity } from "../data";
-import { AccommodationForm, AddItemForm, AddModuleForm, AnnounceForm, AssignmentForm, AttendancePicker, CheckInForm, CloseSessionButton, OpenSessionForm, PublishToggle, RemoveButton } from "./course-client";
+import { env } from "@/lib/env";
+import { ImportCourseForm, ThreadForm, AccommodationForm, AddItemForm, AddModuleForm, AnnounceForm, AssignmentForm, AttendancePicker, CheckInForm, CloseSessionButton, OpenSessionForm, PublishToggle, RemoveButton } from "./course-client";
 import { ABET_OUTCOMES } from "@/lib/course-math";
 
 // Brazework Courses (supabase/courses.sql): a class's course. Modules of pages, links and files;
@@ -20,9 +21,9 @@ import { ABET_OUTCOMES } from "@/lib/course-math";
 // what each sees; this page never widens it.
 export const metadata: Metadata = { title: "Course" };
 
-type Tab = "modules" | "assignments" | "attendance" | "grades" | "announcements";
+type Tab = "modules" | "assignments" | "discussions" | "attendance" | "grades" | "announcements";
 type Module = { id: string; title: string; position: number; published: boolean };
-type Item = { id: string; module_id: string; kind: "page" | "link" | "file"; title: string; body: string; url: string | null; path: string | null; position: number };
+type Item = { id: string; module_id: string; kind: "page" | "link" | "file" | "lti"; title: string; body: string; url: string | null; path: string | null; position: number };
 type Assignment = CourseAssignment & { module_id: string | null; group_work: boolean; submit_as: string[]; kind?: string };
 type Announcement = { id: string; title: string; body: string; created_at: string; author_id: string; profiles: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null };
 
@@ -52,7 +53,7 @@ async function Course({ params, searchParams }: { params: PageProps<"/c/[id]/cou
   if (!f.courses) return <>{header}<EmptyState title="Courses are on their way" body="Modules, assignments and grades for this class arrive with the next update." /></>;
 
   const staff = rank(me.role) >= 3;
-  const tab: Tab = (["assignments", "attendance", "grades", "announcements"] as const).find((t) => t === sp.tab && (t !== "attendance" || f.coursesB)) ?? "modules";
+  const tab: Tab = (["assignments", "discussions", "attendance", "grades", "announcements"] as const).find((t) => t === sp.tab && (t !== "attendance" || f.coursesB) && (t !== "discussions" || f.coursesC)) ?? "modules";
   const now = requestTime();
   const [mods, items, asg, ann, subs, grs] = await Promise.all([
     supabase.from("course_modules").select("id, title, position, published").eq("community_id", id).order("position").limit(200),
@@ -110,6 +111,7 @@ async function Course({ params, searchParams }: { params: PageProps<"/c/[id]/cou
         { id: "modules", label: "Modules", href: `/c/${id}/course` },
         { id: "assignments", label: "Assignments", href: `/c/${id}/course?tab=assignments`, count: assignments.filter((a) => a.published).length },
         { id: "grades", label: staff ? "Gradebook" : "Grades", href: `/c/${id}/course?tab=grades` },
+        ...(f.coursesC ? [{ id: "discussions", label: "Discussions", href: `/c/${id}/course?tab=discussions` }] : []),
         ...(f.coursesB ? [{ id: "attendance", label: "Attendance", href: `/c/${id}/course?tab=attendance` }] : []),
         { id: "announcements", label: "Announcements", href: `/c/${id}/course?tab=announcements` },
       ]} />
@@ -126,7 +128,7 @@ async function Course({ params, searchParams }: { params: PageProps<"/c/[id]/cou
               </span>
             </Link>
           )}
-          {staff && <div className="flex flex-wrap gap-2"><AddModuleForm cid={id} /></div>}
+          {staff && <div className="flex flex-wrap gap-2"><AddModuleForm cid={id} />{f.coursesC && <ImportCourseForm cid={id} />}</div>}
           {modules.length === 0 && (
             <EmptyState title={staff ? "Build the course" : "Nothing posted yet"} body={staff ? "Add a module for each week or unit, then pages, links, files and assignments in it. Students see a module once it's published." : "Your professor hasn't published any modules yet. Assignments and announcements show up here as they post them."} />
           )}
@@ -143,7 +145,7 @@ async function Course({ params, searchParams }: { params: PageProps<"/c/[id]/cou
                   <ul className="mt-2 divide-y divide-[color-mix(in_oklab,var(--border)_70%,transparent)]">
                     {mi.map((i) => (
                       <li key={i.id} className="flex items-start gap-3 py-2.5">
-                        {i.kind === "page" ? <FileText className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" /> : i.kind === "link" ? <Link2 className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" /> : <Paperclip className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" />}
+                        {i.kind === "lti" ? <Plug className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" /> : i.kind === "page" ? <FileText className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" /> : i.kind === "link" ? <Link2 className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" /> : <Paperclip className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" />}
                         <div className="min-w-0 flex-1">
                           {i.kind === "page" ? (
                             <details className="group">
@@ -152,6 +154,8 @@ async function Course({ params, searchParams }: { params: PageProps<"/c/[id]/cou
                             </details>
                           ) : i.kind === "link" ? (
                             <a href={i.url!} target="_blank" rel="noopener noreferrer nofollow" className="text-sm font-medium hover:underline">{i.title}<span className="ml-2 text-xs font-normal text-muted">{i.url!.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]}</span></a>
+                          ) : i.kind === "lti" ? (
+                            <a href={`/c/${id}/course/lti/${i.id}`} target="_blank" rel="noopener" className="text-sm font-medium hover:underline">{i.title}<span className="ml-2 text-xs font-normal text-muted">opens the tool</span></a>
                           ) : files.get(i.path!) ? (
                             <a href={files.get(i.path!)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline">{i.title}<span className="ml-2 text-xs font-normal text-muted uppercase">{i.path!.split(".").pop()}</span></a>
                           ) : <span className="text-sm font-medium">{i.title}</span>}
@@ -162,7 +166,7 @@ async function Course({ params, searchParams }: { params: PageProps<"/c/[id]/cou
                     {ma.map((a) => <AssignmentRow key={a.id} a={a} />)}
                   </ul>
                 ) : <p className="mt-2 text-sm text-muted">{staff ? "Empty. Add pages, links, files or an assignment." : "Nothing here yet."}</p>}
-                {staff && <div className="mt-3"><AddItemForm cid={id} moduleId={m.id} /></div>}
+                {staff && <div className="mt-3"><AddItemForm cid={id} moduleId={m.id} tools={f.coursesC} origin={env.siteUrl} /></div>}
               </section>
             );
           })}
@@ -180,6 +184,7 @@ async function Course({ params, searchParams }: { params: PageProps<"/c/[id]/cou
         </div>
       )}
 
+      {tab === "discussions" && <Suspense fallback={<Skeleton className="mt-5 h-64" />}><Discussions cid={id} modules={modules.filter((m) => m.published || staff).map((m) => ({ id: m.id, title: m.title }))} /></Suspense>}
       {tab === "attendance" && <Suspense fallback={<Skeleton className="mt-5 h-64" />}><Attendance cid={id} staff={staff} uid={user.id} now={now} /></Suspense>}
       {tab === "grades" && (staff
         ? <Suspense fallback={<Skeleton className="mt-5 h-64" />}><Gradebook cid={id} assignments={assignments} grades={grades} submissions={submissions} now={now} phaseB={f.coursesB} /></Suspense>
@@ -395,6 +400,42 @@ async function Attendance({ cid, staff, uid, now }: { cid: string; staff: boolea
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+// Discussions (supabase/courses-c.sql): the class's threads, pinned first, then the most recently active.
+async function Discussions({ cid, modules }: { cid: string; modules: { id: string; title: string }[] }) {
+  const { supabase } = await loadCommunity(cid);
+  const { data } = await supabase.from("course_threads").select("id, title, body, pinned, reply_count, last_reply_at, created_at, module_id, author:profiles!course_threads_author_id_fkey(first_name, last_name)").eq("community_id", cid).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(200);
+  type Row = { id: string; title: string; body: string; pinned: boolean; reply_count: number; last_reply_at: string | null; created_at: string; module_id: string | null; author: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null };
+  const rows = ((data ?? []) as unknown as Row[]).sort((a, b) => Number(b.pinned) - Number(a.pinned) || Date.parse(b.last_reply_at ?? b.created_at) - Date.parse(a.last_reply_at ?? a.created_at));
+  const moduleName = new Map(modules.map((m) => [m.id, m.title]));
+  return (
+    <div className="mt-5 flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2"><ThreadForm cid={cid} modules={modules} /></div>
+      {rows.length ? (
+        <section aria-label="Discussions" className="glass-card rounded-2xl px-5 py-2">
+          <ul className="divide-y divide-[color-mix(in_oklab,var(--border)_70%,transparent)]">
+            {rows.map((t) => {
+              const a = one(t.author);
+              return (
+                <li key={t.id}>
+                  <Link href={`/c/${cid}/course/d/${t.id}`} className="group flex items-start gap-3 py-3">
+                    {t.pinned ? <Pin className="mt-0.5 size-4 shrink-0 text-text" aria-label="Pinned" /> : <MessagesSquare className="mt-0.5 size-4 shrink-0 text-text-2" aria-hidden="true" />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium group-hover:underline">{t.title}</span>
+                      <span className="line-clamp-1 text-sm text-muted">{t.body}</span>
+                      <span suppressHydrationWarning className="mt-0.5 block text-xs text-faint">{[a && `${a.first_name} ${a.last_name}`.trim(), t.module_id ? moduleName.get(t.module_id) : null, timeAgo(t.last_reply_at ?? t.created_at)].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted tabular-nums">{t.reply_count} {t.reply_count === 1 ? "reply" : "replies"}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : <EmptyState title="No discussions yet" body="Ask the class a question or start a conversation about this week's work. Everyone in the class can reply." />}
     </div>
   );
 }

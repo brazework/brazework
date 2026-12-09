@@ -8,6 +8,8 @@ export NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321 NEXT_PUBLIC_SUPABASE_ANON
 # key made for this run. Production's come from Vercel (infra/github-app.mjs push-to-vercel).
 export GITHUB_APP_ID=1 GITHUB_APP_SLUG=brazework-e2e GITHUB_APP_CLIENT_ID=Iv1.e2e GITHUB_APP_CLIENT_SECRET=e2e-client-secret GITHUB_API_URL=http://localhost:3999 GITHUB_WEB_URL=http://localhost:3999
 export GITHUB_APP_PRIVATE_KEY="$(openssl genrsa 2048 2>/dev/null | base64 | tr -d '\n')"
+# LTI 1.3 (lib/lti.ts): a throwaway platform key for this run. Production's is LTI_PRIVATE_KEY in Vercel (docs/lti.md).
+export LTI_PRIVATE_KEY="$(openssl genrsa 2048 2>/dev/null)"
 npx next build >/tmp/forge-e2e-build.log 2>&1 || { tail -20 /tmp/forge-e2e-build.log; exit 1; }
 npx next start -p 3200 >/tmp/forge-e2e-server.log 2>&1 &
 until curl -sf http://localhost:3200/login >/dev/null; do sleep 1; done

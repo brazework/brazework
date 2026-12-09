@@ -102,6 +102,16 @@ export function LoginForm({ next, confirmed, resetExpired, linkExpired, provider
       {mode === "password"
         ? <PasswordLogin next={next} email={email} setEmail={setEmail} providers={providers} lastUsed={remembered?.method === "password"} onCode={() => setMode("code")} />
         : <CodeLogin next={next} email={email} setEmail={setEmail} lastUsed={remembered?.method === "code"} onPassword={() => setMode("password")} />}
+      {/* A school's own single sign-on (SAML), for schools that switched it on (app/auth/sso). A plain GET
+          form to this site, so the Content-Security-Policy's form-action 'self' allows it. */}
+      <details className="group text-sm">
+        <summary className="cursor-pointer list-none text-center text-muted transition hover:text-text [&::-webkit-details-marker]:hidden">Sign in with your school&apos;s single sign-on</summary>
+        <form action="/auth/sso" method="get" className="mt-3 flex gap-2">
+          {next && <input type="hidden" name="next" value={next} />}
+          <input name="school_email" type="email" required aria-label="School email" placeholder="you@school.edu" autoComplete="off" className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-[15px] outline-none focus:border-line-strong" />
+          <button type="submit" className="h-11 shrink-0 rounded-lg bg-text px-4 text-sm font-medium text-bg transition hover:opacity-90">Continue</button>
+        </form>
+      </details>
       <div className="flex flex-col gap-1.5 text-sm text-muted">
         {remembered?.email && <p>Not {remembered.email}? <button type="button" onClick={forget} className="text-accent hover:underline">Use a different account</button></p>}
         <p>New to Brazework? <Link href="/signup" className="text-accent hover:underline">Create an account</Link></p>

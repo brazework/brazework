@@ -41,6 +41,7 @@ begin
   -- Rebuild the demo class and club.
   delete from public.communities where school_domain = d and type = 'class' and course = 'ME 410';
   delete from public.communities where name = 'Demo University Robotics';
+  delete from public.projects where owner_id in (ava, dev) and title in ('Autonomous greenhouse vent', 'Wheelchair stair-climber');
 
   insert into public.communities (name, about, field, type, privacy, topics, rules, owner_id, owner_name, school_domain, course, term)
   values ('ME 410 · Capstone Design', 'Senior capstone: one sponsored project per team, start to finish.', '', 'class', 'approval', '{}', '', prof, 'Elena Ruiz', d, 'ME 410', 'Fall 2026')

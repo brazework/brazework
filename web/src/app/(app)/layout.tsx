@@ -22,11 +22,13 @@ import { MobileBar, SIDEBAR_COOKIE, Sidebar, SidebarSkeleton, type Badges } from
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-backdrop min-h-dvh">
+    {/* Keyboard and screen-reader users skip the sidebar (WCAG 2.4.1, docs/accessibility.md). */}
+    <a href="#main" className="sr-only z-[100] rounded-lg bg-text px-4 py-2 text-sm font-medium text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
     <div className="flex min-h-dvh">
       <Suspense fallback={<SidebarSkeleton />}>
         <SignedInShell />
       </Suspense>
-      <main className="min-w-0 flex-1 px-5 pt-[calc(var(--m-top)+0.25rem)] pb-[calc(var(--m-bottom)+1.5rem)] sm:px-6 md:py-6 lg:px-8 2xl:px-12">
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-5 outline-none pt-[calc(var(--m-top)+0.25rem)] pb-[calc(var(--m-bottom)+1.5rem)] sm:px-6 md:py-6 lg:px-8 2xl:px-12">
         {/* The Ask Torch bar, above every page, phones too (components/ember/ask-bar.tsx): search people and
             clubs, ask Torch, or tell it what you did; its cards open right under it. On the feed it lines up
             with the posts column (globals.css). The placeholder is the bar's own size, so nothing jumps. */}

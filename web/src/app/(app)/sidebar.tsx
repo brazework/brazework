@@ -109,7 +109,8 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
               {active && <motion.span layoutId="nav-active" className="nav-pill absolute inset-0 rounded-md" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
               <NavTile icon={n.icon} active={active} />
               {!collapsed && <span className="relative">{n.label}</span>}
-              <Count n={count} className={collapsed ? "absolute top-0 right-2.5" : "relative ml-auto"} />
+              {/* The count is in the link's name; the badge itself is hidden so the name holds the visible words (WCAG 2.5.3). */}
+              <span aria-hidden="true" className={collapsed ? undefined : "relative ml-auto"}><Count n={count} className={collapsed ? "absolute top-0 right-2.5" : "relative"} /></span>
             </Link>
           );
         })}
@@ -213,8 +214,9 @@ function YouMenu({ first, last, userId, avatar, collapsed, path }: { first: stri
       {/* The updates dialog lives outside the menu, so it stays open after the menu closes. */}
       <UpdatesDialog open={updates} onClose={() => setUpdates(false)} />
       <div data-tour="updates" className={cn("flex items-center gap-2.5 rounded-lg transition hover:bg-hover/60", open && "bg-hover/60", collapsed ? "justify-center p-1.5" : "p-2")}>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="you-menu" aria-label={`${first} ${last}: profile, settings and log out`} title={collapsed ? `${first} ${last}` : undefined} className="shrink-0 rounded-full">
-          <WithPresence id={userId} dot="size-2.5"><Avatar first={first} last={last} size={collapsed ? 28 : 32} src={avatar} /></WithPresence>
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="you-menu" title={collapsed ? `${first} ${last}` : undefined} className="shrink-0 rounded-full">
+          <span className="sr-only">{first} {last}: profile, settings and log out</span>
+          <span aria-hidden="true"><WithPresence id={userId} dot="size-2.5"><Avatar first={first} last={last} size={collapsed ? 28 : 32} src={avatar} /></WithPresence></span>
         </button>
         {!collapsed && (
           <div className="min-w-0 flex-1">
@@ -274,7 +276,7 @@ export function MobileBar({ first, last, badges, avatar, atSchool = false }: { f
         {active && <motion.span layoutId="tab-pill" className="absolute inset-0.5 rounded-xl bg-hover" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
         <span className="relative">
           <t.icon className="icon-duo size-[22px]" strokeWidth={active ? 2.2 : 1.8} />
-          <Count n={count} className="absolute -top-1.5 -right-2.5" />
+          <span aria-hidden="true"><Count n={count} className="absolute -top-1.5 -right-2.5" /></span>
         </span>
         <span className="relative">{t.label}</span>
       </Link>

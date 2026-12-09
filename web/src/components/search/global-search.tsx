@@ -119,9 +119,9 @@ export function GlobalSearch({ onAsk, asking = false, joined = false }: { onAsk?
         {q ? (
           <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} aria-label="Clear search" className="grid size-7 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
         ) : (
-          <button type="button" onClick={() => window.dispatchEvent(new Event("forge:palette"))} aria-label={onAsk ? "Jump anywhere (Command K)" : "Ask Torch, or jump anywhere (Command K)"}
+          <button type="button" onClick={() => window.dispatchEvent(new Event("forge:palette"))}
             className="hidden shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-muted transition hover:bg-hover hover:text-text sm:inline-flex">
-            {onAsk ? "Jump" : "Ask Torch"} <kbd className="rounded border border-line px-1 py-px font-mono text-[10px] text-faint" aria-hidden="true">⌘K</kbd>
+            {onAsk ? "Jump" : "Ask Torch"}<span className="sr-only">{onAsk ? " anywhere" : ", or jump anywhere"} (Command K)</span> <kbd className="rounded border border-line px-1 py-px font-mono text-[10px] text-faint" aria-hidden="true">⌘K</kbd>
           </button>
         )}
       </form>

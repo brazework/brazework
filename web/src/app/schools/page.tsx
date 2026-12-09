@@ -40,7 +40,9 @@ const LMS: [string, string, string, boolean][] = [
   ["Industry sponsors", "Can't see the course", "Sign off results by email, no account needed", false],
   ["After the course", "The shell is archived", "The verified work stays on the student's record", false],
   ["Quizzes and attendance", "Built in", "Quizzes marked the moment they're handed in, attendance by check-in code, extensions and accommodations that move each student's due dates", false],
-  ["Switching", "Years of course shells", "Import a Canvas or Blackboard course, single sign-on, roster sync from your student system", true],
+  ["Discussion", "A discussion board", "Discussions in each course and module, with pinning and reply notifications", false],
+  ["Switching", "Years of course shells", "Import a Canvas or Blackboard course, single sign-on, roster sync from your student system, LTI 1.3 for publisher tools", false],
+  ["Accessibility", "A VPAT", "WCAG 2.1 AA checked on every change, with our conformance report; an outside audit with pilot schools", true],
 ];
 
 const PILOT = [

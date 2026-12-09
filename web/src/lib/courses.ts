@@ -4,6 +4,7 @@ import { friendlyError } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { rubricFromForm } from "@/lib/course-math";
 import type { Proposal } from "@/lib/copilot-agent";
+import type { Cartridge } from "@/lib/cartridge";
 
 // Brazework Courses' actions (supabase/courses.sql). Row-level security and the database's functions
 // decide who may do each (course staff write the course; students hand in their own work; grades are
@@ -105,7 +106,7 @@ export async function setPublished(table: "course_modules" | "assignments", id: 
   return { ok: true, message: published ? "Published." : "Hidden from students." };
 }
 
-export async function removeCourseThing(table: "course_modules" | "course_items" | "assignments" | "course_announcements", id: string, cid: string): Promise<CourseState> {
+export async function removeCourseThing(table: "course_modules" | "course_items" | "assignments" | "course_announcements" | "course_threads" | "course_replies" | "lti_tools", id: string, cid: string): Promise<CourseState> {
   const v = await viewer(); if (!v) return { ok: false, message: "Log in again." };
   const { data, error } = await v.supabase.from(table).delete().eq("id", id).select("id");
   if (error) return { ok: false, message: said(error) };
@@ -311,4 +312,90 @@ export async function torchAttendance(p: P<"attendance">): Promise<CourseState> 
   const f = new FormData();
   f.set("cid", p.class_id); f.set("title", p.title ?? ""); f.set("minutes", String(p.minutes || 15));
   return openSession(none, f);
+}
+
+// ---------- Phase C: discussions (supabase/courses-c.sql) ----------
+
+export async function startThread(_: CourseState, form: FormData): Promise<CourseState> {
+  const v = await viewer(); if (!v) return { ok: false, message: "Log in again." };
+  const cid = str(form, "cid", 80);
+  const title = str(form, "title", 160), body = str(form, "body", 10000);
+  if (!title || !body) return { ok: false, message: "Give the discussion a title and say what you want to talk about." };
+  const { data, error } = await v.supabase.from("course_threads").insert({ community_id: cid, author_id: v.user!.id, title, body, module_id: str(form, "module_id", 80) || null }).select("id").single();
+  if (error) return { ok: false, message: said(error) };
+  revalidatePath(`/c/${cid}/course`);
+  return { ok: true, message: "Started. Your class can reply.", id: data.id as string };
+}
+
+export async function replyThread(_: CourseState, form: FormData): Promise<CourseState> {
+  const v = await viewer(); if (!v) return { ok: false, message: "Log in again." };
+  const cid = str(form, "cid", 80), tid = str(form, "tid", 80), body = str(form, "body", 10000);
+  if (!body) return { ok: false, message: "Write your reply first." };
+  const { error } = await v.supabase.from("course_replies").insert({ thread_id: tid, community_id: cid, author_id: v.user!.id, body });
+  if (error) return { ok: false, message: said(error) };
+  revalidatePath(`/c/${cid}/course/d/${tid}`);
+  revalidatePath(`/c/${cid}/course`);
+  return { ok: true, message: "Replied." };
+}
+
+export async function pinThread(cid: string, tid: string, pinned: boolean): Promise<CourseState> {
+  const v = await viewer(); if (!v) return { ok: false, message: "Log in again." };
+  const { data, error } = await v.supabase.from("course_threads").update({ pinned }).eq("id", tid).select("id");
+  if (error) return { ok: false, message: said(error) };
+  if (!data?.length) return { ok: false, message: "Only the class's professor or teaching assistants pin." };
+  revalidatePath(`/c/${cid}/course/d/${tid}`);
+  revalidatePath(`/c/${cid}/course`);
+  return { ok: true, message: pinned ? "Pinned to the top." : "Unpinned." };
+}
+
+// ---------- Phase C: importing a Canvas or Blackboard course (lib/cartridge.ts reads it in the browser) ----------
+// Everything comes in as drafts: modules unpublished, assignments unpublished, so the professor checks
+// it before students see a thing. Discussion topics become discussions started by the professor.
+export async function importCourse(cid: string, c: Cartridge): Promise<CourseState> {
+  const v = await viewer(); if (!v) return { ok: false, message: "Log in again." };
+  const mods = (c?.modules ?? []).slice(0, 60);
+  if (!mods.length) return { ok: false, message: "That course has no modules to import." };
+  const { count } = await v.supabase.from("course_modules").select("id", { count: "exact", head: true }).eq("community_id", cid);
+  let pos = count ?? 0, pages = 0, links = 0, assignments = 0, threads = 0;
+  for (const m of mods) {
+    const { data: mod, error } = await v.supabase.from("course_modules").insert({ community_id: cid, title: String(m.title || "Module").slice(0, 120), position: pos++, published: false }).select("id").single();
+    if (error) return { ok: false, message: said(error) };
+    let ipos = 0;
+    for (const it of (m.items ?? []).slice(0, 100)) {
+      if (it.kind === "page") {
+        const r = await v.supabase.from("course_items").insert({ module_id: mod.id, community_id: cid, kind: "page", title: it.title.slice(0, 160), body: it.body.slice(0, 20000), position: ipos++ });
+        if (!r.error) pages++;
+      } else if (it.kind === "link") {
+        const r = await v.supabase.from("course_items").insert({ module_id: mod.id, community_id: cid, kind: "link", title: it.title.slice(0, 160), url: it.url.slice(0, 500), position: ipos++ });
+        if (!r.error) links++;
+      } else if (it.kind === "assignment") {
+        const r = await v.supabase.from("assignments").insert({ community_id: cid, module_id: mod.id, title: it.title.slice(0, 160), instructions: it.instructions.slice(0, 20000), points: it.points ?? 100, due_at: it.due_at, submit_as: ["file", "link", "text"], published: false });
+        if (!r.error) assignments++;
+      } else if (it.kind === "discussion") {
+        const r = await v.supabase.from("course_threads").insert({ community_id: cid, module_id: mod.id, author_id: v.user!.id, title: it.title.slice(0, 160), body: it.body.slice(0, 10000) });
+        if (!r.error) threads++;
+      }
+    }
+  }
+  refresh(cid);
+  const skipped = c.skipped ?? { quizzes: 0, files: 0, other: 0 };
+  const left = [skipped.quizzes ? `${skipped.quizzes} quiz${skipped.quizzes === 1 ? "" : "zes"} to rebuild` : "", skipped.files ? `${skipped.files} file${skipped.files === 1 ? "" : "s"} to upload again` : ""].filter(Boolean).join(", ");
+  const n = (k: number, one: string) => `${k} ${one}${k === 1 ? "" : "s"}`;
+  return { ok: true, message: `Imported ${n(mods.length, "module")}: ${n(pages, "page")}, ${n(links, "link")}, ${n(assignments, "assignment")}, ${n(threads, "discussion")}, all as drafts.${left ? ` Not imported: ${left}.` : ""} Check them, then publish.` };
+}
+
+// ---------- Phase C: LTI 1.3 tools (lib/lti.ts) ----------
+export async function addToolItem(_: CourseState, form: FormData): Promise<CourseState> {
+  const v = await viewer(); if (!v) return { ok: false, message: "Log in again." };
+  const cid = str(form, "cid", 80), module_id = str(form, "module_id", 80);
+  const name = str(form, "name", 80), client_id = str(form, "client_id", 200), login_url = str(form, "login_url", 500), launch_url = str(form, "launch_url", 500);
+  if (!name || !client_id) return { ok: false, message: "Give the tool's name and the client ID the publisher gave you." };
+  if (!/^https:\/\/\S+$/i.test(login_url) || !/^https:\/\/\S+$/i.test(launch_url)) return { ok: false, message: "The login and launch URLs must be https addresses from the publisher." };
+  const { data: tool, error } = await v.supabase.from("lti_tools").insert({ community_id: cid, name, client_id, login_url, launch_url }).select("id, deployment_id").single();
+  if (error) return { ok: false, message: said(error) };
+  const { count } = await v.supabase.from("course_items").select("id", { count: "exact", head: true }).eq("module_id", module_id);
+  const r = await v.supabase.from("course_items").insert({ module_id, community_id: cid, kind: "lti", title: str(form, "title", 160) || name, lti_tool_id: tool.id, position: count ?? 0 });
+  if (r.error) return { ok: false, message: said(r.error) };
+  refresh(cid);
+  return { ok: true, message: `Added. Give the publisher this deployment ID: ${tool.deployment_id as string}` };
 }

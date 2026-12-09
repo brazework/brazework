@@ -10,7 +10,7 @@ import { cn, requestTime } from "@/lib/forge";
 import { termsAround } from "@/lib/school-roster";
 import { dueText } from "@/lib/course-math";
 import { getViewer } from "@/lib/supabase/server";
-import { CreateClassForm, FacultyForm, RemoveFaculty, RosterForm } from "./portal-forms";
+import { CreateClassForm, FacultyForm, RemoveFaculty, RosterForm, RosterSyncForm } from "./portal-forms";
 import { CheckInForm } from "../c/[id]/course/course-client";
 import { ABET_OUTCOMES } from "@/lib/course-math";
 
@@ -60,9 +60,11 @@ async function School() {
 
   const domain = mine.domain;
   const name = mine.school || domain;
-  const { schoolLinks, schoolPortal, courses, coursesB } = await dbFeatures();
+  const { schoolLinks, schoolPortal, courses, coursesB, coursesC } = await dbFeatures();
   // Join any class whose roster has your email before reading your classes.
   if (schoolPortal) await supabase.rpc("sync_my_classes");
+  // A teacher whose classes came from the student system before they had an account claims them now.
+  if (coursesC) await supabase.rpc("claim_pending_classes");
   const [org, clubsRes, classesRes, facultyRes, runsRes, dueRes] = await Promise.all([
     schoolLinks ? supabase.from("organizations").select("official").eq("type", "school").eq("domain", domain).maybeSingle() : Promise.resolve({ data: null }),
     schoolLinks ? supabase.rpc("school_clubs", { p_domain: domain }) : Promise.resolve({ data: [] }),
@@ -97,6 +99,7 @@ async function School() {
   const [overviewRes, facultyList, coursesRes, outcomesRes] = runs
     ? await Promise.all([supabase.rpc("school_overview", { p_domain: domain }), supabase.from("school_faculty").select("email, name, title").eq("domain", domain).order("name").limit(500), courses ? supabase.rpc("school_courses", { p_domain: domain }) : Promise.resolve({ data: [] }), coursesB ? supabase.rpc("school_outcomes", { p_domain: domain }) : Promise.resolve({ data: [] })])
     : [{ data: null }, { data: [] }, { data: [] }, { data: [] }];
+  const pendingCount = runs && coursesC ? ((await supabase.from("roster_pending").select("sourced_id", { count: "exact", head: true }).eq("domain", domain)).count ?? 0) : 0;
   const outcomeRows = (outcomesRes.data ?? []) as { outcome: string; course: string; term: string; students: number; average: number; meeting: number }[];
   const courseRows = ((coursesRes.data ?? []) as CourseRow[]).filter((c) => c.assignments > 0);
   const overview = overviewRes.data as Overview | null;
@@ -281,6 +284,15 @@ async function School() {
           <p className="mt-3 text-sm leading-relaxed text-muted">No verified clubs yet. A club officer can ask to be verified as one of {name}&apos;s clubs from the club&apos;s Manage page.</p>
         )}
       </section>
+
+      {/* Roster sync from the student information system (OneRoster): classes, teachers and students. */}
+      {runs && coursesC && (
+        <section className="mt-10" aria-labelledby="school-sync">
+          <h2 id="school-sync"><Kicker>Sync from your student system</Kicker></h2>
+          <p className="mt-1 text-xs text-faint">Each class is made for its teacher with its roster; run it again each term or after add/drop, and it updates the same classes.{pendingCount ? ` ${pendingCount} ${pendingCount === 1 ? "class is" : "classes are"} waiting for their teacher to sign in.` : ""}</p>
+          <div className="mt-3"><RosterSyncForm domain={domain} /></div>
+        </section>
+      )}
 
       {/* The school's admins keep the faculty list: only people on it can start a class. */}
       {runs && (

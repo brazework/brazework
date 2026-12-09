@@ -97,6 +97,19 @@ To build:
 
 - ✅ `/admin` (Brazework admins, `admin-metrics.sql`, step 22): weekly active, the loop as a funnel, submitted vs verified and median time to verify, active clubs and handoffs, companies, challenges and sponsorships, plus the sponsorship approvals and review queue. ✅ Retention by weekly sign-up cohort and the company reply rate (share of company conversations students answer, and how fast), on `/admin` (`admin-retention.sql`, step 33; SQL tests).
 
+## Phase 10: schools and Brazework Courses (founders, 2026-11-26)
+
+The school is the customer ([strategy.md](strategy.md)); students, clubs and signers never pay.
+
+- ✅ The school portal (`school-portal.sql`): placement by school email, the faculty list, classes and rosters, class projects verified by faculty, the school's numbers and the evidence export.
+- ✅ Courses, phase A (`courses.sql`): modules, assignments with ABET-tagged rubrics, hand-ins (including milestones), private grading and release, the gradebook and its CSV, announcements, Due next.
+- ✅ Courses, phase B (`courses-b.sql`): quizzes with a hidden key, attendance by check-in code, extensions and accommodations, peer evaluation, ABET attainment for the course and the school. Torch writes quizzes and drafts course work for the professor to confirm.
+- ✅ Courses, phase C (`courses-c.sql`): discussions, Common Cartridge import from Canvas and Blackboard, OneRoster roster sync, SAML single sign-on per school, LTI 1.3 tool launches, WCAG 2.1 AA checked on every change.
+- ✅ Brazework Demo University ([demo-university.md](demo-university.md)): a seeded school for sales calls, local today; hosted once there's a domain.
+- ⬜ LTI grade passback and Deep Linking; importing quizzes; a scheduled OneRoster API sync; an outside VPAT audit; the mobile app.
+
+Everything about Courses, with where each part lives and its tests: [courses.md](courses.md).
+
 ## Deliverables at the end
 
 `docs/yc-readiness.md` (built / stubbed / needs the real world) and `docs/demo.md` (3-minute demo of the loop on seed data).

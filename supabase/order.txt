@@ -116,3 +116,4 @@ club-projects
 school-portal
 courses
 courses-b
+courses-c

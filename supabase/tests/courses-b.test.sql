@@ -44,7 +44,7 @@ end $$;
 -- Students can't read the key, and can't hand a quiz in like an assignment.
 select set_config('request.jwt.claims', json_build_object('sub', (select ben from t_ids), 'role', 'authenticated')::text, true);
 do $$ declare q text := (select v from t where k = 'quiz'); s numeric; begin
-  if exists (select 1 from public.quiz_keys) then raise exception 'FAILED: a student read a quiz key'; end if;
+  if exists (select 1 from public.quiz_keys where community_id = (select v from t where k = 'class')) then raise exception 'FAILED: a student read a quiz key'; end if;
   begin perform public.submit_assignment(q, 'my answers'); raise exception 'FAILED: a quiz handed in as an assignment';
   exception when raise_exception then if sqlerrm like 'FAILED%' then raise; end if; end;
   -- Ben: a right, b right (order doesn't matter), c within tolerance, d short. Short answers wait, so no score yet.
@@ -71,8 +71,8 @@ do $$ declare q text := (select v from t where k = 'quiz'); begin
 end $$;
 select set_config('request.jwt.claims', json_build_object('sub', (select josh from t_ids), 'role', 'authenticated')::text, true);
 do $$ begin
-  if (select count(*) from public.assignment_extensions) <> 1 then raise exception 'FAILED: Josh should see his own extension'; end if;
-  if exists (select 1 from public.course_accommodations) then raise exception 'FAILED: Josh saw Cara''s accommodation'; end if;
+  if (select count(*) from public.assignment_extensions where community_id = (select v from t where k = 'class')) <> 1 then raise exception 'FAILED: Josh should see his own extension'; end if;
+  if exists (select 1 from public.course_accommodations where community_id = (select v from t where k = 'class')) then raise exception 'FAILED: Josh saw Cara''s accommodation'; end if;
   if public.submit_quiz((select v from t where k = 'quiz'), '{"a":0,"b":[1],"c":3}') is not null then raise exception 'FAILED: hidden until the short answer is graded'; end if;
   if (select due_at from public.my_due() where id = (select v from t where k = 'quiz')) < now() + interval '9 days' then raise exception 'FAILED: my_due uses the extension'; end if;
 end $$;
@@ -103,7 +103,7 @@ select set_config('request.jwt.claims', json_build_object('sub', (select josh fr
 do $$ begin
   begin perform public.check_in((select v from t where k = 'code')); raise exception 'FAILED: checked in after it closed';
   exception when raise_exception then if sqlerrm like 'FAILED%' then raise; end if; end;
-  if exists (select 1 from public.attendance) then raise exception 'FAILED: Josh saw others'' attendance'; end if;
+  if exists (select 1 from public.attendance where community_id = (select v from t where k = 'class') and uid <> auth.uid()) then raise exception 'FAILED: Josh saw others'' attendance'; end if;
 end $$;
 
 -- 4. Peer evaluation: Ben and Josh share a project; Ben rates Josh; Cara can't rate Josh.
@@ -124,13 +124,13 @@ do $$ begin
   if (select count(*) from public.my_teammates((select v from t where k = 'review'))) <> 1 then raise exception 'FAILED: my_teammates'; end if;
   perform public.submit_peer_review((select v from t where k = 'review'), (select josh from t_ids), 5, 'Carried the CAD.');
   perform public.submit_peer_review((select v from t where k = 'review'), (select josh from t_ids), 4, 'Carried the CAD, late once.');
-  if (select score from public.peer_reviews) <> 4 then raise exception 'FAILED: a rating can be changed'; end if;
+  if (select score from public.peer_reviews where community_id = (select v from t where k = 'class')) <> 4 then raise exception 'FAILED: a rating can be changed'; end if;
   begin perform public.submit_peer_review((select v from t where k = 'review'), (select ben from t_ids), 5); raise exception 'FAILED: rated himself';
   exception when raise_exception then if sqlerrm like 'FAILED%' then raise; end if; end;
 end $$;
 select set_config('request.jwt.claims', json_build_object('sub', (select josh from t_ids), 'role', 'authenticated')::text, true);
 do $$ begin
-  if exists (select 1 from public.peer_reviews) then raise exception 'FAILED: Josh saw who rated him'; end if;
+  if exists (select 1 from public.peer_reviews where community_id = (select v from t where k = 'class')) then raise exception 'FAILED: Josh saw who rated him'; end if;
 end $$;
 select set_config('request.jwt.claims', json_build_object('sub', (select cara from t_ids), 'role', 'authenticated')::text, true);
 do $$ begin

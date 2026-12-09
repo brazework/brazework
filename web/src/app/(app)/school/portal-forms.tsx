@@ -1,9 +1,10 @@
 "use client";
-import { Check, FileUp, Loader2, Plus, Users, X } from "lucide-react";
+import { Check, FileUp, Loader2, Plus, RefreshCw, Users, X } from "lucide-react";
 import { useActionState, useId, useRef, useState, useTransition } from "react";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
-import { addFaculty, createClass, removeFaculty, setRoster, type PortalState } from "@/lib/school-portal";
+import { addFaculty, createClass, removeFaculty, setRoster, syncRoster, type PortalState } from "@/lib/school-portal";
+import { oneRosterClasses, type SyncClass } from "@/lib/oneroster";
 import { submitWithoutReset } from "@/lib/submit";
 
 // The school portal's forms (Your school): faculty start a class and paste or upload its roster; the
@@ -98,5 +99,39 @@ export function RemoveFaculty({ domain, email }: { domain: string; email: string
       <button type="button" disabled={pending} onClick={() => start(async () => { await removeFaculty(domain, email); })} className="font-medium text-danger">{pending ? "Removing…" : "Remove"}</button>
       <button type="button" onClick={() => setSure(false)} className="text-muted hover:text-text">Keep</button>
     </span>
+  );
+}
+
+// Roster sync from the student information system: the school's admin chooses the OneRoster CSVs
+// (classes, users, enrollments, and courses and academicSessions if they have them), sees what will
+// sync, and syncs. Teachers without an account yet get their classes when they sign in.
+export function RosterSyncForm({ domain }: { domain: string }) {
+  const id = useId();
+  const [found, setFound] = useState<{ classes: SyncClass[]; skipped: number; missing: string[] } | null>(null);
+  const [state, setState] = useState<PortalState>(idle);
+  const [pending, start] = useTransition();
+  return (
+    <div className="glass-card flex flex-col gap-3 rounded-xl p-5">
+      <p className="text-sm text-muted">Export OneRoster 1.1 CSV from your student information system (Banner, PeopleSoft, Workday Student and most others do), then choose the files: classes, users and enrollments, plus courses and academicSessions if you have them.</p>
+      <label htmlFor={id} className="inline-flex h-9 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-line px-3 text-sm text-text-2 transition hover:border-line-strong hover:text-text">
+        <FileUp className="size-4" aria-hidden="true" /> Choose the CSV files
+        <input id={id} type="file" multiple accept=".csv,text/csv" className="sr-only" onChange={async (e) => {
+          const files = Array.from(e.target.files ?? []);
+          const by: Record<string, string> = {};
+          for (const f of files) { const n = f.name.toLowerCase(); const key = ["academicsessions", "enrollments", "classes", "courses", "users"].find((k) => n.includes(k)); if (key) by[key] = await f.text(); }
+          const missing = ["classes", "users", "enrollments"].filter((k) => !by[k]);
+          if (missing.length) { setFound({ classes: [], skipped: 0, missing }); return; }
+          setFound({ ...oneRosterClasses({ classes: by.classes, users: by.users, enrollments: by.enrollments, courses: by.courses, academicSessions: by.academicsessions }), missing: [] });
+          setState(idle);
+        }} />
+      </label>
+      {found && (found.missing.length
+        ? <p role="alert" className="text-sm text-danger">Missing {found.missing.map((m) => `${m}.csv`).join(", ")}. Choose all the files at once.</p>
+        : <p className="text-sm text-text-2">{found.classes.length} {found.classes.length === 1 ? "class" : "classes"} with {new Set(found.classes.map((c) => c.teacher_email)).size} teachers and {new Set(found.classes.flatMap((c) => c.students)).size} students{found.skipped ? ` · ${found.skipped} left out (no teacher)` : ""}.</p>)}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" disabled={!found?.classes.length || pending} onClick={() => found && start(async () => setState(await syncRoster(domain, found.classes)))}>{pending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Sync the roster</Button>
+        <Status state={state} />
+      </div>
+    </div>
   );
 }

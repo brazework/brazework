@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Notifications" };
 
 type N = {
   id: number; actor_id: string | null; actor_first: string; actor_last: string;
-  kind: "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "class_announcement" | "assignment_posted" | "grade_released";
+  kind: "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "class_announcement" | "assignment_posted" | "grade_released" | "class_reply";
   post_id: string | null; community_id: string | null; milestone_id?: string | null; community_name: string; snippet: string; read: boolean; created_at: string;
 };
 
@@ -68,6 +68,7 @@ function describe(items: N[]) {
     // Brazework Courses (courses.sql): an announcement, a new assignment, a released grade.
     case "class_announcement": return { icon: Megaphone, href: `/c/${n.community_id}/course?tab=announcements`, text: <>{who} posted an announcement in <strong className="font-medium text-text">{n.community_name}</strong></>, quote: n.snippet, cta: "Read it" };
     case "assignment_posted": return { icon: ClipboardList, href: `/c/${n.community_id}/course?tab=assignments`, text: <>New assignment in <strong className="font-medium text-text">{n.community_name}</strong></>, quote: n.snippet, cta: "Open it" };
+    case "class_reply": return { icon: MessageSquare, href: `/c/${n.community_id}/course?tab=discussions`, text: <>{who} replied to your discussion in <strong className="font-medium text-text">{n.community_name}</strong></>, quote: n.snippet, cta: "Read it" };
     case "grade_released": return { icon: GraduationCap, href: `/c/${n.community_id}/course?tab=grades`, text: <>Your grade is out in <strong className="font-medium text-text">{n.community_name}</strong></>, quote: n.snippet, cta: "See it" };
   }
 }

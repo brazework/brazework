@@ -198,7 +198,7 @@ export function PostCard({ post, liked, saved = false, own = false, index, proje
       {showFiles && files.length > 0 && <div className="mt-4"><ProjectFiles projectId={post.project_id ?? null} items={files} me={own ? post.author_id : viewer?.id ?? ""} ownerId={post.author_id} variant="update" /></div>}
       {project && <BuildStrip project={project} own={own} />}
       <footer className="mt-3 flex items-center gap-0.5 text-sm text-faint">
-        <button onClick={() => like(!opt.liked)} aria-pressed={opt.liked} aria-label={opt.liked ? "Unlike" : "Like"} className="tap inline-flex h-9 items-center gap-1.5 rounded-lg px-3 transition hover:bg-hover hover:text-text active:scale-90">
+        <button onClick={() => like(!opt.liked)} aria-pressed={opt.liked} aria-label={`${opt.liked ? "Unlike" : "Like"} (${likeCount})`} className="tap inline-flex h-9 items-center gap-1.5 rounded-lg px-3 transition hover:bg-hover hover:text-text active:scale-90">
           <motion.span className="relative" animate={opt.liked ? { scale: [1, 1.35, 1] } : {}} transition={{ duration: 0.35 }}>
             {burst > 0 && <HeartBurst key={burst} />}
             <Heart className={cn("size-[18px] transition", opt.liked && "fill-[var(--accent)] text-accent")} />
