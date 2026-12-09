@@ -86,3 +86,13 @@ end $$;
 update public.profiles p set linkedin_url = 'https://www.linkedin.com/in/demo-' || lower(regexp_replace(p.first_name || '-' || p.last_name, '[^A-Za-z0-9-]', '', 'g'))
   where p.account_type = 'professional' and p.linkedin_url is null
     and exists (select 1 from auth.users u where u.id = p.id and u.email like '%@forge.test');
+
+-- Rhea Kapoor, a recruiter (BRA-125): a professional at Acme Aerospace, its admin beside Cara, not at
+-- any school. Her sidebar shows the Company group: Acme Aerospace and Find builders.
+update public.profiles set onboarded = true, field = 'Business & Entrepreneurship', headline = 'University recruiting · Acme Aerospace',
+  bio = 'I hire avionics and ML interns from student teams.', linkedin_url = coalesce(linkedin_url, 'https://www.linkedin.com/in/demo-rhea-kapoor')
+  where id = (select id from auth.users where email = 'rhea@acme.test');
+insert into public.organization_admins (org_id, uid)
+select o.id, u.id from public.organizations o, auth.users u
+ where o.name = 'Acme Aerospace' and o.type = 'company' and u.email = 'rhea@acme.test'
+on conflict do nothing;
