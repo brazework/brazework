@@ -81,6 +81,8 @@ begin
   end if;
   if addr !~* '^[^@\s]+@[a-z0-9.-]+\.[a-z]{2,}$' or char_length(addr) > 254 then raise exception 'That isn''t an email address.' using errcode = 'P0001'; end if;
   if char_length(role_t) < 2 or char_length(role_t) > 120 then raise exception 'Name the role, in a few words.' using errcode = 'P0001'; end if;
+  -- Two sends to the same applicant at once wait for each other, so only one check is ever open.
+  perform pg_advisory_xact_lock(hashtextextended('work_check:' || o.id || ':' || addr, 0));
   if exists (select 1 from public.work_checks where org_id = o.id and lower(email) = addr
              and state in ('sent', 'started', 'submitted') and expires_at > now()) then
     raise exception 'This applicant already has a check open. Wait for it, or withdraw it first.' using errcode = 'P0001';
@@ -210,7 +212,7 @@ end $$;
 create or replace function public.record_work_check_report(p_id uuid, p_result text, p_reasons jsonb, p_flags jsonb, p_report jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if p_result not in ('green', 'yellow', 'red') then raise exception 'A result is green, yellow or red.' using errcode = 'P0001'; end if;
+  if p_result is null or p_result not in ('green', 'yellow', 'red') then raise exception 'A result is green, yellow or red.' using errcode = 'P0001'; end if;
   if jsonb_typeof(p_reasons) <> 'array' or jsonb_array_length(p_reasons) not between 1 and 5 then
     raise exception 'A result comes with one to five reasons.' using errcode = 'P0001';
   end if;

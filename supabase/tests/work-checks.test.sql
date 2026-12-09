@@ -102,6 +102,7 @@ reset role;
 set local role service_role;
 select t.refused($$select public.record_work_check_report(current_setting('t.c1')::uuid, 'pass', '["x"]', '[]', '{}')$$, 'P0001', 'a result is green, yellow or red, never pass or fail');
 select t.refused($$select public.record_work_check_report(current_setting('t.c1')::uuid, 'green', '[]', '[]', '{}')$$, 'P0001', 'a result comes with reasons');
+select t.refused($$select public.record_work_check_report(current_setting('t.c1')::uuid, null, '["x"]', '[]', '{}')$$, 'P0001', 'a result can''t be left empty');
 select public.record_work_check_report(:'c1'::uuid, 'green', '["Wrote 90% of the commits.", "Answers match the code.", "A professor vouched."]', '[]', '{}');
 select t.refused($$select public.record_work_check_report(current_setting('t.c1')::uuid, 'red', '["x"]', '[]', '{}')$$, 'P0001', 'a result is recorded once');
 reset role;
@@ -133,4 +134,5 @@ select public.send_work_check('wc-acme', 'three@example.com', 'Firmware Intern')
 select t.ok(:'resent'::boolean, 'after it expires, the company can send the applicant a new one');
 reset role;
 
+\echo 'work-checks tests: all passed'
 rollback;
