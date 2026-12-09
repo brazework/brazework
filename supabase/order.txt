@@ -132,3 +132,4 @@ vouch-links
 profile-view-sharing
 evidence-scoped
 unsigned-shown
+signing-rate
