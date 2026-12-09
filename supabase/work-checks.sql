@@ -1,5 +1,5 @@
--- Step 124: work checks, a company asks a job applicant to show their work (Linear BRA-131, the
--- company-first direction, Josh 2026-12-08). Run after unsigned-shown.sql. Additive; safe to run again.
+-- Step 126: work checks, a company asks a job applicant to show their work (Linear BRA-131, the
+-- company-first direction, Josh 2026-12-08). Run after unsigned-reminder.sql. Additive; safe to run again.
 --
 -- The flow: a company admin sends a check to an applicant's email for a role. The server makes the link,
 -- arms the check with its sha256 (as vouch-links.sql does for asks) and emails it. The applicant opens it

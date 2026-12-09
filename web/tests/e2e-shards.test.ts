@@ -66,6 +66,7 @@ const ON_MAIN: [string, string][] = [
   ["e2e/zx-class-signoffs.cjs", "b3"],
   ["e2e/zy-home-balance.cjs", "b1"],
   ["e2e/zz-signed-result.cjs", "b1"],
+  ["e2e/zz-unsigned-email.cjs", "b2"],
   ["e2e/g-account.cjs", "b7"],
   ["e2e/zj-milestone-log.cjs", "b3"],
 ];
@@ -73,7 +74,7 @@ const ON_MAIN: [string, string][] = [
 test("browser journeys match main, each in exactly one shard", () => {
   check();
   assert.equal(browser.length, ON_MAIN.length);
-  assert.equal(ON_MAIN.length, 54); // 52 until f-dock went (BRA-14); 49 after the course journeys went (BRA-12); 50 with zw-campus-admins (BRA-7); 51 with zs-sponsors (BRA-32); 52 with zx-class-signoffs (BRA-9); 53 with zy-home-balance (BRA-81); 54 with zz-signed-result (BRA-100)
+  assert.equal(ON_MAIN.length, 55); // 55 with zz-unsigned-email (BRA-115); 52 until f-dock went (BRA-14); 49 after the course journeys went (BRA-12); 50 with zw-campus-admins (BRA-7); 51 with zs-sponsors (BRA-32); 52 with zx-class-signoffs (BRA-9); 53 with zy-home-balance (BRA-81); 54 with zz-signed-result (BRA-100)
   assert.deepEqual(
     browser.map((row) => [row.file, row.shard]),
     ON_MAIN,
@@ -87,11 +88,11 @@ test("browser journeys match main, each in exactly one shard", () => {
     assert.deepEqual(specsFor(shard), files);
     covered += files.length;
   }
-  assert.equal(covered, 54);
+  assert.equal(covered, 55);
   assert.deepEqual(shardIds(), ["sql", "b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
   assert.deepEqual(
     ["b1", "b2", "b3", "b4", "b5", "b6", "b7"].map((id) => specsFor(id).length),
-    [5, 8, 8, 8, 8, 8, 9], // b1 has zz-signed-result (BRA-100) and zy-home-balance (BRA-81); b6 had 9 before f-dock went (BRA-14); b3 and b5 had 8 before the course journeys went (BRA-12); b5 has zw-campus-admins (BRA-7); b1 has zs-sponsors (BRA-32); b3 has zx-class-signoffs (BRA-9)
+    [5, 9, 8, 8, 8, 8, 9], // b2 has zz-unsigned-email (BRA-115); b1 has zz-signed-result (BRA-100) and zy-home-balance (BRA-81); b6 had 9 before f-dock went (BRA-14); b3 and b5 had 8 before the course journeys went (BRA-12); b5 has zw-campus-admins (BRA-7); b1 has zs-sponsors (BRA-32); b3 has zx-class-signoffs (BRA-9)
   );
 });
 
@@ -164,7 +165,7 @@ test("the sql shard is every database rule test on disk", () => {
     .sort();
   const listed = sqlTests().map((path) => path.split("/").pop());
   assert.deepEqual(listed, onDisk);
-  assert.equal(onDisk.length, 97); // Includes evidence-scoped (122), unsigned-shown (123) and work-checks (124).
+  assert.equal(onDisk.length, 99); // Includes evidence-scoped (122), unsigned-shown (123), signing-rate (124), unsigned-reminder (125) and work-checks (126).
   assert.equal(specsFor("sql").length, onDisk.length);
 });
 
