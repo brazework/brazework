@@ -13,6 +13,7 @@ import { cn } from "@/lib/forge";
 const LINKS = [
   { href: "#build", label: "The work" },
   { href: "#how", label: "How it works" },
+  { href: "/companies", label: "For companies" },
   { href: "/schools", label: "For schools" },
   { href: "/pricing", label: "Pricing" },
 ];
