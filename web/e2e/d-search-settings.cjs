@@ -123,6 +123,20 @@ const pw = require("playwright-core");
     await josh.waitForURL(/\/login/, { timeout: 10000 });
   }, josh);
   const cara = await as(b, "cara@forge.test");
+  await step("a company's admin reaches the company and Find builders from the sidebar; others see no Company group (BRA-125)", async () => {
+    await go(cara, "/feed");
+    const group = cara.getByTestId("sidebar-company");
+    await group.getByRole("link", { name: "Acme Aerospace" }).click();
+    await cara.waitForURL(/\/org$/, { timeout: 15000 });
+    await cara.getByText("Verified company").first().waitFor();
+    await group.getByRole("link", { name: "Find builders" }).click();
+    await cara.waitForURL(/\/talent$/, { timeout: 15000 });
+    await cara.getByRole("heading", { name: "Find builders" }).waitFor();
+    const m = await as(b, "maya@forge.test");
+    await go(m, "/feed");
+    await m.getByRole("navigation", { name: "Main" }).first().waitFor();
+    if (await m.getByTestId("sidebar-company").count()) throw new Error("Maya runs no company; she should see no Company group");
+  }, cara);
   await step("a verified company finds Ben by verified work, never his private milestone", async () => {
     await go(cara, "/talent?q=labview");
     const card = cara.locator("article").filter({ hasText: "Ben Cho" });
