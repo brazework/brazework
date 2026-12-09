@@ -74,6 +74,8 @@ export const browser = [
   // Last in the plan on purpose: its name sorts before h-challenges, and the shard must not follow that sort.
   { file: "e2e/g-account.cjs", shard: "b7" },
   { file: "e2e/zj-milestone-log.cjs", shard: "b3" },
+  // BRA-132: an applicant's work check on a phone, against a stand-in GitHub. b1: the lightest shard.
+  { file: "e2e/zz-work-check.cjs", shard: "b1" },
 ];
 
 // The fast gate (Linear FIX-315): the pull request check that blocks a merge. Every SQL rule test
