@@ -50,7 +50,7 @@ async function SignedInShell() {
   if (!profile?.onboarded) redirect("/onboarding");
 
   // What's waiting for you, shown as badges across the app (supabase/activity.sql, messages.sql).
-  const { clubProfile, media, schoolPortal } = await dbFeatures();
+  const { clubProfile, media, schoolPortal, workChecks } = await dbFeatures();
   const [counts, cl, pr, sc, cls, seen, og] = await Promise.all([
     // Shared with the place tabs above the page (lib/badges.ts): one set of queries per render.
     loadBadges(),
@@ -76,7 +76,7 @@ async function SignedInShell() {
   type OrgRef = { name: string; verification_status: string };
   const orgRow = ((og.data ?? []) as unknown as { organizations: OrgRef | OrgRef[] | null }[])[0]?.organizations;
   const org = Array.isArray(orgRow) ? orgRow[0] : orgRow;
-  const company = org ? { name: org.name, verified: org.verification_status === "verified" } : null;
+  const company = org ? { name: org.name, verified: org.verification_status === "verified", checks: workChecks } : null;
   const myBuilds = ((pr.data ?? []) as { id: string; title: string }[]).map((p) => ({ id: p.id, name: p.title }));
   type ClubRef = { id: string; name: string; logo_path?: string | null; cover_path?: string | null };
   const myClubs = ((cl.data ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])
