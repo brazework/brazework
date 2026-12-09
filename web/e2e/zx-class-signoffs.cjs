@@ -222,7 +222,8 @@ const phoneFits = async (p) => { const w = await p.evaluate(() => document.docum
   await step("the dean's School page and evidence export show both; the private result stays private", async () => {
     const d = await as(b, dean);
     try {
-      await go(d, "/school");
+      // The plan and result sign-offs moved to the portal's Capstone tab (Sponsors for the school's admins).
+      await go(d, "/school?tab=capstone");
       const s = d.locator("#class-signoffs");
       await s.getByText("Class projects, signed at the start and the end").waitFor({ timeout: 20000 });
       await s.getByText(`Plan: ${projectTitle}`).waitFor();

@@ -6,6 +6,16 @@ import { MAX_TURN, type CardOutcome, type OfferedChoice, type ThreadTurn } from 
 // server and tests share it (tests/ember-bar.test.ts).
 
 export const ASK_PLACEHOLDER = "Ask Torch, or tell it what you did…";
+// On the school portal the people reading are mostly faculty and the school's offices, who come to look
+// someone or something up, not to log their own work. The bar does the same; only its words change.
+// (Search covers people, clubs, projects, events and posts; classes aren't in it, so it doesn't say so.)
+export const SCHOOL_PLACEHOLDER = "Search people, clubs and projects, or ask Torch…";
+
+/** What the bar says on this page. */
+export function askPlaceholder(path: string): string {
+  const at = path.replace(/[?#].*$/, "");
+  return at === "/school" || at.startsWith("/school/") ? SCHOOL_PLACEHOLDER : ASK_PLACEHOLDER;
+}
 
 // Hand a question to the Ask Torch bar from anywhere on the page (the goal card's "Do it with Torch"):
 // the bar asks it and its answer, with its cards to approve, opens right there. Client only.

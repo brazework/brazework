@@ -10,7 +10,7 @@ import { ConnectDialog } from "@/components/network/connect-dialog";
 import { Avatar } from "@/components/ui";
 import { Ember } from "@/components/ember/ember";
 import { membersLabel, PRIVACY_LABEL } from "@/lib/communities";
-import { ASK_PLACEHOLDER, askShortcut } from "@/lib/ember-bar";
+import { askPlaceholder, askShortcut } from "@/lib/ember-bar";
 import { cn } from "@/lib/forge";
 import { respondToRequest, sendConnectionRequest } from "@/lib/network";
 import { searchForge, type CommunityHit, type PersonHit, type SearchResults } from "@/lib/search";
@@ -110,7 +110,7 @@ export function GlobalSearch({ onAsk, asking = false, joined = false }: { onAsk?
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder={onAsk ? ASK_PLACEHOLDER : "Ask Torch, search, or jump anywhere"}
+          placeholder={onAsk ? askPlaceholder(path) : "Ask Torch, search, or jump anywhere"}
           autoComplete="off"
           aria-controls={showPanel ? listId : undefined}
           className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"

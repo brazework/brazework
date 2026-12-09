@@ -8,7 +8,7 @@ import { shortDay as day, signoffCounts, signoffLine, type BoardRow } from "@/li
 // class project the reader can read, the professor's signature on the team's plan and on the result,
 // with who signed and when. A project the reader can't read isn't listed (the database decides).
 
-function Mark({ ok, label, wait }: { ok: boolean; label: string; wait?: boolean }) {
+export function Mark({ ok, label, wait }: { ok: boolean; label: string; wait?: boolean }) {
   return (
     <span className={ok ? "inline-flex items-center gap-1 text-ok" : wait ? "inline-flex items-center gap-1 text-text-2" : "inline-flex items-center gap-1 text-faint"}>
       {ok ? <BadgeCheck className="size-3.5" aria-hidden="true" /> : <span aria-hidden="true" className={wait ? "block size-3 rounded-full border-2 border-dashed border-wait" : "block size-3 rounded-full border border-line-strong"} />}

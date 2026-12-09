@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { copilotRequest } from "@/lib/copilot-request";
-import { ASK_PLACEHOLDER, BAR_TURNS, askShortcut, barHistory, cardLabels, cardSummary, pageContext, pickedFrom, carryOnSteps, followsAfter, FOLLOWS_PER_ASK, type BarTurn } from "@/lib/ember-bar";
+import { ASK_PLACEHOLDER, SCHOOL_PLACEHOLDER, askPlaceholder, BAR_TURNS, askShortcut, barHistory, cardLabels, cardSummary, pageContext, pickedFrom, carryOnSteps, followsAfter, FOLLOWS_PER_ASK, type BarTurn } from "@/lib/ember-bar";
 import { threadMessages, type CardOutcome } from "@/lib/ember-thread";
 
 test("the bar knows the project, club or event it's on, from the path", () => {
@@ -47,6 +47,17 @@ test("a card in the page says what it does; elsewhere it's unchanged", () => {
   assert.deepEqual(cardLabels("signature", false), { confirm: "Ask them to sign", edit: null, dismiss: "Dismiss" });
   assert.deepEqual(cardLabels("signature", true), { confirm: "Ask them to sign", edit: "Edit", dismiss: "Not now" });
   assert.equal(ASK_PLACEHOLDER, "Ask Torch, or tell it what you did…");
+});
+
+test("on the school portal the bar reads as a lookup for faculty and offices; everywhere else as before", () => {
+  assert.equal(askPlaceholder("/school"), SCHOOL_PLACEHOLDER);
+  assert.equal(askPlaceholder("/school?tab=classes"), SCHOOL_PLACEHOLDER);
+  assert.equal(askPlaceholder("/school/evidence"), SCHOOL_PLACEHOLDER);
+  assert.equal(askPlaceholder("/schools"), ASK_PLACEHOLDER);
+  assert.equal(askPlaceholder("/feed"), ASK_PLACEHOLDER);
+  assert.equal(askPlaceholder("/c/abc"), ASK_PLACEHOLDER);
+  // It never promises classes: search doesn't cover them (lib/search.ts).
+  assert.doesNotMatch(SCHOOL_PLACEHOLDER, /class/i);
 });
 
 test("the request carries the page, and refuses an id that isn't one", () => {

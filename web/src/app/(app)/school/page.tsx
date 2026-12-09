@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { SchoolSponsors } from "@/components/app/sponsors-engaged";
+import { CapstoneBoard } from "@/components/app/capstone-board";
+import { capstoneClasses } from "@/lib/capstone-board";
 import { NextStrip, nextButtonCls } from "@/components/app/next-strip";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
 import { RecordChip } from "@/components/app/record-chips";
@@ -39,7 +41,10 @@ export const metadata: Metadata = { title: "Your school" };
 // - Admin: faculty, colleges and departments, and who runs each (the school's admins).
 // It re-renders as work moves (LiveRefresh), so a signature or a new class project shows without a reload.
 
-type Tab = "overview" | "classes" | "clubs" | "admin";
+// Capstone and Evidence (2026-12-09): the offices /schools promises get a tab each. Capstone (called
+// Sponsors for the school's admins, as /schools names corporate relations) shows each team's plan,
+// result and sponsor; Evidence holds the export and the signed-work analytics for the dean's office.
+type Tab = "overview" | "classes" | "capstone" | "evidence" | "clubs" | "admin";
 
 export default function SchoolPage({ searchParams }: PageProps<"/school">) {
   return (
@@ -184,9 +189,17 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   // getting only the classes and clubs placed in their unit (supabase/evidence-scoped.sql). View-only
   // staff don't: named records leave only through an admin.
   const canExport = runs || (evidenceScoped && isStaff && scope.some((r) => r.my_role === "admin"));
+  // The capstone view's classes: the ones you teach, and for the school's admins every class.
+  const capstone = capstoneClasses([
+    ...teaching.map((c) => ({ id: c.id, name: c.name, course: courseOf(c), term: c.term })),
+    ...(runs && overview ? overview.by_class.map((c) => ({ id: c.id, name: c.name, course: courseOf(c), term: c.term })) : []),
+  ], terms[0]);
+  const showCapstone = runs || teaching.length > 0;
   const tabs: { id: Tab; label: string; href: string; count?: number }[] = [
     { id: "overview", label: "Overview", href: "/school" },
     { id: "classes", label: "Classes", href: "/school?tab=classes" },
+    ...(showCapstone ? [{ id: "capstone" as const, label: runs ? "Sponsors" : "Capstone", href: "/school?tab=capstone" }] : []),
+    ...(canExport ? [{ id: "evidence" as const, label: "Evidence", href: "/school?tab=evidence" }] : []),
     { id: "clubs", label: "Clubs", href: "/school?tab=clubs", count: actionable.length || undefined },
     ...(admin ? [{ id: "admin" as const, label: "Admin", href: "/school?tab=admin" }] : []),
   ];
@@ -422,30 +435,6 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
             </section>
           )}
 
-          {/* Class projects signed by the professor at the start (the plan) and the end (the result),
-              class-signoffs.sql, BRA-9. The export marks each one in its "Class sign-off" column. */}
-          {runs && overview && overview.plans_signed !== undefined && (
-            <section id="class-signoffs" aria-labelledby="class-signoffs-h" className="scroll-mt-24">
-              <SectionHead id="class-signoffs-h" title="Class projects, signed at the start and the end" note="The professor signs each team's plan and its result. Helps as evidence for ABET; the export lists every signature" />
-              <Ledger label="Class projects, signed at the start and the end" cells={[
-                { label: "Class projects", value: overview.class_projects, href: "/school?tab=classes" },
-                { label: "Plans signed", value: overview.plans_signed, tone: overview.plans_signed ? "ok" : undefined, hint: "At the start" },
-                { label: "Signed at the end", value: overview.results_signed ?? 0, tone: overview.results_signed ? "ok" : undefined, hint: "The result, by the professor" },
-              ]} />
-              {classSigned.length > 0 && (
-                <Rows label="Signed lately at the start and the end" className="mt-3">
-                  {classSigned.map((e, i) => (
-                    <Row key={`${e.signoff}-${e.milestone_id ?? i}`} href={placeHref(e.setting)}
-                      leading={<BadgeCheck className="size-4 text-ok" />}
-                      title={e.signoff === "plan" ? `Plan: ${e.project || "a class project"}` : e.milestone}
-                      meta={`${e.student} · ${e.setting}${e.verified_by ? ` · signed by ${e.verified_by}` : ""}`}
-                      columns={<><span className="text-faint">{e.signoff === "plan" ? "Start" : "End"}</span>{e.verified_on && <span className="tabular-nums">{new Date(`${e.verified_on}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</span>}</>} />
-                  ))}
-                </Rows>
-              )}
-            </section>
-          )}
-
           {/* A college or department's people: their part of the school, as the campus sees the whole. */}
           {scoped && (
             <section aria-labelledby="my-part-h">
@@ -464,35 +453,6 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
             </section>
           )}
 
-          {/* Analytics for the school's admins: from the evidence export, never the work itself. */}
-          {runs && overview && (
-            <section id="analytics" aria-labelledby="analytics-h" className="@container scroll-mt-24">
-              <SectionHead id="analytics-h" title="Signed work at your school" note="The last 12 weeks, classes and verified clubs" action={<Legend waiting={false} />} />
-              <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
-                <ChartCard title="Signed each week" aside={weekHint(schoolWeeks)}>
-                  <WeekChart weeks={schoolWeeks} label="Signed milestones per week" waiting={false} height={148} entries={schoolEntries} />
-                </ChartCard>
-                <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-1">
-                  <ChartCard title="Classes with signed work">
-                    <Ring part={classesWithSigned} whole={overview.by_class.length} label={classesWithSigned === overview.by_class.length && classesWithSigned ? "Every class" : "Have signed work"} size={72} />
-                  </ChartCard>
-                  <ChartCard title="Students with signed work">
-                    <Figure value={studentsWithSigned} label="Have signed work on their record" hint="Across classes and verified clubs" tone={studentsWithSigned ? "ok" : undefined} />
-                  </ChartCard>
-                </div>
-              </div>
-              <div className="mt-3 grid grid-cols-1 gap-3 @2xl:grid-cols-2">
-                <ChartCard title="Where work gets signed" aside={`${bySetting.length} ${bySetting.length === 1 ? "place" : "places"}`}>
-                  <BarList rows={settingRows} label="Signed milestones by class and club" empty="Nothing signed yet. Classes and verified clubs show here as their work is signed." />
-                </ChartCard>
-                <ChartCard title="Who signs" aside="Faculty and club officers">
-                  <BarList rows={signerRows} label="Signatures by signer" empty="No one has signed yet." />
-                </ChartCard>
-              </div>
-            </section>
-          )}
-
-          {runs && <Suspense fallback={null}><SchoolSponsors domain={domain} /></Suspense>}
 
           {/* Analytics for faculty: their classes. */}
           {teaching.length > 0 && (
@@ -637,6 +597,77 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
             <section aria-labelledby="all-classes-h">
               <SectionHead id="all-classes-h" title="Every class at your school" count={overview.by_class.length} note="Totals only: class work stays with its students and faculty" />
               <SchoolClassRows rows={overview.by_class} />
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === "capstone" && showCapstone && (
+        <div className="flex flex-col gap-8">
+          {/* Class projects signed by the professor at the start (the plan) and the end (the result),
+              class-signoffs.sql, BRA-9. The export marks each one in its "Class sign-off" column. */}
+          {runs && overview && overview.plans_signed !== undefined && (
+            <section id="class-signoffs" aria-labelledby="class-signoffs-h" className="scroll-mt-24">
+              <SectionHead id="class-signoffs-h" title="Class projects, signed at the start and the end" note="The professor signs each team's plan and its result. Helps as evidence for ABET; the export lists every signature" />
+              <Ledger label="Class projects, signed at the start and the end" cells={[
+                { label: "Class projects", value: overview.class_projects, href: "/school?tab=classes" },
+                { label: "Plans signed", value: overview.plans_signed, tone: overview.plans_signed ? "ok" : undefined, hint: "At the start" },
+                { label: "Signed at the end", value: overview.results_signed ?? 0, tone: overview.results_signed ? "ok" : undefined, hint: "The result, by the professor" },
+              ]} />
+              {classSigned.length > 0 && (
+                <Rows label="Signed lately at the start and the end" className="mt-3">
+                  {classSigned.map((e, i) => (
+                    <Row key={`${e.signoff}-${e.milestone_id ?? i}`} href={placeHref(e.setting)}
+                      leading={<BadgeCheck className="size-4 text-ok" />}
+                      title={e.signoff === "plan" ? `Plan: ${e.project || "a class project"}` : e.milestone}
+                      meta={`${e.student} · ${e.setting}${e.verified_by ? ` · signed by ${e.verified_by}` : ""}`}
+                      columns={<><span className="text-faint">{e.signoff === "plan" ? "Start" : "End"}</span>{e.verified_on && <span className="tabular-nums">{new Date(`${e.verified_on}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}</span>}</>} />
+                  ))}
+                </Rows>
+              )}
+            </section>
+          )}
+
+          <Suspense fallback={<Skeleton className="h-40" />}><CapstoneBoard classes={capstone} /></Suspense>
+
+          {runs && <Suspense fallback={null}><SchoolSponsors domain={domain} /></Suspense>}
+        </div>
+      )}
+
+      {tab === "evidence" && canExport && (
+        <div className="flex flex-col gap-8">
+          {/* The accreditation export (BRA-102) and what it holds, for the dean's office. */}
+          <section aria-labelledby="evidence-h">
+            <SectionHead id="evidence-h" title="Evidence for accreditation" note={runs ? "Every signed milestone at your school" : "Every signed milestone in the classes and clubs placed in your part of the school"}
+              action={<a href="/school/evidence" download className={btnCls}><Download /> Export evidence</a>} />
+            <p className="max-w-2xl text-[14px] text-text-2">The export is a spreadsheet with one row per signed result: the student, the class or club, the project, who signed it with their role, the date, and whether it was a professor&apos;s sign-off on the team&apos;s plan or its result. It helps as evidence for ABET; it doesn&apos;t replace your assessment. What a student keeps private stays out of it.</p>
+          </section>
+
+          {/* Analytics for the school's admins: from the evidence export, never the work itself. */}
+          {runs && overview && (
+            <section id="analytics" aria-labelledby="analytics-h" className="@container scroll-mt-24">
+              <SectionHead id="analytics-h" title="Signed work at your school" note="The last 12 weeks, classes and verified clubs" action={<Legend waiting={false} />} />
+              <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
+                <ChartCard title="Signed each week" aside={weekHint(schoolWeeks)}>
+                  <WeekChart weeks={schoolWeeks} label="Signed milestones per week" waiting={false} height={148} entries={schoolEntries} />
+                </ChartCard>
+                <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-1">
+                  <ChartCard title="Classes with signed work">
+                    <Ring part={classesWithSigned} whole={overview.by_class.length} label={classesWithSigned === overview.by_class.length && classesWithSigned ? "Every class" : "Have signed work"} size={72} />
+                  </ChartCard>
+                  <ChartCard title="Students with signed work">
+                    <Figure value={studentsWithSigned} label="Have signed work on their record" hint="Across classes and verified clubs" tone={studentsWithSigned ? "ok" : undefined} />
+                  </ChartCard>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-3 @2xl:grid-cols-2">
+                <ChartCard title="Where work gets signed" aside={`${bySetting.length} ${bySetting.length === 1 ? "place" : "places"}`}>
+                  <BarList rows={settingRows} label="Signed milestones by class and club" empty="Nothing signed yet. Classes and verified clubs show here as their work is signed." />
+                </ChartCard>
+                <ChartCard title="Who signs" aside="Faculty and club officers">
+                  <BarList rows={signerRows} label="Signatures by signer" empty="No one has signed yet." />
+                </ChartCard>
+              </div>
             </section>
           )}
         </div>

@@ -69,8 +69,10 @@ export function placeFor(path: string, places: Place[] = PLACES): Place | null {
 }
 
 /** The place a path lights up. A class's page (/c/<id>) shares its route with clubs, but for someone at
- * a school it belongs to School, beside the class in the sidebar. */
-export function placeIdFor(path: string, places: Place[], classIds: string[] = []): PlaceId | undefined {
+ * a school it belongs to School, beside the class in the sidebar. A company's admin has the company's
+ * pages (/org, /org/checks) in a section of their own, which lights itself, so Clubs stays dark there. */
+export function placeIdFor(path: string, places: Place[], classIds: string[] = [], company = false): PlaceId | undefined {
+  if (company && onPage(path, "/org")) return undefined;
   if (places.some((p) => p.id === "school") && classIds.some((id) => onPage(path, `/c/${id}`))) return "school";
   return placeFor(path, places)?.id;
 }

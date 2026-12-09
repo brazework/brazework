@@ -76,3 +76,14 @@ test("a class's page lights up School for someone at a school, and a club's page
   // Not at a school: no School place, so a class (if they can open one) stays under Clubs.
   assert.equal(placeIdFor("/c/class1", PLACES, ["class1"]), "clubs");
 });
+
+test("a company's admin: its pages light their own section, not Clubs; everyone else's /org stays in Clubs", () => {
+  assert.equal(placeIdFor("/org", PLACES, [], true), undefined);
+  assert.equal(placeIdFor("/org/checks", PLACES, [], true), undefined);
+  assert.equal(placeIdFor("/org/checks/abc", placesFor(true), [], true), undefined);
+  // A company admin elsewhere in the app: places as before.
+  assert.equal(placeIdFor("/communities", PLACES, [], true), "clubs");
+  assert.equal(placeIdFor("/feed", PLACES, [], true), "home");
+  // No company: /org (a school's official account) is still under Clubs.
+  assert.equal(placeIdFor("/org", PLACES), "clubs");
+});
