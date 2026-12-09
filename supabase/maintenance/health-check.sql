@@ -125,7 +125,8 @@ from (values
     and to_regprocedure('public.set_profile_view_sharing(boolean)') is not null
     and to_regprocedure('public.my_profile_view_sharing()') is not null),
   (122, 'evidence-scoped', to_regprocedure('public.evidence_scoped_ready()') is not null),
-  (123, 'unsigned-shown', to_regprocedure('public.unsigned_shown_ready()') is not null)
+  (123, 'unsigned-shown', to_regprocedure('public.unsigned_shown_ready()') is not null),
+  (124, 'work-checks', to_regprocedure('public.work_checks_ready()') is not null)
 ) as s(step, file, present)
 order by step;
 
