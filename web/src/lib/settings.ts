@@ -204,6 +204,14 @@ export async function saveDraftReminder(on: boolean): Promise<SettingsState> {
   return { ok: true, message: on ? "We'll email you once a day when your tools notice something." : "Daily draft emails are off." };
 }
 
+export async function saveUnsignedReminder(on: boolean): Promise<SettingsState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const { error } = await supabase.rpc("save_unsigned_reminder", { p_on: !!on });
+  if (error) return { ok: false, message: friendlyError(error) };
+  return { ok: true, message: on ? "We'll email you once a week when a result is waiting to be signed." : "The weekly not-signed-yet email is off." };
+}
+
 export async function saveEmailAlerts(kinds: { messages: boolean; requests: boolean; comments: boolean }): Promise<SettingsState> {
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };

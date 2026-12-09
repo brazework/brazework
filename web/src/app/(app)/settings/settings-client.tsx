@@ -10,7 +10,7 @@ import { ALL_TOPICS, FIELDS, TOPICS, cn, type Profile } from "@/lib/forge";
 import { LINKEDIN_PLACEHOLDER, LINKEDIN_PRIVATE, LINKEDIN_WHY } from "@/lib/linkedin";
 import { gradYearOptions } from "@/lib/profile-meta";
 import { deleteAllChats } from "@/lib/copilot-chats";
-import { changePassword, deleteAccount, saveDraftReminder, saveEmailAlerts, saveEmailPrefs, saveMessageSettings, saveProfileSettings, type SettingsState, unblockPerson } from "@/lib/settings";
+import { changePassword, deleteAccount, saveDraftReminder, saveUnsignedReminder, saveEmailAlerts, saveEmailPrefs, saveMessageSettings, saveProfileSettings, type SettingsState, unblockPerson } from "@/lib/settings";
 import { submitWithoutReset } from "@/lib/submit";
 
 const init: SettingsState = { ok: false, message: "" };
@@ -300,8 +300,9 @@ const ALERT_KINDS: { key: keyof EmailAlerts; title: string; desc: string }[] = [
   { key: "comments", title: "Comments on your posts", desc: "When someone comments on something you posted." },
 ];
 
-export function EmailSettings({ weekly, alerts, dailyDrafts }: { weekly: boolean; alerts?: EmailAlerts; dailyDrafts?: boolean }) {
+export function EmailSettings({ weekly, alerts, dailyDrafts, unsignedWeekly }: { weekly: boolean; alerts?: EmailAlerts; dailyDrafts?: boolean; unsignedWeekly?: boolean }) {
   const [on, setOn] = useState(weekly);
+  const [unsigned, setUnsigned] = useState(unsignedWeekly);
   const [daily, setDaily] = useState(dailyDrafts);
   const [kinds, setKinds] = useState<EmailAlerts | undefined>(alerts);
   const [msg, setMsg] = useState<SettingsState>(init);
@@ -318,6 +319,12 @@ export function EmailSettings({ weekly, alerts, dailyDrafts }: { weekly: boolean
         <span><span className="text-sm font-medium">Your week, by email</span><span className="block text-sm text-faint">Once a week: what&apos;s waiting on you and what happened in your clubs. Never sent when there&apos;s nothing to say.</span></span>
         <input id="email-weekly" type="checkbox" role="switch" checked={on} disabled={pending} onChange={(e) => { const v = e.target.checked; setOn(v); start(async () => setMsg(await saveEmailPrefs(v))); }} className="mt-1 size-5 shrink-0 accent-[var(--text)]" />
       </label>
+      {unsigned !== undefined && (
+        <label className="flex items-start justify-between gap-4">
+          <span><span className="text-sm font-medium">Not signed yet, weekly</span><span className="block text-sm text-faint">Once a week, when a result you logged a few days ago still has no one asked to sign it. Never sent when there&apos;s nothing waiting.</span></span>
+          <input id="email-unsigned-weekly" type="checkbox" role="switch" checked={unsigned} disabled={pending} onChange={(e) => { const v = e.target.checked; setUnsigned(v); start(async () => setMsg(await saveUnsignedReminder(v))); }} className="mt-1 size-5 shrink-0 accent-[var(--text)]" />
+        </label>
+      )}
       {kinds && (
         <>
           <p className="mt-2 text-sm text-faint">When you&apos;re away: one email at most every hour, only for what you haven&apos;t seen in the app.</p>

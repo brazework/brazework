@@ -70,6 +70,7 @@ export const browser = [
   { file: "e2e/zy-home-balance.cjs", shard: "b1" },
   // BRA-100: seeds Demo University into its runner's stack (e2e/demo-university.sh). b1: the lightest shard.
   { file: "e2e/zz-signed-result.cjs", shard: "b1" },
+  { file: "e2e/zz-unsigned-email.cjs", shard: "b2" },
   // Last in the plan on purpose: its name sorts before h-challenges, and the shard must not follow that sort.
   { file: "e2e/g-account.cjs", shard: "b7" },
   { file: "e2e/zj-milestone-log.cjs", shard: "b3" },
