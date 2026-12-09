@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { answersLine } from "@/lib/work-check-report";
 import { STATUS_COPY, buildWorkCheckEmail, canWithdraw, counts, repoName, reportFrom, sentLine, shortDate, type CheckStatus, type OrgWorkCheck } from "@/lib/work-check";
 
 const base: OrgWorkCheck = {
@@ -65,12 +66,25 @@ test("a sparse report still renders, and a link that isn't a GitHub project is n
   const r = reportFrom({ ...base, report: {}, authorship: null, flags: null, repo_url: "https://evil.example/x", questions: [{ q: "Why?" }], answers: null })!;
   assert.equal(r.repoUrl, "");
   assert.equal(r.report.project.name, "Their project");
-  assert.deepEqual(r.report.questions, [{ q: "Why?", answer: "", matches: false, note: "" }]);
+  assert.deepEqual(r.report.questions, [{ q: "Why?", answer: "", matches: null, note: "" }]);
   assert.equal(r.report.authorship.proven, false);
   assert.deepEqual(r.followUps, []);
   assert.equal(repoName("https://github.com/demo/rover"), "demo/rover");
   assert.equal(shortDate("nope"), "");
   assert.equal(shortDate("2026-12-08T23:30:00Z", false), "Dec 8");
+});
+
+test("an answer Torch left no note on is unknown, never thin, and the count is left out", () => {
+  const none = reportFrom({ ...base, report: {} })!;
+  assert.deepEqual(none.report.questions.map((q) => q.matches), [null, null]);
+  assert.equal(answersLine(none.report.questions), "");
+  const partial = reportFrom({ ...base, report: { notes: [{ matches: true, note: "Two loops in loop.c." }] } })!;
+  assert.deepEqual(partial.report.questions.map((q) => q.matches), [true, null]);
+  assert.equal(answersLine(partial.report.questions), "");
+  // A note that doesn't say either way counts as no note.
+  const vague = reportFrom({ ...base, report: { notes: [{ note: "Hmm." }, { matches: "yes", note: "" }] } })!;
+  assert.deepEqual(vague.report.questions.map((q) => q.matches), [null, null]);
+  assert.equal(answersLine(reportFrom(base)!.report.questions), "1 of 2 answers match the code.");
 });
 
 test("the work-check pages say \"background check\" only to say it isn't one, and never \"screening\"", () => {

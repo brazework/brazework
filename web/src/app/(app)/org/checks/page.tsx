@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState, PageHeader, Skeleton } from "@/components/app/page-ui";
 import { cn } from "@/lib/forge";
@@ -48,11 +48,13 @@ function Count({ n, label }: { n: number; label: string }) {
 async function Checks() {
   const { viewer, company, on } = await myCompany();
   if (!viewer.user) redirect("/login");
-  if (!company || !on) {
+  // Only a company's admins have a Checks page; anyone else gets the same 404 as someone else's report.
+  if (!company) notFound();
+  if (!on) {
     return (
       <>
-        <PageHeader title={TITLE} subtitle={HOW} back={{ href: "/org", label: company?.name ?? "Your organization" }} />
-        <EmptyState title="Work checks open once your company is verified" body={company ? "Only a verified company's admins can send them." : "Register your company first. Its admins send work checks."} action={<Link href="/org" className="text-sm font-medium underline underline-offset-2">Go to your organization</Link>} />
+        <PageHeader title={TITLE} subtitle={HOW} back={{ href: "/org", label: company.name }} />
+        <EmptyState title="Work checks open once your company is verified" body="Only a verified company's admins can send them." action={<Link href="/org" className="text-sm font-medium underline underline-offset-2">Go to your organization</Link>} />
       </>
     );
   }

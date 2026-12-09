@@ -27,11 +27,18 @@ export async function sendWorkCheck({ supabase, user }: Viewer, orgId: string, e
 
   const { data: id, error } = await supabase.rpc("send_work_check", { p_org: orgId, p_email: email, p_role: role });
   if (error || !id) return { ok: false, message: error ? reason(error) : "We couldn't send the check. Try again in a moment." };
-  const withdraw = () => supabase.rpc("withdraw_work_check", { p_id: id });
+  // Close a check whose link never went out. If even that fails, say so: it would hold the applicant's
+  // one open check until it expires.
+  const withdraw = async () => {
+    const { error: e } = await supabase.rpc("withdraw_work_check", { p_id: id });
+    if (e) console.error("work check: couldn't withdraw an unsent check", id, e.code);
+    return !e;
+  };
+  const stuck = " It may show as Sent in your list: withdraw it there before you send again.";
 
   const token = randomBytes(32).toString("base64url");
   const { error: armError } = await admin.rpc("arm_work_check", { p_id: id, p_hash: hash(token) });
-  if (armError) { await withdraw(); return { ok: false, message: "We couldn't send the check. Try again in a moment." }; }
+  if (armError) { const closed = await withdraw(); return { ok: false, message: `We couldn't send the check. Try again in a moment.${closed ? "" : stuck}` }; }
 
   const [{ data: org }, { data: row }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", orgId).maybeSingle(),
@@ -40,8 +47,8 @@ export async function sendWorkCheck({ supabase, user }: Viewer, orgId: string, e
   const addr = (row as { email?: string } | null)?.email ?? email.trim().toLowerCase();
   const sent = await mail.send({ to: addr, ...buildWorkCheckEmail({ company: org?.name ?? "", role: role.trim(), link: `${env.siteUrl}/check/${token}` }) });
   if (!sent.ok) {
-    await withdraw();
-    return { ok: false, message: "We couldn't send the email. Check the address and try again." };
+    const closed = await withdraw();
+    return { ok: false, message: `We couldn't send the email. Check the address and try again.${closed ? "" : stuck}` };
   }
   return { ok: true, message: sentLine(addr) };
 }

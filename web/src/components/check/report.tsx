@@ -79,10 +79,13 @@ export function WorkCheckReportView({ report: r, sample = false }: { report: Wor
             <li key={i} className="rounded-lg border border-line bg-surface-2/50 p-3.5">
               <p className="text-sm font-medium">{q.q}</p>
               <p className="mt-1.5 text-sm leading-relaxed text-text-2">&ldquo;{q.answer}&rdquo;</p>
-              <p className={cn("mt-2 flex items-start gap-1.5 text-xs", q.matches ? "text-ok" : "text-wait")}>
-                {q.matches ? <Check className="mt-px size-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
-                <span><span className="font-semibold">{q.matches ? "Matches the code" : "Thin"}</span>{q.note ? ` · ${q.note}` : ""}</span>
-              </p>
+              {/* No note from Torch on this answer: no label either way, rather than a finding it never made. */}
+              {q.matches !== null && (
+                <p className={cn("mt-2 flex items-start gap-1.5 text-xs", q.matches ? "text-ok" : "text-wait")}>
+                  {q.matches ? <Check className="mt-px size-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
+                  <span><span className="font-semibold">{q.matches ? "Matches the code" : "Thin"}</span>{q.note ? ` · ${q.note}` : ""}</span>
+                </p>
+              )}
             </li>
           ))}
         </ol>

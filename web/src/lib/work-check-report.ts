@@ -22,7 +22,8 @@ export type Authorship = {
 
 export type Vouch = { name: string; role: string; org: string; domain: string; saw: string };
 
-export type Question = { q: string; answer: string; matches: boolean; note: string };
+/** `matches` is null when Torch left no note on the answer: unknown, never counted as thin (BRA-133). */
+export type Question = { q: string; answer: string; matches: boolean | null; note: string };
 
 export type WorkCheckReport = {
   applicant: string;
@@ -90,8 +91,9 @@ export function accountLine(a: Pick<Authorship, "proven">): string {
   return a.proven ? "GitHub account connected by the applicant, so it's proven theirs." : "GitHub account named by the applicant, not yet connected.";
 }
 
-/** "2 of 3 answers match the code." */
+/** "2 of 3 answers match the code." Left out ("") unless Torch noted every answer. */
 export function answersLine(qs: Question[]): string {
+  if (qs.some((q) => q.matches === null)) return "";
   const n = qs.filter((q) => q.matches).length;
   return qs.length === 0 ? "No questions answered yet." : `${n} of ${qs.length} answers match the code.`;
 }

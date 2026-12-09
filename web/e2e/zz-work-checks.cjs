@@ -9,7 +9,8 @@
 //    start (a project and three questions), submit, and Torch's result.
 // 4. The list shows the result; the report opens with the result and three reasons first, each answer
 //    marked, Torch's follow-ups and the project, reads in under 2 minutes, isn't indexed, and prints alone.
-// 5. Nobody else opens it: Ben (not an admin) gets no report. An open check can be withdrawn.
+// 5. Nobody else opens it: Ben (not an admin) gets the 404 for the report and the Checks page. An open
+//    check can be withdrawn.
 const crypto = require("crypto"), fs = require("fs"), { execSync } = require("child_process");
 const { step, browser, as, go, hydrated, summary } = require("./lib.cjs");
 
@@ -163,7 +164,8 @@ const sendAsCara = (email, role) => last(psql(`begin; set local role authenticat
       if (await ben.getByTestId("work-check-report").count()) throw new Error("a member who isn't the company's admin read the report");
       await ben.getByRole("heading", { name: /Nothing built here/ }).waitFor({ timeout: 20000 });
       await go(ben, "/org/checks");
-      await ben.getByText("Work checks open once your company is verified").waitFor({ timeout: 20000 });
+      await ben.getByRole("heading", { name: /Nothing built here/ }).waitFor({ timeout: 20000 });
+      if (await ben.getByText("Know they really did the work.").count()) throw new Error("someone who runs no company sees the Checks page");
     }, ben);
   } finally {
     await b.close();

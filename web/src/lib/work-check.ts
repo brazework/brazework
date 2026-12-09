@@ -77,7 +77,8 @@ export type OrgWorkCheck = {
 // optional and read defensively, so a report missing one still renders:
 //   name: string                       the applicant's name, when they gave one (else their email)
 //   project: { name, summary }         what the project is, in a line
-//   notes: [{ matches, note }]         one per question, in order: does the answer match the code
+//   notes: [{ matches, note }]         one per question, in order: does the answer match the code (an
+//                                      answer with no note shows no label, and the "n of m" line is left out)
 //   vouch: { name, role, org, domain, saw }   once someone who saw the work confirmed it
 //   follow_ups: string[]               "Ask in the interview": Torch's follow-ups, aimed at the thinnest answer
 // authorship (start_work_check): { theirs, total, from, to, proven }.
@@ -120,7 +121,8 @@ function questionsFrom(qs: unknown, as: unknown, notes: unknown): Question[] {
     return {
       q: typeof q === "string" ? q : str(obj(q).q) || str(obj(q).text),
       answer: str(answers[i]),
-      matches: n.matches === true,
+      // Only Torch's own note says whether an answer matches; with none, it's unknown (null), not thin.
+      matches: typeof n.matches === "boolean" ? n.matches : null,
       note: str(n.note),
     };
   }).filter((q) => q.q);
