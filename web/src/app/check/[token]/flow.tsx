@@ -10,7 +10,7 @@ import { yourShareLine } from "@/lib/work-check-torch";
 
 // The applicant's five minutes (Linear BRA-132; design 2026-12-09, artboard 2): a welcome that names
 // the company and says what the applicant controls; pick a project and see their share of its commits at
-// once; Torch's questions one at a time, each naming the file or commit it's about; exactly what the
+// once; Torch's questions one at a time, each naming the file or commit it's about; what the
 // company will see, with an optional person who saw the work; then done. Phone first.
 
 const LABELS = ["About 5 minutes", "Step 1 of 3", "Step 2 of 3", "Step 3 of 3", "Done"];
@@ -84,7 +84,7 @@ export function CheckFlow({ token, check }: { token: string; check: OpenCheck })
           <div className="mt-5 rounded-xl border border-line bg-surface-2/50 p-4">
             <p className="text-sm font-semibold">You stay in control</p>
             <ul className="mt-2.5 flex flex-col gap-2 text-sm text-text-2">
-              {["You pick the project. Torch reads only that one.", `You see exactly what ${check.company} sees before you send.`, "Free for you, always."].map((x) => (
+              {["You pick the project. Torch reads only that one.", `You see what ${check.company} gets before you send.`, "Free for you, always."].map((x) => (
                 <li key={x} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />{x}</li>
               ))}
             </ul>
@@ -181,11 +181,11 @@ export function CheckFlow({ token, check }: { token: string; check: OpenCheck })
             <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-muted">Project</dt><dd className="text-right font-medium">{preview?.project.name ?? picked.replace("https://github.com/", "")}</dd></div>
             <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-muted">Your commits</dt><dd className="text-right font-medium" data-testid="review-share">{a ? (a.total ? `${Math.round((a.theirs / a.total) * 100)}% (${a.theirs} of ${a.total})` : "None yet") : "…"}</dd></div>
             <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-muted">Answers</dt><dd className="text-right font-medium">{answers.filter((x) => x.trim().length >= MIN).length} of {questions.length}</dd></div>
-            <div className="px-4 py-3 text-xs text-faint">Also shown: Torch&apos;s notes on your answers. Not shared: your other projects, your email history, anything private.</div>
+            <div className="px-4 py-3 text-xs text-faint" data-testid="also-shown">{check.company} also gets Torch&apos;s notes on your answers and a short result (green, yellow or red) with its reasons and any warning signs. Torch explains; their team decides. Not shared: your other projects, your email history, anything private.</div>
           </dl>
           <label className="mt-5 block text-sm font-medium" htmlFor="wc-voucher">Someone who saw you build it <span className="font-normal text-faint">(optional)</span></label>
           <input id="wc-voucher" type="email" value={voucher} onChange={(e) => setVoucher(e.target.value)} placeholder="mentor@school.edu" autoComplete="off" maxLength={254} className={field} />
-          <p className="mt-1.5 text-xs text-faint">{check.company} sees who you named, so they can ask them about your work.</p>
+          <p className="mt-1.5 text-xs text-faint">We keep this with your check. Nobody is emailed yet.</p>
           {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
           <Button size="lg" className="mt-6 w-full" disabled={pending} onClick={sendIt}>
             {busy === "send" ? <><Loader2 className="size-4 animate-spin" /> Sending…</> : `Send to ${check.company}`}

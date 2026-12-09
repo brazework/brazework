@@ -2,8 +2,8 @@
 // Demo Robotics, has an armed check for an applicant (armed here with service-role SQL, as the server
 // does; sending is BRA-133). On a phone: the link names the company and the role and says what the
 // applicant controls; they type their GitHub username, pick a project and see their share of its commits
-// at once; three questions from that project, one at a time, each naming its file or commit; exactly
-// what the company will see, with someone who saw the work; send. The check then holds the questions,
+// at once; three questions from that project, one at a time, each naming its file or commit; what
+// the company will get, Torch's result included, with someone who saw the work; send. The check then holds the questions,
 // the answers and a result with three reasons (from Torch's rules: the e2e server has no Claude key).
 // GitHub is a stand-in on the port GITHUB_API_URL names (e2e/serve.sh: :3999), so CI never reaches it.
 const crypto = require("crypto"), http = require("http"), { execSync } = require("child_process");
@@ -91,7 +91,7 @@ function startGitHub() {
       await open(token);
       await page.getByRole("heading", { name: `${COMPANY} wants to see your work.` }).waitFor({ timeout: 15000 });
       const text = await page.locator("main").innerText();
-      for (const s of [`For the ${ROLE} role.`, "about five minutes", "don't need an account", "You stay in control", "You pick the project.", `You see exactly what ${COMPANY} sees before you send.`, "Free for you, always."]) {
+      for (const s of [`For the ${ROLE} role.`, "about five minutes", "don't need an account", "You stay in control", "You pick the project.", `You see what ${COMPANY} gets before you send.`, "Free for you, always."]) {
         if (!text.includes(s)) throw new Error(`missing "${s}"`);
       }
       if (/background check|screening/i.test(text)) throw new Error("the page calls it a background check or screening");
@@ -132,7 +132,7 @@ function startGitHub() {
       await shot("3-question");
     }, page);
 
-    await step("they answer each question, see exactly what the company will see, name who saw it, and send", async () => {
+    await step("they answer each question, see what the company will get, including Torch's result, name who saw it, and send", async () => {
       const answers = [
         "The loop runs in two stages so the current steps down instead of cutting out, which kept the rover from rolling back on slopes.",
         "Polling missed encoder ticks at full speed so the speed reading jumped around; the interrupt catches every tick.",
@@ -146,6 +146,10 @@ function startGitHub() {
       await page.getByRole("heading", { name: `This is what ${COMPANY} will see` }).waitFor();
       await page.getByTestId("review-share").filter({ hasText: "83% (10 of 12)" }).waitFor({ timeout: 15000 });
       if (!(await page.locator("dl").innerText()).includes("3 of 3")) throw new Error("the review doesn't count three answers");
+      // The review doesn't hide what else the company gets: Torch's result, its reasons and warning signs.
+      if (!/a short result \(green, yellow or red\) with its reasons and any warning signs/.test(await page.getByTestId("also-shown").innerText())) throw new Error("the review doesn't say the company gets Torch's result");
+      if (/exactly what/i.test(await page.locator("main").innerText())) throw new Error("the page still promises exactly what the company sees");
+      if (!(await page.locator("main").innerText()).includes("We keep this with your check. Nobody is emailed yet.")) throw new Error("the voucher line doesn't say what happens");
       await page.locator("#wc-voucher").fill("mentor@demo.edu");
       await shot("4-review");
       await page.getByRole("button", { name: `Send to ${COMPANY}` }).click();
