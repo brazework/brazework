@@ -9,6 +9,7 @@ import { plusOnSale, plusYearlyOnSale } from "@/lib/billing";
 import { dbFeatures } from "@/lib/db-features";
 import { EMBER_DAILY_LIMIT, PLUS, PLUS_SOON, PLUS_TIER } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
+import { ManagePlusButton } from "@/components/app/manage-plus";
 import { PlusButton } from "./plus-button";
 
 export const metadata: Metadata = { title: "Plus", description: "Organize signed work for performance reviews, see verified companies that viewed your profile in the last 90 days, and get more Torch each day." };
@@ -62,7 +63,10 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/plus">["search
       </ul>
       <div className="mt-8">
         {has ? (
-          <p role="status" className="flex items-start gap-2 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> {welcome ? "Welcome to Plus. It's on your account now." : "You have Plus."} <Link href="/dashboard" className="font-medium underline-offset-4 hover:underline">See who looked</Link></p>
+          <div className="flex flex-col gap-4">
+            <p role="status" className="flex items-start gap-2 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> {welcome ? "Welcome to Plus. It's on your account now, and it renews by itself." : "You have Plus. It renews by itself."} <Link href="/dashboard" className="font-medium underline-offset-4 hover:underline">See who looked</Link></p>
+            <ManagePlusButton />
+          </div>
         ) : studying ? (
           <p role="status" className="flex items-start gap-2 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> Students never pay. Your record, every signature, your clubs and being found are free for good. Plus is for professionals and independent builders.</p>
         ) : user ? (
@@ -78,7 +82,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/plus">["search
           <Link href="/login?next=/plus" className="inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90">{onSale ? `Log in to get ${PLUS.name}` : "Log in to join the waitlist"}</Link>
         )}
         {!has && !studying && !onSale && <p className="mt-3 text-sm text-muted">{PLUS.name} opens soon. Join the waitlist and we&apos;ll email you, at the launch price.</p>}
-        {!has && !studying && onSale && <p className="mt-3 text-sm text-muted">Cancel anytime, from Settings. Your record stays yours either way.</p>}
+        {!has && !studying && onSale && <p className="mt-3 text-sm text-muted">Renews each month or year until you cancel. Cancel anytime from Settings → Your plan; Plus stays on until the end of what you paid for. Your record stays yours either way.</p>}
       </div>
     </div>
   );

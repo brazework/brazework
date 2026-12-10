@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, Download, Ban, CircleUser, HelpCircle, KeyRound, Mail, MessageSquare, Palette, Plug, Sparkles } from "lucide-react";
+import { ChevronDown, CreditCard, Download, Ban, CircleUser, HelpCircle, KeyRound, Mail, MessageSquare, Palette, Plug, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavTile } from "@/components/app/nav-tile";
 import { useAppearOffline } from "@/components/presence/presence";
@@ -20,16 +20,17 @@ const GROUPS = [
     { id: "ai-tools", label: "Your tools", icon: Plug },
   ] },
   { label: "Account and support", sections: [
+    { id: "plan", label: "Your plan", icon: CreditCard },
     { id: "account", label: "Account", icon: KeyRound },
     { id: "data", label: "Your data", icon: Download },
     { id: "help", label: "Help", icon: HelpCircle },
   ] },
 ] as const;
 
-export function SettingsNav({ email, tools }: { email: boolean; tools: boolean }) {
+export function SettingsNav({ email, tools, plan = false }: { email: boolean; tools: boolean; plan?: boolean }) {
   const groups = GROUPS.map(({ label, sections }) => ({
     label,
-    sections: [...sections].filter(({ id }) => (id !== "email" || email) && (id !== "ai-tools" || tools)),
+    sections: [...sections].filter(({ id }) => (id !== "email" || email) && (id !== "ai-tools" || tools) && (id !== "plan" || plan)),
   }));
   const [active, setActive] = useState("profile");
 

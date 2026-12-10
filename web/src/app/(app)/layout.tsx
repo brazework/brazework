@@ -50,8 +50,8 @@ async function SignedInShell() {
   if (!profile?.onboarded) redirect("/onboarding");
 
   // What's waiting for you, shown as badges across the app (supabase/activity.sql, messages.sql).
-  const { clubProfile, media, schoolPortal, workChecks } = await dbFeatures();
-  const [counts, cl, pr, sc, cls, seen, og] = await Promise.all([
+  const { clubProfile, media, schoolPortal, workChecks, money } = await dbFeatures();
+  const [counts, cl, pr, sc, cls, seen, og, hp] = await Promise.all([
     // Shared with the place tabs above the page (lib/badges.ts): one set of queries per render.
     loadBadges(),
     // Your clubs, as shortcuts in the sidebar.
@@ -68,6 +68,8 @@ async function SignedInShell() {
     schoolPortal ? supabase.from("communities").select("id").eq("type", "class").limit(300) : Promise.resolve({ data: [] }),
     // The company you run for Brazework (BRA-125): its page and Find builders, in the sidebar.
     supabase.from("organization_admins").select("organizations!inner(name, type, verification_status)").eq("uid", user.id).eq("organizations.type", "company").limit(1),
+    // Plus (supabase/money.sql has_plus): shown by your name in the sidebar (BRA-145).
+    money ? supabase.rpc("has_plus") : Promise.resolve({ data: false }),
   ]);
   const allClasses = (cls.data ?? []) as { id: string; course: string; name: string; term: string }[];
   const myClasses = allClasses.slice(0, 5);
@@ -91,7 +93,7 @@ async function SignedInShell() {
       <LiveRefresh tables={["notifications", "conversations", "connections", "chats"]} delay={800} quietOn={["/feed"]} />
       {/* Online status: who has Brazework open right now. */}
       <PresenceMount userId={user.id} />
-      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} school={school} classes={myClasses} classIds={classIds} company={company} />
+      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} school={school} classes={myClasses} classIds={classIds} company={company} plus={hp.data === true} />
       <CommandPalette />
       <ReportDialog />
       <ConfirmDialog />
