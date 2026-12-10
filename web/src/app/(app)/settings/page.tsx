@@ -9,7 +9,7 @@ import { PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
 import { ManagePlusButton } from "@/components/app/manage-plus";
 import { plusOnSale } from "@/lib/billing";
 import { dbFeatures } from "@/lib/db-features";
-import { PLUS } from "@/lib/pricing";
+import { EMBER_DAILY_LIMIT, PLUS } from "@/lib/pricing";
 import { listApiTokens } from "@/lib/api-tokens";
 import { isConnected } from "@/lib/tool-setup";
 import { getViewer } from "@/lib/supabase/server";
@@ -105,7 +105,7 @@ async function Settings() {
           <Section id="plan" title="Your plan" desc={plus ? `You're on ${PLUS.name}. Change your card, switch between monthly and yearly, or cancel, on Stripe's secure page.` : "What your account includes."}>
             {plus ? (
               <div className="flex flex-col gap-4">
-                <p className="flex items-center gap-2 text-sm"><span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">{PLUS.name}</span> Active. Torch 50 a day, and every verified company that looked in the last 90 days.</p>
+                <p className="flex items-center gap-2 text-sm"><span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">{PLUS.name}</span> Active. Torch {EMBER_DAILY_LIMIT.plus} a day, and every verified company that looked in the last 90 days.</p>
                 <div className="flex flex-wrap items-start gap-3">
                   <ManagePlusButton />
                   <Link href="/dashboard" className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-text-2 transition hover:bg-hover hover:text-text">See who looked</Link>
@@ -116,7 +116,7 @@ async function Settings() {
               <p className="text-sm text-muted">Free. Students never pay: your record, every signature, your clubs and being found are free for good.</p>
             ) : (
               <div className="flex flex-col gap-3">
-                <p className="text-sm text-muted">Free. Your record, signatures, clubs and being found, with Torch 15 a day.</p>
+                <p className="text-sm text-muted">Free. Your record, signatures, clubs and being found, with Torch {EMBER_DAILY_LIMIT.free} a day.</p>
                 {plusOnSale() && <Link href="/plus" className="inline-flex min-h-10 items-center self-start rounded-lg border border-line px-4 text-sm font-medium transition hover:bg-hover">See {PLUS.name}</Link>}
               </div>
             )}
