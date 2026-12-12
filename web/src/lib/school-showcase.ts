@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
+import { classRole } from "@/lib/signed-result";
 
 // A school's public showcase (/showcase/<domain>, supabase/school-showcase.sql), signed out on purpose:
 // the same answer for everyone, from public_school_showcase(), which returns only signed work that the
@@ -36,9 +37,12 @@ export async function loadShowcase(raw: string): Promise<Showcase | null> {
   return { ...s, settings: s.settings ?? [], items: s.items ?? [], plans: s.plans ?? [] };
 }
 
-/** How a signer reads under the work: "Faculty", "Club officer", or what they called themselves. */
-export function signerRole(role: string): string {
+/** How a signer reads under the work: "Faculty", "Club officer", or what they called themselves.
+ *  `inClass`: signed in a class, where the professor's role is the class's owner or admin (BRA-146). */
+export function signerRole(role: string, inClass = false): string {
   const r = role.trim().toLowerCase();
+  const asClass = inClass ? classRole(r) : undefined;
+  if (asClass) return asClass;
   if (r === "faculty" || r === "professor") return "Faculty";
   if (r === "officer" || r === "owner" || r === "admin") return "Club officer";
   return role ? role[0].toUpperCase() + role.slice(1) : "";

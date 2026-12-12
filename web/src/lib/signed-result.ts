@@ -13,6 +13,11 @@ const EXPORT_ROLES: Record<string, string> = { faculty: "Faculty", officer: "Clu
 // owner would be a "club president", which a professor isn't.
 const CLASS_ROLES: Record<string, string> = { owner: "Faculty", admin: "Faculty", moderator: "Teaching assistant" };
 
+/** A class role ("owner", "admin", "moderator") as the words for it in a class, or undefined when it isn't one. */
+export function classRole(role: string | null | undefined): string | undefined {
+  return CLASS_ROLES[(role ?? "").trim().toLowerCase()];
+}
+
 /** The signer's role in a few words, capitalised: "Faculty", "Club president", "Teaching assistant".
  *  `inClass`: it was signed in a class, so a class role reads as faculty, never as a club's. */
 export function signerRole(role: string | null | undefined, inClass = false): string {
