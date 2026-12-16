@@ -31,6 +31,7 @@ export function RecordItem({ r }: { r: RecordRow }) {
   const [cleared, setCleared] = useState(false);
   const [asking, setAsking] = useState(false);
   const [email, setEmail] = useState("");
+  const [rel, setRel] = useState("manager");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [sealing, setSealing] = useState(false);
   const [seal, setSeal] = useState<SealState>(r.seal?.on ? { sealed: true, releaseOn: r.seal.release_on ?? "", outline: r.seal.outline, exportControlled: r.seal.export_controlled } : NO_SEAL);
@@ -59,7 +60,7 @@ export function RecordItem({ r }: { r: RecordRow }) {
     setMsg({ ok: res.ok, text: res.message });
   });
   const ask = () => start(async () => {
-    const res = await askSignature(r.id, email, "manager");
+    const res = await askSignature(r.id, email, rel);
     setMsg({ ok: res.ok, text: res.message });
     if (res.ok) setAsking(false);
   });
@@ -114,6 +115,11 @@ export function RecordItem({ r }: { r: RecordRow }) {
       {asking && (
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <Field label="Their work or school email"><input className={cn(inputCls, "min-w-64")} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="lead@yourcompany.com" /></Field>
+          <Field label="They are your">
+            <select className={inputCls} value={rel} onChange={(e) => setRel(e.target.value)}>
+              <option value="manager">Manager or lead</option><option value="mentor">Mentor</option><option value="professor">Professor</option><option value="pi">PI</option><option value="other">Teammate</option>
+            </select>
+          </Field>
           <Button onClick={ask} disabled={pending || !email.includes("@")}>Send</Button>
           <Button variant="ghost" onClick={() => setAsking(false)}>Cancel</Button>
         </div>

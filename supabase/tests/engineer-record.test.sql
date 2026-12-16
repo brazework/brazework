@@ -47,10 +47,10 @@ reset role;
 select t.as_('ben'); set local role authenticated;
 select t.refused(format('select public.ask_claim_signature(%L, %L, %L, %L)', :'m1', 'priya.lead@gmail.com', 'manager', repeat('a', 64)), 'P0001', 'Gmail can''t sign');
 select t.refused(format('select public.ask_claim_signature(%L, %L, %L, %L)', :'m1', 'ben@forge.test', 'manager', repeat('a', 64)), 'P0001', 'his own address can''t sign');
-select t.refused(format('select public.ask_claim_signature(%L, %L, %L, %L)', :'m1', 'ben.cho@northwind-aero.com', 'manager', repeat('a', 64)), 'P0001', 'an address with his name can''t sign');
-select t.refused(format('select public.ask_claim_signature(%L, %L, %L, %L)', :'m1', 'bcho2@northwind-aero.com', 'manager', repeat('a', 64)), 'P0001', 'nor his initial and surname');
-select public.ask_claim_signature(:'m1', 'priya@northwind-aero.com', 'manager', repeat('a', 64)) as ask1 \gset
-select public.ask_claim_signature(:'m2', 'priya@northwind-aero.com', 'manager', repeat('b', 64)) as ask2 \gset
+select t.refused(format('select public.ask_claim_signature(%L, %L, %L, %L)', :'m1', 'ben.cho@northwind-aero.test', 'manager', repeat('a', 64)), 'P0001', 'an address with his name can''t sign');
+select t.refused(format('select public.ask_claim_signature(%L, %L, %L, %L)', :'m1', 'bcho2@northwind-aero.test', 'manager', repeat('a', 64)), 'P0001', 'nor his initial and surname');
+select public.ask_claim_signature(:'m1', 'priya@northwind-aero.test', 'manager', repeat('a', 64)) as ask1 \gset
+select public.ask_claim_signature(:'m2', 'priya@northwind-aero.test', 'manager', repeat('b', 64)) as ask2 \gset
 select t.ok((select public.my_work_record()->0->>'status' in ('pending_signature', 'draft')), 'his record lists it');
 reset role;
 select t.ok((select status = 'pending' from public.milestones where id = :'m1'), 'asking makes it pending');
@@ -74,7 +74,7 @@ select t.refused($$select public.sign_claim(repeat('1', 64), 'Priya Shah', 'Engi
 select public.claim_changes(repeat('2', 64), 'Please drop "flight unit"; say "a spacecraft component".');
 reset role;
 select t.ok((select status = 'verified' from public.milestones where id = :'m1'), 'the claim is signed');
-select t.ok((select signer_domain = 'northwind-aero.com' and signer_kind = 'work' and safe_harbor and ip_hash = repeat('c', 64)
+select t.ok((select signer_domain = 'northwind-aero.test' and signer_kind = 'work' and safe_harbor and ip_hash = repeat('c', 64)
             from public.attestations where milestone_id = :'m1' and archived_at is null), 'the attestation names the domain, kind and Safe Harbor');
 
 select t.as_('ben'); set local role authenticated;
@@ -110,11 +110,11 @@ select t.as_('maya'); set local role authenticated;
 select t.ok(not exists (select 1 from jsonb_array_elements(public.employer_search('', '', '', 1)) e where e->>'name' like 'Ben%'), 'stealth engineers aren''t listed');
 reset role;
 select t.as_('ben'); set local role authenticated;
-select public.set_work_profile('engineer', 'northwind-aero.com', true, false);
+select public.set_work_profile('engineer', 'northwind-aero.test', true, false);
 reset role;
 select t.as_('maya'); set local role authenticated;
 select t.ok(exists (select 1 from jsonb_array_elements(public.employer_search('fea', '', '', 1)) e where e->>'name' like 'Ben%'), 'an open-to-work engineer is found by a signed skill');
-select t.ok(exists (select 1 from jsonb_array_elements(public.employer_search('', 'northwind-aero.com', 'engineer', 1)) e where e->>'name' like 'Ben%'), 'and by the signer''s domain and stage');
+select t.ok(exists (select 1 from jsonb_array_elements(public.employer_search('', 'northwind-aero.test', 'engineer', 1)) e where e->>'name' like 'Ben%'), 'and by the signer''s domain and stage');
 select t.ok(not exists (select 1 from jsonb_array_elements(public.employer_search('', '', '', 2)) e where e->>'name' like 'Ben%'), 'a higher signed count filters him out');
 reset role;
 select t.as_('ben'); set local role authenticated;
@@ -129,7 +129,7 @@ reset role;
 
 -- 5b. Sign now, show later: Ben seals his signed claim. Companies see the outline, never the words.
 select t.as_('ben'); set local role authenticated;
-select public.set_work_profile('engineer', 'northwind-aero.com', true, false);
+select public.set_work_profile('engineer', 'northwind-aero.test', true, false);
 select public.set_claim_seal(:'m1', true, current_date + 60, 'Confidential structural redesign for flight hardware', false);
 select t.refused(format($$select public.set_claim_seal(%L, true, null, 'See https://wiki.internal/halcyon', false)$$, :'m1'), 'P0001', 'an outline with a link is refused');
 select t.refused(format($$select public.set_claim_seal(%L, true, current_date - 1, 'Confidential structural redesign', false)$$, :'m1'), 'P0001', 'a release date in the past is refused');
@@ -139,7 +139,7 @@ select t.as_('maya'); set local role authenticated;
 select t.refused(format($$select public.set_claim_seal(%L, false, null, '', false)$$, :'m1'), '42501', 'nobody else unseals it');
 select t.ok(exists (select 1 from jsonb_array_elements(public.employer_search('fea', '', '', 1)) e where e->>'name' like 'Ben%'), 'a sealed claim still counts by its skills');
 select t.ok(not exists (select 1 from jsonb_array_elements(public.employer_search('bracket', '', '', 1)) e where e->>'name' like 'Ben%'), 'but never by its words');
-select t.ok(not exists (select 1 from jsonb_array_elements(public.employer_search('', 'northwind-aero.com', '', 1)) e where e->>'name' like 'Ben%'), 'nor by the signer''s company');
+select t.ok(not exists (select 1 from jsonb_array_elements(public.employer_search('', 'northwind-aero.test', '', 1)) e where e->>'name' like 'Ben%'), 'nor by the signer''s company');
 reset role;
 select t.ok((public.signed_claims_of(:'ben')->0->>'sealed')::boolean, 'the shared record marks it sealed');
 select t.ok(public.signed_claims_of(:'ben')->0->>'claim' is null and public.signed_claims_of(:'ben')->0->>'achieved_on' is null, 'without the claim or its exact date');

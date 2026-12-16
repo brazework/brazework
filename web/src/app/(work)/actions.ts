@@ -1,6 +1,5 @@
 "use server";
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { claudeClient } from "@/lib/claude";
 import { buildClaimEmail } from "@/lib/claim-email";
@@ -174,18 +173,12 @@ export async function saveWorkProfile(stage: string, employerDomain: string, ope
 // ---------- The signer (no account) ----------
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,100}$/;
 
-/** A salted hash of the signer's IP for the audit trail, never the IP itself. The salt changes daily. */
-async function ipHash(): Promise<string | null> {
-  const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim();
-  return ip ? sha(`${new Date().toISOString().slice(0, 10)}|${ip}`) : null;
-}
-
 export async function signClaim(token: string, name: string, title: string, safeHarbor: boolean): Promise<Result<{ hash: string; signedAt: string; domain: string }>> {
   if (!TOKEN_RE.test(token)) return fail("That link isn't valid.");
   if (!safeHarbor) return fail("Tick the Safe Harbor box to sign.");
   const { supabase } = await getViewer();
-  const { data, error } = await supabase.rpc("sign_claim", { p_token_hash: sha(token), p_name: name, p_title: title, p_safe_harbor: true, p_ip_hash: await ipHash() });
+  const { data, error } = await supabase.rpc("sign_claim", { p_token_hash: sha(token), p_name: name, p_title: title, p_safe_harbor: true, p_ip_hash: null });
+  // No IP is kept: a hash of an IP with a guessable salt can be reversed, and the emailed link is the proof.
   if (error) return fail(reason(error));
   const d = data as { hash?: string | null; signed_at?: string | null; domain?: string | null };
   return { ok: true, message: "Signed.", data: { hash: d.hash ?? "", signedAt: d.signed_at ?? "", domain: d.domain ?? "" } };

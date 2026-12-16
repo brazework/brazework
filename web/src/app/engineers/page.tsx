@@ -132,7 +132,7 @@ export default function EngineersPage() {
               <div className="panel-raised flex flex-col rounded-2xl p-5">
                 <Gem size="md"><Search /></Gem>
                 <h3 className={`${H3} mt-3`}>Search by signed work</h3>
-                <p className="mt-1 text-[14px] leading-relaxed text-muted">Filter by field, skill, stage and who signed. Open a line, see the signer&rsquo;s role and company, message the engineer, get a Friday alert for new matches.</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-muted">Filter by skill, stage, signed count and the company their signers work at. See each signer&rsquo;s role and company, then message the engineer.</p>
               </div>
               <div className="panel-raised flex flex-col rounded-2xl p-5">
                 <Gem size="md"><Building2 /></Gem>
