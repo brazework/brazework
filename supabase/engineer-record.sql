@@ -1,4 +1,4 @@
--- Step 125: the engineer's work record (Linear BRA-150, docs/repositioning-engineers.md). Run after
+-- Step 127: the engineer's work record (Linear BRA-150, docs/repositioning-engineers.md). Run after
 -- work-checks.sql. Additive and safe to run again.
 --
 -- An engineer in any STEM field logs what they did this week. Two things come out of it: a private
