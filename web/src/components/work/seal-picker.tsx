@@ -2,6 +2,7 @@
 import { Globe2, Lock, ShieldAlert } from "lucide-react";
 import { Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
+import { addDays, localDay } from "@/lib/local-day";
 
 // "When can this be shown?" (sign now, show later; Linear BRA-150). Now, or sealed: signed today, kept
 // private until a date or until the engineer releases it. Companies meanwhile see only the outline, the
@@ -10,8 +11,8 @@ import { cn } from "@/lib/forge";
 export type SealState = { sealed: boolean; releaseOn: string; outline: string; exportControlled: boolean };
 export const NO_SEAL: SealState = { sealed: false, releaseOn: "", outline: "", exportControlled: false };
 
-const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
-const inYears = (n: number) => { const d = new Date(); d.setFullYear(d.getFullYear() + n); return d.toISOString().slice(0, 10); };
+const tomorrow = () => localDay(addDays(new Date(), 1));
+const inYears = (n: number) => { const d = new Date(); d.setFullYear(d.getFullYear() + n); return localDay(d); };
 
 export function outlineFor(skills: string[]): string {
   const s = skills.filter(Boolean).slice(0, 2).join(" and ");

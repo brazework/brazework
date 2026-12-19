@@ -133,6 +133,7 @@ select public.set_work_profile('engineer', 'northwind-aero.test', true, false);
 select public.set_claim_seal(:'m1', true, current_date + 60, 'Confidential structural redesign for flight hardware', false);
 select t.refused(format($$select public.set_claim_seal(%L, true, null, 'See https://wiki.internal/halcyon', false)$$, :'m1'), 'P0001', 'an outline with a link is refused');
 select t.refused(format($$select public.set_claim_seal(%L, true, current_date - 1, 'Confidential structural redesign', false)$$, :'m1'), 'P0001', 'a release date in the past is refused');
+select t.refused(format($$select public.set_claim_seal(%L, true, (current_date + interval '3 years')::date, 'Confidential structural redesign', false)$$, :'m1'), 'P0001', 'a release date more than two years out is refused');
 select t.ok((select (e->'seal'->>'on')::boolean from jsonb_array_elements(public.my_work_record()) e where e->>'id' = :'m1'), 'Ben sees his claim as sealed');
 reset role;
 select t.as_('maya'); set local role authenticated;

@@ -8,6 +8,7 @@ import { findLeaks } from "@/lib/leak-check";
 import { CLAIM_MAX, type Metric, type WeeklyDrafts } from "@/lib/weekly-drafts";
 import { NO_SEAL, SealPicker, type SealState } from "@/components/work/seal-picker";
 import { askSignature, draftWeek, saveWeek } from "../actions";
+import { localDay } from "@/lib/local-day";
 
 const EXAMPLES: Record<string, string> = {
   engineer: "Finished the bracket redesign for the gimbal mount. FEA in SolidWorks, then qualification test on the shaker: passed at 1.5x design load. Weight down by 18% vs the old part.",
@@ -62,7 +63,7 @@ export function WeekComposer({ first, stage }: { first: string; stage: string | 
     if (r.message) setMsg({ ok: true, text: r.message });
   });
   const save = () => start(async () => {
-    const r = await saveWeek({ title, claim, skills: skills.split(",").map((s) => s.trim()).filter(Boolean), metrics, promo: promo.split("\n"), notes, cleared,
+    const r = await saveWeek({ day: localDay(), title, claim, skills: skills.split(",").map((s) => s.trim()).filter(Boolean), metrics, promo: promo.split("\n"), notes, cleared,
       seal: { sealed: seal.sealed, releaseOn: seal.releaseOn || null, outline: seal.outline, exportControlled: seal.exportControlled } });
     setMsg({ ok: r.ok, text: r.message });
     if (r.ok && r.data) setSaved(r.data.id);

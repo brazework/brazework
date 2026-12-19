@@ -1,5 +1,6 @@
 "use server";
 import { createHash } from "node:crypto";
+import { plausibleToday } from "@/lib/local-day";
 import { revalidatePath } from "next/cache";
 import { claudeClient } from "@/lib/claude";
 import { buildClaimEmail } from "@/lib/claim-email";
@@ -55,7 +56,7 @@ export async function draftWeek(notes: string): Promise<Result<WeeklyDrafts>> {
 }
 
 export type Seal = { sealed: boolean; releaseOn: string | null; outline: string; exportControlled: boolean };
-type SaveWeek = { title: string; claim: string; skills: string[]; metrics: Metric[]; promo: string[]; notes: string; cleared: boolean; seal?: Seal };
+type SaveWeek = { day?: string; title: string; claim: string; skills: string[]; metrics: Metric[]; promo: string[]; notes: string; cleared: boolean; seal?: Seal };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const sealArgs = (id: string, seal: Seal, cleared = false) => ({
   p_id: id, p_sealed: !!seal.sealed, p_release_on: seal.releaseOn && DATE_RE.test(seal.releaseOn) ? seal.releaseOn : null,
@@ -78,6 +79,8 @@ export async function saveWeek(input: SaveWeek): Promise<Result<{ id: string }>>
     p_skills: (input.skills ?? []).map(String).slice(0, 12),
     p_metrics: (input.metrics ?? []).slice(0, 6),
     p_notes_enc: notesEnc,
+    // The engineer's own "today", from their browser; the database's current_date is UTC.
+    ...(plausibleToday(input.day) ? { p_achieved_on: input.day } : {}),
   });
   if (error) return fail(reason(error));
   const id = String(data);

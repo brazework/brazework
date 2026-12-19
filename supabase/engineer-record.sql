@@ -255,7 +255,9 @@ begin
   if coalesce(p_sealed, false) then
     if char_length(o) not between 8 and 120 then raise exception 'Write a short outline (8 to 120 characters) that says nothing confidential.' using errcode = 'P0001'; end if;
     if not public.claim_text_ok(o) then raise exception 'The outline looks like it has code or a link in it. Say it in plain words.' using errcode = 'P0001'; end if;
-    if p_release_on is not null and (p_release_on <= current_date or p_release_on > current_date + interval '2 years') then
+    -- current_date is UTC; the member picks from their own calendar, which is up to a day either side, so
+    -- their "tomorrow" can be UTC's today and their two years can end a day after UTC's.
+    if p_release_on is not null and (p_release_on < current_date or p_release_on > current_date + interval '2 years 1 day') then
       raise exception 'Pick a release date in the next two years, or leave it empty to release it yourself.' using errcode = 'P0001';
     end if;
     update public.milestones set sealed = true, seal_outline = o,
