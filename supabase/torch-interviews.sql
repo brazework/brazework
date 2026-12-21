@@ -84,7 +84,7 @@ create table if not exists public.interview_artifacts (
   storage_path text check (storage_path is null or char_length(storage_path) <= 400),
   link_url text check (link_url is null or (link_url ~ '^https://' and char_length(link_url) <= 600)),
   body text check (body is null or char_length(body) <= 8000),
-  milestone_id uuid,
+  milestone_id text references public.milestones (id) on delete set null,
   mime text check (mime is null or char_length(mime) <= 120),
   bytes bigint check (bytes is null or bytes between 0 and 52428800),
   -- What the private-info check found, and what the person chose to do about it.
