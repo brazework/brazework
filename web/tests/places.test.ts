@@ -3,7 +3,7 @@
 // they can't disagree. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MENU_PAGES, PLACES, phoneTabsFor, placeFor, placeIdFor, placeTabsFor, placesFor } from "@/lib/places";
+import { MENU_PAGES, PLACES, placeFor, placeIdFor, placeTabsFor } from "@/lib/places";
 
 test("five places, in order, on the same routes as before", () => {
   assert.deepEqual(PLACES.map((p) => p.label), ["Home", "Projects", "Clubs", "Record", "Chats"]);
@@ -45,7 +45,7 @@ test("the tab row shows on a place's own pages, never on detail pages", () => {
 });
 
 test("the phone menu lists only what the realigned app needs, each inside a place", () => {
-  assert.deepEqual(MENU_PAGES.map((m) => m.href), ["/notifications", "/school", "/events", "/dashboard", "/settings"]);
+  assert.deepEqual(MENU_PAGES.map((m) => m.href), ["/notifications", "/events", "/dashboard", "/settings"]);
   // Off the navigation since 2026-11-26: no tab or menu points at them.
   const linked = [...PLACES.flatMap((p) => p.tabs.map((t) => t.href)), ...MENU_PAGES.map((m) => m.href)];
   for (const gone of ["/challenges", "/saved", "/network", "/pro"]) assert.ok(!linked.includes(gone), gone);
@@ -57,22 +57,8 @@ function tabs(path: string) {
   return t && { place: t.place.id, active: t.active };
 }
 
-test("at a school, School is a place right after Home; on a phone it takes Chats' slot", () => {
-  assert.deepEqual(placesFor(false), PLACES, "everyone else keeps the five");
-  assert.deepEqual(placesFor(true).map((p) => p.label), ["Home", "School", "Projects", "Clubs", "Record", "Chats"]);
-  assert.deepEqual(phoneTabsFor(true).map((p) => p.label), ["Home", "School", "Projects", "Clubs", "Record"]);
-  assert.deepEqual(phoneTabsFor(false).map((p) => p.label), ["Home", "Projects", "Clubs", "Record", "Chats"]);
-  // /school lights School, not Clubs, and Clubs no longer carries a "Your school" tab.
-  assert.equal(placeFor("/school", placesFor(true))?.id, "school");
-  assert.ok(!placesFor(true).find((p) => p.id === "clubs")!.tabs.some((t) => t.id === "school"));
-  assert.equal(placeFor("/school")?.id, "clubs", "without School, /school stays under Clubs");
-});
-
-test("a class's page lights up School for someone at a school, and a club's page stays in Clubs", () => {
-  const school = placesFor(true);
-  assert.equal(placeIdFor("/c/class1", school, ["class1"]), "school");
-  assert.equal(placeIdFor("/c/class1/manage", school, ["class1"]), "school");
-  assert.equal(placeIdFor("/c/club1", school, ["class1"]), "clubs");
-  // Not at a school: no School place, so a class (if they can open one) stays under Clubs.
-  assert.equal(placeIdFor("/c/class1", PLACES, ["class1"]), "clubs");
+test("schools aren't part of the app: no place, tab or menu page points at one", () => {
+  assert.deepEqual(PLACES.map((p) => p.label), ["Home", "Projects", "Clubs", "Record", "Chats"]);
+  assert.ok(![...PLACES.flatMap((p) => [p.href, ...p.tabs.map((x) => x.href)]), ...MENU_PAGES.map((m) => m.href)].some((h) => /school/.test(h)));
+  assert.equal(placeIdFor("/c/club1"), "clubs");
 });

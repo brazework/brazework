@@ -6,6 +6,7 @@ import { SignupSteps } from "@/components/signup-steps";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
 import { submitWithoutReset } from "@/lib/submit";
+import type { WayIn } from "@/lib/signup-path";
 import { finishSignup, type FinishState } from "./actions";
 
 const CHOICES = [
@@ -13,14 +14,16 @@ const CHOICES = [
   { id: "professional", label: "Professional", hint: "Work, freelance, or independent projects.", icon: Briefcase },
 ] as const;
 
-export function FinishSignupForm({ email, provider, firstName, lastName }: { email: string; provider?: string; firstName: string; lastName: string }) {
+export function FinishSignupForm({ email, provider, firstName, lastName, way = "person" }: { email: string; provider?: string; firstName: string; lastName: string; way?: WayIn }) {
   const [state, action, pending] = useActionState<FinishState, FormData>(finishSignup, { message: "" });
-  const [type, setType] = useState<(typeof CHOICES)[number]["id"] | "">("");
+  // Someone hiring is a working account, so they aren't asked which.
+  const hiring = way === "hiring";
+  const [type, setType] = useState<(typeof CHOICES)[number]["id"] | "">(hiring ? "professional" : "");
 
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-6">
-        <SignupSteps at="about" />
+        <SignupSteps at="about" path={hiring ? "hiring" : "build"} />
         <div>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">About you</h1>
           <p className="mt-2 break-words text-sm text-muted">
@@ -29,7 +32,7 @@ export function FinishSignupForm({ email, provider, firstName, lastName }: { ema
           </p>
         </div>
         <input type="hidden" name="accountType" value={type} />
-        <fieldset className="grid gap-2 sm:grid-cols-2 sm:gap-3">
+        {!hiring && <fieldset className="grid gap-2 sm:grid-cols-2 sm:gap-3">
           <legend className="mb-2 text-sm font-medium text-text-2">How will you use Brazework?</legend>
           {CHOICES.map(({ id, label, hint, icon: Icon }) => (
             <button
@@ -46,11 +49,12 @@ export function FinishSignupForm({ email, provider, firstName, lastName }: { ema
               {type === id && <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />}
             </button>
           ))}
-        </fieldset>
+        </fieldset>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="First name"><input name="firstName" autoComplete="given-name" maxLength={80} required defaultValue={firstName} className={inputCls} /></Field>
           <Field label="Last name"><input name="lastName" autoComplete="family-name" maxLength={80} required defaultValue={lastName} className={inputCls} /></Field>
         </div>
+        {hiring && <p className="-mt-2 text-sm text-muted">This is the name candidates see.</p>}
         <Field label="Birthday" hint="Kept private. You must be at least 18 to join.">
           <input name="birthday" type="date" autoComplete="bday" required className={inputCls} />
         </Field>

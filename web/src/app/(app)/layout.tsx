@@ -50,8 +50,9 @@ async function SignedInShell() {
   if (!profile?.onboarded) redirect("/onboarding");
 
   // What's waiting for you, shown as badges across the app (supabase/activity.sql, messages.sql).
-  const { clubProfile, media, schoolPortal, workChecks } = await dbFeatures();
-  const [counts, cl, pr, sc, cls, seen, og] = await Promise.all([
+  const { clubProfile, media, workChecks, torchInterviews, torchFlow } = await dbFeatures();
+  const torch = torchInterviews && torchFlow;
+  const [counts, cl, pr, og] = await Promise.all([
     // Shared with the place tabs above the page (lib/badges.ts): one set of queries per render.
     loadBadges(),
     // Your clubs, as shortcuts in the sidebar.
@@ -59,24 +60,13 @@ async function SignedInShell() {
     supabase.from("community_members").select(`communities!inner(id, name${clubProfile ? ", logo_path" : ""}${media ? ", cover_path" : ""})`).eq("uid", user.id).neq("communities.type", "class").order("joined_at", { ascending: false }).limit(5),
     // Your projects, the same way: the ones you touched last.
     supabase.from("projects").select("id, title").eq("owner_id", user.id).order("updated_at", { ascending: false }).limit(4),
-    // Your school, from your confirmed email's domain (supabase/chapters.sql my_school()), under Clubs.
-    supabase.rpc("my_school"),
-    // Your classes, under your school (supabase/school-portal.sql): this term's first, up to five.
-    schoolPortal ? supabase.rpc("my_classes") : Promise.resolve({ data: [] }),
-    // Every class this member can open (their own, and for a school's admins the school's), so a
-    // class page lights up School in the sidebar, not Clubs (lib/places.ts placeIdFor).
-    schoolPortal ? supabase.from("communities").select("id").eq("type", "class").limit(300) : Promise.resolve({ data: [] }),
     // The company you run for Brazework (BRA-125): its page and Find builders, in the sidebar.
     supabase.from("organization_admins").select("organizations!inner(name, type, verification_status)").eq("uid", user.id).eq("organizations.type", "company").limit(1),
   ]);
-  const allClasses = (cls.data ?? []) as { id: string; course: string; name: string; term: string }[];
-  const myClasses = allClasses.slice(0, 5);
-  const classIds = [...new Set([...allClasses.map((c) => c.id), ...((seen.data ?? []) as { id: string }[]).map((c) => c.id)])];
-  const school = (sc.data as { school?: string } | null)?.school ?? null;
   type OrgRef = { name: string; verification_status: string };
   const orgRow = ((og.data ?? []) as unknown as { organizations: OrgRef | OrgRef[] | null }[])[0]?.organizations;
   const org = Array.isArray(orgRow) ? orgRow[0] : orgRow;
-  const company = org ? { name: org.name, verified: org.verification_status === "verified", checks: workChecks } : null;
+  const company = org ? { name: org.name, verified: org.verification_status === "verified", checks: workChecks, interviews: torch } : null;
   const myBuilds = ((pr.data ?? []) as { id: string; title: string }[]).map((p) => ({ id: p.id, name: p.title }));
   type ClubRef = { id: string; name: string; logo_path?: string | null; cover_path?: string | null };
   const myClubs = ((cl.data ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])
@@ -91,11 +81,11 @@ async function SignedInShell() {
       <LiveRefresh tables={["notifications", "conversations", "connections", "chats"]} delay={800} quietOn={["/feed"]} />
       {/* Online status: who has Brazework open right now. */}
       <PresenceMount userId={user.id} />
-      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} school={school} classes={myClasses} classIds={classIds} company={company} />
+      <Sidebar first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} company={company} torch={torch} />
       <CommandPalette />
       <ReportDialog />
       <ConfirmDialog />
-      <MobileBar first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} atSchool={!!school} classIds={classIds} company={company} />
+      <MobileBar first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} company={company} torch={torch} />
       <ThemeChrome />
       <TourMount />
     </>

@@ -187,7 +187,7 @@ export const UPDATES: ForgeUpdate[] = [
   {
     id: "2026-11-07-events", date: "2026-11-07", kind: "New",
     title: "Events",
-    summary: "Career fairs, workshops and talks picked for your interests. Companies and schools can host their own.",
+    summary: "Career fairs, workshops and talks picked for your interests. Companies can host their own.",
     points: [
       "Upcoming for you shows events on your interests; All events shows everything.",
       "RSVP, save events for later, and add them to your calendar.",
@@ -225,7 +225,7 @@ export const UPDATES: ForgeUpdate[] = [
   },
   {
     id: "next-org-pages", kind: "Next",
-    title: "Company and school pages",
+    title: "Company pages",
     summary: "Public pages for verified organizations, with their events, open roles and more than one admin.",
   },
   {
@@ -259,7 +259,7 @@ export function welcomeSteps(firstName: string): TourStep[] {
     { route: "/projects", target: "projects", title: "Projects", body: "Each project keeps its updates, files and 3D models together, with teammates if you build with others. A project stays private until you're ready to show it." },
     { route: ROUTES.profile, target: "proof", title: "Proof", body: "Log a milestone with a link to the evidence, then get it signed: by someone who saw it (any real email; the signature says what kind), by your club's officers, or by GitHub when the code shows it." },
     { route: ROUTES.profile, target: "share", title: "Your record", body: "Everything signed adds up on your profile. Share its link or its résumé, and people see what was proven and who signed it." },
-    { route: "/communities", target: "clubs", title: "Clubs", body: "Your chapter, team or lab: members, events and chat in one place. Officers sign the work they saw, and a club its school has verified says so." },
+    { route: "/communities", target: "clubs", title: "Clubs", body: "Your chapter, team or lab: members, events and chat in one place. Officers sign the work they saw." },
     { route: "/settings/tools", target: "ai-tools", title: "Ask your AI", body: "Connect Claude or ChatGPT and it can read your Brazework and add what you did, after your yes." },
     { route: ROUTES.feed, target: "bell", title: "Notifications", body: "Signatures, comments, follows and requests show up here." },
     { route: ROUTES.feed, title: "You're all set", body: "Take the tour again any time from the menu on your photo, or from Settings, under Help." },

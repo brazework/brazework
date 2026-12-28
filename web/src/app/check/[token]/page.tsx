@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
 import { dbFeatures } from "@/lib/db-features";
+import { Interview } from "@/components/torch/interview";
+import { torchOpen } from "@/lib/torch/actions";
 import { openWorkCheck } from "@/lib/work-check-applicant";
 import { CheckFlow, Done } from "./flow";
 
@@ -18,12 +21,14 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
+export const maxDuration = 180; // making the card is up to two calls to Claude, each tried twice
+
 export default function CheckPage({ params }: PageProps<"/check/[token]">) {
   return (
-    <main className="relative isolate min-h-dvh px-5 pt-5 pb-10 sm:grid sm:place-items-center sm:py-16">
+    <main className="relative isolate min-h-dvh px-5 pt-5 pb-10 sm:grid sm:place-items-center sm:py-10 xl:px-12">
       <div className="app-backdrop absolute inset-0 -z-10" />
       <ThemeToggle className="absolute top-4 right-4" />
-      <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-xl has-[.ti]:max-w-[86rem]">
         <Link href="/" aria-label="Brazework home" className="mb-6 inline-block"><Logo /></Link>
         <Suspense fallback={<div className="h-96 shimmer rounded-2xl" />}>
           <Check params={params} />
@@ -34,8 +39,15 @@ export default function CheckPage({ params }: PageProps<"/check/[token]">) {
 }
 
 async function Check({ params }: { params: PageProps<"/check/[token]">["params"] }) {
+  await connection(); // every link is read fresh: whether it is still open depends on the time
   const { token } = await params;
-  const c = (await dbFeatures()).workChecks ? await openWorkCheck(token) : null;
+  const f = await dbFeatures();
+  const c = f.workChecks ? await openWorkCheck(token) : null;
+  // Not a work check: it may be a Torch interview a company sent for one of its roles (BRA-162).
+  if (!c && f.torchInterviews && f.torchFlow) {
+    const v = await torchOpen({ token });
+    if (v) return <Interview who={{ token }} initial={v} />;
+  }
   if (!c || c.state === "withdrawn") {
     return (
       <section className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)]">

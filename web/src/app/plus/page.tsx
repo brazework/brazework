@@ -21,13 +21,13 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
   return (
     <BwSite>
       <main className="pb-24">
-        <PageHero hid="plus-h" kicker="For professionals" title={PLUS.name}
+        <PageHero hid="plus-h" title={PLUS.name}
           lead={<>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and use Torch {EMBER_DAILY_LIMIT.plus} times a day.</>}>
-          <div className="relative mx-auto -mt-4 w-full max-w-[28rem] px-5 pb-20 sm:px-0 md:-mt-8">
+          <div className="fp-wrap"><div className="max-w-[34rem]">
             <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
               <Plus searchParams={searchParams} />
             </Suspense>
-          </div>
+          </div></div>
         </PageHero>
         <Shows />
         <FreeStaysFree />

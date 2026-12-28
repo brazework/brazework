@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/forge";
-import { weekOf, type Week } from "@/lib/school-analytics";
+import { weekOf, type Week } from "@/lib/weekly";
 
 // Signed (and waiting) work per week, as stacked columns (components/app/charts.tsx has the rest).
 // Colour means proof: solid green is signed, dashed amber is waiting. Hover or focus a week for its

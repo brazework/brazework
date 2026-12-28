@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Building2, CalendarDays, FolderGit2, GraduationCap, MessageSquare, PenLine, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, FolderGit2, MessageSquare, PenLine, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
@@ -41,8 +41,7 @@ export function CommandPalette() {
       { id: "verify", label: "Ask your professor or club to verify a milestone", icon: BadgeCheck, run: go("/projects") },
       { id: "clubs", label: "Find a club", icon: Users, run: go("/communities?tab=discover") },
       { id: "events", label: "Events", icon: CalendarDays, run: go("/events") },
-      { id: "school", label: "Your school", hint: "Its page and verified clubs", icon: GraduationCap, run: go("/school") },
-      { id: "talent", label: "Find builders by verified work", hint: "For verified companies and schools", icon: Building2, run: go("/talent") },
+      { id: "talent", label: "Find builders by verified work", hint: "For verified companies", icon: Building2, run: go("/talent") },
       { id: "messages", label: "Messages", icon: MessageSquare, run: go("/messages") },
       { id: "profile", label: "Your profile", icon: UserRound, run: go("/profile") },
       { id: "settings", label: "Settings", icon: Settings, run: go("/settings") },

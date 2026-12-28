@@ -93,29 +93,6 @@ export async function unblockPerson(otherId: string): Promise<SettingsState> {
   return { ok: true, message: "Unblocked." };
 }
 
-export async function changeSchoolEmail(_: SettingsState, form: FormData): Promise<SettingsState> {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!EMAIL_RE.test(email) || email.length > 254) return { ok: false, message: "Enter your school email address." };
-  const { supabase, user } = await getViewer();
-  if (!user) return { ok: false, message: "Log in again." };
-  if (user.email?.toLowerCase() === email) return { ok: false, message: "This is already your sign-in email." };
-
-  const { data: school, error: checkError } = await supabase.rpc("is_school_email", { p_email: email });
-  if (checkError) return { ok: false, message: "Couldn’t check that school email. Try again." };
-  if (school !== true) return { ok: false, message: "We don’t recognize this school email. You can request your school below." };
-
-  const redirectTo = new URL("/auth/callback", env.siteUrl);
-  redirectTo.searchParams.set("flow", "email-change");
-  redirectTo.searchParams.set("next", "/settings#school-email");
-  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: redirectTo.toString() });
-  if (error) {
-    return { ok: false, message: error.code === "email_exists" || error.code === "user_already_exists"
-      ? "That email is already on a Brazework account. Contact support for help keeping your records together."
-      : friendlyError(error) };
-  }
-  return { ok: true, message: "Check your school inbox and your current inbox. Follow the confirmation links to finish switching." };
-}
-
 // Graduating (lib/graduate-email.ts): your sign-in moves from your school email to a personal one once
 // you follow the links sent to both. Your account, and everything on it, stays the same. Ticking
 // "switch to Working" changes the account type now, so Home and your profile read as a graduate's.

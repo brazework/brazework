@@ -55,7 +55,7 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
     <>
       <PageHeader
         title="Challenges"
-        subtitle="Build briefs from companies and schools. Enter with a project, and the sponsor sees your verified work."
+        subtitle="Build briefs from companies. Enter with a project, and the sponsor sees your verified work."
         actions={canPost ? <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent shadow-[var(--shadow)] transition hover:opacity-90"><Plus className="size-4" /> Post a challenge</Link> : undefined}
       />
       <div className="mt-6">
@@ -95,7 +95,7 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
         <EmptyState
           icon={<Trophy className="size-5" />}
           title={tab === "open" ? "No open challenges right now" : tab === "past" ? "No past challenges yet" : canPost ? "You haven't posted a challenge" : "You haven't entered a challenge"}
-          body={canPost ? "Post a brief, sponsor it, and every club on Brazework can enter." : "When a company or school sponsors a build challenge, it shows up here. Keep adding verified work to your projects so you're ready."}
+          body={canPost ? "Post a brief, sponsor it, and every club on Brazework can enter." : "When a company sponsors a build challenge, it shows up here. Keep adding verified work to your projects so you're ready."}
           action={canPost ? <Link href="/challenges/new" className="text-sm font-medium underline">Post a challenge</Link> : <Link href="/projects" className="text-sm font-medium underline">Add to your projects</Link>}
         />
       )}

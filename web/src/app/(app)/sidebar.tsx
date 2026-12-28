@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Bell, Building2, ClipboardCheck, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Search, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
+import { BadgeCheck, Bell, Briefcase, Building2, ClipboardCheck, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, ReceiptText, Search, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -9,13 +9,13 @@ import { UpdatesButton, UpdatesDialog, startTour } from "@/components/tour/tour-
 import { Avatar, Logo, menuCls, menuItemCls } from "@/components/ui";
 import { MyStatus, WithPresence } from "@/components/presence/presence";
 import { cn } from "@/lib/forge";
-import { MENU_PAGES, PLACES, phoneTabsFor, placeIdFor, placesFor, type BadgeKey } from "@/lib/places";
+import { MENU_PAGES, PLACES, placeIdFor, type BadgeKey } from "@/lib/places";
 import { NavTile, TILE } from "@/components/app/nav-tile";
 import { PLACE_ICON } from "@/components/app/workspace";
 
 export type Badges = Record<BadgeKey, number>;
 /** The company a member runs for Brazework (organization_admins), if any: BRA-125. */
-export type Company = { name: string; verified: boolean; checks?: boolean } | null;
+export type Company = { name: string; verified: boolean; checks?: boolean; interviews?: boolean } | null;
 
 // The five places of the signed-in app, each answering one question: Home (what needs me?), Projects
 // (what am I making?), Clubs (what's my team doing?), Record (what have I done, and who signed it?),
@@ -24,11 +24,9 @@ export type Company = { name: string; verified: boolean; checks?: boolean } | nu
 // one of the five, a tab away (components/app/place-tabs.tsx), and settings are on your avatar.
 // The icons live with the place bars (components/app/workspace.tsx), so the sidebar and each page agree.
 const NAV = PLACES.map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
-// At a school, School is a place after Home (lib/places.ts placesFor).
-const navFor = (atSchool: boolean) => placesFor(atSchool).map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
 
 // Phones keep one sheet with every page inside the places (lib/places.ts MENU_PAGES).
-const MENU_ICON: Record<string, typeof Sun> = { "/notifications": Bell, "/school": GraduationCap, "/events": CalendarDays, "/dashboard": LayoutDashboard, "/settings": Settings };
+const MENU_ICON: Record<string, typeof Sun> = { "/notifications": Bell, "/events": CalendarDays, "/dashboard": LayoutDashboard, "/settings": Settings };
 
 // One row, one tile, one group card for every part of the sidebar, so the icons line up and match.
 const ROW = "group relative flex items-center gap-2.5 rounded-md py-1 text-sm transition";
@@ -63,10 +61,10 @@ export function SidebarSkeleton() {
 // Remembered in a cookie (not localStorage) so the server draws it at the right width: no jump on load.
 export const SIDEBAR_COOKIE = "forge-sidebar";
 
-export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [], classIds = [], company = null }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[]; classIds?: string[]; company?: Company }) {
+export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], company = null, torch = false }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; company?: Company; torch?: boolean }) {
   const path = usePathname();
-  const nav = navFor(!!school);
-  const here = placeIdFor(path, nav, classIds);
+  const nav = NAV;
+  const here = placeIdFor(path);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const toggle = () => {
     const next = !collapsed;
@@ -123,6 +121,15 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
           <NavTile ember active={path.startsWith("/copilot")} />
           {!collapsed && <span className="relative">Torch</span>}
         </Link>
+        {/* Torch interviews about your own work, and the cards you keep from them (app/(app)/work/receipts). */}
+        {torch && (
+          <Link href="/work/receipts" aria-current={path.startsWith("/work/receipts") ? "page" : undefined} aria-label="Your cards" title={collapsed ? "Your cards" : undefined}
+            className={cn(ROW, collapsed ? "justify-center px-0" : "px-2", path.startsWith("/work/receipts") ? "font-medium text-text" : "text-text-2 hover:bg-hover/60 hover:text-text")}>
+            {path.startsWith("/work/receipts") && <motion.span layoutId="nav-active" className="nav-pill absolute inset-0 rounded-md" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+            <NavTile icon={ReceiptText} active={path.startsWith("/work/receipts")} />
+            {!collapsed && <span className="relative">Your cards</span>}
+          </Link>
+        )}
       </nav>
       {/* Your clubs scroll on short screens, so the five places are always whole. */}
       <div className="no-scrollbar -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
@@ -132,10 +139,12 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
         <div aria-label="Your company" role="group" data-testid="sidebar-company" className={cn("mt-5 flex flex-col gap-0.5", collapsed ? "items-center border-t border-line pt-4" : GROUP)}>
           {!collapsed && <div className={GROUP_LABEL}>Company</div>}
           {[
+            // Torch interviews (the company side, app/(company)) replace work checks once they are on.
+            { href: "/employers/roles", label: "Interviews", icon: Briefcase, show: company.verified && !!company.interviews },
             { href: "/org", label: company.name, icon: Building2, show: true },
             { href: "/talent", label: "Find builders", icon: Search, show: company.verified },
             // Work checks (BRA-133), once work-checks.sql has run and the company is verified.
-            { href: "/org/checks", label: "Work checks", icon: ClipboardCheck, show: company.verified && !!company.checks },
+            { href: "/org/checks", label: "Work checks", icon: ClipboardCheck, show: company.verified && !!company.checks && !company.interviews },
           ].filter((l) => l.show).map((l) => {
             // /org/checks lights Work checks, not the company row above it.
             const active = (path === l.href || path.startsWith(`${l.href}/`)) && !(l.href === "/org" && path.startsWith("/org/checks"));
@@ -184,41 +193,8 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
           })}
         </div>
       )}
-      {/* Your school (BRA-84): a group of its own, the same row and tile as everything else in the
-          sidebar, and this term's classes nested under it on a hairline, the course code quiet at the
-          right (supabase/school-portal.sql my_classes). */}
-      {school && (() => {
-        const active = path === "/school";
-        return (
-          <div aria-label="Your school" role="group" className={cn("mt-5 flex flex-col gap-0.5", collapsed ? "items-center border-t border-line pt-4" : GROUP)}>
-            {!collapsed && <div className={GROUP_LABEL}>School</div>}
-            <Link href="/school" data-testid="sidebar-school" title={collapsed ? school : undefined} aria-current={active ? "page" : undefined}
-              className={cn(ROW, collapsed ? "justify-center px-0" : "px-1.5", active ? "font-medium text-text" : "text-text-2 hover:bg-hover/70 hover:text-text")}>
-              {active && <motion.span layoutId="club-active" className="nav-pill absolute inset-0 rounded-md" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-              <NavTile icon={GraduationCap} active={active} />
-              {!collapsed && <span className="relative truncate">{school}</span>}
-            </Link>
-            {classes.length > 0 && (
-              <div className={cn("flex flex-col gap-0.5", !collapsed && "ml-[21px] border-l border-line/80 pl-2")}>
-                {classes.map((c) => {
-                  const on = path.startsWith(`/c/${c.id}`);
-                  return (
-                    <Link key={c.id} href={`/c/${c.id}`} title={collapsed ? c.name : undefined} aria-current={on ? "page" : undefined}
-                      className={cn(ROW, collapsed ? "justify-center px-0" : "px-2", on ? "font-medium text-text" : "text-text-2 hover:bg-hover/70 hover:text-text")}>
-                      {on && <motion.span layoutId="club-active" className="nav-pill absolute inset-0 rounded-md" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-                      {collapsed && <NavTile letter={c.course} active={on} />}
-                      {!collapsed && <span className="relative min-w-0 flex-1 truncate">{c.name.replace(/^[^·]+·\s*/, "")}</span>}
-                      {!collapsed && <span className="relative shrink-0 text-[11px] text-faint tabular-nums">{c.course}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })()}
       </div>
-      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} school={school || company?.name} />
+      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} org={company?.name} />
       </div>
     </motion.aside>
   );
@@ -228,7 +204,7 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
 // up-down chevron that says it opens. The menu rises from it: a header card with you and your online
 // status, then your profile, what you've signed and settings, appearance, what's new and the tour,
 // and log out at the foot.
-function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { first: string; last: string; userId: string; avatar?: string | null; collapsed: boolean; path: string; school?: string | null }) {
+function YouMenu({ first, last, userId, avatar, collapsed, path, org }: { first: string; last: string; userId: string; avatar?: string | null; collapsed: boolean; path: string; org?: string | null }) {
   const [open, setOpen] = useState(false);
   const [updates, setUpdates] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -256,7 +232,7 @@ function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { fir
           <>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-text">{name}</span>
-              <span className="block truncate text-xs text-faint">{school || "Your account"}</span>
+              <span className="block truncate text-xs text-faint">{org || "Your account"}</span>
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-faint transition group-hover:text-text" aria-hidden="true" />
           </>
@@ -300,10 +276,9 @@ function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { fir
 
 // Phones: a slim top bar (logo, create, notifications, menu) plus a bottom tab bar with the same
 // five places as the sidebar.
-export function MobileBar({ first, last, badges, avatar, atSchool = false, classIds = [], company = null }: { first: string; last: string; badges: Badges; avatar?: string | null; atSchool?: boolean; classIds?: string[]; company?: Company }) {
+export function MobileBar({ first, last, badges, avatar, company = null, torch = false }: { first: string; last: string; badges: Badges; avatar?: string | null; company?: Company; torch?: boolean }) {
   const path = usePathname();
-  // Five slots: at a school, School takes Chats' slot and Chats moves up beside the bell.
-  const TABS = phoneTabsFor(atSchool).map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
+  const TABS = NAV;
   const [sheet, setSheet] = useState<"more" | "create" | null>(null);
   // Close the sheet when the page changes or Escape is pressed.
   const [lastPath, setLastPath] = useState(path);
@@ -317,12 +292,12 @@ export function MobileBar({ first, last, badges, avatar, atSchool = false, class
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
-  // A company's admin gets its page and Find builders first in the menu, and Your school shows only
-  // to someone at a school, as in the sidebar (BRA-125).
-  const companyPages = company ? [{ href: "/org", label: "Company", icon: Building2, badge: undefined }, ...(company.verified ? [{ href: "/talent", label: "Find builders", icon: Search, badge: undefined }] : []), ...(company.verified && company.checks ? [{ href: "/org/checks", label: "Work checks", icon: ClipboardCheck, badge: undefined }] : [])] : [];
-  const rest = [...companyPages, ...MENU_PAGES.filter((m) => atSchool || m.href !== "/school").map((m) => ({ ...m, icon: MENU_ICON[m.href] ?? Settings }))];
+  // A company's admin gets its page and Find builders first in the menu, as in
+  // the sidebar (BRA-125).
+  const companyPages = company ? [...(company.verified && company.interviews ? [{ href: "/employers/roles", label: "Interviews", icon: Briefcase, badge: undefined }] : []), { href: "/org", label: "Company", icon: Building2, badge: undefined }, ...(company.verified ? [{ href: "/talent", label: "Find builders", icon: Search, badge: undefined }] : []), ...(company.verified && company.checks && !company.interviews ? [{ href: "/org/checks", label: "Work checks", icon: ClipboardCheck, badge: undefined }] : [])] : [];
+  const rest = [...companyPages, ...(torch ? [{ href: "/work/receipts", label: "Your cards", icon: ReceiptText, badge: undefined }] : []), ...MENU_PAGES.map((m) => ({ ...m, icon: MENU_ICON[m.href] ?? Settings }))];
   const restCount = badges.invites;
-  const here = placeIdFor(path, navFor(atSchool), classIds);
+  const here = placeIdFor(path);
   const tab = (t: (typeof TABS)[number]) => {
     const active = here === t.id;
     const count = t.badge ? badges[t.badge] : 0;
@@ -348,12 +323,6 @@ export function MobileBar({ first, last, badges, avatar, atSchool = false, class
           <button type="button" onClick={() => setSheet("create")} aria-expanded={sheet === "create"} aria-label="Log work or create" className="bg-accent-grad mr-1 inline-flex h-9 items-center gap-1 rounded-lg pr-3 pl-2.5 text-sm font-medium text-on-accent transition active:scale-95">
             <Plus className="size-4" strokeWidth={2.4} /> Log
           </button>
-          {atSchool && (
-            <Link href="/messages" aria-label={badges.messages ? `Chats, ${badges.messages} new` : "Chats"} className="relative grid size-10 place-items-center rounded-full text-text-2 transition hover:bg-hover">
-              <MessageCircle className="size-5" />
-              <Count n={badges.messages} className="absolute top-0.5 right-0" />
-            </Link>
-          )}
           <Link href="/notifications" aria-label={badges.notifications ? `Notifications, ${badges.notifications} new` : "Notifications"} className="relative grid size-10 place-items-center rounded-full text-text-2 transition hover:bg-hover">
             <Bell className="size-5" />
             <Count n={badges.notifications} className="absolute top-0.5 right-0" />

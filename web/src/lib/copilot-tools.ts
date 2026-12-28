@@ -51,7 +51,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "find_builders",
-    description: "For admins of a verified company or school only: members ranked by work their club verified (public verified milestones), matching skills or work keywords, optionally only those open to internships, full_time, research, co_founder, collaborators or mentoring. Returns up to 8 with who verified what, and a profile link path. Messages to them land in their Requests.",
+    description: "For admins of a verified company only: members ranked by work their club verified (public verified milestones), matching skills or work keywords, optionally only those open to internships, full_time, research, co_founder, collaborators or mentoring. Returns up to 8 with who verified what, and a profile link path. Messages to them land in their Requests.",
     input_schema: { type: "object", properties: { query: { type: "string", description: "Skills or work, e.g. 'STM32 flight computer'" }, open_to: { type: "string" } } },
   },
   {
@@ -244,7 +244,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         const f = await dbFeatures();
         const { data: adm } = await db.from("organization_admins").select("organizations(verification_status, type)").eq("uid", userId).limit(1);
         const org = (adm?.[0] as unknown as { organizations: { verification_status: string; type: string } | null } | undefined)?.organizations;
-        if (!org || org.verification_status !== "verified" || org.type === "forge") return { error: "Finding builders is for admins of a verified company or school. They can register at /org." };
+        if (!org || org.verification_status !== "verified" || org.type === "forge") return { error: "Finding builders is for admins of a verified company. They can register at /org." };
         let mq = db.from("milestones").select(`id, owner_id, community_id, community_name, title, reviewer_name, reviewed_at${f.verification ? ", reviewer_role" : ""}, projects(title, tags, tools)`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(1000);
         if (f.verification) mq = mq.eq("private", false);
         const { data: rows } = await mq;

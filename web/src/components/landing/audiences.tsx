@@ -9,15 +9,15 @@ import { Bubble, Face, Pill, Row, Screen } from "./screens";
 
 export const STUDENTS: Audience = {
   id: "students",
-  promise: "Free with your school email",
-  title: "Keep proof of what you built in school.",
+  promise: "Free for every student",
+  title: "Keep proof of what you built.",
   lead: "Save your projects, research and club work in one record. Ask a professor or club officer who saw it to verify your part. Share the signed result when you apply for what’s next.",
   cta: { label: "Start your record", href: "/signup" },
   second: { label: "See how it works", href: "/#how" },
-  storyH: "From school project to signed result",
+  storyH: "From class project to signed result",
   steps: [
-    { title: "Join with your school email", body: "Use your school email to connect to your campus and find your classes and clubs.",
-      screen: <Screen title="Welcome, Maya" sub="Demo University"><div className="flex flex-col gap-2"><Row><span className="flex-1">ME 482 Robotics</span><Pill>Class</Pill></Row><Row><span className="flex-1">CS 485 Mobile Robotics</span><Pill>Class</Pill></Row><Row><span className="flex-1">Rocketry Club</span><Pill on>Joined</Pill></Row></div></Screen> },
+    { title: "Start your record", body: "Add your projects and join your club.",
+      screen: <Screen title="Welcome, Maya" sub="Your record"><div className="flex flex-col gap-2"><Row><span className="flex-1">ME 482 Robotics</span><Pill>Project</Pill></Row><Row><span className="flex-1">CS 485 Mobile Robotics</span><Pill>Project</Pill></Row><Row><span className="flex-1">Rocketry Club</span><Pill on>Joined</Pill></Row></div></Screen> },
     { title: "Log the milestone", island: { lead: <FileText />, trail: "Asked" }, body: "Describe what you contributed and attach a file that shows the result.",
       screen: <Screen title="New milestone" sub="ME 482 Robotics"><p className="text-[15px] leading-snug font-semibold">Cut the pick-and-place cycle from 9.4 to 7.1 seconds</p><Row className="mt-3"><FileText className="size-4 text-muted" aria-hidden="true" /><span>cycle-test-500-runs.csv</span></Row><span className="mt-4 inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-[13px] font-semibold text-on-accent">Ask Prof. Dana Ruiz to verify</span></Screen> },
     { title: "Your professor verifies it", island: { lead: <Seal size={20} />, title: "Prof. Dana Ruiz verified it", sub: "ME 482 · now on your record", trail: "Verified" }, body: "Your professor reviews the evidence and confirms your contribution. The signed result goes on your record.",
@@ -25,8 +25,8 @@ export const STUDENTS: Audience = {
     { title: "Take it everywhere", island: { lead: <Eye />, title: "Pratt & Whitney viewed your work", sub: "Found searching “robotics, verified”", trail: "1 view" }, body: "Share a signed result on LinkedIn, your résumé or a job application. Verified work can also help recruiters find you.",
       screen: <Screen title="Your record"><Row><Link2 className="size-4 text-muted" aria-hidden="true" /><span className="font-mono text-[12px]">brazework.com/v/8f2k4q</span></Row><Row className="mt-2"><Check className="size-4 text-ok" aria-hidden="true" /><span>Added to LinkedIn</span></Row><Row className="mt-2"><Eye className="size-4 text-muted" aria-hidden="true" /><span>Viewed by Pratt &amp; Whitney</span></Row></Screen> },
   ],
-  facts: ["Free with your school email, always.", "Class work stays private to the class until you choose to share it.", "Your record is yours after you graduate. Move your sign-in to a personal email and keep it."],
-  close: "Start with one school project you’re proud of.",
+  facts: ["Free for students, always.", "You choose what others can see.", "Your record is yours after you graduate. Move your sign-in to a personal email and keep it."],
+  close: "Start with one project you’re proud of.",
 };
 
 export const PROFESSIONALS: Audience = {
@@ -68,8 +68,8 @@ export const CLUBS: Audience = {
       screen: <Screen title="Asked to verify" sub="From Maya Chen"><p className="text-[15px] leading-snug font-semibold">Level 1 flight: 1,140 m apogee, both charges fired on time</p><Row className="mt-3"><FileText className="size-4 text-muted" aria-hidden="true" /><span>flight-log-0412.csv</span></Row><Row className="mt-2"><Seal size={18} /><span>Verified by J. Reyes, safety officer</span></Row></Screen> },
     { title: "Torch drafts the busywork", body: "See activity, signed work and upcoming events in one weekly brief. Torch can draft an update for an officer to review and publish.",
       screen: <Screen title="Weekly brief" sub="Rocketry Club"><div className="grid grid-cols-3 gap-2 text-center">{[["9", "verified builds"], ["21", "active members"], ["2", "events"]].map(([n, l]) => <div key={l} className="rounded-xl border border-line bg-surface-2/50 px-1 py-2.5"><p className="text-xl font-semibold tabular-nums">{n}</p><p className="text-[10px] leading-tight text-muted">{l}</p></div>)}</div><div className="mt-3"><Bubble>Draft: Great week, nine builds verified. Static fire on Saturday!</Bubble></div><span className="mt-2.5 inline-flex h-8 items-center rounded-lg bg-accent px-3 text-[12px] font-semibold text-on-accent">Publish</span></Screen> },
-    { title: "Sponsors and your school see it", body: "Sponsorships and challenge prizes go to the club and its winners in full. Your school sees what the club does, and companies meet the members who win.",
-      screen: <Screen title="Challenge" sub="Sponsored by Northwind Aero"><p className="text-[15px] leading-snug font-semibold">Lightest airframe to survive a 20 g landing</p><Row className="mt-3"><Check className="size-4 text-ok" aria-hidden="true" /><span>Prizes go to the winners in full</span></Row><Row className="mt-2"><Eye className="size-4 text-muted" aria-hidden="true" /><span>Your school sees 9 verified builds this term</span></Row></Screen> },
+    { title: "Sponsors and companies see it", body: "Sponsorships and challenge prizes go to the club and its winners in full. Companies meet the members who win.",
+      screen: <Screen title="Challenge" sub="Sponsored by Northwind Aero"><p className="text-[15px] leading-snug font-semibold">Lightest airframe to survive a 20 g landing</p><Row className="mt-3"><Check className="size-4 text-ok" aria-hidden="true" /><span>Prizes go to the winners in full</span></Row><Row className="mt-2"><Eye className="size-4 text-muted" aria-hidden="true" /><span>Northwind Aero sees 9 verified builds</span></Row></Screen> },
   ],
   facts: ["Free for every club and member, always.", "Sponsorships and prizes go to the club and its winners in full.", "Nothing is verified without an officer's name on it."],
   close: "Bring your next club project to Brazework.",

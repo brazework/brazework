@@ -11,18 +11,18 @@ import { SceneCount, useScrollScene } from "./scene-stack";
 
 // The pilot form and the finale (redesign 2026-12). The form is the same request as before
 // (registerOrgInterest, a honeypot for bots); the finale asks for the first piece of work.
-const TYPES = [{ id: "school", label: "School or department" }, { id: "club", label: "Club" }, { id: "company", label: "Employer or site" }] as const;
-const POINTS = ["Start with one capstone program or department for a semester", "The founders help set up your pilot", "Your pilot fee goes toward your first year. Students and clubs use Brazework for free."];
+const TYPES = [{ id: "club", label: "Club" }, { id: "company", label: "Company" }] as const;
+const POINTS = ["The founders set it up with you", "Officers sign what members build", "Clubs, their members and everyone who signs use Brazework for free"];
 
 export function Pilot() {
-  const [type, setType] = useState<(typeof TYPES)[number]["id"]>("school");
+  const [type, setType] = useState<(typeof TYPES)[number]["id"]>("club");
   const [state, action, pending] = useActionState<OrgInterestState, FormData>(registerOrgInterest, { ok: false, message: "" });
   return (
     <section id="pilot" aria-labelledby="pilot-h" className="bw-paper scroll-mt-16 pb-24 md:pb-32">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="bw-pilot grid grid-cols-1 gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 lg:p-14">
           <div>
-            <h2 id="pilot-h" className="bw-h2">Start a pilot at your school.</h2>
+            <h2 id="pilot-h" className="bw-h2">Bring your club or team.</h2>
             <ul className="mt-7 flex flex-col gap-3 text-[15.5px]">
               {POINTS.map((x) => <li key={x} className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-[var(--accent-bw)]" aria-hidden="true" />{x}</li>)}
             </ul>
@@ -44,14 +44,14 @@ export function Pilot() {
                 {TYPES.map((t) => <button key={t.id} type="button" aria-pressed={type === t.id} onClick={() => setType(t.id)} className="bw-choice">{t.label}</button>)}
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label={type === "school" ? "School and department" : type === "club" ? "Club name" : "Organization name"}><input name="name" maxLength={120} autoComplete="organization" className={inputCls} required /></Field>
+                <Field label={type === "club" ? "Club name" : "Company name"}><input name="name" maxLength={120} autoComplete="organization" className={inputCls} required /></Field>
                 <Field label="Your name"><input name="contact" maxLength={80} autoComplete="name" className={inputCls} required /></Field>
-                <Field label={type === "company" ? "Work email" : "School email"}><input name="email" type="email" maxLength={120} autoComplete="email" className={inputCls} required /></Field>
-                <Field label="Your role"><input name="role" maxLength={60} placeholder={type === "school" ? "e.g. Capstone coordinator" : type === "club" ? "e.g. President" : "e.g. Internship coordinator"} className={inputCls} /></Field>
+                <Field label={type === "company" ? "Work email" : "Club or university email"}><input name="email" type="email" maxLength={120} autoComplete="email" className={inputCls} required /></Field>
+                <Field label="Your role"><input name="role" maxLength={60} placeholder={type === "club" ? "e.g. President" : "e.g. Engineering manager"} className={inputCls} /></Field>
               </div>
               <p role="status" className="min-h-5 text-sm text-danger">{state.message}</p>
               <button type="submit" disabled={pending} className="bw-btn self-start">
-                {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} {pending ? "Sending…" : "Request a pilot"}
+                {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} {pending ? "Sending…" : "Get in touch"}
               </button>
             </form>
           )}

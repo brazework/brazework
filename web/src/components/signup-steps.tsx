@@ -5,14 +5,15 @@ import { cn } from "@/lib/forge";
 // About you → Your build → Proof → Who saw it, for students and professionals alike. Someone who
 // hasn't built anything yet can set up their profile instead: Account → About you → Your work →
 // Your club (students only; a club's officers verify their work). Server- and client-renderable.
-export type SignupStep = "account" | "about" | "build" | "proof" | "signer" | "work" | "club";
-export type SignupPath = "build" | "profile";
+export type SignupStep = "account" | "about" | "build" | "proof" | "signer" | "work" | "club" | "company";
+export type SignupPath = "build" | "profile" | "hiring";
 const LABEL: Record<SignupStep, string> = {
-  account: "Account", about: "About you", build: "Your build", proof: "Proof", signer: "Who saw it", work: "Your work", club: "Your club",
+  account: "Account", about: "About you", build: "Your build", proof: "Proof", signer: "Who saw it", work: "Your work", club: "Your club", company: "Your company",
 };
 
 export function signupSteps(path: SignupPath = "build", student = true): { id: SignupStep; label: string }[] {
-  const ids: SignupStep[] = path === "build" ? ["account", "about", "build", "proof", "signer"] : ["account", "about", "work", ...(student ? (["club"] as const) : [])];
+  // Someone hiring: Account → About you → Your company.
+  const ids: SignupStep[] = path === "hiring" ? ["account", "about", "company"] : path === "build" ? ["account", "about", "build", "proof", "signer"] : ["account", "about", "work", ...(student ? (["club"] as const) : [])];
   return ids.map((id) => ({ id, label: LABEL[id] }));
 }
 

@@ -12,7 +12,7 @@ const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() 
 export async function registerOrganization(_: OrgState, form: FormData): Promise<OrgState> {
   const type = str(form.get("type"));
   const name = str(form.get("name"));
-  if (type !== "company" && type !== "school") return { ok: false, message: "Choose company or school." };
+  if (type !== "company") return { ok: false, message: "Only companies can register here." };
   if (name.length < 2 || name.length > 120) return { ok: false, message: "Enter your organization's name." };
   const industries = form.getAll("industries").map(String).filter((i) => (INDUSTRIES as readonly string[]).includes(i)).slice(0, 14);
   const size = str(form.get("size"));

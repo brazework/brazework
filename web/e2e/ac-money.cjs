@@ -17,11 +17,11 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   const b = await browser();
   const guest = await (await b.newContext()).newPage(); guest.errs = [];
 
-  await step("/pricing: schools and companies each have a paid path; students and clubs start free", async () => {
+  await step("/pricing: companies start with a pilot; students and clubs start free", async () => {
     await go(guest, "/pricing");
-    for (const label of ["Start a pilot", "Book a call", "Start your record", "Bring your club", "Book a pilot", "Sponsor a chapter"]) await guest.getByRole("link", { name: label }).first().waitFor({ timeout: 10000 });
+    for (const label of ["Set up your company", "Start your record", "Bring your club", "Book a pilot", "Sponsor a chapter"]) await guest.getByRole("link", { name: label }).first().waitFor({ timeout: 10000 });
     if ((await guest.getByRole("link", { name: "Book a pilot" }).first().getAttribute("href")) !== "/book?kind=talent") throw new Error("Book a pilot goes to the wrong place");
-    if ((await guest.getByRole("link", { name: "Start a pilot" }).first().getAttribute("href")) !== "/schools#pilot") throw new Error("Start a pilot goes to the wrong place");
+    if ((await guest.getByRole("link", { name: "Set up your company" }).first().getAttribute("href")) !== "/signup?as=hiring") throw new Error("Set up your company goes to the wrong place");
   }, guest);
 
   await step("/book signed out takes the request with no account (BRA-109), and its log-in link comes back to it", async () => {
@@ -35,14 +35,14 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await guest.getByRole("button", { name: "Send request" }).click();
     await guest.getByRole("status").filter({ hasText: "Thanks, Pat. A founder will email you within a day about Acme Robotics." }).waitFor({ timeout: 15000 });
     const row = psql(`select type || '|' || name || '|' || role from public.org_interest where email = '${email}';`);
-    if (row !== "company|Acme Robotics|Search seats for my company") throw new Error(`org_interest row: ${row}`);
+    if (row !== "company|Acme Robotics|A pilot for my company") throw new Error(`org_interest row: ${row}`);
   }, guest);
 
   const cara = await as(b, "cara@forge.test");
   await step("Cara books a pilot: no email field, a reply to her account email, and it lands in the admin queue", async () => {
     await go(cara, "/book?kind=talent");
     if (await cara.locator('input[type="email"], input[name="email"]').count()) throw new Error("the form asks for an email");
-    await cara.getByRole("radio", { name: /Search seats for my company/, checked: true }).waitFor();
+    await cara.getByRole("radio", { name: /A pilot for my company/, checked: true }).waitFor();
     await cara.locator('input[name="org"]').fill("Acme Aerospace");
     await cara.locator('textarea[name="note"]').fill("Two recruiters, summer interns");
     await cara.getByRole("button", { name: "Send request" }).click();

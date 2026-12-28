@@ -72,11 +72,6 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
   // Your clubs also show what's next on their calendar, and (where you're an officer) how many
   // results are waiting for a signature. Row-level security shows pending milestones to officers only.
   const f = await dbFeatures();
-  // Clubs a university has verified as its own show it on their card (school-links.sql, FIX-237).
-  if (f.schoolLinks && pulseIds.length) {
-    const links = await supabase.from("club_school_links").select("community_id, school_name").in("community_id", pulseIds).eq("status", "verified").limit(500);
-    for (const l of (links.data ?? []) as { community_id: string; school_name: string }[]) at(l.community_id).school = l.school_name;
-  }
   const now = requestTime();
   const mineIds = joined.map((j) => j.c.id), officerIds = joined.filter((j) => rank(j.role) >= 3).map((j) => j.c.id);
   const [evRows, msRows] = await Promise.all([
@@ -105,7 +100,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
       {sp.deleted === "1" && <p role="status" className="mb-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ok">Club deleted.</p>}
       {/* One row of tabs is enough (the place tabs above: Clubs, Events, Challenges). Finding and
           starting a club are two buttons here, and each of those views has a way back. */}
-      {/* Clubs redesign (2026-11-30): the place bar above (Clubs · Your school · Events) says where you
+      {/* Clubs redesign (2026-11-30): the place bar above (Clubs · Events) says where you
           are, so the page's own title is small and its two actions sit beside it. */}
       {/* BRA-84: the page opens like Home and Projects: its name in the forge and, under the seam,
           your clubs as a balance (how many, what's on this week, what waits on you) with the two
@@ -162,7 +157,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
           />
         )}
         {tab === "create" && <Suspense fallback={null}><StartChapterCard className="mb-4" /></Suspense>}
-        {tab === "create" && <Panel className="rounded-xl p-5 sm:p-6"><CreateCommunity school={f.schoolLinks && f.schoolLinkEmail && sp.type !== "study"} email={user.email ?? ""} key={sp.type === "study" ? "study" : "club"} interests={profile.interests ?? []} field={profile.field} term={f.studyGroups ? currentTerm(now) : null} startType={sp.type === "study" ? "study" : "field"} /></Panel>}
+        {tab === "create" && <Panel className="rounded-xl p-5 sm:p-6"><CreateCommunity key={sp.type === "study" ? "study" : "club"} interests={profile.interests ?? []} field={profile.field} term={f.studyGroups ? currentTerm(now) : null} startType={sp.type === "study" ? "study" : "field"} /></Panel>}
       </div>
     </>
   );

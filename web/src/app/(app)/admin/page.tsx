@@ -7,11 +7,8 @@ import { Kicker } from "@/components/ui";
 import { getViewer } from "@/lib/supabase/server";
 import { SponsorshipDecision } from "../challenges/challenge-client";
 import { ResolveReport } from "@/components/report/report-dialog";
-import { SchoolDecision } from "../../request-school/form";
 import { ClaimDecision } from "@/components/clubs/claim";
 import { dbFeatures } from "@/lib/db-features";
-import { SchoolLinkDecision } from "@/components/clubs/school-link-decision";
-import { SchoolLinkBackers } from "@/components/clubs/school-link-backers";
 import { launchTiles, weekLabel, type LaunchMetrics } from "@/lib/launch-metrics";
 import { torchTiles, type TorchMetrics } from "@/lib/torch-metrics";
 import { biggestLeak, funnelRows, type FirstSessionFunnel, type FunnelCohort } from "@/lib/first-session";
@@ -49,12 +46,11 @@ async function Admin() {
   const { data: isAdmin } = await supabase.rpc("is_forge_admin");
   if (!isAdmin) notFound();
   const features = await dbFeatures();
-  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: schoolRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }, { data: rateRow }] = await Promise.all([
+  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }, { data: rateRow }] = await Promise.all([
     supabase.rpc("admin_metrics"),
     supabase.from("challenges").select("id, title, prize, deadline, organizations(name)").eq("sponsorship", "requested").order("created_at", { ascending: true }).limit(50),
     supabase.from("admin_queue").select("id, kind, subject_id, detail, created_at").eq("status", "open").order("created_at", { ascending: true }).limit(50),
     supabase.from("content_reports").select("id, kind, target_id, reason, detail, reported, created_at").eq("status", "open").order("created_at", { ascending: true }).limit(50),
-    supabase.from("school_requests").select("id, domain, school, contact, asks, created_at").eq("status", "open").order("asks", { ascending: false }).limit(50),
     // Until step 33 runs, this errors and the retention section stays hidden.
     supabase.rpc("admin_retention"),
     // Until step 35 runs, this errors and the section stays hidden. Two links to profiles: name the claimant's.
@@ -70,15 +66,7 @@ async function Admin() {
   ]);
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
   const claims = claimRows as unknown as Claim[] | null;
-  // Clubs asking to be verified as one of a school's clubs (step 56), while the school has no official account.
-  type SchoolAsk = { community_id: string; school_name: string; school_domain: string; evidence_url: string; requester_at_school: boolean; requested_at: string; communities: { name: string; member_count: number } | null };
-  // Which officers' confirmed school addresses back each request (step 89, FIX-237).
-  const backersOn = (await dbFeatures()).schoolLinkEmail;
-  const schoolAsks = (await dbFeatures()).schoolLinks
-    ? (((await supabase.from("club_school_links").select("community_id, school_name, school_domain, evidence_url, requester_at_school, requested_at, communities(name, member_count)").eq("status", "pending").order("requested_at", { ascending: true }).limit(50)).data ?? []) as unknown as SchoolAsk[])
-    : null;
   const r = ret as Retention | null;
-  const schools = (schoolRows ?? []) as { id: number; domain: string; school: string; contact: string; asks: number; created_at: string }[];
   type Report = { id: number; kind: string; target_id: string; reason: string; detail: string; reported: string | null; created_at: string };
   const reports = (reportRows ?? []) as Report[];
   // Who was reported, and where a milestone lives (its project page), for the links.
@@ -165,26 +153,6 @@ async function Admin() {
         </div>
       </section>
 
-      {schoolAsks && (
-        <section className="mt-8" aria-label="Clubs asking to be verified by their school">
-          <Kicker>School clubs · {schoolAsks.length}</Kicker>
-          <p className="mt-1 text-xs text-faint">Open the proof: the school&apos;s own site should list the club. Once a school&apos;s official account is set up (set_up_school), its admins review their own clubs.</p>
-          <div className="mt-3 flex flex-col gap-2">
-            {schoolAsks.map((a) => (
-              <Panel key={a.community_id} className="flex flex-wrap items-start gap-3 p-4 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium"><Link href={`/c/${a.community_id}`} className="hover:underline">{a.communities?.name ?? "A club"}</Link> · a club of {a.school_name}</p>
-                  <p className="mt-0.5 text-xs text-faint">{a.school_domain} · {a.communities?.member_count ?? 0} members · {a.requester_at_school ? "asked from a school email" : "not asked from a school email"}</p>
-                  <a href={a.evidence_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1.5 block text-sm break-all text-text-2 underline underline-offset-2">{a.evidence_url}</a>
-                  {backersOn && <SchoolLinkBackers cid={a.community_id} domain={a.school_domain} />}
-                </div>
-                <SchoolLinkDecision cid={a.community_id} />
-              </Panel>
-            ))}
-            {!schoolAsks.length && <p className="text-sm text-muted">No clubs waiting.</p>}
-          </div>
-        </section>
-      )}
 
       {claims && (
         <section className="mt-8" aria-label="Club claims">
@@ -209,22 +177,6 @@ async function Admin() {
         </section>
       )}
 
-      <section className="mt-8" aria-label="School requests">
-        <Kicker>School requests · {schools.length}</Kicker>
-        <p className="mt-1 text-xs text-faint">Check the domain belongs to a real school before adding it: its students can then sign up with it.</p>
-        <div className="mt-3 flex flex-col gap-2">
-          {schools.map((r) => (
-            <Panel key={r.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{r.school} <span className="font-mono text-xs font-normal text-muted">@{r.domain}</span></p>
-                <p className="text-xs text-faint">{r.asks} {r.asks === 1 ? "request" : "requests"}{r.contact ? ` · ${r.contact}` : ""}</p>
-              </div>
-              <SchoolDecision id={r.id} />
-            </Panel>
-          ))}
-          {!schools.length && <p className="text-sm text-muted">No schools waiting.</p>}
-        </div>
-      </section>
 
       <section className="mt-8" aria-label="Reports">
         <Kicker>Reports · {reports.length}</Kicker>

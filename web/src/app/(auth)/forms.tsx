@@ -1,8 +1,8 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { Eye, EyeOff, Hammer, KeyRound, Loader2, Mail, MailCheck } from "lucide-react";
+import { Check, Eye, EyeOff, Hammer, KeyRound, Loader2, Mail, MailCheck } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
 import { confirmWithCode, logIn, logInWithCode, requestPasswordReset, resendConfirmation, sendLoginCode, signUp, updatePassword, type AuthState } from "./actions";
@@ -11,6 +11,7 @@ import { SignupSteps } from "@/components/signup-steps";
 import { submitWithoutReset } from "@/lib/submit";
 import { oauthMessage, type ProviderId } from "@/lib/oauth";
 import { ProviderButtons } from "./provider-buttons";
+import { readWayIn, rememberWayIn, type WayIn } from "@/lib/signup-path";
 
 function ErrorLine({ message }: { message: string }) {
   return (
@@ -192,17 +193,30 @@ function CodeLogin({ next, email, setEmail, lastUsed, onPassword }: { next?: str
   );
 }
 
-export function SignupForm({ invite, clubName, providers = [], oauth, build }: { invite?: string; clubName?: string; providers?: ProviderId[]; oauth?: string; build?: string } = {}) {
+const noSubscribe = () => () => {};
+
+// `way`: someone hiring (?as=hiring) signs up with a work email and sets up their company next. `card`: a
+// candidate keeping the card from a company's interview.
+export function SignupForm({ invite, clubName, providers = [], oauth, build, card, way = "person" }: { card?: { title: string; email: string; company: string }; way?: WayIn; invite?: string; clubName?: string; providers?: ProviderId[]; oauth?: string; build?: string } = {}) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, { message: "" });
+  // The way in survives the confirmation email (lib/signup-path.ts).
+  useEffect(() => { rememberWayIn(way); }, [way]);
+  const hiring = way === "hiring";
   return (
     <form onSubmit={submitWithoutReset(action)} className="rise-in flex flex-col gap-5">
-      <SignupSteps at="account" />
+      <SignupSteps at="account" path={hiring ? "hiring" : "build"} />
       <div>
-        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Create your account</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">Start your free record. Add something you built and ask someone who saw it to sign.</p>
+        <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{card ? "Keep your card" : hiring ? "Set up your company" : "Create your account"}</h1>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{card ? "Make a free account and it will be there, ready to send to the next company." : hiring ? "Start with your own account. Then name your company and send your first candidate a link." : "Start your free record. Add something you built and ask someone who saw it to sign."}</p>
       </div>
       {invite && <input type="hidden" name="invite" value={invite} />}
       {clubName && <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">You&apos;re joining <strong className="font-medium">{clubName}</strong>. Create your account and you&apos;ll land in the club once you&apos;re set up.</p>}
+      {card && (
+        <p className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">
+          <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+          <span><strong className="font-medium">{card.title}</strong><span className="block text-[13px] text-muted">Explained to Torch{card.company ? ` for ${card.company}` : ""}</span></span>
+        </p>
+      )}
       {build && (
         <p className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">
           <Hammer className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
@@ -210,20 +224,23 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build }: {
         </p>
       )}
       {oauthMessage(oauth) && <Notice tone="danger">{oauthMessage(oauth)}</Notice>}
-      <ProviderButtons providers={providers} from="signup" invite={invite} />
-      <Field label="Email" hint="Use a personal, work, or school email.">
-        <input name="email" type="email" autoComplete="email" className={inputCls} required />
+      {!hiring && <ProviderButtons providers={providers} from="signup" invite={invite} />}
+      <Field label={hiring ? "Work email" : "Email"} hint={card ? "Where your invite came. A different one works too." : hiring ? "Your company address is how we verify your company. No paperwork." : "Use a personal, work, or school email."}>
+        <input name="email" type="email" autoComplete="email" defaultValue={card?.email} className={inputCls} required />
       </Field>
       <Field label="Password" hint="At least 8 characters. Longer, with a mix of letters and numbers, is stronger."><PasswordInput name="password" autoComplete="new-password" meter /></Field>
       <ErrorLine message={state.message} />
       <Button type="submit" size="lg" disabled={pending}>{pending && <Loader2 className="size-4 animate-spin" />} {pending ? "Creating your account…" : "Create account"}</Button>
-      <p className="text-xs text-faint">Next: a confirmation email, then a minute about you and your work. By creating an account you agree to the <Link href="/terms" className="underline hover:text-text">Terms</Link>. <Link href="/privacy" className="underline hover:text-text">How we handle your data</Link></p>
-      <p className="text-sm text-muted">Already have an account? <Link href="/login" className="text-accent hover:underline">Log in</Link></p>
+      <p className="text-xs text-faint">Next: a confirmation email, then {hiring ? "your name and your company" : "a minute about you and your work"}. By creating an account you agree to the <Link href="/terms" className="underline hover:text-text">Terms</Link>. <Link href="/privacy" className="underline hover:text-text">How we handle your data</Link></p>
+      <p className="text-sm text-muted">Already have an account? <Link href={card ? "/login?next=/work/receipts/keep" : hiring ? "/login?next=/employers/roles" : "/login"} className="text-accent hover:underline">Log in</Link></p>
+      {!card && !invite && <p className="-mt-3 text-sm text-muted">{hiring ? <>Here for your own work? <Link href="/signup" className="text-accent hover:underline">Create a personal account</Link></> : <>Hiring? <Link href="/signup?as=hiring" className="text-accent hover:underline">Set up your company</Link></>}</p>}
     </form>
   );
 }
 
 export function VerifyPanel({ email }: { email: string }) {
+  // The way in is in a cookie, read after hydration.
+  const way = useSyncExternalStore(noSubscribe, readWayIn, () => "person" as WayIn);
   const [msg, setMsg] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
@@ -235,7 +252,7 @@ export function VerifyPanel({ email }: { email: string }) {
   };
   return (
     <div className="rise-in flex flex-col items-start gap-5">
-      <SignupSteps at="account" className="w-full" />
+      <SignupSteps at="account" path={way === "hiring" ? "hiring" : "build"} className="w-full" />
       <div className="relative grid size-14 place-items-center rounded-2xl bg-accent/10">
         <span className="absolute inset-0 animate-pulse-ring rounded-2xl bg-accent/20" />
         <MailCheck className="relative size-7 text-accent" />
@@ -274,7 +291,7 @@ export function VerifyPanel({ email }: { email: string }) {
         </Button>
         {msg && <p role="status" className="text-sm text-muted">{msg}</p>}
       </div>
-      <p className="text-sm text-faint">Wrong address? <Link href="/signup" className="text-accent hover:underline">Start over</Link></p>
+      <p className="text-sm text-faint">Wrong address? <Link href={way === "hiring" ? "/signup?as=hiring" : "/signup"} className="text-accent hover:underline">Start over</Link></p>
     </div>
   );
 }

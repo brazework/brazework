@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Logo } from "@/components/ui";
@@ -7,6 +8,9 @@ import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
 import { needsLinkedin } from "@/lib/linkedin-gate";
 import { isProvider, namesFrom, providerLabel } from "@/lib/oauth";
+import { PERSONAL_DOMAINS, WAY_IN_COOKIE } from "@/lib/signup-path";
+import { StartForm } from "../(company)/company/start/start-form";
+import { torchCompany } from "../(company)/employers/roles/company";
 import { FinishSignupForm } from "./finish-signup-form";
 import { FirstBuildWizard, type WizardClub } from "./first-build-wizard";
 import { OnboardingForm } from "./onboarding-form";
@@ -33,15 +37,22 @@ export default function OnboardingPage({ searchParams }: PageProps<"/onboarding"
 async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboarding">["searchParams"] }) {
   const { supabase, user, profile } = await getViewer();
   if (!user) redirect("/login");
+  const hiring = (await cookies()).get(WAY_IN_COOKIE)?.value === "hiring";
   // Signed up but no profile yet: "About you" (account type, name, birthday) comes first, for every
   // way in. A provider's sign-up starts the names from what it shared.
   if (!profile) {
     const { data } = await supabase.auth.getClaims();
     const claims = (data?.claims ?? {}) as { user_metadata?: unknown; app_metadata?: { provider?: string } };
     const via = claims.app_metadata?.provider;
-    return <FinishSignupForm email={user.email} provider={isProvider(via) ? providerLabel(via) : undefined} {...namesFrom(claims.user_metadata)} />;
+    return <FinishSignupForm email={user.email} provider={isProvider(via) ? providerLabel(via) : undefined} {...namesFrom(claims.user_metadata)} way={hiring ? "hiring" : "person"} />;
   }
   if (profile?.onboarded) redirect("/feed");
+  // Someone hiring (/signup?as=hiring) sets up their company next, then goes to their interviews.
+  if (hiring) {
+    if ((await torchCompany()).company) redirect("/employers/roles");
+    const domain = (user.email ?? "").split("@")[1]?.toLowerCase() ?? "";
+    return <StartForm inline domain={domain} personal={PERSONAL_DOMAINS.includes(domain)} />;
+  }
   const student = profile?.account_type === "student";
   // Build-first (the Product Hunt launch): the way in is the first milestone. Someone who hasn't
   // built anything yet can set up their profile instead (?path=profile), the form as it was.

@@ -90,7 +90,7 @@ export const TYPES: { id: CommunityType; label: string }[] = [
   { id: "field", label: "Field community" },
   { id: "study", label: "Study group" },
   { id: "project", label: "Project team" },
-  { id: "school", label: "School & alumni" },
+  { id: "school", label: "Alumni" },
 ];
 export const TYPE_LABEL: Record<CommunityType, string> = { ...Object.fromEntries(TYPES.map((t) => [t.id, t.label])), class: "Class" } as Record<CommunityType, string>;
 

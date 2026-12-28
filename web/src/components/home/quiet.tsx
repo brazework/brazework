@@ -10,7 +10,6 @@ const PEOPLE = [
   { who: "Students", body: "Keep signed projects, research and internships together. Take them with you after graduation and share them when you apply.", cta: "Start your record", href: "/signup", more: "/for/students" },
   { who: "Professionals", body: "Keep a record of what you shipped or improved. A coworker, manager or client can sign it, and you decide what to share.", cta: "Start as a professional", href: "/signup?goal=job", more: "/for/professionals" },
   { who: "Clubs", body: "Club officers can sign members' contributions so students have proof of their role when the project ends.", cta: "Bring your club", href: "#pilot", more: "/for/clubs" },
-  { who: "Schools", body: "Showcase work students choose to share, give sponsors an easy way to sign results and see participation across programs.", cta: "What schools get", href: "/schools" },
 ] as const;
 
 export function People() {
@@ -21,7 +20,7 @@ export function People() {
           <div className="lg:sticky lg:top-28 lg:self-start">
             <h2 id="for-h" className="bw-h2">Who it&apos;s for</h2>
             <p className="mt-4 max-w-[26rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Start with something you made, improved or helped ship. Ask someone who saw the work to sign it.</p>
-            <p className="mt-6 text-[15px] text-[var(--bw-muted)]">Hiring? <Link href="/pricing#pricing-companies" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Find people by signed work</Link>.<br />Use Claude or ChatGPT? <Link href="/ai" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Connect your AI</Link>.</p>
+            <p className="mt-6 text-[15px] text-[var(--bw-muted)]">Hiring? <Link href="/companies" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Know what to ask every candidate</Link>.<br />Use Claude or ChatGPT? <Link href="/ai" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Connect your AI</Link>.</p>
           </div>
           <ul className="bw-people">
             {PEOPLE.map((p) => (
@@ -50,7 +49,7 @@ const FAQ: [string, React.ReactNode][] = [
   ["I already have a job. Is this for me?", "Yes. Log what you ship, and a coworker, manager or client signs it from their work email, with no account. Nothing shows on your profile until you choose, so work for your employer is never public by accident."],
   ["What does Torch do?", "Torch is the AI built into Brazework. It can draft a write-up, suggest a reviewer and help plan your week. You review its suggestions, and a person signs your work."],
   ["Does this replace LinkedIn?", "Use both together. Add a signed result to LinkedIn so people can open the evidence and see who signed it."],
-  ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch each day and names verified companies that viewed your profile in the last 90 days. Schools pay per school, never per student. Every price is on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+  ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch each day and names verified companies that viewed your profile in the last 90 days. Companies start with a pilot, and we set the price with them. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
 ];
 
 export function Faq() {
@@ -91,7 +90,7 @@ export function HomeFooter() {
           <p className="mt-6 text-[13px] text-white/40">© <Year /> Brazework, Inc.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[14px] text-white/65 sm:grid-cols-3">
-          {[["/#work", "What counts"], ["/#how", "How it works"], ["/for/students", "For students"], ["/for/professionals", "For professionals"], ["/for/clubs", "For clubs"], ["/companies", "For companies"], ["/schools", "For schools"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (
+          {[["/#work", "What counts"], ["/#how", "How it works"], ["/for/students", "For students"], ["/for/professionals", "For professionals"], ["/for/clubs", "For clubs"], ["/companies", "For companies"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (
             <a key={h} href={h} className="hover:text-white">{l}</a>
           ))}
         </nav>

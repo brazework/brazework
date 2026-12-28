@@ -260,7 +260,7 @@ MCP_TOOLS.push(
 );
 
 // Step 69 (supabase/tool-talent.sql): a résumé from signed work, company search (/talent's data and
-// ranking, for verified company and school admins), and following someone (Torch's last card kind).
+// ranking, for verified company admins), and following someone (Torch's last card kind).
 MCP_TOOLS.push(
   {
     name: "my_resume", title: "My résumé from signed work",
@@ -269,7 +269,7 @@ MCP_TOOLS.push(
   },
   {
     name: "find_builders", title: "Find builders by signed work (verified companies)",
-    description: "For admins of a verified company or school only: builders ranked by their signed work, exactly as Brazework's Find builders page (/talent) ranks them, with the same privacy rules (only public signed work on projects anyone can open, and profile fields every member sees). Filter by skills or work words, field, club, class year, what they're open to, a minimum number of signed results, and level (signed, or signed_or_backed to include work GitHub backs, labelled as such).",
+    description: "For admins of a verified company only: builders ranked by their signed work, exactly as Brazework's Find builders page (/talent) ranks them, with the same privacy rules (only public signed work on projects anyone can open, and profile fields every member sees). Filter by skills or work words, field, club, class year, what they're open to, a minimum number of signed results, and level (signed, or signed_or_backed to include work GitHub backs, labelled as such).",
     inputSchema: { type: "object", properties: {
       query: { type: "string", maxLength: 120, description: "Skills or work, e.g. \"STM32 flight computer\"." },
       field: { type: "string", maxLength: 60, description: "A field, e.g. Mechanical." },

@@ -21,4 +21,4 @@ until curl -sf http://localhost:3200/login >/dev/null; do sleep 1; done
 # Warm the heaviest public pages once before any journey runs. In a shard, the first journey can be
 # the landing page's 3D hero on a server nothing has loaded yet, and its first load then ran past
 # Playwright's 30 s navigation limit (merge queue run 46040292530, s-landing.cjs on shard b1).
-for p in / /schools /signup; do curl -s -o /dev/null --max-time 90 "http://localhost:3200$p" || true; done
+for p in / /companies /signup; do curl -s -o /dev/null --max-time 90 "http://localhost:3200$p" || true; done

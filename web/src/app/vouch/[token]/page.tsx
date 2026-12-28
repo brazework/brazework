@@ -54,7 +54,8 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
       </>
     );
   }
-  const links = [v.evidence, ...v.evidence_items.map((e) => e.url ?? "")].filter((u): u is string => /^https:\/\//.test(u));
+  // A milestone logged by an AI tool keeps its first link in both places: show it once.
+  const links = [...new Set([v.evidence, ...v.evidence_items.map((e) => e.url ?? "")])].filter((u): u is string => /^https:\/\//.test(u));
   return (
     <>
     <section className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-7">

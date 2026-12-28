@@ -11,7 +11,7 @@ import { goalTitle } from "@/lib/goals";
 import { CommunityBadge } from "../../communities/_components/badge";
 import { requestTime } from "@/lib/forge";
 import { RecordCurve } from "@/components/app/record-curve";
-import { weeklySigned } from "@/lib/school-analytics";
+import { weeklySigned } from "@/lib/weekly";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -35,6 +35,7 @@ import { type Post, type Profile } from "@/lib/forge";
 import { recordProfileView } from "@/lib/network";
 import { ShareProfileVisit } from "./share-profile-visit";
 import { dbFeatures, postSelect, milestoneCols } from "@/lib/db-features";
+import { runsCompany } from "@/lib/runs-company";
 import { getViewer } from "@/lib/supabase/server";
 import { cardReplies } from "@/lib/card-replies";
 import { cookies } from "next/headers";
@@ -133,7 +134,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   type Win = { challenge_id: string; placement: number; challenges: { title: string; status: string; organizations: { name: string } | null } | null };
   const wins = ((winsRes.data ?? []) as unknown as Win[]).filter((w) => w.challenges?.status === "closed").sort((a, b) => a.placement - b.placement);
   // Their LinkedIn, only if they chose to show it (supabase/linkedin-public.sql); an error before that step runs.
-  const [goal, record, liRes] = await Promise.all([goalP, recordP, supabase.rpc("profile_linkedin", { p_id: id })]);
+  const [goal, record, liRes, company] = await Promise.all([goalP, recordP, supabase.rpc("profile_linkedin", { p_id: id }), runsCompany(id)]);
   const linkedinUrl = !liRes.error && typeof liRes.data === "string" && liRes.data.startsWith("https://www.linkedin.com/in/") ? liRes.data : null;
   const liked = new Set(((likesRes.data ?? []) as { post_id: string }[]).map((l) => l.post_id));
   const details = new Map(((detailsRes.data ?? []) as unknown as { project_id: string; details: string; link: string; specs?: { label: string; value: string }[] }[]).map((d) => [d.project_id, d]));
@@ -152,14 +153,12 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   const projects: ProjectView[] = projectRows.map((r) => ({ ...r, details: details.get(r.id)?.details ?? null, link: details.get(r.id)?.link ?? null, specs: details.get(r.id)?.specs ?? [], milestones: msOn && (own || !r.private) ? ms.filter((m) => m.project_id === r.id) : undefined }));
   // Proof shows work on public projects (and your own private ones, to you), like the feed and résumé.
   const titles = new Map(projectRows.filter((r) => mine || !r.private).map((r) => [r.id, r.title]));
-  // Work verified in a class (supabase/school-portal.sql) says its term too: "ME 410 · Capstone Design · Fall 2026".
+  // Work a professor signed in a class before classes went away still reads as faculty-signed (lib/signed-result.ts).
   const signedIn = [...new Set(ms.filter((m) => m.status === "verified" && m.community_id).map((m) => m.community_id as string))];
-  const { data: classRows } = signedIn.length && f.schoolPortal ? await supabase.from("communities").select("id, term").eq("type", "class").in("id", signedIn) : { data: [] };
+  const { data: classRows } = signedIn.length ? await supabase.from("communities").select("id").eq("type", "class").in("id", signedIn) : { data: [] };
   const classIds = new Set(((classRows ?? []) as { id: string }[]).map((c) => c.id));
-  const termOf = new Map(((classRows ?? []) as { id: string; term: string }[]).filter((c) => c.term).map((c) => [c.id, c.term]));
-  const where = (m: { community_id: string | null; community_name: string }) => (m.community_id && termOf.has(m.community_id) ? `${m.community_name} · ${termOf.get(m.community_id)}` : m.community_name);
   const signedForRecord = signedRecordMilestones(ms, titles);
-  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, reviewer_role: m.reviewer_role, in_class: !!m.community_id && classIds.has(m.community_id), reviewed_at: m.reviewed_at, private: m.private, project_private: byId[m.project_id] ? !!byId[m.project_id].private : true, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
+  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: m.community_name, reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, reviewer_role: m.reviewer_role, in_class: !!m.community_id && classIds.has(m.community_id), reviewed_at: m.reviewed_at, private: m.private, project_private: byId[m.project_id] ? !!byId[m.project_id].private : true, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
   // Pro sign-offs (supabase/pro-verification.sql): an engineer's name, title, employer and note. Work
   // they signed comes first: Pro-verified, then club-verified (Linear FIX-72).
   type ProRow = { milestone_id: string; reviewer_name: string; reviewer_title: string; employer_name: string; note: string; created_at: string };
@@ -174,7 +173,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
     id: m.id, title: m.title, achieved_on: m.achieved_on, status: m.status, private: m.private,
     project: { id: m.project_id, title: byId[m.project_id]?.title ?? "", private: byId[m.project_id] ? byId[m.project_id].private : true },
     reviewer_name: m.reviewer_name, reviewer_role: m.reviewer_role, vouched_by: m.vouched_by,
-    community_id: m.community_id, community_name: m.community_name, community_kind: m.community_id && termOf.has(m.community_id) ? "class" : "club",
+    community_id: m.community_id, community_name: m.community_name, community_kind: m.community_id && classIds.has(m.community_id) ? "class" : "club",
     pro: proBy.get(m.id)?.map((r) => ({ name: r.name, title: r.title, employer: r.employer })),
   }));
   // Your share link, if you've shared your graph (supabase/proof-graph.sql; row-level security: yours only).
@@ -285,6 +284,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           {p.headline && <p className="mt-0.5 text-[15px] text-text-2">{p.headline}</p>}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted">
             {p.account_type === "student" ? "Student" : "Professional"}
+            {company && <> · Runs {company}</>}
             {p.grad_year && <> · {classOf(p.grad_year)}</>}
             {p.field && <> · {p.field}</>}
             {p.location && <> · <MapPin className="size-3.5" /> {p.location}</>}

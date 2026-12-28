@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { CalendarDays, FileText, Globe, GraduationCap, MessagesSquare, PartyPopper, PenLine, Settings, UserPlus, BadgeCheck } from "lucide-react";
+import { CalendarDays, FileText, Globe, MessagesSquare, PartyPopper, PenLine, Settings, UserPlus, BadgeCheck } from "lucide-react";
 import { openClubChat } from "@/lib/chats";
 import Link from "next/link";
 import { BuildersThisTerm, termStart } from "./builders";
 import { ClubProjects } from "./club-projects";
-import { ClassView } from "./class-view";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LiveRefresh } from "@/components/app/live-refresh";
@@ -58,11 +57,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
   const { supabase, user, profile, community: c, me, requested } = await loadCommunity(id);
   if (!c) notFound();
   const role = me?.role ?? null;
-  // A class has its own view, around its projects and what faculty sign (class-view.tsx).
-  if (c.type === "class") {
-    const mine = (await supabase.rpc("my_school")).data as { school?: string; domain?: string } | null;
-    return <ClassView c={c} role={role} school={mine?.school || mine?.domain || null} domain={mine?.domain ?? null} />;
-  }
+  if (c.type === "class") notFound();
   const isMod = can(role, "review");
   const canHost = can(role, "hostEvents");
   const tab = sp.tab === "held" && isMod ? "held" : sp.tab === "about" ? "about" : sp.tab === "events" ? "events" : "posts";
@@ -86,8 +81,6 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
     : { count: 0 };
   // A verified club has a school-email officer and enough members with club-verified work (verification.sql).
   const { data: clubVerified } = verifyOn ? await supabase.rpc("club_is_verified", { p_cid: id }) : { data: false };
-  // Verified by its school as one of the school's clubs (supabase/school-links.sql, step 56).
-  const { data: schoolLink } = (await dbFeatures()).schoolLinks ? await supabase.from("club_school_links").select("school_name, school_domain").eq("community_id", id).eq("status", "verified").maybeSingle() : { data: null };
   const [toVerify, joinReqs] = officer ? await Promise.all([
     msOn ? supabase.from("milestones").select("id", { count: "exact", head: true }).eq("community_id", id).in("status", ["pending", "disputed"]) : Promise.resolve({ count: 0 }),
     can(role, "approve") ? supabase.from("community_requests").select("uid", { count: "exact", head: true }).eq("community_id", id) : Promise.resolve({ count: 0 }),
@@ -180,7 +173,6 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
             <h1 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.025em]">{c.name}</h1>
             {role && role !== "member" && <RoleChip role={role} />}
             {clubVerified && <span title="A school-email officer runs it, and its members have club-verified work" className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[12px] leading-6 font-medium text-ok"><BadgeCheck className="size-3.5" /> Verified {kind.toLowerCase()}</span>}
-            {schoolLink && <span title={`Verified as a club of ${(schoolLink as { school_name: string }).school_name}`} className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[12px] leading-6 font-medium text-ok"><GraduationCap className="size-3.5" /> {(schoolLink as { school_name: string }).school_name} club</span>}
           </div>
           {c.tagline && <p className="mt-0.5 text-[15px] text-text-2">{c.tagline}</p>}
           <Suspense fallback={null}><div><ChapterLine cid={c.id} /></div></Suspense>

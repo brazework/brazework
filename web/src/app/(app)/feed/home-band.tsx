@@ -6,7 +6,7 @@ import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
 import { loadGoal } from "@/lib/goal-load";
 import { goalTitle } from "@/lib/goals";
-import { weekly, weekOf, type Mark } from "@/lib/school-analytics";
+import { weekly, weekOf, type Mark } from "@/lib/weekly";
 import { getViewer } from "@/lib/supabase/server";
 import { loadLoop } from "@/lib/week-load";
 
@@ -24,17 +24,14 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
   const now = requestTime();
   const f = await dbFeatures();
   const professional = profile?.account_type === "professional";
-  const [loop, marks, newest, school, goal] = await Promise.all([
+  const [loop, marks, newest, goal] = await Promise.all([
     loadLoop(supabase, user.id, now, professional),
     f.milestones ? loadRecordMarks(supabase, user.id, now) : [],
     f.milestones
       ? supabase.from("milestones").select("project_id").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).order("id").limit(1).maybeSingle()
       : { data: null },
-    supabase.rpc("my_school"),
     f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
   ]);
-  const s = school.data as { domain?: string; school?: string } | null;
-  const schoolName = s?.domain ? s.school || s.domain : "";
   const { streak, verified, pending: nWaiting } = loop;
   const working = goal && goal.status === "active" ? goalTitle(goal) : "";
   const fresh = verified === 0 && !newest.data;
@@ -50,7 +47,7 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
         ))}
         <div className="relative flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <p className="text-[13px] font-medium text-[#f3c9a8]">{schoolName || (professional ? "Your record" : "Your work")}</p>
+            <p className="text-[13px] font-medium text-[#f3c9a8]">{professional ? "Your record" : "Your work"}</p>
             <h1 className="mt-1.5 text-[1.875rem] leading-[1.08] font-[380] tracking-[-0.035em] text-balance text-[#fff8f1] sm:text-[2.5rem]">Welcome back, {first}</h1>
             {working && <p className="mt-2 text-sm text-[#e8c3a6]">Working toward <span className="text-[#fff1e4]">{working.charAt(0).toLowerCase() + working.slice(1)}</span></p>}
           </div>

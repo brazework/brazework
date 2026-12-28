@@ -51,7 +51,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   if (!user) redirect("/login");
   const f = await dbFeatures();
 
-  // Search is for verified companies and schools; everyone else is shown how to get there.
+  // Search is for verified companies; everyone else is shown how to get there.
   const { data: admin } = await supabase.from("organization_admins").select("organizations(name, verification_status)").eq("uid", user.id).limit(1);
   const org = (admin?.[0] as unknown as { organizations: { name: string; verification_status: string } | null } | undefined)?.organizations;
   if (!org || org.verification_status !== "verified") {
@@ -61,7 +61,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
         <Panel className="mt-6 flex flex-col items-start gap-4 p-6">
           <span className="bg-text grid size-12 place-items-center rounded-2xl text-surface"><Building2 className="size-5" /></span>
           <div>
-            <h2 className="text-lg font-semibold">For verified companies and schools</h2>
+            <h2 className="text-lg font-semibold">For verified companies</h2>
             <p className="mt-1 max-w-xl text-sm text-muted">Register your organization with a work email on its domain. Then search members by verified projects, the clubs that verified them and what they&apos;re open to. Messages you send land in their Requests, so they choose whether to reply.</p>
           </div>
           <Button href="/org">Register your organization</Button>
@@ -150,7 +150,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
     <>
       <PageHeader
         title="Find builders"
-        subtitle={<>Searching as {org.name}. Every result was signed by someone who saw the work: faculty, a club officer or a sponsor, with their role and the date. Members choose what shows here.</>}
+        subtitle={<>Searching as {org.name}. Every result was signed by someone who saw the work: a professor, a club officer or a sponsor, with their role and the date. Members choose what shows here.</>}
       />
       <form action="/talent" className="mt-6 flex items-center gap-2 rounded-full border border-line bg-surface px-4 focus-within:border-line-strong">
         <Search className="size-4 shrink-0 text-faint" />
@@ -230,7 +230,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
                   {backedOn && b.backed > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2.5 py-1 text-xs font-medium text-info"><GitMerge className="size-3.5" aria-hidden="true" /> {b.backed}<span className="sr-only sm:not-sr-only"> backed</span></span>}
                 </span>
               </div>
-              {/* The signed results themselves (BRA-100), drawn as School and the Record draw them. View
+              {/* The signed results themselves (BRA-100), drawn as the Record draws them. View
                   evidence opens that exact result's verify page, which shows only what the member made
                   public; GitHub-backed work is drawn apart and says it isn't signed. */}
               <div className="flex flex-col gap-2">
@@ -253,7 +253,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
         <EmptyState
           icon={<Search className="size-5" />}
           title={all.length ? "No one matches that yet" : "No public signed work yet"}
-          body={all.length ? "Try fewer words, or clear a filter." : "As faculty and club officers sign their students' work and students show it on their Record, it shows up here."}
+          body={all.length ? "Try fewer words, or clear a filter." : "As people sign work and members show it on their Record, it shows up here."}
           action={all.length ? <Button href="/talent" variant="outline">Clear search</Button> : undefined}
         />
       )}

@@ -6,7 +6,7 @@ import { cn } from "@/lib/forge";
 // A student's record as a balance (BRA-79), in the manner of a bank's home: the signed total in
 // large light type, and under it the record growing week by week as one smooth line. Hover, touch or
 // the arrow keys scrub the line, and the number above reads that week. Draws itself in once; still
-// with reduced motion. Every point is a real week (lib/school-analytics.ts weekly()).
+// with reduced motion. Every point is a real week (lib/weekly.ts weekly()).
 
 export type CurveWeek = { start: string; signed: number; waiting: number };
 

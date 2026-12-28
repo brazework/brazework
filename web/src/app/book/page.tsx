@@ -7,9 +7,9 @@ import { getViewer } from "@/lib/supabase/server";
 import { BookForm } from "./book-form";
 import { GuestBookForm } from "./guest-form";
 
-export const metadata: Metadata = { title: "Book a pilot", description: "Talk to the Brazework founders about a school pilot, hiring tools, chapter sponsorships or challenges." };
+export const metadata: Metadata = { title: "Book a pilot", description: "Talk to the Brazework founders about hiring tools, chapter sponsorships or challenges." };
 
-// /book?kind=talent|chapter|challenge|school|plus[&club=<id>]: a request for the founders, from the
+// /book?kind=talent|chapter|challenge|plus[&club=<id>]: a request for the founders, from the
 // pricing cards, a club's "Sponsor this chapter" and Find builders. Signed in, so it carries the
 // account's email; signed out, it takes a name and work email (guest-form.tsx, BRA-109). The Plus
 // waitlist still asks to log in and comes back here.
@@ -34,7 +34,7 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
   const { data: c } = club && user ? await supabase.from("communities").select("name").eq("id", club).maybeSingle() : { data: null };
   return (
     <>
-      <h1 className="text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{kind === "school" ? "Start a pilot" : kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Book a pilot"}</h1>
+      <h1 className="text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Book a pilot"}</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted">Tell us what you want to set up. A founder will reply within a day.</p>
       <div className="mt-8">
         {user ? (

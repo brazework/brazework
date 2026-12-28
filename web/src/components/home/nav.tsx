@@ -14,7 +14,6 @@ const LINKS = [
   { href: "#build", label: "The work" },
   { href: "#how", label: "How it works" },
   { href: "/companies", label: "For companies" },
-  { href: "/schools", label: "For schools" },
   { href: "/pricing", label: "Pricing" },
 ];
 
@@ -23,7 +22,6 @@ export const CHAPTERS = [
   { id: "build", label: "Build it" }, { id: "how", label: "Prove it" }, { id: "work", label: "Own it" },
   { id: "torch", label: "Torch" },
   { id: "for", label: "Who it's for" },
-  { id: "schools", label: "For schools" },
   { id: "compare", label: "Why it counts" },
   { id: "faq", label: "Questions" },
   { id: "start", label: "Begin" },
@@ -86,10 +84,10 @@ export function HomeNav({ home = true }: { home?: boolean }) {
         <nav aria-label="Main" data-tone={ink && !open ? "ink" : "paper"} data-float={scrolled || open || undefined} className="bw-bar relative flex w-full max-w-6xl flex-wrap items-center gap-x-2 rounded-[1.1rem] px-3 py-2 sm:px-4">
           <span aria-hidden="true" className="bw-bar-read" />
           <Link href="/" aria-label="Brazework home" className="rounded-lg px-1 py-1"><Logo /></Link>
-          <ul className="ml-5 hidden items-center gap-0.5 md:flex">
+          <ul className="ml-2 hidden items-center gap-0.5 min-[840px]:flex lg:ml-5">
             {links.map((l) => (
               <li key={l.href}>
-                <a href={l.href} aria-current={current(l.href) ? (home ? "location" : "page") : undefined} className="bw-bar-link rounded-lg px-3 py-1.5 text-[14px]">{l.label}</a>
+                <a href={l.href} aria-current={current(l.href) ? (home ? "location" : "page") : undefined} className="bw-bar-link rounded-lg px-2 py-1.5 text-[14px] whitespace-nowrap lg:px-3">{l.label}</a>
               </li>
             ))}
           </ul>
@@ -97,12 +95,12 @@ export function HomeNav({ home = true }: { home?: boolean }) {
             <span className="hidden sm:contents"><ThemeToggle /></span>
             <a href="/login" className="bw-bar-link hidden rounded-lg px-3 py-1.5 text-[14px] sm:inline-flex">Log in</a>
             <a href="/signup" className="bw-btn bw-btn-sm">Get started</a>
-            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="bw-menu" aria-label={open ? "Close menu" : "Open menu"} className="bw-bar-link grid size-10 place-items-center rounded-lg md:hidden">
+            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="bw-menu" aria-label={open ? "Close menu" : "Open menu"} className="bw-bar-link grid size-10 place-items-center rounded-lg min-[840px]:hidden">
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
           {open && (
-            <ul id="bw-menu" className="bw-menu w-full pt-2 pb-1 md:hidden">
+            <ul id="bw-menu" className="bw-menu w-full pt-2 pb-1 min-[840px]:hidden">
               {[...links, { href: "/for/students", label: "For students" }, { href: "/for/professionals", label: "For professionals" }, { href: "/for/clubs", label: "For clubs" }, { href: "/login", label: "Log in" }].map((l) => (
                 <li key={l.href}><a href={l.href} onClick={() => setOpen(false)} className="bw-bar-link block rounded-xl px-2 py-3 text-[16px]">{l.label}</a></li>
               ))}

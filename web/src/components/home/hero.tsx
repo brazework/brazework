@@ -1,5 +1,6 @@
 "use client";
-import { Link2, Paperclip } from "lucide-react";
+import { ArrowRight, Link2, Paperclip } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { cleanBuild, signupHref } from "@/lib/front-door";
 import { SceneCount, ScrollTrack, useScrollScene } from "./scene-stack";
@@ -43,6 +44,7 @@ export function Hero() {
           </div>
           <p className="mt-4 text-[13.5px] text-[#e8c3a6]/80">Free to start. The person signing can do it straight from their email.</p>
         </form>
+        <Link href="/companies" className="bw-rise bw-hiring mt-7" style={{ "--i": 3 } as React.CSSProperties}><strong className="font-medium">Hiring?</strong> Know what to ask every candidate <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </div>
       </div>
       <ScrollTrack><Deck /></ScrollTrack>

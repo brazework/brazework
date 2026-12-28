@@ -96,11 +96,17 @@ export function signupGoals(type: "student" | "professional"): SignupGoal[] {
       ];
 }
 
-/** A goal from the sign-up form, or null when none was picked or it doesn't fit (the form never blocks on it). */
-export function signupGoalFrom(kind: unknown, target: unknown, type: "student" | "professional"): { kind: GoalKind; target: string } | null {
-  if (!isGoalKind(kind) || !signupGoals(type).some((g) => g.kind === kind)) return null;
+/** A goal from outside the app's own form (sign-up, Torch): null when it isn't one of ours; a field that breaks the rules is left out. */
+export function goalFrom(kind: unknown, target: unknown): { kind: GoalKind; target: string } | null {
+  if (!isGoalKind(kind)) return null;
   const t = typeof target === "string" ? target.replace(/\s+/g, " ").trim() : "";
   return { kind, target: t.length <= 80 && !/[<>]/.test(t) ? t : "" };
+}
+
+/** A goal from the sign-up form, or null when none was picked or it doesn't fit (the form never blocks on it). */
+export function signupGoalFrom(kind: unknown, target: unknown, type: "student" | "professional"): { kind: GoalKind; target: string } | null {
+  const goal = goalFrom(kind, target);
+  return goal && signupGoals(type).some((g) => g.kind === goal.kind) ? goal : null;
 }
 
 // Torch does the next step (Josh, 26 Nov: "integrate with Torch to actually do it"). Each is what the

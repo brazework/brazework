@@ -57,6 +57,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Schools came out of the product (2026-12-28): links already out there land somewhere useful. Not
+  // permanent, so browsers don't hold on to them if a page comes back.
+  async redirects() {
+    return [
+      ...["/schools", "/request-school", "/showcase/:path*", "/plan"].map((source) => ({ source, destination: "/", permanent: false })),
+      { source: "/school/:path*", destination: "/feed", permanent: false },
+    ];
+  },
   // One-click connect for AI assistants (lib/mcp-oauth.ts): the OAuth discovery documents live at
   // well-known paths, served by route handlers.
   async rewrites() {

@@ -8,7 +8,7 @@ import { Tilt } from "./tilt";
 // One page for each kind of member (2026-11-27): /for/students, /for/professionals and /for/clubs
 // (app/for/*). The same shape everywhere, so the site reads as one story: what it is for you, how
 // it goes (a scroll story, sticky-story.tsx, phone first), what's free, and the rest of Brazework.
-// /schools is the fourth, longer page for the people who buy. No prices here: /pricing has them.
+// No prices here: /pricing has them.
 
 export type Audience = {
   id: "students" | "professionals" | "clubs";
@@ -27,7 +27,6 @@ const ALL = [
   { id: "students", name: "Students", line: "Keep signed class projects, research and club contributions after graduation.", href: "/for/students" },
   { id: "professionals", name: "Professionals", line: "Document what you shipped and get it signed by a coworker or client.", href: "/for/professionals" },
   { id: "clubs", name: "Clubs", line: "Organize your club and give members credit for their contributions.", href: "/for/clubs" },
-  { id: "schools", name: "Schools", line: "Showcase verified student work and let sponsors sign results by email.", href: "/schools" },
 ] as const;
 
 export function AudiencePage({ a }: { a: Audience }) {

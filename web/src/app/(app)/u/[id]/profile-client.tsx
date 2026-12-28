@@ -150,7 +150,7 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
           <IconBtn label="Edit" onClick={() => setEditing(true)}><Pencil className="size-4" /></IconBtn>
           <IconBtn label="Share to feed" onClick={() => setSharing((v) => !v)}><Share2 className="size-4" /></IconBtn>
           <IconBtn label={project.private ? "Make public" : "Make private"} onClick={() => act(() => setProjectPrivate(project.id, !project.private))} disabled={pending}><Lock className="size-4" /></IconBtn>
-          <IconBtn label="Delete" onClick={async () => { if (await askConfirm({ title: `Delete ${project.title}?`, body: "Its milestones and the posts about it are removed too. This can't be undone.", confirmLabel: "Delete project", danger: true })) act(() => deleteProject(project.id)); }} disabled={pending}><Trash2 className="size-4" /></IconBtn>
+          <IconBtn label={`Delete ${project.title}`} onClick={async () => { if (await askConfirm({ title: `Delete ${project.title}?`, body: "Its milestones and the posts about it are removed too. This can't be undone.", confirmLabel: "Delete project", danger: true })) act(() => deleteProject(project.id)); }} disabled={pending}><Trash2 className="size-4" /></IconBtn>
           {msg && <span className="ml-1 text-xs text-muted">{msg}</span>}
         </div>
       )}

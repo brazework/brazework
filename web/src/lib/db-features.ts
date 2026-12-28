@@ -27,7 +27,7 @@ export const dbFeatures = cache(async (): Promise<Features> => {
 
 async function probe() {
   const supabase = await createClient();
-  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, skl, stg, bkd, pcd, mwf, wtc, mny, moa, tac, dtr, rdp, mop, act, apb, lkr, emm, sle, fdm, psf, gcc, clp, spt, pgr, cam, cmb, tal, sho, csp, fsf, cso, vli, pvs, evs, uss, wck] = await Promise.all([
+  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, stg, bkd, pcd, mwf, wtc, mny, moa, tac, dtr, rdp, mop, act, apb, lkr, emm, fdm, psf, gcc, clp, pgr, tal, csp, fsf, vli, pvs, evs, uss, wck, tiv, tif, tbr, tkp] = await Promise.all([
     supabase.from("events").select("community_id").limit(1),
     supabase.from("posts").select("media").limit(1),
     supabase.from("community_invites").select("code").limit(1),
@@ -63,7 +63,6 @@ async function probe() {
     supabase.rpc("goals_ready"),
     supabase.rpc("comment_threads_ready"),
     supabase.rpc("project_access_ready"),
-    supabase.rpc("school_links_ready"),
     supabase.rpc("study_groups_ready"),
     supabase.rpc("backed_ready"),
     supabase.rpc("proof_cards_ready"),
@@ -79,28 +78,26 @@ async function probe() {
     supabase.rpc("approved_by_ready"),
     supabase.rpc("linkedin_required_ready"),
     supabase.rpc("ember_memory_ready"),
-    supabase.rpc("school_link_email_ready"),
     supabase.rpc("founding_members_ready"),
     supabase.rpc("post_files_ready"),
     supabase.rpc("group_chat_controls_ready"),
     supabase.rpc("club_projects_ready"),
-    supabase.rpc("school_portal_ready"),
     supabase.rpc("proof_graph_ready"),
-    supabase.rpc("campus_admins_ready"),
-    supabase.rpc("campus_admins_b_ready"),
     supabase.rpc("talent_alerts_ready"),
-    supabase.rpc("school_showcase_ready"),
     supabase.rpc("capstone_sponsors_ready"),
     supabase.rpc("first_session_funnel_ready"),
-    supabase.rpc("class_signoffs_ready"),
     supabase.rpc("vouch_links_ready"),
     supabase.rpc("my_profile_view_sharing"),
     supabase.rpc("evidence_scoped_ready"),
     supabase.rpc("unsigned_shown_ready"),
     // work-checks.sql (step 126, BRA-131): companies send work checks (BRA-133).
     supabase.rpc("work_checks_ready"),
+    supabase.rpc("torch_interviews_ready"),
+    supabase.rpc("torch_interviews_flow_ready"),
+    supabase.rpc("torch_brief_ready"),
+    supabase.rpc("torch_keep_ready"),
   ]);
-  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), schoolLinks: !missing(skl.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error), mcpWorkflows: !missing(mwf.error), waitingCards: !missing(wtc.error), money: !missing(mny.error), mcpOauth: !missing(moa.error), toolActions: !missing(tac.error), dailyTriage: !missing(dtr.error), redactedProof: !missing(rdp.error), mcpOauthPost: !missing(mop.error), accountType: !missing(act.error), approvedBy: !missing(apb.error), linkedinRequired: !missing(lkr.error), emberMemory: !missing(emm.error), schoolLinkEmail: !missing(sle.error), foundingMembers: !missing(fdm.error), postFiles: !missing(psf.error), groupChatControls: gcc.data === true, clubProjects: !missing(clp.error), schoolPortal: !missing(spt.error), proofGraph: !missing(pgr.error), campusAdmins: !missing(cam.error), campusAdminsB: !missing(cmb.error), talentAlerts: !missing(tal.error), schoolShowcase: !missing(sho.error), capstoneSponsors: !missing(csp.error), firstSessionFunnel: !missing(fsf.error), classSignoffs: !missing(cso.error), vouchLinks: !missing(vli.error), profileViewSharing: !pvs.error, evidenceScoped: !missing(evs.error), unsignedShown: !missing(uss.error), workChecks: !missing(wck.error) };
+  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error), mcpWorkflows: !missing(mwf.error), waitingCards: !missing(wtc.error), money: !missing(mny.error), mcpOauth: !missing(moa.error), toolActions: !missing(tac.error), dailyTriage: !missing(dtr.error), redactedProof: !missing(rdp.error), mcpOauthPost: !missing(mop.error), accountType: !missing(act.error), approvedBy: !missing(apb.error), linkedinRequired: !missing(lkr.error), emberMemory: !missing(emm.error), foundingMembers: !missing(fdm.error), postFiles: !missing(psf.error), groupChatControls: gcc.data === true, clubProjects: !missing(clp.error), proofGraph: !missing(pgr.error), talentAlerts: !missing(tal.error), capstoneSponsors: !missing(csp.error), firstSessionFunnel: !missing(fsf.error), vouchLinks: !missing(vli.error), profileViewSharing: !pvs.error, evidenceScoped: !missing(evs.error), unsignedShown: !missing(uss.error), workChecks: !missing(wck.error), torchInterviews: !missing(tiv.error), torchFlow: !missing(tif.error), torchBrief: !missing(tbr.error), torchKeep: !missing(tkp.error) };
 }
 
 export async function eventCols(): Promise<string> {

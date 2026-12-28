@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProfileViewSharingSetting } from "./profile-view-sharing";
 import { PersonalEmailForm } from "./personal-email-form";
-import { SchoolEmailForm } from "./school-email-form";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
@@ -98,7 +97,6 @@ async function Settings() {
         {mcpOn && <Section id="ai-tools" title="Your tools" desc="Use your Brazework from Claude Code, Cursor, Codex and other AI tools."><AiToolsSettings connected={tokens.filter((t) => !t.revoked_at && isConnected(t)).length} total={tokens.filter((t) => !t.revoked_at).length} /></Section>}
         <Section id="account" title="Account" desc="Your sign-in email, password and session.">
           <p className="text-sm text-muted">Signed in as <span className="text-text">{user.email}</span></p>
-          {profile.account_type === "student" && <SchoolEmailForm eligible={(await supabase.rpc("student_plus_eligible")).data === true} />}
           {(await supabase.rpc("is_school_email", { p_email: user.email ?? "" })).data === true && <PersonalEmailForm student={profile.account_type === "student"} />}
           <PasswordForm />
           <form action="/auth/signout" method="post" className="mt-6 border-t border-line pt-6">

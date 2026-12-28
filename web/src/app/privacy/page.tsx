@@ -25,7 +25,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
     items: [
       "New milestones are private by default. They show on your profile only if you choose to show them.",
       "A milestone is verified only by an officer of the club you sent it to, never by you, a teammate on the project or Torch. Each badge records who verified it, their role, the club and when.",
-      "Verified companies and schools can search public verified work only. Messages they send land in your Requests, and you choose whether to reply.",
+      "Verified companies can search public verified work only. Messages they send land in your Requests, and you choose whether to reply.",
       "Challenge entries are seen by the sponsor. Winners are shown publicly once the sponsor announces them.",
     ],
   },
@@ -47,7 +47,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
   },
   {
     h: "Payments",
-    items: ["Members and student clubs never pay. Schools pay by invoice. When card payments open (Plus has a waitlist for now), they're handled by Stripe; Brazework won't store card details."],
+    items: ["Members and student clubs never pay. When card payments open (Plus has a waitlist for now), they're handled by Stripe; Brazework won't store card details."],
   },
   // Only while error monitoring is switched on (lib/sentry.ts, FIX-55): the page stays true to the code.
   ...(process.env.NEXT_PUBLIC_SENTRY_DSN

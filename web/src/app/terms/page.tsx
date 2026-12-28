@@ -61,7 +61,6 @@ const SECTIONS: { h: string; items: string[] }[] = [
     h: "Paid plans",
     items: [
       "Students and student clubs never pay.",
-      "Schools pay by invoice, for a pilot or a yearly plan. The price and term are in the order or agreement the school signs, and those terms apply to it.",
       `Plus, for professionals and companies ($${PLUS.everyone} a month), has a waitlist for now, and nothing is charged. When it opens, the price and term are shown at checkout and apply to that purchase, and card payments are handled by Stripe; Brazework won't store card details.`,
       "Sponsorship money goes to the club in full. Brazework charges only for its own services.",
     ],

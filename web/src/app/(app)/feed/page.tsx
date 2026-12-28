@@ -1,3 +1,4 @@
+import { SIDE_COOKIE } from "@/lib/signup-path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,7 +11,6 @@ import { firstSessionStep, type FirstSessionMilestone } from "@/lib/first-sessio
 import { loadGuide } from "@/lib/guide";
 import { needsLinkedin } from "@/lib/linkedin-gate";
 import { avatarSrc } from "@/lib/media";
-import { schoolOnlyAdmin } from "@/lib/school-landing";
 import { getViewer } from "@/lib/supabase/server";
 import { Composer } from "./composer";
 import { FirstSession } from "./first-session";
@@ -64,7 +64,8 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) redirect("/login");
   const interests: string[] = profile.interests ?? [];
-  const { media: mediaEnabled, mentions: mentionsEnabled, videoCaptions: captionsEnabled, chapters: chaptersOn, mcp: mcpOn, milestones: milestonesOn, verification: verificationOn } = await dbFeatures();
+  const { media: mediaEnabled, mentions: mentionsEnabled, videoCaptions: captionsEnabled, chapters: chaptersOn, mcp: mcpOn, milestones: milestonesOn, verification: verificationOn, torchInterviews, torchFlow } = await dbFeatures();
+  const torchOn = torchInterviews && torchFlow;
   const [copilotOn, guide, jar, { data: myProjects }, { data: clubRows }, chapterRow, tokens, { data: myMilestones }] = await Promise.all([
     copilotEnabled(),
     loadGuide(),
@@ -90,9 +91,12 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   // starts the build, logs its first milestone with proof, and asks someone who saw it to sign. With no
   // milestones in this database, it only starts the build (Linear FIX-71).
   const noProjects = !(myProjects ?? []).length;
-  // A dean or school admin who doesn't build or sign lands on School, not the student Home (BRA-101).
-  // Checked only for members with no projects and no clubs, so it costs most members nothing.
-  if (noProjects && !composeClubs.length && (await schoolOnlyAdmin(supabase, user.id))) redirect("/school");
+  // Someone here only to hire (a verified company, nothing of their own yet) opens on their interviews,
+  // unless they've picked "Your own side" in the company's menu (lib/signup-path.ts SIDE_COOKIE).
+  if (torchOn && noProjects && !composeClubs.length && jar.get(SIDE_COOKIE)?.value !== "person") {
+    const { data: runs } = await supabase.from("organization_admins").select("organizations!inner(type, verification_status)").eq("uid", user.id).eq("organizations.type", "company").eq("organizations.verification_status", "verified").limit(1);
+    if (runs?.length) redirect("/employers/roles");
+  }
   const student = profile.account_type !== "professional";
   type MsRow = { id: string; title: string; status: string; project_id: string; evidence: string | null; evidence_items?: unknown[] | null };
   const firstSession = milestonesOn

@@ -894,8 +894,7 @@ select option { background-color: var(--surface); color: var(--text); }
   }
 }
 @keyframes landing-rise { from { opacity: 0; transform: translateY(28px); } }
-/* The band for schools: a warm tint of the page, so it stands apart in both themes. */
-.schools-band { background: color-mix(in oklab, var(--brand) 5%, var(--surface-2)); }
+
 /* The hero's product window (components/landing/hero.tsx): its five views share one body of a fixed
    size, so switching views never moves the page. On a laptop tall enough, the hero pins for a scroll
    run, one stretch per view (hero.tsx RUN is the same query); elsewhere the views are tabs. */
@@ -911,7 +910,7 @@ select option { background-color: var(--surface); color: var(--text); }
 /* The braze seam (premium landing, 2026-11-27): Brazework joins metal with heat, so the page's one
    signature is a seam that runs hot as you go. Behind it the joint has cooled to copper; at the head
    the filler is white-hot. --seam (0 to 1) is how far along: the hero's scroll run when it pins, the
-   chosen view otherwise (components/landing/hero.tsx), and the steps on /schools (scroll-story.tsx). */
+   chosen view otherwise (components/landing/hero.tsx), and the steps that follow it. */
 .landing { --heat-white: #fff6e3; --heat-amber: #ffc06a; --heat-cool: color-mix(in oklab, var(--brand) 55%, var(--text) 10%); }
 .seam { position: relative; height: 2px; background: color-mix(in oklab, var(--text) 8%, transparent); }
 .seam-fill {
@@ -943,7 +942,7 @@ select option { background-color: var(--surface); color: var(--text); }
 }
 @keyframes weld-pass { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
-/* A panel that changes on a click settles in (the office previews on /schools). */
+/* A panel that changes on a click settles in. */
 .hero-rise { animation: hero-rise 0.5s var(--ease) both; }
 @keyframes hero-rise { from { opacity: 0.4; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* A work light follows the pointer across the window (devices with a mouse). */
@@ -955,14 +954,9 @@ select option { background-color: var(--surface); color: var(--text); }
   }
 }
 
-/* /schools: the report builds as you scroll (components/landing/scroll-story.tsx). */
-.story-run[data-pinned] { height: 300svh; }
-.story-run[data-pinned] .story-pin { position: sticky; top: 0; min-height: 100svh; display: flex; align-items: center; }
-.bar-grow { transform-origin: bottom; transform: scaleY(var(--h, 0)); transition: transform 0.9s var(--ease); transition-delay: calc(var(--d, 0) * 70ms); }
-
 @media (prefers-reduced-motion: reduce) {
   .seam-head, .hero-run .weld-line[data-state="hot"], .hero-rise { animation: none; }
-  .seam-fill, .seam-head, .bar-grow { transition: none; }
+  .seam-fill, .seam-head { transition: none; }
 }
 /* The hero's example builds take turns (hero.tsx CYCLE_MS): a hairline fills under the one showing. */
 .chip-timer { animation: chip-timer 5.5s linear both; }
@@ -971,8 +965,7 @@ select option { background-color: var(--surface); color: var(--text); }
 /* The comparison, pinned (compare.tsx): three panels in one space. As the rows play, the profiles
    and the LMS step back and dim, and Brazework comes forward on its own light. */
 .cmp-run[data-pinned] { height: 240svh; }
-/* Pinned, the comparison must fit one laptop screen under the nav. */
-.cmp-run[data-pinned] .story-pin { padding-top: calc(env(safe-area-inset-top) + 5rem); padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+
 .cmp-run[data-pinned] .cmp-cell { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .cmp-stage { perspective: 1800px; }
 .cmp-run[data-pinned] .cmp-col { transition: transform 0.2s linear, opacity 0.2s linear; will-change: transform; }
@@ -1044,9 +1037,6 @@ select option { background-color: var(--surface); color: var(--text); }
   .story-step > div { position: sticky; top: calc(var(--story-top) + var(--iphone-w) * 2.0853 + 2.6rem); }
 }
 @media (min-width: 1024px) { .story { --iphone-w: min(20.5rem, calc(86svh * 0.4796)); } }
-/* The /schools portal's window. */
-.story-device { box-shadow: var(--shadow-float), inset 0 1px 0 var(--window-rim, transparent); }
-@media (min-width: 1024px) { .story-device { border-width: 7px; border-color: var(--border-strong); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.45), var(--shadow-float); } }
 
 
 /* ── Hero acts (components/landing/hero.tsx, 2026-11-30) ─────────────────────────────────────────
@@ -1282,7 +1272,7 @@ select option { background-color: var(--surface); color: var(--text); }
 @keyframes cmp-row { from { opacity: 0.15; transform: translateX(-8px); } }
 @keyframes cmp-tick { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } }
 
-/* ── Scroll-locked scenes (sections.tsx Audiences and ForSchools, finale.tsx) ───────────────────────
+/* ── Scroll-locked scenes (sections.tsx finale.tsx) ───────────────────────
    The landing page as a journey (2026-12-01): a scene is taller than the screen, its inside (.scene-pin)
    locks in place, and what happens on it follows how far you've scrolled through, on the compositor
    with no script (a named view timeline, --scene). Where a browser has no scroll timelines, the
@@ -1303,7 +1293,7 @@ select option { background-color: var(--surface); color: var(--text); }
       position: sticky; top: 0; height: 100svh; overflow: clip; display: flex; flex-direction: column; justify-content: center;
       padding-top: calc(env(safe-area-inset-top) + 5.5rem); padding-bottom: 1.5rem;
     }
-    .scene :is(h2, .scene-rise, .for-card, .school-tile, .finale-line, .finale-seal, .seam-fill, .seam-head, .for-track) {
+    .scene :is(h2, .scene-rise, .for-card, .finale-line, .finale-seal, .seam-fill, .seam-head, .for-track) {
       animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene;
       /* The seam's head flickers on a 1.8 s loop elsewhere; on the scroll it plays once, the length of its range. */
       animation-duration: auto; animation-iteration-count: 1;
@@ -1317,12 +1307,6 @@ select option { background-color: var(--surface); color: var(--text); }
     .scene-for { --scene-len: 200svh; }
     .scene-for .scene-rise { animation-range: contain 60% contain 76%; }
     .scene-for .for-card { animation-name: for-deal; animation-range: contain calc(4% + var(--i) * 11%) contain calc(30% + var(--i) * 11%); }
-
-    /* For schools: a seam runs across the outcomes and each office's lights up as it passes. */
-    .scene-schools { --scene-len: 230svh; }
-    .scene-schools .seam-fill { animation-name: seam-run; animation-range: contain 4% contain 64%; }
-    .scene-schools .seam-head { animation-name: seam-head-run; animation-range: contain 4% contain 64%; }
-    .scene-schools .school-tile { animation-name: tile-light; animation-range: contain calc(4% + var(--i) * 15%) contain calc(20% + var(--i) * 15%); }
 
     /* The finale: the seam runs hot, each line welds from an outline in turn (a pass of heat, then
        solid), the seal comes down, and the box to start your own rises. */
@@ -1343,8 +1327,7 @@ select option { background-color: var(--surface); color: var(--text); }
        sideways scroller, so the focused card is always visible. */
     .scene-for .for-track:has(:focus-visible) { animation: none; width: auto; overflow-x: auto; scroll-snap-type: x mandatory; }
     .scene-for .for-track:has(:focus-visible) .for-card { animation: none; scale: 1; opacity: 1; scroll-snap-align: center; }
-    /* A phone holds less: the schools band keeps its heading, the outcomes and the buttons. */
-    .scene-schools .schools-lead { display: none; }
+    
   }
 }
 @keyframes scene-arrive { from { opacity: 0; transform: translateY(36px); } }
@@ -1432,53 +1415,6 @@ select option { background-color: var(--surface); color: var(--text); }
 @keyframes deck-back { to { scale: 0.93; opacity: 0.35; } }
 @keyframes faq-in { from { opacity: 0; translate: 48px 0; } }
 @keyframes point-in { from { opacity: 0; translate: -16px 0; } }
-
-/* ── The /schools journey (portal.tsx PortalTour, schools-interactive.tsx OfficesTour) ───────────────
-   A tour pins on a phone or a laptop (useScrollRun's phone option: tall enough, motion allowed) and
-   the scroll walks it, one stop per stretch; --tour-len is set on the section for its stops. Clear of
-   the floating nav. Unpinned, it's the plain section. */
-.tour-run[data-pinned] { height: var(--tour-len, 400svh); padding-top: 0; padding-bottom: 0; }
-.tour-run[data-pinned] > .tour-pin {
-  position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center;
-  padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; overflow: clip;
-}
-@media (max-width: 1023px) {
-  .tour-run[data-pinned] .tour-lead { display: none; }
-  /* How it works at your school (scroll-story.tsx), pinned on a phone: clear of the nav. */
-  .story-run[data-pinned] .story-pin { padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; }
-}
-/* What Brazework adds beside the LMS: each row arrives as you scroll. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .adds-row { animation: faq-in linear both; animation-timeline: view(); animation-range: entry 5% entry 70%; }
-  }
-}
-
-/* ── /pricing as a journey (pricing-tour.tsx) ──────────────────────────────────────────────────────
-   Each audience locks (the tour run above) and its plans pass one at a time: the plan you're on rises
-   into place, the one behind lifts away, and its lines check in. A plan taller than the stage rolls up
-   (the script moves `translate`), and the stage's foot fades while there's more below. */
-.tier-run[data-pinned] .tier-card {
-  grid-area: 1 / 1; align-self: start;
-  transition: opacity 0.45s var(--ease), transform 0.6s var(--ios), visibility 0s linear 0.6s;
-}
-.tier-run[data-pinned] .tier-card[data-state="ahead"] { opacity: 0; transform: translateY(56px) scale(0.98); visibility: hidden; }
-.tier-run[data-pinned] .tier-card[data-state="done"] { opacity: 0; transform: translateY(-36px) scale(0.96); visibility: hidden; }
-.tier-run[data-pinned] .tier-card[data-state="now"] { transition: opacity 0.45s var(--ease), transform 0.6s var(--ios), visibility 0s; }
-.tier-run[data-pinned] .tier-card[data-featured] {
-  border-color: color-mix(in oklab, var(--brand) 45%, var(--border));
-  box-shadow: inset 0 1px 0 var(--raised-top), 0 30px 60px -34px color-mix(in oklab, var(--brand) 65%, transparent), var(--raised-shadow);
-}
-.tier-run[data-pinned] .tier-tab[aria-selected="true"] { box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow); }
-.tier-stage { clip-path: inset(0 -2rem -3rem -2rem); }
-.tier-stage[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  .tier-run[data-pinned] .tier-card[data-state="now"] .tier-point { animation: point-in 0.5s var(--ease) both; animation-delay: calc(0.12s + var(--j) * 0.045s); }
-}
-@media (max-width: 767px) {
-  /* A phone holds less: the audience keeps its name, and the plans row says the rest. */
-  .tier-run[data-pinned] .tier-line { display: none; }
-}
 
 /* ── /plus as a journey (plus/page.tsx) ─────────────────────────────────────────────────────────────
    The buy card carries the copper glow of a featured plan. What Plus shows you locks (the scenes
@@ -1630,3 +1566,21 @@ select option { background-color: var(--surface); color: var(--text); }
   [data-print-report] { position: absolute; inset: 0 auto auto 0; width: 100%; }
   [data-print-report] .panel-raised, [data-print-report] article { box-shadow: none; }
 }
+
+/* ---------- Torch interviews and the company side ---------- */
+.torch-sheet { padding: clamp(1.35rem, 4vw, 2.4rem); border-radius: 1.5rem; background: var(--surface) linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, transparent), transparent 55%); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), 0 2px 4px rgb(15 16 18 / 0.04), 0 50px 90px -50px color-mix(in oklab, var(--brand) 38%, rgb(15 16 18 / 0.45)); }
+.torch-h { font-size: clamp(1.6rem, 4.4vw, 2rem); font-weight: 420; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; }
+@media (prefers-reduced-motion: no-preference) { .torch-stamp { animation: ms-seal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; } }
+.desk-invite[open] .desk-add { color: var(--text) !important; background: var(--surface-2) !important; box-shadow: none; }
+.role-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.6rem; border-radius: 0.8rem; transition: background 0.15s; }
+.role-row:hover { background: color-mix(in oklab, var(--brand) 6%, transparent); }
+.step-pill { display: block; height: 7px; border-radius: 99px; background: color-mix(in oklab, var(--text) 9%, transparent); box-shadow: inset 0 1px 2px rgb(60 28 10 / 0.12); transition: background 0.3s; }
+.step-pill.is-on { background: linear-gradient(180deg, rgb(255 255 255 / 0.4), transparent 55%), linear-gradient(90deg, #d4591f, #f59a50); box-shadow: 0 3px 8px -3px rgb(212 89 31 / 0.7); }
+.app-rail, .app-aside { display: grid; align-items: start; gap: 1.25rem; min-width: 0; }
+.app-rail > *, .app-aside > * { min-width: 0; }
+@media (min-width: 1280px) {
+  .app-rail { grid-template-columns: minmax(0, 1fr) clamp(20rem, 25vw, 27rem); gap: 1.5rem; }
+  .app-rail.is-even { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+/* The one thing to do on the desk, in brazed copper. White on it is 4.8:1 at its lightest. */
+.desk-add { color: #fff !important; background: linear-gradient(180deg, #bf4f1a, #9c3a10) !important; box-shadow: inset 0 1px 0 rgb(255 214 178 / 0.5), 0 1px 2px rgb(90 30 6 / 0.35), 0 10px 20px -10px rgb(176 72 26 / 0.75); }

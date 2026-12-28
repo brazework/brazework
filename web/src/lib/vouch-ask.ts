@@ -57,7 +57,7 @@ export async function askToVouch({ supabase, user }: Viewer, milestoneId: string
       member: `${me?.first_name ?? ""} ${me?.last_name ?? ""}`.trim(), title: m?.title ?? "A milestone", project: project?.title ?? "",
       relationship, link: `${env.siteUrl}/vouch/${token}`,
       where: place?.course || place?.name?.split("·")[0].trim() || undefined, date: m?.achieved_on ?? undefined,
-      detail: m?.detail || undefined, evidence: [m?.evidence ?? "", ...items].filter(Boolean),
+      detail: m?.detail || undefined, evidence: [...new Set([m?.evidence ?? "", ...items])].filter(Boolean),
     }),
   });
   if (!sent.ok) {

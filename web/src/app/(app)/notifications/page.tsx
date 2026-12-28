@@ -67,9 +67,6 @@ function describe(items: N[]) {
     case "milestone_declined": return n.community_name
       ? { icon: BadgeCheck, href: "/profile#projects", text: <><strong className="font-medium text-text">{n.community_name}</strong> didn&apos;t verify your milestone. See why</>, quote: n.snippet }
       : { icon: BadgeCheck, href: "/profile#projects", text: <>{who} couldn&apos;t sign this one. Ask someone else who saw it</>, quote: n.snippet, cta: "Ask someone" };
-    // Campus admins (BRA-7): a club waiting for the school to verify it, and the decision for its owner.
-    case "school_club_waiting": return { icon: GraduationCap, href: "/school?tab=clubs#club-requests", text: <>{n.snippet || <>A club is waiting for verification</>}</>, cta: "Review" };
-    case "school_club_decided": return { icon: BadgeCheck, href: `/c/${n.community_id}/manage?tab=school`, text: <>{n.snippet || <>Your school decided on <strong className="font-medium text-text">{n.community_name}</strong></>}</> };
     // A capstone sponsor wrote to the team (capstone-sponsors.sql, BRA-32): the sponsor's name in
     // actor_first, the company in community_name. The team and the class's faculty get it.
     case "sponsor_message": return { icon: Building2, href: n.project_id ? `/projects/${n.project_id}#sponsor` : "/notifications", text: <>{who} from <strong className="font-medium text-text">{n.community_name || "your sponsor"}</strong> wrote to the team</>, quote: n.snippet, cta: "Read and reply" };

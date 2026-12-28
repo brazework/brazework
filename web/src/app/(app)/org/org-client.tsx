@@ -13,7 +13,6 @@ const init: OrgState = { ok: false, message: "" };
 
 export function RegisterOrg({ email }: { email: string }) {
   const [state, action, pending] = useActionState(registerOrganization, init);
-  const [type, setType] = useState<"company" | "school">("company");
   const [industries, setIndustries] = useState<string[]>([]);
   const domain = email.split("@")[1] ?? "";
   return (
@@ -21,28 +20,14 @@ export function RegisterOrg({ email }: { email: string }) {
       <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted">
         You&apos;re signed in as <span className="text-text">{email}</span>. The website you enter must be at <span className="text-text">{domain || "your work domain"}</span>; personal email providers can&apos;t register organizations.
       </p>
-      <input type="hidden" name="type" value={type} />
+      <input type="hidden" name="type" value="company" />
       {industries.map((i) => <input key={i} type="hidden" name="industries" value={i} />)}
-      <div role="group" aria-label="Organization type" className="flex gap-2">
-        {(["company", "school"] as const).map((t) => (
-          <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)} className="rounded-full border border-line px-4 py-1.5 text-sm text-muted transition aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent">{t === "company" ? "Company" : "School"}</button>
-        ))}
-      </div>
-      {/* Schools don't sign themselves up (supabase/school-links.sql): the Brazework team sets up a
-          school's official account, which is what lets it verify the clubs that operate under it. */}
-      {type === "school" && (
-        <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm text-text-2">
-          School accounts are set up with the Brazework team, so clubs and students can trust they&apos;re really your school. Get in touch with us and we&apos;ll set up your school&apos;s official account and its admins.
-        </p>
-      )}
-      {type === "company" && <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Name"><input name="name" maxLength={120} className={inputCls} required /></Field>
         <Field label="Website"><input name="website" placeholder={domain ? `https://${domain}` : "https://"} className={inputCls} required /></Field>
         <Field label="Location"><input name="location" maxLength={160} placeholder="City, country" className={inputCls} /></Field>
         <Field label="Size"><select name="size" className={inputCls} defaultValue=""><option value="">Choose…</option>{ORG_SIZES.map((s) => <option key={s}>{s}</option>)}</select></Field>
       </div>
-      {type === "company" && (
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-text-2">Industries</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -51,10 +36,8 @@ export function RegisterOrg({ email }: { email: string }) {
             ))}
           </div>
         </fieldset>
-      )}
       {state.message && <p role={state.ok ? "status" : "alert"} className={cn("text-sm", state.ok ? "text-ok" : "text-danger")}>{state.message}</p>}
-      <Button type="submit" size="lg" disabled={pending} className="self-start">{pending && <Loader2 className="size-4 animate-spin" />} Register organization</Button>
-      </>}
+      <Button type="submit" size="lg" disabled={pending} className="self-start">{pending && <Loader2 className="size-4 animate-spin" />} Register company</Button>
     </form>
   );
 }

@@ -43,6 +43,8 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
     return { message: friendlyError({ code: "user_already_exists" }) };
   const invite = String(form.get("invite") ?? "");
   if (invite) await rememberInvite(invite);
+  // Where the database confirms addresses itself (the local stack), nothing is emailed: carry on.
+  if (data.session) redirect("/onboarding");
   redirect(`/verify?email=${encodeURIComponent(email)}`);
 }
 
