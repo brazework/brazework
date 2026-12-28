@@ -113,20 +113,13 @@ test("a-signup-post runs before h-challenges because the shard plan says so", ()
 });
 
 test("a .results read and a write in different shards fails the plan", () => {
-  const { handoffs } = resultsHandoffs();
-  assert.deepEqual(handoffs, [
-    {
-      path: "school-domain.txt",
-      writer: "e2e/a-signup-post.cjs",
-      reader: "e2e/h-challenges.cjs",
-      writerShard: "b7",
-      readerShard: "b7",
-    },
-  ]);
-  const signup = readFileSync(join(WEB, "e2e/a-signup-post.cjs"), "utf8");
-  const challenges = readFileSync(join(WEB, "e2e/h-challenges.cjs"), "utf8");
-  assert.deepEqual(resultsAccessIn(signup), { reads: [], writes: ["school-domain.txt"] });
-  assert.deepEqual(resultsAccessIn(challenges), { reads: ["school-domain.txt"], writes: [] });
+  // No journey hands a file to another today (the school request that did is gone, BRA-164), so the
+  // guard is checked on a made-up pair written the way the specs write one.
+  assert.deepEqual(resultsHandoffs().handoffs, []);
+  const signup = 'require("fs").writeFileSync(require("path").join(__dirname, ".results", "made-up.txt"), "x");';
+  const challenges = 'require("fs").readFileSync(require("path").join(__dirname, ".results", "made-up.txt"), "utf8");';
+  assert.deepEqual(resultsAccessIn(signup), { reads: [], writes: ["made-up.txt"] });
+  assert.deepEqual(resultsAccessIn(challenges), { reads: ["made-up.txt"], writes: [] });
   // Outside the shard plan: Lighthouse writes the cookie in one file and reads it in another.
   assert.deepEqual(resultsAccessIn(readFileSync(join(WEB, "e2e/session-cookie.cjs"), "utf8")), {
     reads: [],
@@ -147,7 +140,7 @@ test("a .results read and a write in different shards fails the plan", () => {
   ]);
   const split = resultsHandoffProblems(rows, access);
   assert.equal(split.length, 1);
-  assert.match(split[0], /h-challenges\.cjs on b7 reads \.results\/school-domain\.txt written by e2e\/a-signup-post\.cjs on b6/);
+  assert.match(split[0], /h-challenges\.cjs on b7 reads \.results\/made-up\.txt written by e2e\/a-signup-post\.cjs on b6/);
   assert.deepEqual(
     resultsHandoffProblems(
       rows.map((row) => ({ ...row, shard: "b7" })),

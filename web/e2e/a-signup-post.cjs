@@ -14,7 +14,6 @@ async function openBox(pg) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 950 } });
   const page = await ctx.newPage(); page.errs = []; page.on("pageerror", (e) => page.errs.push(e.message));
   const email = `dana${Date.now() % 100000}@forge.edu`;
-  const schoolDomain = `college${Date.now() % 100000}.qc.ca`;
   // About you: the second step for every way in (account type, name, birthday), after an account
   // made with just an email and a password. Locally the email is confirmed at once.
   async function aboutYou(kind, first, last, birthday) {
@@ -33,7 +32,7 @@ async function openBox(pg) {
     if (await page.getByRole("button", { name: /^Student/ }).count()) throw new Error("/signup still asks student or professional");
     await page.getByText("Use a personal, work, or school email.").waitFor();
   }, page);
-  await step("a student with a personal email can skip their first result and request a school from Settings", async () => {
+  await step("a student with a personal email can skip their first result and set up a profile instead", async () => {
     await go(page, "/signup");
     await page.fill('input[name="email"]', `sam${Date.now() % 100000}@gmail.com`); await page.fill('input[name="password"]', "forge-test-pass-1");
     await page.locator('button[type="submit"]').click();
@@ -44,17 +43,6 @@ async function openBox(pg) {
     await page.fill('input[name="headline"]', "Design student");
     await page.getByRole("button", { name: "Enter Brazework" }).click();
     await page.waitForURL(/\/onboarding\/club/);
-    await go(page, "/settings#school-email");
-    await page.getByLabel("School email", { exact: true }).fill(`sam@${schoolDomain}`);
-    await page.getByRole("button", { name: "Switch to school email" }).click();
-    await page.getByText(/We don’t recognize this school email/).waitFor();
-    await page.locator("#request-school").click();
-    await page.waitForURL(/\/request-school/);
-    if ((await page.locator("#school-domain").inputValue()) !== schoolDomain) throw new Error("domain not prefilled");
-    await page.fill("#school-name", "Test College");
-    await page.getByRole("button", { name: "Request my school" }).click();
-    await page.getByText(/^Requested\./).waitFor({ timeout: 15000 });
-    require("fs").writeFileSync(require("path").join(__dirname, ".results", "school-domain.txt"), schoolDomain);
     await ctx.clearCookies();
   }, page);
   // The front door: what a visitor types on the landing page rides into sign-up in the link

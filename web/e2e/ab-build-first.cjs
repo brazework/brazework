@@ -191,6 +191,8 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await p3.getByText(/For professionals and independent builders.*Students never pay/).waitFor();
     if (await p3.getByText(/\bPro\b/).count()) throw new Error("the price list says Pro, which means pro verification");
     const allowance = p3.getByText(/Free includes 15 Torch a day/);
+    // The questions are folded under each other: open this one, as a visitor would.
+    await p3.getByText("How much Torch can I use?", { exact: true }).click();
     await allowance.waitFor();
     const details = await allowance.innerText();
     for (const text of ["counts as 1", "count 2", "write-up 3", "web and iPhone share it"]) {

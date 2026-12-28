@@ -124,7 +124,14 @@ const pw = require("playwright-core");
   }, josh);
   const cara = await as(b, "cara@forge.test");
   await step("a company's admin reaches the company and Find builders from the sidebar; others see no Company group (BRA-125)", async () => {
+    // Cara has a verified company and nothing of her own yet, so she opens on its interviews; "Your own
+    // side" takes her to Home, and Home stays hers from then on (BRA-164).
     await go(cara, "/feed");
+    await cara.waitForURL(/\/employers\/roles$/, { timeout: 15000 });
+    await cara.getByRole("link", { name: "Your own side" }).first().click();
+    await cara.waitForURL(/\/feed$/, { timeout: 15000 });
+    await go(cara, "/feed");
+    if (new URL(cara.url()).pathname !== "/feed") throw new Error(`Home didn't stay hers: ${cara.url()}`);
     const group = cara.getByTestId("sidebar-company");
     await group.getByRole("link", { name: "Acme Aerospace" }).click();
     await cara.waitForURL(/\/org$/, { timeout: 15000 });

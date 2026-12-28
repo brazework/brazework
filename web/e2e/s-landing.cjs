@@ -78,15 +78,16 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("Build it: the 3D build draws, the views also respond to direct controls, and each example carries its proof and who signed it", async () => {
     const sec = page.locator("#build");
     await sec.getByRole("heading", { name: "Show what you built." }).waitFor();
-    await within(page, "build", 0.1);
+    // The first view is ready at the entrance to the scene. Checked on arrival: the scene plays on to the
+    // next view every few seconds, and on a machine with no graphics card the 3D takes longer than that.
+    const views = sec.getByRole("radiogroup", { name: "View", exact: true });
+    await within(page, "build", 0);
+    await views.getByRole("radio", { name: "Render", checked: true }).waitFor({ timeout: 5000 });
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#cad-stage")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if ((await page.locator("#cad-stage").getAttribute("data-state")) === "ready" && !(await page.locator("#cad-stage canvas").count())) throw new Error("ready, but no canvas");
     const builds = sec.getByRole("group", { name: "Example builds" });
     if ((await builds.getByRole("button").count()) !== 7) throw new Error("expected seven example builds");
-    const views = sec.getByRole("radiogroup", { name: "View", exact: true });
-    // The first view is ready at the entrance to the scene.
     await within(page, "build", 0);
-    await views.getByRole("radio", { name: "Render", checked: true }).waitFor({ timeout: 5000 });
     await page.locator("#cad-stage").scrollIntoViewIfNeeded();
     const box = await page.locator("#cad-stage").boundingBox();
     if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error("the build doesn't fit on screen");
@@ -435,7 +436,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
         }, id);
         if (r.h < r.bar) throw new Error(`#${id}'s heading is under the bar on a notched iPhone (${JSON.stringify(r)})`);
       }
-      await phone.evaluate(() => document.getElementById("start").scrollIntoView({ block: "start", behavior: "instant" }));
+      await within(phone, "start", 0.3);
       await phone.waitForFunction(() => document.documentElement.dataset.chrome === "ink", null, { timeout: 5000 });
       await within(phone, "build", 0.3);
       await phone.waitForFunction(() => !document.documentElement.dataset.chrome, null, { timeout: 5000 });
@@ -545,6 +546,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   still.on("pageerror", (error) => reducedErrors.push(error.message));
   await step("reduced motion: no scene pins, and choosing a step shows its end state at once", async () => {
     await go(still, "/");
+    // The 3D starts about a second after the page opens and holds a machine with no graphics card up for
+    // a few seconds: let it finish, so what's timed below is the scenes.
+    await still.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#cad-stage")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if (await still.locator("[data-pinned], [data-scroll-active]").count()) throw new Error("a scene still pins with reduced motion");
     await still.getByRole("tablist", { name: "Signed work" }).getByRole("tab", { name: "Internship", exact: true }).click();
     await still.locator('.bw-deck-card[data-pos="0"]').getByText(/cut wing-panel inspection/).waitFor({ timeout: 3000 });
