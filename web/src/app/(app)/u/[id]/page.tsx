@@ -402,12 +402,12 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
             {(followers.length > 0 || (counts.followers ?? 0) + (counts.following ?? 0) + (counts.connections ?? 0) > 0) && (
               <PropertyGroup title="Network">
                 {followers.length > 0 && <div className="mb-2"><MemberFaces faces={followers.map((x) => ({ uid: x.id, first: x.first, last: x.last }))} ids={followers.map((x) => x.id)} total={counts.followers ?? followers.length} size={24} /></div>}
-                <dl className="space-y-0.5 text-[13px]">
+                <ul className="space-y-0.5 text-[13px]">
                   {([["followers", counts.followers, "Followers"], ["following", counts.following, "Following"], ["connections", counts.connections, "Connections"]] as const).map(([tab, n, label]) => {
-                    const inner = <><dt className="text-muted">{label}</dt><dd className="font-medium tabular-nums">{n ?? "—"}</dd></>;
-                    return mine ? <Link key={tab} href={`/network?tab=${tab}`} className="-mx-1.5 flex items-center justify-between rounded-md px-1.5 py-1 transition hover:bg-hover">{inner}</Link> : <div key={tab} className="flex items-center justify-between py-1">{inner}</div>;
+                    const inner = <><span className="text-muted">{label}</span><span className="font-medium tabular-nums">{n ?? "—"}</span></>;
+                    return <li key={tab}>{mine ? <Link href={`/network?tab=${tab}`} className="-mx-1.5 flex items-center justify-between rounded-md px-1.5 py-1 transition hover:bg-hover">{inner}</Link> : <div className="flex items-center justify-between py-1">{inner}</div>}</li>;
                   })}
-                </dl>
+                </ul>
               </PropertyGroup>
             )}
             {p.interests?.length > 0 && (

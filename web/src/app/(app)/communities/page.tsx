@@ -17,7 +17,7 @@ import { CreateCommunity } from "./create-form";
 import { StartChapterCard } from "@/components/app/start-chapter";
 import { photosOf } from "@/lib/photos";
 
-export const metadata: Metadata = { title: "Communities" };
+export const metadata: Metadata = { title: "Clubs" };
 
 export default function CommunitiesPage({ searchParams }: PageProps<"/communities">) {
   return (

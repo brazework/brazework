@@ -2,14 +2,15 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui";
 import { PLUS } from "@/lib/pricing";
+import { Hiring } from "./hiring";
 
 // The quieter chapters of the landing page (redesign 2026-12): who it's for, who signs, the
 // questions and the footer. No pinning here; the scenes around them carry the motion.
 
 const PEOPLE = [
-  { who: "Students", body: "Keep signed projects, research and internships together. Take them with you after graduation and share them when you apply.", cta: "Start your record", href: "/signup", more: "/for/students" },
-  { who: "Professionals", body: "Keep a record of what you shipped or improved. A coworker, manager or client can sign it, and you decide what to share.", cta: "Start as a professional", href: "/signup?goal=job", more: "/for/professionals" },
-  { who: "Clubs", body: "Club officers can sign members' contributions so students have proof of their role when the project ends.", cta: "Bring your club", href: "#pilot", more: "/for/clubs" },
+  { who: "Students", body: "Keep signed projects, research and internships together. Take them with you after graduation and share them when you apply.", cta: "Start your record", href: "/signup", more: "/for/students", eg: ["The rover’s planner reached 48 of 50 goals", "Prof. Iyer", "CS 485 professor"] },
+  { who: "Professionals", body: "Keep a record of what you shipped or improved. A coworker, manager or client can sign it, and you decide what to share.", cta: "Start as a professional", href: "/signup?goal=job", more: "/for/professionals", eg: ["Cut deploys from 40 minutes to 6", "R. Okoro", "Tech lead"] },
+  { who: "Clubs", body: "Club officers can sign members' contributions so students have proof of their role when the project ends.", cta: "Bring your club", href: "#pilot", more: "/for/clubs", eg: ["The flight computer fired both parachutes", "A. Novak", "Club president"] },
 ] as const;
 
 export function People() {
@@ -20,13 +21,14 @@ export function People() {
           <div className="lg:sticky lg:top-28 lg:self-start">
             <h2 id="for-h" className="bw-h2">Who it&apos;s for</h2>
             <p className="mt-4 max-w-[26rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Start with something you made, improved or helped ship. Ask someone who saw the work to sign it.</p>
-            <p className="mt-6 text-[15px] text-[var(--bw-muted)]">Hiring? <Link href="/companies" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Know what to ask every candidate</Link>.<br />Use Claude or ChatGPT? <Link href="/ai" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Connect your AI</Link>.</p>
+            <p className="mt-6 text-[15px] text-[var(--bw-muted)]">Use Claude or ChatGPT? <Link href="/ai" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Connect your AI</Link>.</p>
           </div>
           <ul className="bw-people">
             {PEOPLE.map((p) => (
               <li key={p.who} className="bw-person">
                 <h3 className="bw-person-name">{p.who}</h3>
                 <p className="mt-3 max-w-[34rem] text-[16px] leading-relaxed text-[var(--bw-muted)]">{p.body}</p>
+                <p className="bw-person-eg"><span>{p.eg[0]}<small>Example, signed by {p.eg[1]}, {p.eg[2].toLowerCase().replace("cs", "CS")}</small></span><span className="bw-script" aria-hidden="true">{p.eg[1]}</span></p>
                 <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
                   <Link href={p.href} className="bw-link font-medium">{p.cta}</Link>
                   {"more" in p && <Link href={p.more} className="bw-link text-[var(--bw-muted)]">How it works for {p.who.toLowerCase()}</Link>}
@@ -35,11 +37,11 @@ export function People() {
             ))}
           </ul>
         </div>
+        <Hiring />
       </div>
     </section>
   );
 }
-
 
 const FAQ: [string, React.ReactNode][] = [
   ["What is Brazework, in one line?", "A portable record of your work, with evidence and a signature from someone who saw it."],
@@ -52,6 +54,22 @@ const FAQ: [string, React.ReactNode][] = [
   ["What does it cost?", <>Free for students, clubs and the people who sign, always. Professionals start free, and {PLUS.name} adds more Torch each day and names verified companies that viewed your profile in the last 90 days. Companies start with a pilot, and we set the price with them. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
 ];
 
+// Questions that fold open, on the homepage, /companies and /pricing.
+export function Questions({ items }: { items: readonly (readonly [string, React.ReactNode])[] }) {
+  return (
+    <div className="bw-faq">
+      {items.map(([q, a]) => (
+        <details key={q} className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
+            {q}<Plus className="size-5 shrink-0 text-[var(--bw-faint)] transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
+          </summary>
+          <p className="max-w-[40rem] pb-6 text-[16px] leading-relaxed text-[var(--bw-muted)]">{a}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 export function Faq() {
   return (
     <section id="faq" aria-labelledby="faq-h" className="bw-paper bw-paper-2 scroll-mt-16 py-20 md:py-28">
@@ -60,16 +78,7 @@ export function Faq() {
           <h2 id="faq-h" className="bw-h2">Common questions</h2>
           <p className="mt-4 text-[17px] leading-relaxed text-[var(--bw-muted)]">Something else? <a href="#pilot" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Ask the founders</a>.</p>
         </div>
-        <div className="bw-faq">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
-                {q}<Plus className="size-5 shrink-0 text-[var(--bw-faint)] transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
-              </summary>
-              <p className="max-w-[40rem] pb-6 text-[16px] leading-relaxed text-[var(--bw-muted)]">{a}</p>
-            </details>
-          ))}
-        </div>
+        <Questions items={FAQ} />
       </div>
     </section>
   );
@@ -87,7 +96,7 @@ export function HomeFooter() {
         <div className="max-w-xs">
           <Logo />
           <p className="mt-4 text-[14px] leading-relaxed text-white/55">Your work, signed by the people who saw it.</p>
-          <p className="mt-6 text-[13px] text-white/40">© <Year /> Brazework, Inc.</p>
+          <p className="mt-6 text-[13px] text-white/55">© <Year /> Brazework, Inc.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[14px] text-white/65 sm:grid-cols-3">
           {[["/#work", "What counts"], ["/#how", "How it works"], ["/for/students", "For students"], ["/for/professionals", "For professionals"], ["/for/clubs", "For clubs"], ["/companies", "For companies"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (

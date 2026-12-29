@@ -1,6 +1,7 @@
 import { proofSource } from "@/lib/proof-source";
 import type { Metadata } from "next";
-import { isMediaUrl } from "@/lib/media";
+import { ProofMediaList } from "@/components/projects/proof-media";
+import { splitProof } from "@/lib/proof-media";
 import { ExternalLink, FileCheck2 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -55,7 +56,9 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
     );
   }
   // A milestone logged by an AI tool keeps its first link in both places: show it once.
-  const links = [...new Set([v.evidence, ...v.evidence_items.map((e) => e.url ?? "")])].filter((u): u is string => /^https:\/\//.test(u));
+  const all = [...new Set([v.evidence, ...v.evidence_items.map((e) => e.url ?? "")])].filter((u): u is string => /^https:\/\//.test(u));
+  const shown = splitProof(v.evidence_items, all.map((url) => ({ url })));
+  const links = shown.links.map((l) => l.url);
   return (
     <>
     <section className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
@@ -69,11 +72,8 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
         {v.project && <p className="text-xs font-medium text-faint">{v.project}</p>}
         <h1 className="mt-0.5 text-lg font-semibold tracking-tight">{v.title}</h1>
         {v.detail && <p className="mt-1.5 text-sm leading-relaxed text-text-2">{v.detail}</p>}
-        {/* Proof uploaded to Brazework (a photo from onboarding) shows as the photo itself. */}
-        {links.filter(isMediaUrl).map((u) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={`img-${u}`} src={u} alt="Their proof" className="mt-3 max-h-80 w-auto rounded-lg border border-line object-contain" />
-        ))}
+        {/* Photos and videos uploaded to Brazework show as themselves, so the signer sees what they sign. */}
+        <ProofMediaList media={shown.media} className="mt-3" />
         {links.length > 0 && (
           <ul className="mt-3 flex flex-col gap-1.5">
             {links.map((u) => (

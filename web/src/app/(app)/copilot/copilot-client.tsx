@@ -4,6 +4,8 @@ import { ArrowRight, BadgeCheck, CalendarCheck, Check, CircleSlash, Compass, Cop
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCopilot } from "@/components/copilot/use-copilot";
+import { useProofUpload } from "@/components/projects/use-proof-upload";
+import { usedMedia, wireMedia } from "@/lib/proof-media";
 import { cn } from "@/lib/forge";
 import { Gem } from "@/components/app/gem";
 import { TOOL_LABEL, type Proposal, type Segment } from "@/lib/copilot-agent";
@@ -224,6 +226,8 @@ const ACTION_ICON: Record<EmberAction["id"], ComposerAction["icon"]> = { log: Ba
 
 export function CopilotChat({ first, field, student = true, initial = "", initialPreset = null, chats = [], chat = null, saving = false, drafts = null, steps = [], workspace = null }: { workspace?: Workspace | null; steps?: NextStep[]; first: string; field: string; student?: boolean; initial?: string; initialPreset?: Preset | null; chats?: ChatSummary[]; chat?: { id: string; title: string; messages: SavedMsg[] } | null; saving?: boolean; drafts?: React.ReactNode }) {
   const { run, stop, busy, error, remaining } = useCopilot();
+  // Photos and videos go with every message until a card that carries them is confirmed.
+  const up = useProofUpload();
   const [msgs, setMsgs] = useState<Msg[]>(chat?.messages ?? []);
   const [chatId, setChatId] = useState<string | null>(chat?.id ?? null);
   const [list, setList] = useState<ChatSummary[]>(chats);
@@ -249,6 +253,7 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
   const onOutcome = (id: string, o: CardOutcome, settled: boolean) => {
     doneNow.current = { ...doneNow.current, [id]: o };
     setDone((d) => ({ ...d, [id]: o }));
+    if (settled && usedMedia(o)) up.clear();
     if (settled && o.state === "confirmed" && o.then) setPendingFollow((p) => ({ id, n: (p?.n ?? 0) + 1 }));
   };
   // Follows the answer down as it grows, only while you're at the bottom: scroll up to read and it
@@ -275,7 +280,7 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
     setNotice("");
     follow();
     let refused = false;
-    const out = await run({ task: "ask", input: q, preset, history: toHistory(before, doneNow.current), choices: true, ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice) => {
+    const out = await run({ task: "ask", input: q, preset, history: toHistory(before, doneNow.current), choices: true, ...wireMedia(up.media), ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice) => {
       const { text: body, next } = splitNext(full);
       last = { role: "assistant", content: body, tools, proposals, segments, next, ...(choice ? { choice: { options: choice.options } } : {}) };
       setMsgs([...before, asked, last]);
@@ -330,7 +335,7 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 
-  const newChat = () => { stop(); setMsgs([]); setInput(""); setChatId(null); setShowHistory(false); window.history.replaceState(null, "", "/copilot"); };
+  const newChat = () => { stop(); up.clear(); setMsgs([]); setInput(""); setChatId(null); setShowHistory(false); window.history.replaceState(null, "", "/copilot"); };
   const open = async (id: string) => {
     if (id === chatId) { setShowHistory(false); return; }
     stop();
@@ -359,7 +364,7 @@ export function CopilotChat({ first, field, student = true, initial = "", initia
   // The command bar: the page's main thing on a new chat, docked at the foot of the pane in a conversation.
   const composer = (
     <div className={cn(!empty && "sticky bottom-[var(--m-bottom)] z-10 mt-6 md:bottom-4")}>
-      <EmberComposer value={input} onChange={setInput} onSend={(t) => void send(t)} onStop={stop} busy={busy} hero={empty} actions={empty ? actions : []} saving={saving} remaining={remaining} />
+      <EmberComposer value={input} onChange={setInput} onSend={(t) => void send(t)} onStop={stop} busy={busy} hero={empty} actions={empty ? actions : []} saving={saving} remaining={remaining} up={up} />
     </div>
   );
 

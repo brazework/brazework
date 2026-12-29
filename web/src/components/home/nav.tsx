@@ -19,6 +19,7 @@ const LINKS = [
 
 export const CHAPTERS = [
   { id: "top", label: "Start" },
+  { id: "what", label: "What it is" },
   { id: "build", label: "Build it" }, { id: "how", label: "Prove it" }, { id: "work", label: "Own it" },
   { id: "torch", label: "Torch" },
   { id: "for", label: "Who it's for" },

@@ -3,6 +3,8 @@ import { ArrowUp, BookOpen, Check, ChevronDown, ShieldCheck, Sparkles, Square } 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
+import { AttachButton, AttachedList } from "@/components/copilot/attach";
+import type { ProofUpload } from "@/components/projects/use-proof-upload";
 import { TorchMeter } from "@/components/copilot/torch-meter";
 import type { ComponentType } from "react";
 
@@ -15,12 +17,14 @@ import type { ComponentType } from "react";
 
 export type ComposerAction = { id: string; label: string; icon: ComponentType<{ className?: string }>; text: string; finish?: string };
 
-export function EmberComposer({ value, onChange, onSend, onStop, busy, actions = [], hero = false, saving = false, remaining = null }: {
+export function EmberComposer({ value, onChange, onSend, onStop, busy, actions = [], hero = false, saving = false, remaining = null, up }: {
   value: string; onChange: (v: string) => void; onSend: (text: string) => void; onStop: () => void; busy: boolean;
   /** The one-tap things Torch does. Shown on a new chat; a conversation shows Torch's own next steps instead. */
   actions?: ComposerAction[];
   /** A new chat: the box is the page's main thing (taller, focused, with the actions). */
   hero?: boolean; saving?: boolean; remaining?: number | null;
+  /** Photos and videos of the work, handed over with what they did. */
+  up: ProofUpload;
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
   // Grows with what's typed, up to about eight lines, then scrolls.
@@ -75,8 +79,10 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
           style={{ outline: "none" }}
           className={cn("block max-h-[200px] w-full resize-none bg-transparent px-4 pb-1 leading-relaxed placeholder:text-faint sm:px-5", hero ? "pt-5 text-[18px] tracking-[-0.01em]" : "pt-3.5 text-[16px] sm:text-[15px]")}
         />
+        <AttachedList up={up} sent={!hero} className="px-3 pt-1 sm:px-4" />
         {/* The row along the bottom of the box: how Torch works, what it reads, and send. */}
         <div className="flex items-center gap-2 px-2.5 pt-1 pb-2.5 sm:px-3 sm:pb-3">
+          <AttachButton up={up} className="border border-line" />
           <Link href="/settings#ember" title="Torch prepares each step as a card. Nothing is saved or sent until you confirm it."
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-2.5 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:text-text sm:px-3">
             <ShieldCheck className="size-4 text-muted" aria-hidden="true" /> Asks first
@@ -85,7 +91,7 @@ export function EmberComposer({ value, onChange, onSend, onStop, busy, actions =
           {busy ? (
             <button type="button" onClick={onStop} aria-label="Stop" className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-line text-text transition hover:bg-hover sm:ml-0"><Square className="size-3.5 fill-current" /></button>
           ) : (
-            <button type="submit" disabled={!value.trim()} aria-label="Send" className="btn-ink ml-auto grid size-9 shrink-0 place-items-center rounded-full sm:ml-0"><ArrowUp className="size-[18px]" /></button>
+            <button type="submit" disabled={!value.trim() || up.sending !== null} aria-label="Send" className="btn-ink ml-auto grid size-9 shrink-0 place-items-center rounded-full sm:ml-0"><ArrowUp className="size-[18px]" /></button>
           )}
         </div>
       </form>

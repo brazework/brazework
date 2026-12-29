@@ -20,7 +20,7 @@ import { searchForge, type CommunityHit, type PersonHit, type SearchResults } fr
 // Press "/" anywhere to jump to it. Inside the Ask Torch bar (components/ember/ask-bar.tsx) it gets
 // `onAsk`: then Enter, and the "Ask Torch" row, ask Torch right here instead of opening a page.
 // `joined`: Torch's answer hangs from the bar (ask-bar.tsx), so the bar's lower corners square off.
-export function GlobalSearch({ onAsk, asking = false, joined = false }: { onAsk?: (text: string) => void; asking?: boolean; joined?: boolean } = {}) {
+export function GlobalSearch({ onAsk, asking = false, joined = false, attach, uploading = false }: { onAsk?: (text: string) => void; asking?: boolean; joined?: boolean; attach?: React.ReactNode; uploading?: boolean } = {}) {
   const router = useRouter();
   const path = usePathname();
   const listId = useId();
@@ -85,7 +85,7 @@ export function GlobalSearch({ onAsk, asking = false, joined = false }: { onAsk?
     </>
   );
   const rowCls = "flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left text-sm transition hover:bg-hover focus:bg-hover focus:outline-none";
-  const askHere = () => { if (!onAsk || !query) return; onAsk(query); setQ(""); setOpen(false); };
+  const askHere = () => { if (!onAsk || !query || uploading) return; onAsk(query); setQ(""); setOpen(false); };
   const askRow = onAsk
     ? <button type="button" data-result onClick={askHere} className={rowCls}>{askInside}</button>
     : cur && <Link data-result href={`/copilot?q=${encodeURIComponent(query)}`} className={rowCls}>{askInside}</Link>;
@@ -115,6 +115,8 @@ export function GlobalSearch({ onAsk, asking = false, joined = false }: { onAsk?
           aria-controls={showPanel ? listId : undefined}
           className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
         />
+        {/* Hand Torch a photo or video of the work with what you did. */}
+        {attach}
         {q ? (
           <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} aria-label="Clear search" className="grid size-7 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
         ) : (

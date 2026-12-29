@@ -9,7 +9,7 @@ import { SignupSteps } from "@/components/signup-steps";
 import { Button, Field, inputCls } from "@/components/ui";
 import { BUILD_KEY, cleanBuild, guessField } from "@/lib/front-door";
 import { TOPICS, cn } from "@/lib/forge";
-import { mediaUrl } from "@/lib/media";
+import { isMediaVideoUrl, mediaUrl } from "@/lib/media";
 import { UploadError, uploadMedia } from "@/lib/upload";
 import { RELATIONSHIPS } from "@/lib/vouch-email";
 import { LINKEDIN_ADD_HERE, LINKEDIN_PLACEHOLDER, LINKEDIN_PRIVATE, LINKEDIN_WHY } from "@/lib/linkedin";
@@ -90,10 +90,9 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
     setError(""); setUploading(true);
     try {
       const item = await uploadMedia(file, userId, { maxSide: 2000 });
-      if (item.type !== "image") throw new UploadError("Pick a photo (a video can go in a post later).");
       set({ photo: mediaUrl(item.path), proof: "photo" });
     } catch (e) {
-      setError(e instanceof UploadError ? e.message : "That photo didn't upload. Try again, or add a link instead.");
+      setError(e instanceof UploadError ? e.message : "That didn't upload. Try again, or add a link instead.");
     } finally { setUploading(false); }
   }
 
@@ -166,13 +165,13 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
           )}
 
           {s.step === "proof" && (
-            <form onSubmit={(e) => { e.preventDefault(); if (s.proof === "later" || hasProof) go("signer"); else setError(s.proof === "photo" ? "Add a photo, or pick another kind of proof." : "Paste a link that starts with https://"); }} className="flex flex-col gap-7">
+            <form onSubmit={(e) => { e.preventDefault(); if (s.proof === "later" || hasProof) go("signer"); else setError(s.proof === "photo" ? "Add a photo or video, or pick another kind of proof." : "Paste a link that starts with https://"); }} className="flex flex-col gap-7">
               <div>
                 <h1 ref={stepHeading} tabIndex={-1} className="text-3xl font-semibold tracking-tight sm:text-4xl">Show it.</h1>
                 <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">The person who signs looks at this first. A repo, a video, a doc, slides, a photo of it working: whatever shows <span className="text-text">&ldquo;{s.text.length > 80 ? `${s.text.slice(0, 77)}…` : s.text}&rdquo;</span> is real.</p>
               </div>
               <div role="radiogroup" aria-label="Kind of proof" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {([["link", "A link", "From the tool you used: Drive, Figma, Onshape, GitHub…", Link2], ["photo", "A photo", "Of it built, running or on stage", Camera], ["later", "Add it later", "Save it as a draft for now", Clock]] as const).map(([id, label, hint, Icon]) => (
+                {([["link", "A link", "From the tool you used: Drive, Figma, Onshape, GitHub…", Link2], ["photo", "A photo or video", "Of it built, running or on stage", Camera], ["later", "Add it later", "Save it as a draft for now", Clock]] as const).map(([id, label, hint, Icon]) => (
                   <button key={id} type="button" role="radio" aria-checked={s.proof === id} onClick={() => { setError(""); set({ proof: id }); }}
                     className="flex flex-col items-start gap-1 rounded-2xl border border-line bg-surface p-4 text-left transition hover:border-line-strong aria-checked:border-accent aria-checked:ring-[3px] aria-checked:ring-accent/15">
                     <Icon className="size-5 text-accent" />
@@ -187,18 +186,20 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
               )}
               {s.proof === "photo" && (
                 <div className="flex flex-col gap-3">
-                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" aria-label="Choose a photo" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" className="sr-only" aria-label="Choose a photo or video" onChange={(e) => pickPhoto(e.target.files?.[0])} />
                   {s.photo ? (
                     <div className="relative w-fit">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={s.photo} alt="Your proof" className="max-h-72 rounded-2xl border border-line object-contain" />
-                      <button type="button" aria-label="Remove the photo" onClick={() => set({ photo: "" })} className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-surface/90 shadow"><X className="size-4" /></button>
+                      {isMediaVideoUrl(s.photo)
+                        ? <video src={s.photo} controls playsInline preload="none" aria-label="Your proof" className="max-h-72 rounded-2xl border border-line bg-black object-contain" />
+                        // eslint-disable-next-line @next/next/no-img-element
+                        : <img src={s.photo} alt="Your proof" className="max-h-72 rounded-2xl border border-line object-contain" />}
+                      <button type="button" aria-label="Remove it" onClick={() => set({ photo: "" })} className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-surface/90 shadow"><X className="size-4" /></button>
                     </div>
                   ) : (
                     <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
                       className="flex h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line text-sm text-muted transition hover:border-line-strong hover:text-text">
                       {uploading ? <Loader2 className="size-6 animate-spin" /> : <Camera className="size-6" />}
-                      {uploading ? "Uploading…" : "Choose a photo"}
+                      {uploading ? "Uploading…" : "Choose a photo or video"}
                     </button>
                   )}
                 </div>

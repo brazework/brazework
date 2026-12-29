@@ -17,7 +17,7 @@ const settled = (v) => v.evaluate((el) => new Promise((ok) => { const t = setInt
   await step("a member attaches a 3D model to a project and opens it there, with its size", async () => {
     await go(ben, "/projects/p1");
     await ben.getByLabel("Post an update").fill(NOTE);
-    await ben.locator('input[type="file"][multiple]').first().setInputFiles(path.join(__dirname, "fixtures", "cube.stl"));
+    await ben.locator('input[type="file"][multiple]:not([aria-label$="for Torch"])').first().setInputFiles(path.join(__dirname, "fixtures", "cube.stl"));
     await ben.getByRole("list", { name: "Attached" }).getByText("cube.stl").waitFor();
     await ben.getByRole("button", { name: /^Post/ }).last().click();
     await ben.getByText(NOTE).first().waitFor({ timeout: 30000 });

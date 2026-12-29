@@ -23,7 +23,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
   {
     h: "Your account",
     items: [
-      "You must be 18 or older. A student account needs a school email address you can receive mail at.",
+      "You must be 18 or older. Sign up with a personal, work or school email address you can receive mail at.",
       "One account per person, in your real name, with accurate details. Keep your sign-in safe; you're responsible for what happens in your account.",
     ],
   },
@@ -61,7 +61,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
     h: "Paid plans",
     items: [
       "Students and student clubs never pay.",
-      `Plus, for professionals and companies ($${PLUS.everyone} a month), has a waitlist for now, and nothing is charged. When it opens, the price and term are shown at checkout and apply to that purchase, and card payments are handled by Stripe; Brazework won't store card details.`,
+      `Plus, for professionals ($${PLUS.everyone} a month), has a waitlist for now, and nothing is charged. When it opens, the price and term are shown at checkout and apply to that purchase, and card payments are handled by Stripe; Brazework won't store card details.`,
       "Sponsorship money goes to the club in full. Brazework charges only for its own services.",
     ],
   },

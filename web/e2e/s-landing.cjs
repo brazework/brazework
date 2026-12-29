@@ -69,10 +69,32 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await page.waitForURL((u) => u.pathname === "/signup" && u.searchParams.get("build") === BUILD, { timeout: 20000 });
   }, page);
 
+  await step("what Brazework is: three steps for people who build, and one press shows the same for companies", async () => {
+    await go(page, "/");
+    const what = page.locator("#what");
+    await what.getByRole("heading", { name: "What is Brazework?" }).waitFor();
+    for (const h of ["Save what you built", "Someone who saw it signs", "Share one link"]) await what.getByRole("heading", { name: h }).waitFor();
+    if ((await what.getByRole("link", { name: "Start your record" }).getAttribute("href")) !== "/signup") throw new Error("the first step doesn't lead to sign-up");
+    // The cards are the visitor's: their work and a name show up signed, and the work goes along to sign-up.
+    const box = what.getByLabel("What did you build?");
+    await hydrated(box);
+    await box.fill(BUILD);
+    await what.getByLabel("Type a name to sign it").fill("Ada Park");
+    await what.getByText("Signed by Ada Park").waitFor();
+    if ((await what.getByText(BUILD, { exact: true }).count()) < 2) throw new Error("the typed work doesn't show on the other cards");
+    if (new URL(await what.getByRole("link", { name: "Start your record" }).getAttribute("href"), BASE).searchParams.get("build") !== BUILD) throw new Error("the typed work doesn't go along to sign-up");
+    await what.getByRole("button", { name: "I’m hiring" }).click();
+    await what.getByText("Now it’s slow, not down. What changes?").waitFor();
+    await what.getByRole("button", { name: "Mechanical", exact: true }).click();
+    await what.getByText("Where did the crack begin, and how could you tell?").waitFor();
+    for (const h of ["Send candidates one link", "Torch asks about their work", "Walk in knowing what to ask"]) await what.getByRole("heading", { name: h }).waitFor();
+    if ((await what.getByRole("link", { name: "See it for companies" }).getAttribute("href")) !== "/companies") throw new Error("companies aren't led to /companies");
+  }, page);
+
   await step("the page runs Build it, Prove it, Own it, then Torch, who it's for, why it counts, questions, the pilot and the end", async () => {
     await go(page, "/");
     const order = await page.locator("main > section, main > .bw-scroll-track > section").evaluateAll((els) => els.map((el) => el.id));
-    if (order.join(",") !== "top,with,build,how,work,torch,for,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
+    if (order.join(",") !== "top,what,with,build,how,work,torch,for,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
   }, page);
 
   await step("Build it: the 3D build draws, the views also respond to direct controls, and each example carries its proof and who signed it", async () => {
@@ -213,6 +235,67 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await go(page, "/");
   }, page);
 
+  await step("who it's for: companies see a question to ask, and can press for another", async () => {
+    const ask = page.locator("#for .bw-hire-q");
+    const first = await ask.innerText();
+    await page.locator("#for").getByRole("button", { name: "Show another" }).click();
+    await page.waitForFunction((was) => document.querySelector("#for .bw-hire-q")?.textContent !== was, first, { timeout: 5000 });
+  }, page);
+
+  await step("/companies opens like the homepage: the band, a card to flip through, then each step of an interview", async () => {
+    await go(page, "/companies");
+    const top = page.locator("#top");
+    if ((await top.getByRole("link").first().getAttribute("href")) !== "/signup?as=hiring") throw new Error("the first button doesn't set up a company");
+    await top.locator(".forge-band").waitFor();
+    const tab = top.getByRole("tab", { name: "Mechanical" });
+    await hydrated(tab);
+    await tab.click();
+    await page.waitForFunction(() => document.querySelector("#top [role=tab][aria-selected=true]")?.textContent?.includes("Mechanical"));
+    if ((await top.locator("article:not([inert])").count()) !== 1) throw new Error("more than one card shows at once");
+    const how = page.locator("#how");
+    await how.getByRole("button", { name: "Your engineer gets one page", exact: true }).click();
+    await how.locator(".bw-demo-card[data-show]").getByText("Ask this first").waitFor();
+    if ((await how.locator(".bw-demo-card[data-show]").count()) !== 1) throw new Error("more than one step shows at once");
+  }, page);
+
+  await step("/companies: the visitor runs the interview: the answers open, a right and a wrong pick both say who did the work, and the next field starts fresh", async () => {
+    await go(page, "/companies");
+    const room = page.locator("#ai");
+    await room.getByText("Both sound right so far.", { exact: false }).waitFor();
+    if (await room.getByText("cut them off at 800 ms", { exact: false }).count()) throw new Error("the second answers show before anyone asks");
+    // The names stand over their own answers.
+    for (const k of [0, 1]) {
+      const [name, says] = await Promise.all([room.locator(`.rm-head[data-side="${k}"]`).boundingBox(), room.locator(`.rm-a[data-side="${k}"]`).first().boundingBox()]);
+      if (Math.abs(name.x - says.x) > 3) throw new Error(`candidate ${k}'s name is ${Math.round(name.x - says.x)}px off its answers`);
+    }
+    await room.getByRole("button", { name: /Now it’s slow, not down/ }).click();
+    await room.getByText("cut them off at 800 ms", { exact: false }).waitFor();
+    if (!(await page.evaluate(() => document.activeElement?.closest("#ai .rm-row")))) throw new Error("focus is lost when a question opens");
+    await room.getByRole("button", { name: "Candidate B", exact: true }).click();
+    await room.getByText("You got it. Candidate B did the work.", { exact: false }).waitFor();
+    await room.getByText("That spike is the day I got the timeout wrong", { exact: false }).waitFor();
+    await room.getByRole("button", { name: "Try mechanical" }).click();
+    await room.getByText("Both sound right so far.", { exact: false }).waitFor();
+    await room.getByRole("button", { name: "Candidate B", exact: true }).click();
+    await room.getByText("It was Candidate A.", { exact: false }).waitFor();
+  }, page);
+
+  await step("/companies: every field has its question, and job seekers' parts live on /engineers", async () => {
+    const fields = page.locator("#fields");
+    const keys = await fields.getByRole("button").all();
+    if (keys.length < 17) throw new Error(`only ${keys.length} fields`);
+    const seen = new Set();
+    for (const k of keys) { await k.click(); seen.add(await fields.locator(".fa-ask").innerText()); }
+    if (seen.size !== keys.length) throw new Error(`${keys.length} fields but ${seen.size} questions`);
+    if (await page.getByText("Looking for your next opportunity?", { exact: false }).count()) throw new Error("/companies talks to job seekers");
+    await go(page, "/engineers");
+    await page.getByRole("heading", { name: /Show your work once/ }).waitFor();
+    // The example card is dark on white: its style went missing once and it couldn't be read.
+    const bg = await page.locator("#top .bw-sheet").evaluate((el) => getComputedStyle(el).backgroundColor);
+    if (!/^rgb\(25\d, 2[45]\d, 2[45]\d\)$/.test(bg)) throw new Error(`the example card's background is ${bg}`);
+    await go(page, "/");
+  }, page);
+
   await step("plain answers: someone who already works finds theirs, and the answers open and close", async () => {
     const sec = page.locator("#faq");
     const q = sec.getByText("I already have a job. Is this for me?", { exact: true });
@@ -297,7 +380,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
     await ask.getByText("Read the prompt").click();
     await ask.getByText(/add it only after I say yes/).waitFor();
-    await ask.getByRole("button", { name: "Copy the prompt" }).click();
+    const copy = ask.getByRole("button", { name: "Copy the prompt" });
+    await hydrated(copy); // the footer link is a full page load, and a tap before React is ready is lost
+    await copy.click();
     await ask.getByRole("status").waitFor({ timeout: 5000 });
     await page.getByText("/start", { exact: true }).waitFor();
     const fields = await page.getByRole("navigation", { name: "Fields" }).getByRole("link").count();

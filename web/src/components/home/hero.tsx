@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cleanBuild, signupHref } from "@/lib/front-door";
 import { SceneCount, ScrollTrack, useScrollScene } from "./scene-stack";
 import { Seal, Signature } from "./braid";
+import { Forge } from "./forge";
 
 // The hero (redesign 2026-12, under the forge since BRA-96): Brazework's own line, said once, calmly,
 // and the box to start. In the forge band, with the deck of signed work rising out of it: a flight computer,
@@ -13,9 +14,6 @@ import { Seal, Signature } from "./braid";
 // build (engineering-led, for the first schools), but it never turns anyone away. What the visitor
 // types goes to sign-up as their first piece (?build=, lib/front-door.ts); without JavaScript the
 // form still gets there.
-// Sparks off the band: left %, drift px, seconds to rise, delay (as components/app/page-hero.tsx).
-const SPARKS = [[7, 12, 6.2, 0.4], [18, -10, 7, 2.4], [31, 14, 5.8, 1.1], [44, -14, 6.6, 3.6], [58, 10, 6, 0.9], [71, -12, 7.2, 2.2], [83, 9, 6.4, 4.1], [94, -8, 5.9, 1.7]];
-
 export function Hero() {
   const [typed, setTyped] = useState("");
   return (
@@ -24,16 +22,12 @@ export function Hero() {
       {/* The forge (BRA-96): the same dark band, heat, sparks and weld seam as the log-in page and the
           top of every page in the app (globals.css .forge-band). Dark in both themes; the bar turns
           light over it (data-tone="ink"). The deck of signed work rises out of it across the seam. */}
-      <div data-tone="ink" className="bw-forge forge-band relative isolate mx-2 mt-2 overflow-hidden rounded-[1.75rem] sm:mx-3 sm:mt-3 sm:rounded-[2.25rem]">
-      <div aria-hidden="true" className="forge-heat" />
-      {SPARKS.map(([x, dx, d, delay], i) => (
-        <span key={i} aria-hidden="true" className="forge-spark" style={{ left: `${x}%`, "--dx": `${dx}px`, animationDuration: `${d}s`, animationDelay: `${delay}s` } as React.CSSProperties} />
-      ))}
+      <Forge>
       <div className="relative mx-auto flex w-full max-w-5xl flex-col items-center px-5 pt-[calc(6.5rem+env(safe-area-inset-top))] pb-36 text-center sm:px-6 md:pt-[calc(8.5rem+env(safe-area-inset-top))] md:pb-48">
         <p className="bw-rise text-[14px] font-medium text-[#f3c9a8]">A portfolio of work people can verify</p>
         <h1 id="top-h" className="bw-display bw-rise mt-4 text-[clamp(3rem,7.4vw,6.25rem)] text-[#fff8f1]">Build it. Prove it.<br />Own it.</h1>
         <p className="bw-rise mt-5 max-w-[36rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-[#e8c3a6]" style={{ "--i": 1 } as React.CSSProperties}>
-          Save what you built and the evidence behind it. Ask a professor, teammate or manager who saw the work to sign by email. Keep a record you can share when you&apos;re ready.
+          Save what you built and the evidence behind it. Ask a professor, coworker or manager who saw the work to sign by email. Keep a record you can share when you&apos;re ready.
         </p>
         <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="bw-rise mt-7 w-full sm:mt-9 max-w-[32rem]" style={{ "--i": 2 } as React.CSSProperties}>
           <label htmlFor="hero-build" className="sr-only">What did you build?</label>
@@ -46,7 +40,7 @@ export function Hero() {
         </form>
         <Link href="/companies" className="bw-rise bw-hiring mt-7" style={{ "--i": 3 } as React.CSSProperties}><strong className="font-medium">Hiring?</strong> Know what to ask every candidate <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </div>
-      </div>
+      </Forge>
       <ScrollTrack><Deck /></ScrollTrack>
     </section>
   );

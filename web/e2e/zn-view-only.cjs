@@ -44,7 +44,7 @@ const settled = (v) => v.evaluate((el) => new Promise((ok) => { const t = setInt
     await step("Ben posts a PDF and a 3D model on his project", async () => {
       await go(ben, "/projects/p1");
       await ben.getByLabel("Post an update").fill(NOTE);
-      await ben.locator('input[type="file"][multiple]').first().setInputFiles([pdf, path.join(__dirname, "fixtures", "cube.stl")]);
+      await ben.locator('input[type="file"][multiple]:not([aria-label$="for Torch"])').first().setInputFiles([pdf, path.join(__dirname, "fixtures", "cube.stl")]);
       await ben.getByRole("list", { name: "Attached" }).getByText(PDF_NAME).waitFor();
       await ben.getByRole("button", { name: /^Post/ }).last().click();
       for (let i = 0; i < 60 && psql(`select count(*) from public.project_files f join public.posts p on p.id = f.post_id where p.body = '${NOTE}'`) !== "2"; i++) await ben.waitForTimeout(500);

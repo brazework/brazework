@@ -1429,7 +1429,6 @@ select option { background-color: var(--surface); color: var(--text); }
   background: color-mix(in oklab, var(--brand) 7%, var(--surface-2));
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 40%, transparent), 0 18px 40px -24px color-mix(in oklab, var(--brand) 70%, transparent);
 }
-.free-weld { --ink: var(--text); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-height: 700px) {
     .scene-plus { --scene-len: 280svh; }
@@ -1444,9 +1443,6 @@ select option { background-color: var(--surface); color: var(--text); }
     .scene-plus .plus-free { animation-name: plus-dim; }
     .scene-plus .plus-lit { animation-name: plus-light; }
     .scene-plus .scene-rise { animation-range: contain 84% contain 96%; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .free-weld { -webkit-text-stroke-width: 1.5px; animation: weld linear both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
   }
 }
 @keyframes plus-dim { to { opacity: 0.6; } }

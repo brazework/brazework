@@ -1,5 +1,6 @@
 "use server";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { updateTag } from "next/cache";
 import { mailer } from "@/lib/email";
 import { env } from "@/lib/env";
 import { friendlyError } from "@/lib/forge";
@@ -7,6 +8,7 @@ import { setGoal } from "@/lib/goal-actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
+import { verifyTag } from "@/lib/verify-load";
 import { readRepo } from "@/lib/work-check-github";
 import { forCandidate } from "./brief";
 import { claudeRoute } from "@/lib/claude";
@@ -26,6 +28,8 @@ import { buildReceiptShareEmail } from "./copy";
 // the browser for more than the link or the id, what they share, and what they say.
 
 export type Who = { token: string } | { id: string };
+/** What a member can show of one interview (proof_choices in supabase/proof-page.sql). */
+export type ProofChoices = { milestone_id: string; title: string; answers: { seq: number; q: string; a: string }[]; shown: number[]; replaces: boolean };
 type Fail = { ok: false; message: string; view?: View };
 type Ok<T> = { ok: true } & T;
 
@@ -419,13 +423,33 @@ export async function torchRevoke(shareId: string): Promise<{ ok: true } | Fail>
   return error ? { ok: false, message: reason(error) } : { ok: true };
 }
 
+/** Show the answers they picked on the signed result's public page (supabase/proof-page.sql), or take them
+ *  off with an empty list. The database checks whose they are and that each was explained clearly; this
+ *  checks the words, since anyone can read them there. */
+export async function torchShowOnProof(id: string, turns: number[]): Promise<Ok<{ milestone: string | null }> | Fail> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  if (turns.length) {
+    const { data } = await supabase.rpc("proof_choices", { p_id: id });
+    const c = data as ProofChoices | null;
+    const leak = (c?.answers ?? []).filter((a) => turns.includes(a.seq)).flatMap((a) => leaksIn(`${a.q}\n${a.a}`, true)).find((l) => l.level === "block");
+    if (leak) return { ok: false, message: `One of these has something that shouldn't be public: "${leak.text}". ${leak.why}` };
+  }
+  const { data, error } = await supabase.rpc("show_on_proof", { p_id: id, p_turns: turns });
+  if (error) return { ok: false, message: reason(error) };
+  if (data) updateTag(verifyTag(data as string)); // on or off the page at once
+  return { ok: true, milestone: (data as string | null) ?? null };
+}
+
 export async function torchDelete(id: string): Promise<{ ok: true } | Fail> {
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };
   const admin = createAdminClient();
   const { data: files } = admin ? await admin.from("interview_artifacts").select("storage_path").eq("interview_id", id).not("storage_path", "is", null) : { data: [] };
+  const { data: shown } = admin ? await admin.from("proof_answers").select("milestone_id").eq("interview_id", id) : { data: [] };
   const { error } = await supabase.rpc("delete_my_interview", { p_id: id });
   if (error) return { ok: false, message: reason(error) };
+  for (const s of (shown ?? []) as { milestone_id: string }[]) updateTag(verifyTag(s.milestone_id));
   const paths = ((files ?? []) as { storage_path: string }[]).map((f) => f.storage_path);
   if (admin && paths.length) await admin.storage.from("project-files").remove(paths);
   return { ok: true };

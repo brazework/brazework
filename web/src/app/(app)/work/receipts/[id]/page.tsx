@@ -8,11 +8,11 @@ import { GoalStep } from "@/components/torch/goal-step";
 import { ReceiptCard } from "@/components/torch/views";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getViewer } from "@/lib/supabase/server";
-import { torchOpen } from "@/lib/torch/actions";
+import { torchOpen, type ProofChoices } from "@/lib/torch/actions";
 import { goalAfter } from "@/lib/torch/goal-load";
 import { inYourWords } from "@/lib/torch/member";
 import { cardState, type Receipt, type Result } from "@/lib/torch/rules";
-import { AppealButton, DeleteInterview, LeaveCard, LogIt, RevokeShare, ShareForm } from "../receipts-client";
+import { AppealButton, DeleteInterview, LeaveCard, LogIt, ProofAnswers, RevokeShare, ShareForm } from "../receipts-client";
 
 // One of your own Torch interviews (Linear BRA-163): finish it, then share the receipt, see who opened
 // it, turn links off, ask a person to look again, or delete everything.
@@ -47,6 +47,8 @@ async function Body({ params, searchParams }: Pick<PageProps<"/work/receipts/[id
   // my_interview() said it's theirs. What was and wasn't clear, by name, isn't in it, so the server looks that up.
   const { data: row } = card === "ready" ? await (createAdminClient()?.from("interviews").select("state, result, report, candidate_id, token_hash").eq("id", id).maybeSingle() ?? { data: null }) : { data: null };
   const goal = row ? await goalAfter(row) : null;
+  // Before supabase/proof-page.sql has run this errors, and there's nothing to choose.
+  const { data: proof } = card === "ready" && !invited ? await supabase.rpc("proof_choices", { p_id: id }) : { data: null };
   const live = m.shares.filter((s) => !s.revoked_at);
   return (
     <>
@@ -60,6 +62,7 @@ async function Body({ params, searchParams }: Pick<PageProps<"/work/receipts/[id
         </Panel>
       ) : <div className="mt-5"><ReceiptCard receipt={m.receipt} result={m.result} /></div>}
       {goal && <GoalStep key={`${goal.now?.kind}${goal.now?.target}`} who={{ id }} view={goal} result={m.result} company={m.company ?? null} title={m.title} card />}
+      {proof && <ProofAnswers id={m.id} choices={proof as ProofChoices} />}
       {card === "ready" && <Panel id="share" className="mt-6 scroll-mt-6 p-5">
         <h2 className="font-semibold">Send your card</h2>
         <p className="mt-1 text-sm text-muted">They get a private link to this card. Only the card: never your files or your answers.</p>

@@ -1,5 +1,6 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
+import { Cta } from "@/components/front/cta";
 import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { StickyStory, type StoryStep } from "./sticky-story";
@@ -27,6 +28,7 @@ const ALL = [
   { id: "students", name: "Students", line: "Keep signed class projects, research and club contributions after graduation.", href: "/for/students" },
   { id: "professionals", name: "Professionals", line: "Document what you shipped and get it signed by a coworker or client.", href: "/for/professionals" },
   { id: "clubs", name: "Clubs", line: "Organize your club and give members credit for their contributions.", href: "/for/clubs" },
+  { id: "companies", name: "Companies", line: "Interview people about work they’ve really done.", href: "/companies" },
 ] as const;
 
 export function AudiencePage({ a }: { a: Audience }) {
@@ -46,15 +48,15 @@ export function AudiencePage({ a }: { a: Audience }) {
         <section aria-labelledby="facts-h" className="bw-paper py-16 md:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
             <h2 id="facts-h" className="sr-only">Good to know</h2>
-            <ul className="reveal grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-3">
-              {a.facts.map((f) => <li key={f} className="text-[17px] leading-relaxed text-text-2">{f}</li>)}
+            <ul className="pg-three">
+              {a.facts.map((f) => <li key={f} className="bw-col flex gap-3 text-[16.5px] leading-relaxed"><Check className="mt-1 size-4 shrink-0 text-[var(--accent-bw)]" aria-hidden="true" />{f}</li>)}
             </ul>
           </div>
         </section>
 
         <section aria-labelledby="also-h" className="bw-paper pb-20 md:pb-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <h2 id="also-h" className="bw-h2 text-[clamp(1.6rem,3vw,2.2rem)]">Find Brazework for your team</h2>
+            <h2 id="also-h" className="bw-h2 text-[clamp(1.6rem,3vw,2.2rem)]">Also on Brazework</h2>
             <ul className="reveal mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {ALL.filter((x) => x.id !== a.id).map((x) => (
                 <Tilt as="li" key={x.id} className="rounded-2xl border border-line bg-surface">
@@ -68,12 +70,7 @@ export function AudiencePage({ a }: { a: Audience }) {
           </div>
         </section>
 
-        <section aria-labelledby="close-h" className="bw-paper bw-paper-2 py-20 md:py-28">
-          <div className="reveal mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 sm:px-6 md:flex-row md:items-center md:justify-between">
-            <h2 id="close-h" className="bw-h2 max-w-[22ch]">{a.close}</h2>
-            <Link href={a.cta.href} className="bw-btn w-full sm:w-auto">{a.cta.label} <ArrowRight className="size-4" aria-hidden="true" /></Link>
-          </div>
-        </section>
+        <Cta title={a.close}><Link href={a.cta.href} className="bw-btn bw-btn-light">{a.cta.label} <ArrowRight className="size-4" aria-hidden="true" /></Link></Cta>
       </main>
     </BwSite>
   );

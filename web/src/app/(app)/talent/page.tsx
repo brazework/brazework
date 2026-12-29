@@ -150,7 +150,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
     <>
       <PageHeader
         title="Find builders"
-        subtitle={<>Searching as {org.name}. Every result was signed by someone who saw the work: a professor, a club officer or a sponsor, with their role and the date. Members choose what shows here.</>}
+        subtitle={<>Searching as {org.name}. Every result was signed by someone who saw the work: a manager, professor, club officer or client, with their role and the date. Members choose what shows here.</>}
       />
       <form action="/talent" className="mt-6 flex items-center gap-2 rounded-full border border-line bg-surface px-4 focus-within:border-line-strong">
         <Search className="size-4 shrink-0 text-faint" />

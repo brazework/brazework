@@ -8,7 +8,10 @@
 // 5. Ben's proof graph (supabase/proof-graph.sql): who signed his work, as a picture and a list, with
 //    no private or revoked work; shared as a link it opens signed out on a phone with its preview
 //    image and LinkedIn's share box; stopping sharing takes it down.
+// 6. The proof page's third check (supabase/proof-page.sql): Ben picks a clear answer he gave Torch, and it's on
+//    the public page at once with its question. The unclear one is never offered. Taken off, it's gone at once.
 const { execSync } = require("child_process");
+const fs = require("fs"), path = require("path");
 const { BASE, step, browser, as, go, openLogs, summary } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
@@ -30,6 +33,36 @@ const rid = `vrev-${Date.now()}`;
 
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const anon = await ctx.newPage();
+
+  await step("a signed result with a photo leads with it, then the line, then who signed; a revoked one leads with that", async () => {
+    const pid = `vpic-${Date.now()}`, file = `${pid}.png`;
+    const dir = path.join(process.env.E2E_MEDIA_DIR || path.join(__dirname, ".media"), ben);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, file), await anon.screenshot());
+    psql(`set session_replication_role = replica;
+      insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, achieved_on, status, reviewer_id, reviewer_name, reviewer_role, reviewed_at, private, evidence_items)
+      values ('${pid}', 'p1', '${ben}', 'rkt', 'Rocketry Club', 'Verify e2e: picture first', current_date - 3, 'verified', '${maya}', 'Maya P.', 'admin', now(), false, '[{"type":"image","path":"${ben}/${file}"}]');
+      set session_replication_role = origin;`);
+    const top = async (l) => { await l.waitFor({ timeout: 15000 }); return (await l.boundingBox()).y; };
+    await anon.goto(`${BASE}/v/${pid}`, { waitUntil: "networkidle" });
+    const photo = anon.getByRole("img", { name: "Photo of the work: Verify e2e: picture first" });
+    const order = [await top(photo), await top(anon.getByRole("heading", { level: 1 })), await top(anon.getByText(/^Verified by Maya P/)), await top(anon.getByRole("status"))];
+    if (order.some((y, i) => i && y <= order[i - 1])) throw new Error(`wrong order down the page: ${order.map(Math.round).join(", ")}`);
+    if (!(await photo.evaluate((i) => i.complete && i.naturalWidth > 0))) throw new Error("the photo didn't load");
+    // A video leads the same way, never by itself: controls, no autoplay.
+// Its own record: the page keeps a saved copy of each one, which only the app's own changes refresh.
+    psql(`set session_replication_role = replica;
+      insert into public.milestones select (jsonb_populate_record(m, jsonb_build_object('id', '${pid}-v', 'evidence_items', '[{"type":"video","path":"${ben}/${pid}.mp4","poster":"${ben}/${file}","public":true}]'::jsonb))).* from public.milestones m where id = '${pid}';
+      set session_replication_role = origin;`);
+    await anon.goto(`${BASE}/v/${pid}-v`, { waitUntil: "networkidle" });
+    const film = anon.getByLabel("Video of the work: Verify e2e: picture first");
+    if ((await top(film)) >= (await top(anon.getByRole("heading", { level: 1 })))) throw new Error("the video isn't first");
+    if (!(await film.evaluate((v) => v.controls && !v.autoplay && v.preload === "none" && !!v.poster))) throw new Error("the video should wait to be played");
+    await anon.goto(`${BASE}/v/${rid}`, { waitUntil: "networkidle" });
+    if ((await top(anon.getByRole("status"))) >= (await top(anon.getByRole("heading", { level: 1 })))) throw new Error("a revoked record doesn't say so first");
+    if (await anon.locator("[data-signed-by]").count()) throw new Error("a revoked record still says who verified it at the top");
+    psql(`set session_replication_role = replica; delete from public.milestones where id in ('${pid}', '${pid}-v'); set session_replication_role = origin;`);
+  });
 
   await step("signed out on a phone: the record, who verified it, their role, when, and a QR code", async () => {
     const t = Date.now();
@@ -81,6 +114,44 @@ const rid = `vrev-${Date.now()}`;
     await kit.getByText("Choose Add media, then Add a link, and paste.").waitFor();
     const post = new URL(await kit.getByRole("link", { name: "Post about it on LinkedIn" }).getAttribute("href"));
     if (post.searchParams.get("url") !== `${url}?src=li`) throw new Error("Post link: " + post.href);
+  }, page);
+
+  await step("Ben shows an answer he gave Torch on the proof page, and takes it off", async () => {
+    const card = psql(`with i as (insert into public.interviews (origin, owner_id, title, field, state, result, reported_at, report)
+        values ('self_started', '${ben}', 'Static fire at 1.2 kN', 'mechanical', 'reported', 'partly_confirmed', now(), '{}') returning id),
+      a as (insert into public.interview_artifacts (interview_id, kind, milestone_id, body) select id, 'milestone', 'm1', 'PRIVATE notes' from i),
+      t as (insert into public.interview_turns (interview_id, seq, speaker, kind, body) select i.id, x.* from i, (values
+        (1, 'torch', 'question', 'Why stop at 1.2 kN?'), (2, 'person', 'answer', 'The chamber was only proof tested to 1.8, so I kept a margin.'),
+        (3, 'torch', 'question', 'How did you calibrate it?'), (4, 'person', 'answer', 'UNCLEAR answer about calibration.')) x(a, b, c, d)),
+      f as (insert into public.interview_findings (interview_id, kind, claim, turn_seqs, kept) select i.id, x.* from i, (values
+        ('finding', 'Explained the margin.', '[2]'::jsonb, true), ('doubt', 'Calibration was unclear.', '[4]'::jsonb, true)) x(a, b, c, d))
+      insert into public.interview_receipts (interview_id, body) select id, '{"headline": "Static fire at 1.2 kN", "field": "Mechanical", "confirmed": ["Explained the margin."], "evidence": [], "date": "2026-12-01"}' from i returning interview_id`);
+    const third = anon.getByRole("region", { name: /^Can .+ explain it\?$/ });
+    await anon.goto(`${BASE}/v/m1`, { waitUntil: "networkidle" });
+    for (const name of ["Is it real?", "Who saw it?"]) await anon.getByRole("region", { name }).waitFor({ timeout: 15000 });
+    if (await third.count()) throw new Error("the page mentions Torch before Ben chose to");
+
+    await go(page, `/work/receipts/${card}`);
+    const pick = page.locator("#proof");
+    await pick.waitFor({ timeout: 15000 });
+    if ((await pick.getByRole("checkbox").count()) !== 1 || (await pick.innerText()).includes("UNCLEAR")) throw new Error("an unclear answer was offered");
+    if (await pick.getByRole("checkbox").isChecked()) throw new Error("an answer was picked for him");
+    await pick.getByRole("checkbox").check();
+    await pick.getByRole("button", { name: "Show on my proof page" }).click();
+    await pick.getByRole("status").filter({ hasText: "They're on your proof page." }).waitFor({ timeout: 15000 });
+    await anon.goto(`${BASE}/v/m1`, { waitUntil: "networkidle" });
+    await third.getByText("Why stop at 1.2 kN?").waitFor({ timeout: 15000 });
+    await third.getByText("so I kept a margin", { exact: false }).waitFor();
+    if (/UNCLEAR|PRIVATE notes|partly_confirmed/.test(await anon.content())) throw new Error("something he didn't pick is on the page");
+    const wide = await anon.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth);
+    if (wide > 1) throw new Error(`scrolls sideways by ${wide}px`);
+
+    await pick.getByRole("button", { name: "Take them off" }).click();
+    await pick.getByRole("status").filter({ hasText: "Taken off your proof page." }).waitFor({ timeout: 15000 });
+    await anon.goto(`${BASE}/v/m1`, { waitUntil: "networkidle" });
+    await anon.getByRole("region", { name: "Who saw it?" }).waitFor({ timeout: 15000 });
+    if (await third.count()) throw new Error("the answers are still up after he took them off");
+    psql(`delete from public.interviews where id = '${card}'`);
   }, page);
 
   await step("Ben's proof graph: who signed, as a picture and a list; shared, it opens signed out; stopped, it's gone", async () => {

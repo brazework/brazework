@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OFFER_CHOICES, TOOLS, makeExec } from "@/lib/copilot-tools";
+import { cardNeedsProof } from "@/lib/ember-bar";
 import type { Choice, Proposal } from "@/lib/copilot-agent";
 
 const ME = "00000000-0000-0000-0000-000000000001";
@@ -85,13 +86,16 @@ test("calling a review tool anyway is refused, and nothing is verified", async (
   assert.deepEqual(writes, []);
 });
 
-test("milestone drafts need real evidence", async () => {
+test("milestone drafts never carry a link that isn't real, and wait for proof before they go to a club", async () => {
   const { db } = readOnlyDb();
   const cards: Proposal[] = [];
   const exec = makeExec(db, ME, (p) => cards.push(p));
   for (const evidence of [undefined, "", "not a link", "http://insecure.example.com/x", "javascript:alert(1)"]) {
-    const r = (await exec("propose_milestone", { project_id: "p1", club_id: "rkt", title: "Passed load test", evidence })) as { error?: string };
-    assert.match(r.error ?? "", /needs evidence/i, `evidence ${String(evidence)} must be refused`);
+    const r = (await exec("propose_milestone", { project_id: "p1", club_id: "rkt", title: "Passed load test", evidence })) as { note?: string };
+    assert.match(r.note ?? "", /no proof on it yet/, `evidence ${String(evidence)}`);
+    const card = cards.pop();
+    assert.ok(card?.kind === "milestone" && card.evidence === "", `evidence ${String(evidence)} must never reach the card`);
+    assert.equal(cardNeedsProof(card), true, "and it can't be sent yet");
   }
   assert.equal(cards.length, 0);
   await exec("propose_milestone", { project_id: "p1", club_id: "rkt", title: "Passed load test", evidence: "https://youtu.be/abc" });

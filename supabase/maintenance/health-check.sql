@@ -132,7 +132,8 @@ from (values
   (127, 'torch-interviews', to_regprocedure('public.torch_interviews_ready()') is not null and to_regprocedure('public.send_role_invite(uuid,text)') is not null),
   (128, 'torch-interviews-flow', to_regprocedure('public.torch_interviews_flow_ready()') is not null and to_regprocedure('public.share_my_receipt(uuid,text,text)') is not null),
   (129, 'torch-brief', to_regprocedure('public.torch_brief_ready()') is not null and to_regprocedure('public.mark_brief_question(uuid,integer,text,text)') is not null),
-  (130, 'torch-keep', to_regprocedure('public.torch_keep_ready()') is not null and to_regprocedure('public.claim_my_cards()') is not null)
+  (130, 'torch-keep', to_regprocedure('public.torch_keep_ready()') is not null and to_regprocedure('public.claim_my_cards()') is not null),
+  (131, 'proof-page', to_regprocedure('public.proof_page_ready()') is not null and to_regprocedure('public.show_on_proof(uuid,integer[])') is not null)
 ) as s(step, file, present)
 order by step;
 

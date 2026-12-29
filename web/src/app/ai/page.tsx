@@ -1,6 +1,7 @@
 import { ArrowRight, Check, ChevronDown, PenLine, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Cta } from "@/components/front/cta";
 import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { Gem } from "@/components/app/gem";
@@ -26,7 +27,6 @@ export const metadata: Metadata = {
 // asked for; a field's chip opens its card (open-on-hash.tsx).
 
 const STEP_ICONS = [Sparkles, Check, PenLine];
-const H3 = "text-[1.375rem] font-semibold tracking-[-0.02em] sm:text-2xl";
 
 export default function AiGuidePage() {
   const groups = toolGroups();
@@ -51,7 +51,7 @@ export default function AiGuidePage() {
                   <li key={f.title} className="panel-raised flex gap-4 rounded-2xl p-4 sm:p-5">
                     <Gem tone={i === 2 ? "ok" : i === 0 ? "brand" : "neutral"} size="lg"><Icon /></Gem>
                     <div className="min-w-0">
-                      <p className="font-mono text-[11px] text-faint">Step {i + 1}</p>
+                      <p className="text-[13px] text-muted">Step {i + 1}</p>
                       <h2 className="text-[17px] font-semibold tracking-tight">{f.title}</h2>
                       <p className="mt-1 text-[14px] leading-relaxed text-muted">{f.body}</p>
                     </div>
@@ -165,19 +165,10 @@ export default function AiGuidePage() {
             </div>
             <p className="mt-6 max-w-3xl text-[14px] leading-relaxed text-muted">In every field: {FOR_EVERYONE.map((t) => `${t.name} (${t.how.toLowerCase()})`).join(", ")}. Each tool is marked by who runs its server: the vendor (official), someone else (community: read it before you install it), or none, where your assistant reads the files you point it to.</p>
           </section>
-
-          {/* The close: the landing's seam across a raised panel. */}
-          <section aria-labelledby="start-h" className="reveal panel-raised relative overflow-hidden rounded-[1.25rem] p-7 sm:p-10">
-            <div aria-hidden="true" className="absolute inset-x-0 top-0"><div className="seam" style={{ "--seam": 1 } as React.CSSProperties}><span className="seam-fill" /><span className="seam-head" /></div></div>
-            <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h2 id="start-h" className={H3}>Start your record</h2>
-                <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">It&apos;s free. Make an account, connect your assistant from Settings → Your tools, and ask it to get you started.</p>
-              </div>
-              <Link href="/signup" className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-6 text-[16px] font-medium text-on-accent transition hover:opacity-90 active:scale-[0.98] sm:w-auto">Sign up free <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            </div>
-          </section>
         </div>
+        <Cta title="Start your record." body="It’s free. Make an account, connect your assistant in Settings under Your tools, and ask it to get you started.">
+          <Link href="/signup" className="bw-btn bw-btn-light">Sign up free <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        </Cta>
       </main>
     </BwSite>
   );

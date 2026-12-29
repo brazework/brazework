@@ -3,6 +3,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { AttachButton, AttachedList } from "@/components/copilot/attach";
+import { useProofUpload } from "@/components/projects/use-proof-upload";
+import { usedMedia, wireMedia } from "@/lib/proof-media";
 import { useEffect, useRef, useState } from "react";
 import { Lookups } from "@/app/(app)/copilot/copilot-client";
 import { EmberReply, Thinking } from "@/components/copilot/reply";
@@ -46,6 +49,8 @@ export function AskBar() {
   const path = usePathname();
   const router = useRouter();
   const { run, busy, error, remaining, stop } = useCopilot();
+  // Photos and videos go with every message until a card that carries them is confirmed.
+  const up = useProofUpload();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [done, setDone] = useState<Done>({});
   const [chatId, setChatId] = useState<string | null>(null);
@@ -79,7 +84,7 @@ export function AskBar() {
     setCarryPaid([]);
     setNotice("");
     let refused = false;
-    const out = await run({ task: "ask", input: q, page: pageContext(path) ?? undefined, history: barHistory(before.map((t) => toBar(t, doneNow.current))), choices: true, ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice) => {
+    const out = await run({ task: "ask", input: q, page: pageContext(path) ?? undefined, history: barHistory(before.map((t) => toBar(t, doneNow.current))), choices: true, ...wireMedia(up.media), ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice) => {
       last = { ...last, text: full, tools, proposals, segments, ...(choice ? { choice: { options: choice.options } } : {}) };
       setTurns([...before, last]);
     }, { onRefused: () => { refused = true; } });
@@ -98,10 +103,11 @@ export function AskBar() {
     const r = await saveChat(chatId, toSaved([...before, last], doneNow.current)).catch(() => null);
     if (r?.id) setChatId(r.id);
   };
-  const close = () => { stop(); setTurns([]); setDone({}); setChatId(null); setCarryPaid([]); setNotice(""); };
+  const close = () => { stop(); up.clear(); setTurns([]); setDone({}); setChatId(null); setCarryPaid([]); setNotice(""); };
   const onOutcome = (id: string, o: CardOutcome, settled: boolean) => {
     doneNow.current = { ...doneNow.current, [id]: o };
     setDone((d) => ({ ...d, [id]: o }));
+    if (settled && usedMedia(o)) up.clear();
     if (settled && o.state === "confirmed" && o.then) setPendingFollow((p) => ({ id, n: (p?.n ?? 0) + 1 }));
   };
   // A card was confirmed with a next step: carry on, if it's in the newest answer and nothing is running.
@@ -136,7 +142,8 @@ export function AskBar() {
   if (path.startsWith("/copilot")) return null;
   return (
     <div>
-      <GlobalSearch onAsk={(q) => void ask(q)} asking={busy} joined={turns.length > 0} />
+      <GlobalSearch onAsk={(q) => void ask(q)} asking={busy} uploading={up.sending !== null} joined={turns.length > 0} attach={<AttachButton up={up} className="-mr-1" />} />
+      <AttachedList up={up} sent={turns.length > 0} className={turns.length > 0 ? "border-x border-line bg-surface px-3 py-2" : "mt-2"} />
       <AskAnswer turns={turns} busy={busy} error={error} remaining={remaining} chatId={chatId} follows={follows} carryPaid={carryPaid} notice={notice} onAsk={(q, tapped, carry) => void ask(q, tapped, carry)} onClose={close} onOutcome={onOutcome} />
     </div>
   );

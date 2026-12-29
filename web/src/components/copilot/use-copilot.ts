@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import type { CopilotRequest } from "@/lib/copilot";
+import { localDay } from "@/lib/local-day";
 import { parseStream, type Choice, type Proposal, type Segment } from "@/lib/copilot-agent";
 
 // `choice`: answers Torch offered as buttons, when the request said the page can show them.
@@ -36,7 +37,7 @@ export function useCopilot() {
       onText(full, parsed.tools, parsed.proposals, parsed.segments, parsed.choice);
     };
     try {
-      const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req), signal: ctrl.signal });
+      const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ today: localDay(), ...req }), signal: ctrl.signal });
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}));
         if (res.status === 429 && (j as { follow?: string }).follow === "refused" && onRefused) { onRefused(); return null; }

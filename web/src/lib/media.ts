@@ -34,6 +34,9 @@ export const mediaUrl = (path: string) => `${env.supabaseUrl}/storage/v1/object/
 /** A photo or video hosted in Brazework's media bucket (mediaUrl's output), e.g. proof uploaded in onboarding. */
 export const isMediaUrl = (url: string) => url.startsWith(`${env.supabaseUrl}/storage/v1/object/public/media/`) && /\.(webp|png|jpe?g|gif)$/i.test(url);
 
+/** The same for an uploaded video. */
+export const isMediaVideoUrl = (url: string) => url.startsWith(`${env.supabaseUrl}/storage/v1/object/public/media/`) && /\.(mp4|webm|mov)$/i.test(url);
+
 const PATH_RE = /^[0-9a-f-]{36}\/[A-Za-z0-9._-]+$/i;
 
 // Same rules as post_media_ok() in media.sql, checked on the server before the database sees it.

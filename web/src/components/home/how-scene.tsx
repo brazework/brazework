@@ -40,7 +40,7 @@ export function HowScene() {
           <figure className="bw-demo relative mx-auto w-full max-w-[31rem]">
             <div className="bw-demo-card" data-show={step === 0 || undefined} inert={step !== 0} aria-hidden={step !== 0}>
               <p className="flex items-center gap-2 text-[13px] text-[var(--bw-muted)]"><Plus className="size-4" aria-hidden="true" /> New piece of work</p>
-              <p className="bw-type mt-4 text-[clamp(1.2rem,2.3vw,1.45rem)] leading-snug font-medium tracking-[-0.02em]"><span>Cut the pick-and-place cycle from 9.4 to 7.1 seconds</span></p>
+              <p className="bw-type mt-4 text-[clamp(1.2rem,2.3vw,1.45rem)] leading-snug font-medium tracking-[-0.02em]"><span>Made our robot arm 2.3 seconds faster per part</span></p>
               <p className="mt-2.5 text-[14px] text-[var(--bw-muted)]">ME 482 Robotics, Fall 2026</p>
               <ul className="mt-5 flex flex-wrap gap-2">
                 {["cycle-test-500-runs.csv", "cobot-arm.step"].map((p, i) => <li key={p} className="bw-file bw-attach" style={{ "--i": i } as React.CSSProperties}><Paperclip className="size-3.5" aria-hidden="true" />{p}</li>)}
@@ -95,7 +95,7 @@ function SignCard({ on }: { on: boolean }) {
     <div className="bw-demo-card" data-show={on || undefined} inert={!on} aria-hidden={!on}>
       <p className="flex items-center gap-2 text-[13px] text-[var(--bw-muted)]"><Mail className="size-4" aria-hidden="true" /> To Prof. Dana Ruiz, from Brazework</p>
       <p className="mt-3 text-[16px] leading-snug"><span className="font-medium">Maya Chen asked you to sign this.</span> You were her ME 482 professor. Is it right?</p>
-      <p className="mt-3 rounded-xl bg-[var(--bw-wash)] px-4 py-2.5 text-[14.5px] leading-snug">Cut the pick-and-place cycle from 9.4 to 7.1 seconds</p>
+      <p className="mt-3 rounded-xl bg-[var(--bw-wash)] px-4 py-2.5 text-[14.5px] leading-snug">Made our robot arm 2.3 seconds faster per part</p>
       {signed ? (
         <div role="status">
           <Signature name={typed || SIGNER} role="ME 482 professor" date={signed} className="mt-5" />

@@ -2,6 +2,7 @@ import { EMBER_CREDIT_COST } from "@/lib/ember-credits";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
 import { PageHero } from "@/components/home/page-hero";
+import { Questions } from "@/components/home/quiet";
 import { BwSite } from "@/components/home/site";
 import type { Metadata } from "next";
 import { PriceList } from "@/components/landing/price-list";
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
 };
 
 // /pricing: the whole price list (lib/pricing.ts): companies, then people (free) and Plus,
-// with the questions people ask about it folded under each other. In the front page's look since
-// 2026-12-21 (front.css). The words and numbers are pricing.ts's; change them there.
+// with the questions people ask about it folded under each other. In the homepage's look since
+// 2026-12-28. The words and numbers are pricing.ts's; change them there.
 const QUESTIONS: [string, string][] = [
   ["Do students ever pay?", "No. A student's record, every signature, their clubs and being found by companies are free for good, with no ads. When they graduate they move the account to a personal email and keep everything."],
   ["How much Torch can I use?", `Free includes ${EMBER_DAILY_LIMIT.free} Torch a day, and Plus ${EMBER_DAILY_LIMIT.plus}. A message counts as ${EMBER_CREDIT_COST.ask}. Bigger jobs count a little more: polishing a post, asking in a group, summarizing a chat or organizing a project count ${EMBER_CREDIT_COST.post}, and a project write-up ${EMBER_CREDIT_COST.writeup}. Torch shows what's left today as you use it, and web and iPhone share it. ${EMBER_RESET} Connecting your own AI has no extra Brazework charge. Your AI provider's plan and limits apply.`],
@@ -26,23 +27,21 @@ const QUESTIONS: [string, string][] = [
 export default function PricingPage() {
   return (
     <BwSite>
-      <main className="fp">
+      <main>
         <PageHero hid="pricing-h" title={<>Free for the people who do the work.</>}
           lead={<>Companies pay to interview and hire. Candidates and students never pay, and professionals can add Plus.</>} />
-        <div className="fp-wrap"><PriceList /></div>
-        <section aria-labelledby="pricing-questions" className="fp-sec">
-          <div className="fp-wrap fp-split pt-[clamp(5.5rem,11vw,9.5rem)]">
-            <div>
-              <h2 id="pricing-questions" className="fp-h2">Pricing questions.</h2>
-              <p className="fp-p">Anything else? <a href="/book" className="fp-link">Ask the founders</a></p>
+        <div className="bw-paper pt-6 pb-20 md:pb-28"><div className="mx-auto w-full max-w-6xl px-5 sm:px-6"><PriceList /></div></div>
+        <section aria-labelledby="pricing-questions" className="bw-paper bw-paper-2 py-20 md:py-28">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <h2 id="pricing-questions" className="bw-h2">Pricing questions</h2>
+              <p className="mt-4 text-[17px] leading-relaxed text-[var(--bw-muted)]">Anything else? <Link href="/book" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Ask the founders</Link>.</p>
             </div>
-            <div className="fp-faq">
-              {QUESTIONS.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
-            </div>
+            <Questions items={QUESTIONS} />
           </div>
         </section>
         <Cta title="Start with one open role." body="A 90-day pilot, set up with the founders. We agree the price with you after it.">
-          <Link href="/book?kind=talent" className="sh-link">Talk to us</Link><Link href="/signup?as=hiring" className="cop is-light">Set up your company</Link>
+          <Link href="/signup?as=hiring" className="bw-btn bw-btn-light">Set up your company</Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost-ink">Talk to us</Link>
         </Cta>
       </main>
     </BwSite>

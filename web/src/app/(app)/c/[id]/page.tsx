@@ -38,7 +38,7 @@ import { DISMISS_PREFIX } from "@/lib/dismiss";
 import { env } from "@/lib/env";
 import { cookies } from "next/headers";
 
-export const metadata: Metadata = { title: "Community" };
+export const metadata: Metadata = { title: "Club" };
 
 export default function CommunityPage({ params, searchParams }: PageProps<"/c/[id]">) {
   return (

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { presetSchema } from "@/lib/copilot-presets";
+import { MAX_PROOF_MEDIA } from "@/lib/proof-media";
 import { PAGE_ID } from "@/lib/ember-bar";
 import { HISTORY_TURNS, MAX_CARDS, MAX_TURN, cardOutcome, offeredChoice } from "@/lib/ember-thread";
 
@@ -21,6 +22,11 @@ export const copilotRequest = z.object({
   choices: z.boolean().optional(),
   // A one-tap action's instructions (lib/copilot-presets.ts): added server side, never shown in the chat.
   preset: presetSchema.optional(),
+  // Photos and videos handed over with what they did; the server keeps only the member's own files
+  // (lib/proof-media.ts parseProofMedia).
+  media: z.array(z.object({ type: z.enum(["image", "video"]), path: z.string().max(300), poster: z.string().max(300).optional() })).max(MAX_PROOF_MEDIA).optional(),
+  // The member's own date, so work done tonight isn't dated tomorrow (the server's clock is UTC).
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   // The page the Ask Torch bar was used on (lib/ember-bar.ts pageContext): only the id; the server
   // reads the rest as the member (lib/copilot-page.ts).
   page: z.object({ kind: z.enum(["project", "club", "event"]), id: z.string().regex(PAGE_ID) }).optional(),

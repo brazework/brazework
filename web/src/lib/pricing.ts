@@ -73,7 +73,7 @@ export const TIERS: Tier[] = [
   },
   {
     id: "talent", audience: "companies", name: "Hiring", price: "Add-on", note: "Find people by signed work, on top of interviews or on its own.",
-    points: ["Search members by signed work and field", "Message them in their Requests", "They see that you looked, so it starts warm", "Chapter sponsorships and challenges are separate"],
+    points: ["Search members by signed work and field", "Message them in their Requests", "They can see you looked, so your message isn't a surprise", "Chapter sponsorships and challenges are separate"],
     cta: { label: "Book a pilot", href: "/book?kind=talent" },
   },
   {

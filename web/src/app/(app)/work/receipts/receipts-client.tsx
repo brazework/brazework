@@ -3,9 +3,10 @@ import { Check, Copy, Loader2, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { askConfirm } from "@/components/app/confirm-dialog";
+import { Panel } from "@/components/app/page-ui";
 import { Button, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
-import { torchAppeal, torchDelete, torchLeave, torchRevoke, torchShare, torchStartMine } from "@/lib/torch/actions";
+import { torchAppeal, torchDelete, torchLeave, torchRevoke, torchShare, torchShowOnProof, torchStartMine, type ProofChoices } from "@/lib/torch/actions";
 import { FieldOptions } from "@/components/torch/field-options";
 import { BUILD_KEY, cleanBuild } from "@/lib/front-door";
 
@@ -158,4 +159,38 @@ export function LeaveCard({ id, company }: { id: string; company: string }) {
       {pending ? <Loader2 className="size-4 animate-spin" /> : null} Take it out of my account</Button>
     {error && <span role="alert" className="text-xs text-danger">{error}</span>}
   </>;
+}
+
+/** Pick which clear answers anyone can read on the signed result's proof page (supabase/proof-page.sql).
+ *  Nothing is picked for them, and each shows exactly as it will read there. */
+export function ProofAnswers({ id, choices }: { id: string; choices: ProofChoices }) {
+  const { pending, error, act, router } = useAct();
+  const [picks, setPicks] = useState<number[]>(choices.shown);
+  const [said, setSaid] = useState("");
+  const on = choices.shown.length > 0, page = `/v/${encodeURIComponent(choices.milestone_id)}`;
+  const same = picks.length === choices.shown.length && picks.every((p) => choices.shown.includes(p));
+  const save = (turns: number[], done: string) => { setSaid(""); act(() => torchShowOnProof(id, turns), () => { setPicks(turns); setSaid(done); router.refresh(); }); };
+  return (
+    <Panel id="proof" className="mt-6 scroll-mt-6 p-5">
+      <h2 className="font-semibold">Show your answers on your proof page</h2>
+      <p className="mt-1 text-sm text-muted">Anyone with the link to “{choices.title}” can read the ones you pick, word for word. You can take them off any time.</p>
+      <fieldset className="mt-4 flex flex-col gap-2.5" disabled={pending}>
+        <legend className="sr-only">Answers to show</legend>
+        {choices.answers.map((a) => (
+          <label key={a.seq} className="flex cursor-pointer gap-3 rounded-xl border border-line p-4 transition hover:bg-hover has-checked:border-brand">
+            <input type="checkbox" checked={picks.includes(a.seq)} onChange={(e) => { setSaid(""); setPicks(e.target.checked ? [...picks, a.seq] : picks.filter((p) => p !== a.seq)); }} disabled={!picks.includes(a.seq) && picks.length >= 3} className="mt-1 size-4 shrink-0 accent-[var(--brand)]" />
+            <span className="min-w-0"><span className="block text-[13.5px] text-muted">{a.q}</span><span className="mt-1 block text-[15px] leading-relaxed break-words whitespace-pre-line">{a.a}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      {choices.replaces && !on && <p className="mt-3 text-[13px] text-muted">This replaces the answers from another interview that are on that page now.</p>}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button disabled={pending || same || !picks.length} onClick={() => save(picks, "They're on your proof page.")}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} {on ? "Save changes" : "Show on my proof page"}</Button>
+        {on && <Button variant="ghost" disabled={pending} onClick={() => save([], "Taken off your proof page.")}>Take them off</Button>}
+        <a href={page} target="_blank" rel="noopener noreferrer" className="text-sm text-muted underline-offset-4 hover:text-text hover:underline">Open the proof page</a>
+      </div>
+      {said && <p role="status" className="mt-2.5 text-sm text-ok">{said}</p>}
+      {error && <p role="alert" className="mt-2.5 text-sm text-danger">{error}</p>}
+    </Panel>
+  );
 }

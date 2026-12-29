@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import Link from "next/link";
+import { Cta } from "@/components/front/cta";
 import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
@@ -20,17 +21,20 @@ export const metadata: Metadata = { title: "Plus", description: "Organize signed
 export default function PlusPage({ searchParams }: PageProps<"/plus">) {
   return (
     <BwSite>
-      <main className="pb-24">
+      <main>
         <PageHero hid="plus-h" title={PLUS.name}
           lead={<>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and use Torch {EMBER_DAILY_LIMIT.plus} times a day.</>}>
-          <div className="fp-wrap"><div className="max-w-[34rem]">
+          <div className="mx-auto w-full max-w-[38rem] px-5 pb-6 sm:px-6"><div>
             <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
               <Plus searchParams={searchParams} />
             </Suspense>
           </div></div>
         </PageHero>
         <Shows />
-        <FreeStaysFree />
+        <div aria-hidden="true" className="h-20 sm:h-28" />
+        <Cta title="Free stays free, forever." body="Your record, signature requests, clubs and the tools that connect your AI. Companies can find you through the signed work you choose to share.">
+          <Link href="/signup" className="bw-btn bw-btn-light">Start your record</Link><Link href="/pricing#audience-builders" className="bw-btn bw-btn-ghost-ink">Compare plans</Link>
+        </Cta>
       </main>
     </BwSite>
   );
@@ -108,18 +112,6 @@ function Shows() {
           </dl>
           <p className="scene-rise mt-6 max-w-3xl text-[15px] text-muted">Coming to {PLUS.name}: {PLUS_SOON.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(", ")}. They join your plan when they ship, at the same price.</p>
         </div>
-      </div>
-    </section>
-  );
-}
-
-// The promise, welded in as it arrives (globals.css .free-weld), like the landing page's finale.
-function FreeStaysFree() {
-  return (
-    <section aria-labelledby="plus-free" className="mx-auto mt-20 max-w-6xl px-5 sm:mt-28 sm:px-6">
-      <div className="max-w-3xl">
-        <h2 id="plus-free" className={`${H2} free-weld`}>Free stays free, forever</h2>
-        <p className="mt-5 text-lg leading-relaxed text-muted">Free includes your record, signature requests, clubs, and the tools you use to connect your AI. Companies can find you through the signed work you choose to share.</p>
       </div>
     </section>
   );

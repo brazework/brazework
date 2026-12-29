@@ -69,7 +69,7 @@ export function BenchCard({ p, attach = false }: { p: BenchProject; attach?: boo
             </li>
           ))}
         </ol>
-        <span className="text-muted">{active ? `Active ${active} of 12 weeks` : "Quiet for 12 weeks"}</span>
+        <span className="text-muted">{active ? `Active ${active} of 12 weeks` : p.updates ? "No updates in 12 weeks" : "No updates logged yet"}</span>
       </div>
 
       {/* Log today's progress, right here, in a soft well. */}

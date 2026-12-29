@@ -60,7 +60,7 @@ const days = (n: number) => (n <= 0 ? "today" : n === 1 ? "1 day ago" : `${n} da
 /** The record as a few sentences for Torch's instructions. Empty when there is nothing to say. */
 export function recordLines(r: EmberRecord): string[] {
   const lines: string[] = [];
-  if (!r.projects.length) lines.push("They have no project yet: a result needs one, so prepare it first with propose_project.");
+  if (!r.projects.length) lines.push("They have no project yet: a result starts one, so pass new_project with a short name on its card.");
   if (r.proven) lines.push(`Milestones signed, verified or backed so far: ${r.proven}.`);
   if (r.open.length) {
     const each = r.open.slice(0, 6).map((m) => {

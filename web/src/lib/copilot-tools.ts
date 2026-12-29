@@ -1,3 +1,4 @@
+import type { ProofMedia } from "@/lib/proof-media";
 import { goalTitle, isGoalKind } from "@/lib/goals";
 import { cleanNext } from "@/lib/copilot-text";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -101,13 +102,13 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "propose_milestone",
-    description: "Prepare a milestone on one of the member's projects for one of their clubs to verify. Get project and club ids from my_profile. It is NOT sent until they confirm.",
-    input_schema: { type: "object", properties: { project_id: { type: "string" }, club_id: { type: "string" }, title: { type: "string", description: "What happened, at most 120 characters" }, evidence: { type: "string", description: "Required: an https link to a photo, video, file, commit or the club event where it happened. Ask the member for it; never invent one." }, detail: { type: "string", description: "Numbers and conditions, at most 600 characters" }, achieved_on: { type: "string", description: "YYYY-MM-DD" } }, required: ["project_id", "club_id", "title", "evidence"] },
+    description: "Prepare a milestone on one of the member's projects for one of their clubs to verify. Get project and club ids from my_profile; for something new, pass new_project instead of project_id. It is NOT sent until they confirm.",
+    input_schema: { type: "object", properties: { project_id: { type: "string" }, new_project: { type: "string", description: "Instead of project_id, when the work is on something not in their projects: a short name for it, in their words. Confirming the card starts the project too." }, club_id: { type: "string" }, title: { type: "string", description: "What happened, at most 120 characters" }, evidence: { type: "string", description: "An https link to a photo, video, file, commit or the club event where it happened, only if the member gave one; never invent one. Without it, prepare the card anyway: the card asks for a photo, video or link." }, detail: { type: "string", description: "Numbers and conditions, at most 600 characters" }, achieved_on: { type: "string", description: "YYYY-MM-DD" } }, required: ["club_id", "title"] },
   },
   {
     name: "propose_signature",
-    description: "Prepare an ask for a person who saw the member's work to sign a milestone, by email: a coworker, tech lead, professor, TA, lab PI, mentor or client who isn't on the project. Two uses. A new milestone: pass project_id (from my_profile), title and evidence. A milestone already waiting: pass milestone_id from my_profile's open_milestones and nothing else about the milestone. Pass the person's email only if the member gave it; never guess one. Without it the card still shows, and the member types the address there. It is NOT sent until they confirm the card.",
-    input_schema: { type: "object", properties: { milestone_id: { type: "string", description: "Only for a milestone already waiting: its id from open_milestones" }, project_id: { type: "string" }, title: { type: "string", description: "What happened, at most 120 characters, with the number if the member gave one" }, evidence: { type: "string", description: "For a new milestone, required: an https link to a pull request, commit, doc, photo, video or file. Ask the member for it; never invent one." }, detail: { type: "string", description: "Numbers, method, what it was measured against (optional)" }, achieved_on: { type: "string", description: "YYYY-MM-DD, the day it happened (default today)" }, email: { type: "string", description: "The signer's email, exactly as the member gave it" }, relationship: { type: "string", enum: ["professor", "ta", "pi", "manager", "mentor", "other"], description: "How the signer knows the work. Use the API value 'manager' for a coworker, including a tech lead. Use 'other' for a client." } } },
+    description: "Prepare an ask for a person who saw the member's work to sign a milestone, by email: a coworker, tech lead, professor, TA, lab PI, mentor or client who isn't on the project. Two uses. A new milestone: pass project_id (from my_profile) or new_project, title, and evidence if they gave a link. A milestone already waiting: pass milestone_id from my_profile's open_milestones and nothing else about the milestone. Pass the person's email only if the member gave it; never guess one. Without it the card still shows, and the member types the address there. It is NOT sent until they confirm the card.",
+    input_schema: { type: "object", properties: { milestone_id: { type: "string", description: "Only for a milestone already waiting: its id from open_milestones" }, project_id: { type: "string" }, new_project: { type: "string", description: "Instead of project_id, when the work is on something not in their projects: a short name for it, in their words. Confirming the card starts the project too." }, title: { type: "string", description: "What happened, at most 120 characters, with the number if the member gave one" }, evidence: { type: "string", description: "For a new milestone, an https link to a pull request, commit, doc, photo, video or file, only if the member gave one; never invent one. Without it, prepare the card anyway: the card asks for a photo, video or link." }, detail: { type: "string", description: "Numbers, method, what it was measured against (optional)" }, achieved_on: { type: "string", description: "YYYY-MM-DD, the day it happened (default today)" }, email: { type: "string", description: "The signer's email, exactly as the member gave it" }, relationship: { type: "string", enum: ["professor", "ta", "pi", "manager", "mentor", "other"], description: "How the signer knows the work. Use the API value 'manager' for a coworker, including a tech lead. Use 'other' for a client." } } },
   },
   {
     name: "propose_join_club",
@@ -194,6 +195,9 @@ export const SUGGEST_NEXT: Anthropic.Tool = {
 
 // What Copilot hears back after a proposal: it's on screen, and the member decides.
 const SHOWN = { shown_to_member: true, note: "The member sees this as a card and will confirm, edit or dismiss it. Don't say it's done; tell them to check the card." };
+// Work with no photo, video or link yet: the card still shows and asks for it there (lib/ember-bar.ts
+// cardNeedsProof holds the ask, and the server refuses one without proof), so Torch says it once.
+const SHOWN_NO_PROOF = { shown_to_member: true, note: "The member sees this as a card with no proof on it yet, and the card has a place to add it. In one short sentence, tell them to add a photo, a video or a link on the card. Don't ask for it in chat, don't say the card is still to come, and don't prepare it again." };
 const pid = () => Math.random().toString(36).slice(2, 10);
 const ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 // How a signer knows the work (lib/vouch-email.ts RELATIONSHIPS; the database checks the same list).
@@ -204,7 +208,21 @@ const clean = (v: unknown, max = 60) => (typeof v === "string" ? v.replace(/[^\p
 const snip = (s: string | null | undefined, n = 140) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 // `carryOn`: the page can carry on after a yes, so a card keeps the next step Torch gave it.
-export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => void = () => {}, onChoice: (c: Choice) => void = () => {}, { carryOn = false, onNext = () => {} }: { carryOn?: boolean; onNext?: (options: string[]) => void } = {}) {
+export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => void = () => {}, onChoice: (c: Choice) => void = () => {}, { carryOn = false, onNext = () => {}, media = [], today = new Date(requestTime()).toISOString().slice(0, 10) }: { carryOn?: boolean; onNext?: (options: string[]) => void; media?: ProofMedia[]; today?: string } = {}) {
+  // Where new work goes: one of the member's projects, or a new one the card starts when it's confirmed.
+  const projectFor = async (a: Record<string, unknown>): Promise<{ project_id: string; project_title: string; new_project?: true } | { error: string }> => {
+    const id = String(a.project_id ?? "");
+    const name = typeof a.new_project === "string" ? a.new_project.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    if (!id && name.length >= 3) return { project_id: "", project_title: name, new_project: true };
+    if (!ID_RE.test(id)) return { error: "Use a project id from my_profile, or new_project with a short name when it's something new." };
+    const { data } = await db.from("projects").select("title").eq("id", id).eq("owner_id", userId).maybeSingle();
+    return data ? { project_id: id, project_title: (data as { title: string }).title } : { error: "That isn't one of the member's projects." };
+  };
+  // A drafting note like "[add the baseline]" belongs in a chat, never on work someone will sign.
+  const noBlanks = (v: unknown) => (typeof v === "string" ? v.replace(/\s*\[[^\]]*\]/g, "").trim() : "");
+  // The proof: an https link, or the photos and videos handed over with the message.
+  const linkOf = (v: unknown) => { const u = typeof v === "string" ? v.trim() : ""; return /^https:\/\/\S{4,290}$/i.test(u) ? u : ""; };
+  const attached = media.length ? { media } : {};
   return async (name: string, input: unknown): Promise<unknown> => {
     const a = (input ?? {}) as Record<string, unknown>;
     const then = carryOn ? cleanThen(a.then) : "";
@@ -328,22 +346,21 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         return SHOWN;
       }
       case "propose_milestone": {
-        const projectId = String(a.project_id ?? ""), clubId = String(a.club_id ?? "");
-        if (!ID_RE.test(projectId) || !ID_RE.test(clubId)) return { error: "Use the project and club ids from my_profile." };
-        const [proj, mem] = await Promise.all([
-          db.from("projects").select("title").eq("id", projectId).eq("owner_id", userId).maybeSingle(),
+        const clubId = String(a.club_id ?? "");
+        if (!ID_RE.test(clubId)) return { error: "Use the club id from my_profile." };
+        const [on, mem] = await Promise.all([
+          projectFor(a),
           db.from("community_members").select("communities(name)").eq("community_id", clubId).eq("uid", userId).maybeSingle(),
         ]);
-        if (!proj.data) return { error: "That isn't one of the member's projects." };
+        if ("error" in on) return on;
         const club = (mem.data as unknown as { communities: { name: string } | null } | null)?.communities;
         if (!club) return { error: "The member isn't in that club, and only their clubs can verify their milestones." };
-        const title = typeof a.title === "string" ? a.title.trim().slice(0, 120) : "";
+        const title = noBlanks(a.title).slice(0, 120);
         if (!title) return { error: "Say what happened." };
-        const evidence = typeof a.evidence === "string" ? a.evidence.trim() : "";
-        if (!/^https:\/\/\S{4,290}$/i.test(evidence)) return { error: "A milestone needs evidence: ask the member for an https link to a photo, video, file, commit or the club event. Don't make one up." };
-        const day = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on) ? a.achieved_on : new Date(requestTime()).toISOString().slice(0, 10);
-        propose({ id: pid(), kind: "milestone", project_id: projectId, project_title: proj.data.title, club_id: clubId, club_name: club.name, title, evidence, detail: typeof a.detail === "string" ? a.detail.trim().slice(0, 600) : "", achieved_on: day });
-        return SHOWN;
+        const evidence = linkOf(a.evidence);
+        const day = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on) ? a.achieved_on : today;
+        propose({ id: pid(), kind: "milestone", ...on, club_id: clubId, club_name: club.name, title, evidence, detail: noBlanks(a.detail).slice(0, 600), achieved_on: day, ...attached });
+        return evidence || media.length ? SHOWN : SHOWN_NO_PROOF;
       }
       case "my_record": {
         const since = typeof a.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.since) ? a.since : "";
@@ -433,17 +450,14 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
           propose({ id: pid(), kind: "signature", milestone_id: row.id, project_id: row.project_id, project_title: (proj as { title?: string } | null)?.title ?? "your project", title: row.title, evidence: row.evidence ?? "", detail: row.detail ?? "", achieved_on: row.achieved_on ?? "", email, relationship });
           return SHOWN;
         }
-        const projectId = String(a.project_id ?? "");
-        if (!ID_RE.test(projectId)) return { error: "Use a project id from my_profile. If the member has no project yet, prepare one with propose_project first." };
-        const { data: proj } = await db.from("projects").select("title").eq("id", projectId).eq("owner_id", userId).maybeSingle();
-        if (!proj) return { error: "That isn't one of the member's projects." };
-        const title = typeof a.title === "string" ? a.title.trim().slice(0, 120) : "";
+        const on = await projectFor(a);
+        if ("error" in on) return on;
+        const title = noBlanks(a.title).slice(0, 120);
         if (!title) return { error: "Say what happened." };
-        const evidence = typeof a.evidence === "string" ? a.evidence.trim() : "";
-        if (!/^https:\/\/\S{4,290}$/i.test(evidence)) return { error: "A milestone needs evidence: ask the member for an https link to a pull request, commit, doc, photo, video or file. Don't make one up." };
-        const day = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on) ? a.achieved_on : new Date(requestTime()).toISOString().slice(0, 10);
-        propose({ id: pid(), kind: "signature", milestone_id: "", project_id: projectId, project_title: (proj as { title: string }).title, title, evidence, detail: typeof a.detail === "string" ? a.detail.trim().slice(0, 600) : "", achieved_on: day, email, relationship });
-        return SHOWN;
+        const evidence = linkOf(a.evidence);
+        const day = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on) ? a.achieved_on : today;
+        propose({ id: pid(), kind: "signature", milestone_id: "", ...on, title, evidence, detail: noBlanks(a.detail).slice(0, 600), achieved_on: day, email, relationship, ...attached });
+        return evidence || media.length ? SHOWN : SHOWN_NO_PROOF;
       }
       case "propose_join_club": {
         const clubId = String(a.club_id ?? "");

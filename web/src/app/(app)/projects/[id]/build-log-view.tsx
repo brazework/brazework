@@ -17,7 +17,7 @@ export function ActivityStrip({ weeks }: { weeks: number[] }) {
     // How steadily, in words (2026-11-26: no bar strip, no lines). The busiest week, when there was one.
     <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
       <span className={cn("size-2 rounded-full", active ? "bg-ok" : "bg-faint")} aria-hidden="true" />
-      <span><span className="font-medium text-text-2">{active ? `Active ${active} of the last ${weeks.length} weeks` : `Quiet for ${weeks.length} weeks`}</span>{max > 1 ? ` · busiest week ${max} entries` : ""}</span>
+      <span><span className="font-medium text-text-2">{active ? `Active ${active} of the last ${weeks.length} weeks` : `No updates in the last ${weeks.length} weeks`}</span>{max > 1 ? ` · busiest week ${max} entries` : ""}</span>
     </p>
   );
 }

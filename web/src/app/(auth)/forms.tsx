@@ -232,7 +232,7 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build, car
       <ErrorLine message={state.message} />
       <Button type="submit" size="lg" disabled={pending}>{pending && <Loader2 className="size-4 animate-spin" />} {pending ? "Creating your account…" : "Create account"}</Button>
       <p className="text-xs text-faint">Next: a confirmation email, then {hiring ? "your name and your company" : "a minute about you and your work"}. By creating an account you agree to the <Link href="/terms" className="underline hover:text-text">Terms</Link>. <Link href="/privacy" className="underline hover:text-text">How we handle your data</Link></p>
-      <p className="text-sm text-muted">Already have an account? <Link href={card ? "/login?next=/work/receipts/keep" : hiring ? "/login?next=/employers/roles" : "/login"} className="text-accent hover:underline">Log in</Link></p>
+      <p className="text-sm text-muted">Already have an account? <Link href={card ? "/login?next=/work/receipts/keep" : hiring ? "/login?next=/employers/roles" : "/login"} className="text-accent underline underline-offset-4">Log in</Link></p>
       {!card && !invite && <p className="-mt-3 text-sm text-muted">{hiring ? <>Here for your own work? <Link href="/signup" className="text-accent hover:underline">Create a personal account</Link></> : <>Hiring? <Link href="/signup?as=hiring" className="text-accent hover:underline">Set up your company</Link></>}</p>}
     </form>
   );

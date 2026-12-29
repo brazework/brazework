@@ -1,5 +1,5 @@
-import { Check } from "lucide-react";
 import { JORDAN } from "./cases";
+import { Seal } from "@/components/home/braid";
 
 // One card, three ways to an opportunity. All three are in the app today: a company's link (/check), a card you
 // send (/work/receipts), and a company's search of signed work (/talent).
@@ -14,18 +14,18 @@ export function Routes() {
   return (
     <>
       <figure className="routes">
-        <div className="talk-card routes-card">
-          <p className="talk-tag">Your card</p>
-          <p className="talk-ask">{JORDAN.work}</p>
-          <p className="mt-1.5 text-[15.5px] text-[#51473f]">{JORDAN.name}, {JORDAN.role.toLowerCase()}</p>
-          <p className="mt-5 flex items-center gap-2 border-t border-[#ebe2d8] pt-4 text-[15.5px]"><Check aria-hidden="true" className="size-4 shrink-0 text-[#15703a]" />Explained to Torch</p>
+        <div className="bw-record routes-card">
+          <p className="text-[13.5px] text-[var(--bw-muted)]">Your card</p>
+          <p className="mt-2 text-[clamp(1.4rem,2.4vw,1.75rem)] leading-[1.15] font-[420] tracking-[-0.03em]">{JORDAN.work}</p>
+          <p className="mt-1.5 text-[15px] text-[var(--bw-muted)]">{JORDAN.name}, {JORDAN.role.toLowerCase()}</p>
+          <p className="mt-5 flex items-center gap-2 border-t border-[var(--bw-hair)] pt-4 text-[14.5px] text-[var(--accent-bw)]"><Seal size={18} />Explained to Torch</p>
         </div>
         <svg className="routes-lines" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 150C55 150 45 50 100 50" /><path d="M0 150H100" /><path d="M0 150C55 150 45 250 100 250" />
         </svg>
-        <ol className="routes-to">{ROUTES.map((r) => <li key={r.title}><h3 className="fp-h3">{r.title}</h3><p>{r.body}</p></li>)}</ol>
+        <ol className="routes-to">{ROUTES.map((r) => <li key={r.title}><h3>{r.title}</h3><p>{r.body}</p></li>)}</ol>
       </figure>
-      <p className="fp-small">Example card. We&rsquo;re starting with jobs and internships. Challenges, hackathons and sponsorships open to everyone next.</p>
+      <p className="mx-auto mt-8 max-w-[42rem] text-center text-[14px] leading-relaxed text-pretty text-[var(--bw-muted)]">Example card. We&rsquo;re starting with jobs and internships. Challenges, hackathons and sponsorships open to everyone next.</p>
     </>
   );
 }

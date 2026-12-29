@@ -1,5 +1,6 @@
 "use client";
 import { ExternalLink, QrCode as QrIcon, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/qr-code";
 import { fromLinkedin, linkedinAddUrl, linkedinShareUrl, verifyUrl } from "@/lib/verify-public";
@@ -54,6 +55,7 @@ function VerifyLinkDialog({ id, title, signedAt, onClose }: { id: string; title:
           <button type="button" onClick={downloadQr} className={btn}>Download QR</button>
           <a href={`/v/${encodeURIComponent(id)}`} target="_blank" rel="noopener noreferrer" className={btn}><ExternalLink className="size-4" />Open the page</a>
         </div>
+        <p className="text-sm leading-relaxed text-text-2">Make it stronger: <Link href="/work/receipts" className="font-medium underline underline-offset-4">answer three questions from Torch</Link> about this work, then pick the answers to show on the page.</p>
         <LinkedinKit id={id} title={title} signedAt={signedAt} />
       </div>
     </dialog>

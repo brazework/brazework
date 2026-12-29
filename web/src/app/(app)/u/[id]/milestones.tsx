@@ -10,6 +10,7 @@ import { Celebrate } from "@/components/app/celebrate";
 import { FreshSeal } from "@/components/app/fresh-seal";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
+import { mediaUrl } from "@/lib/media";
 import { anchoredMilestone, latestSigned, logFolds, logSummary, milestoneAnchor } from "@/lib/milestone-log";
 import { signerNote } from "@/lib/signers";
 import { LINKEDIN_PLACEHOLDER, LINKEDIN_PRIVATE, LINKEDIN_WHY } from "@/lib/linkedin";
@@ -44,7 +45,7 @@ export type Milestone = {
 };
 export type Backing = { kind: "commit" | "pull_request" | "release"; repo_full_name: string; ref: string; url: string; checked_at: string; approvals?: number | null; approvers?: string[] | null };
 // Any proof at all: the first link, or one added after logging (evidence_items).
-const hasProof = (m: Milestone) => !!m.evidence || !!m.evidence_items?.some((e) => e.url);
+const hasProof = (m: Milestone) => !!m.evidence || !!m.evidence_items?.some((e) => e.url || e.path);
 const backingOf = (m: Milestone): Backing | null => (Array.isArray(m.milestone_backings) ? m.milestone_backings[0] ?? null : m.milestone_backings ?? null);
 // "PR #12 in bencho/test-stand": what was checked, in a few words.
 const backedWhat = (b: Backing) => `${b.kind === "commit" ? `Commit ${b.ref.slice(0, 7)}` : b.kind === "pull_request" ? `PR #${b.ref}` : `Release ${b.ref}`} in ${b.repo_full_name}`;
@@ -132,6 +133,9 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                   {m.status === "revoked" && <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] px-2 py-0.5 text-danger"><XCircle className="size-3" /> Revoked by {m.community_name}</span>}
                   {m.status === "disputed" && <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-muted"><Scale className="size-3" /> Disputed · {m.escalated ? "with Brazework admins" : "with the club's owner"}</span>}
                   {m.evidence && <a href={m.evidence} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-muted hover:text-text"><ExternalLink className="size-3" /> {proofSource(m.evidence)?.label ?? "Evidence"}</a>}
+                  {(m.evidence_items ?? []).filter((e) => e.path && (e.type === "image" || e.type === "video")).map((e) => (
+                    <a key={e.path} href={mediaUrl(e.path!)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-muted hover:text-text"><ExternalLink className="size-3" /> {e.type === "video" ? "Video" : "Photo"}</a>
+                  ))}
                   {/* Evidence beyond the first link. Anything added after it was signed says so, with the
                       date, so nobody mistakes it for what the signer saw. */}
                   {(m.evidence_items ?? []).filter((e) => e.url && e.url !== m.evidence).map((e) => (
@@ -360,6 +364,8 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
   const [title, setTitle] = useState("");
   const [when, setWhen] = useState(today);
   const [links, setLinks] = useState<string[]>([]);
+  const [mediaCount, setMediaCount] = useState(0);
+  const [uploading, setUploading] = useState(false);
   const [email, setEmail] = useState("");
   const [rel, setRel] = useState<keyof typeof RELATIONSHIPS>(professional ? "manager" : "professor");
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -378,7 +384,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
   const later = by === "later";
   const who = by === "club" ? club?.name ?? "your club" : by === "vouch" ? (email.trim() || "someone who saw it") : later ? "you" : "GitHub";
   // Just logging it: the proof can come later, so that part counts as done.
-  const steps = [title.trim().length > 0, later || links.length > 0, later ? true : by === "club" ? !!club : by === "vouch" ? /\S+@\S+\.\S+/.test(email) : links.some((l) => /github\.com\//.test(l))];
+  const steps = [title.trim().length > 0, later || links.length + mediaCount > 0, later ? true : by === "club" ? !!club : by === "vouch" ? /\S+@\S+\.\S+/.test(email) : links.some((l) => /github\.com\//.test(l))];
   const ready = steps.filter(Boolean).length;
   const sendLabel = by === "club" ? "Ask for verification" : by === "data" ? "Back it with GitHub" : later ? "Log it" : "Ask them to sign";
   // "Someone else" needs vouches.
@@ -425,7 +431,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
           </Part>
 
           <Part n={2} done={steps[1]} title="The proof">
-            <ProofPicker field={field} label="Evidence" hint={later ? "Optional for now: add it before you ask someone to sign." : undefined} required={!later} onLinks={setLinks} />
+            <ProofPicker field={field} label="Evidence" hint={later ? "Optional for now: add it before you ask someone to sign." : undefined} required={!later} onLinks={setLinks} uploads onMedia={(count, busy) => { setMediaCount(count); setUploading(busy); }} />
           </Part>
 
           <Part n={3} done={steps[2]} title="Who saw it">
@@ -488,7 +494,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
           </Part>
 
           {/* On a phone the preview sits here, just above the button. */}
-          <div className="md:hidden"><Preview title={title} when={when} links={links} by={by} who={who} rel={RELATIONSHIPS[rel]} projectTitle={projectTitle} ready={ready === 3} /></div>
+          <div className="md:hidden"><Preview title={title} when={when} links={links} mediaCount={mediaCount} by={by} who={who} rel={RELATIONSHIPS[rel]} projectTitle={projectTitle} ready={ready === 3} /></div>
 
           <div className="flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center">
             <label className="flex items-center gap-2 text-sm text-text-2">
@@ -497,7 +503,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
             </label>
             <div className="flex justify-end gap-2 sm:ml-auto">
               <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-              <Button type="submit" disabled={pending || (by === "club" && !clubs.length)}>{pending ? <Loader2 className="size-4 animate-spin" /> : later ? <Check className="size-4" /> : <Send className="size-4" />} {sendLabel}</Button>
+              <Button type="submit" disabled={pending || uploading || (by === "club" && !clubs.length)}>{pending ? <Loader2 className="size-4 animate-spin" /> : later ? <Check className="size-4" /> : <Send className="size-4" />} {sendLabel}</Button>
             </div>
           </div>
           {state.message && !state.ok && <p role="alert" className="-mt-2 text-sm text-danger">{state.message}</p>}
@@ -505,7 +511,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
         {/* Beside it on wide screens: what they'll sign, as it's typed. */}
         <aside aria-label="Preview" className="ms-stage hidden border-l border-line/70 p-6 md:block">
           <div className="sticky top-6">
-            <Preview title={title} when={when} links={links} by={by} who={who} rel={RELATIONSHIPS[rel]} projectTitle={projectTitle} ready={ready === 3} />
+            <Preview title={title} when={when} links={links} mediaCount={mediaCount} by={by} who={who} rel={RELATIONSHIPS[rel]} projectTitle={projectTitle} ready={ready === 3} />
           </div>
         </aside>
       </form>
@@ -531,15 +537,16 @@ function Part({ n, done, title, children }: { n: number; done: boolean; title: s
 
 // The card the signer sees, and that lands on your record once it's signed: the result, the project
 // and the day, the proof as chips, and who it waits on, with room for their hand.
-function Preview({ title, when, links, by, who, rel, projectTitle, ready }: { title: string; when: string; links: string[]; by: By; who: string; rel: string; projectTitle: string; ready: boolean }) {
+function Preview({ title, when, links, mediaCount, by, who, rel, projectTitle, ready }: { title: string; when: string; links: string[]; mediaCount: number; by: By; who: string; rel: string; projectTitle: string; ready: boolean }) {
   return (
     <div>
       <p className="mb-3 text-[12.5px] text-muted">{by === "later" ? "What you'll ask someone to sign" : "What they'll sign"}</p>
       <div className={cn("ms-card rounded-2xl border border-line bg-surface p-5 transition-shadow duration-500", ready && "ms-card-ready")}>
         <p className={cn("text-[17px] leading-snug font-medium tracking-[-0.015em] text-balance", !title.trim() && "text-faint")}>{title.trim() || "What happened, in one line"}</p>
         <p className="mt-1 text-[12.5px] text-muted">{projectTitle} · {day(when || localDay())}</p>
-        {links.length > 0 ? (
+        {links.length + mediaCount > 0 ? (
           <ul aria-label="Proof in the preview" className="mt-3 flex flex-wrap gap-1.5">
+            {mediaCount > 0 && <li className="inline-flex items-center rounded-full bg-surface-2 px-2.5 py-1 text-[11.5px] text-text-2">{mediaCount === 1 ? "1 photo or video" : `${mediaCount} photos or videos`}</li>}
             {links.slice(0, 4).map((l) => <li key={l} className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-surface-2 px-2.5 py-1 text-[11.5px] text-text-2"><ExternalLink className="size-3 shrink-0" aria-hidden="true" />{hostOf(l)}</li>)}
           </ul>
         ) : <p className="mt-3 text-[11.5px] text-faint">Your proof shows here</p>}

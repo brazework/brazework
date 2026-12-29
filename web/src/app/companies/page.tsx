@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { CompanyDeck } from "@/components/front/company-deck";
+import { CompanyHow } from "@/components/front/company-how";
 import { Cta } from "@/components/front/cta";
-import { Faceoff } from "@/components/front/faceoff";
 import { FieldAsks } from "@/components/front/field-asks";
-import { Hero } from "@/components/front/hero";
-import { InterviewDemo } from "@/components/front/interview-demo";
+import { InterviewRoom } from "@/components/front/interview-room";
+import { CardPanel } from "@/components/front/panels";
 import { SampleBrief } from "@/components/front/report";
-import { Routes } from "@/components/front/routes";
-import { StartBox } from "@/components/front/start-box";
-import { RevealOnScroll } from "@/components/home/reveal";
+import { PageHero } from "@/components/home/page-hero";
+import { Questions } from "@/components/home/quiet";
+import { Section } from "@/components/home/section";
 import { BwSite } from "@/components/home/site";
 
-// /companies: the front door for companies. People have the homepage (app/page.tsx); the two meet here and at
-// "Hiring?" there. It opens on someone's work and the question to ask (front/hero.tsx), then the brief, what to do
-// about AI, how it goes, every field, and where one piece of work can take a person.
+// /companies: the front door for companies, in the homepage's manner (2026-12-28). It opens on the glowing band
+// with the question to ask rising out of it, then how it goes, an interview the visitor runs themself
+// (front/interview-room.tsx), the page their engineer reads, every field, what the candidate gets, and the
+// questions companies ask. Job seekers have /engineers.
 // Every person and company here is made up; the example work lives in front/cases.ts and front/talks.ts.
 
 export const metadata: Metadata = {
@@ -22,81 +25,72 @@ export const metadata: Metadata = {
   alternates: { canonical: "/companies" },
 };
 
+const GETS = [
+  { title: "They choose what to show", body: "One piece of work, in their own words. Nothing reaches you until they press Send." },
+  { title: "No score and no ranking", body: "Torch never scores or rejects anyone. Your people read, ask and decide." },
+  { title: "They keep the card", body: "It shows what they explained. They can send it to any company, and turn the link off." },
+];
+
+const FAQ: [string, React.ReactNode][] = [
+  ["What does Brazework do for a company?", "It helps you interview people about work they've really done. You send a link, Torch asks about one thing they built, and your engineer gets one page: what was explained, what wasn't, and two questions to ask."],
+  ["What is Torch?", "The AI built into Brazework. It asks candidates about their own decisions and writes the page your engineer reads. It never scores, ranks or rejects anyone. Your team decides."],
+  ["What if a candidate used AI to prepare?", "That's fine. Anyone can prepare a good first answer. The next two questions are about their own choices, and your engineer hears how they answer."],
+  ["What does a candidate need?", "Something they worked on and about ten minutes. There's no account to make, and it's always free for them."],
+  ["Can we find people on Brazework too?", "Yes. Search people by signed work and field, then message them. It works on top of interviews or on its own."],
+  ["What does it cost?", <>You start with a 90-day pilot around one open role. We agree the price with you after it. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+];
+
 export default function CompaniesPage() {
   return (
     <BwSite>
-      <RevealOnScroll />
-      <main className="fp">
-        <Hero title="Know what to ask."
-          lead={<>Candidates show Torch something they built. Your engineer gets the two questions to ask next.</>}
-          actions={<><Link href="/signup?as=hiring" className="cop">Set up your company</Link><Link href="/book?kind=talent" className="sh-link">Talk to us</Link></>} />
+      <main>
+        <PageHero hid="top-h" kicker="Better technical interviews" title="Know what to ask."
+          lead={<>Send candidates one link. Torch, our AI, asks about something they built, and your engineer gets the two questions to ask next.</>}
+          actions={<><Link href="/signup?as=hiring" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost">Talk to us</Link></>}>
+          <CompanyDeck />
+        </PageHero>
 
-        <section id="brief" aria-labelledby="brief-h" className="fp-sec">
-          <div className="fp-wrap">
-            <div className="fp-mid">
-              <h2 id="brief-h" className="fp-big">Walk in ready.</h2>
-              <p className="fp-p">Your engineer reads one page before the call. It takes two minutes, even when the work isn&rsquo;t their field.</p>
-            </div>
-            <div data-reveal><SampleBrief /></div>
-          </div>
-        </section>
+        <CompanyHow />
 
-        <section id="ai" aria-labelledby="ai-h" data-tone="ink" className="fp-sec is-ink">
-          <div className="fp-wrap">
-            <div className="fp-duo">
-              <h2 id="ai-h" className="fp-big">Assume they used AI.</h2>
-              <p className="fp-p">It can polish any résumé and prepare any answer. It wasn&rsquo;t there when the work happened. So every question comes with one thing to change, and something to ask to see.</p>
-            </div>
-            <div data-reveal><Faceoff /></div>
-            <p className="fp-small">Example answers. Using AI to write is fine, and Brazework never guesses who did. Your engineer listens, and your team decides.</p>
-          </div>
-        </section>
+        <Section id="ai" hid="ai-h" tone="warm" title="Who did the work?" lead="Two candidates have the same line on their résumé. AI can help anyone prepare a good first answer. Ask the next two questions and see what changes.">
+          <InterviewRoom />
+          <p className="mx-auto mt-6 max-w-[42rem] text-center text-[14px] leading-relaxed text-pretty text-[var(--bw-muted)]">Example people and answers. Using AI to write is fine, and Brazework never guesses who did. Your engineer listens, and your team decides.</p>
+        </Section>
 
-        <section id="how" aria-labelledby="how-h" className="fp-sec scroll-mt-0">
-          <div className="fp-wrap">
-            <div className="fp-duo">
-              <h2 id="how-h" className="fp-big">One link does it.</h2>
-              <p className="fp-p">Send it with the interview invite. Your candidate needs no account, and you see nothing until they press Send.</p>
-            </div>
-            <div data-reveal><InterviewDemo /></div>
-          </div>
-        </section>
+        <Section id="brief" hid="brief-h" tone="two" title="Walk in ready." lead="This is the page your engineer reads before the call. It takes two minutes, even when the work isn’t their field.">
+          <SampleBrief />
+        </Section>
 
-        <section id="fields" aria-labelledby="fields-h" className="fp-sec is-tint">
-          <div className="fp-wrap">
-            <h2 id="fields-h" className="fp-big mb-[clamp(2.5rem,6vw,4.5rem)]">A question for every kind of work.</h2>
-            <div data-reveal><FieldAsks /></div>
-          </div>
-        </section>
+        <Section id="fields" hid="fields-h" title="Pick the kind of work you hire for." lead="Software, hardware, labs and trades. Torch knows what to ask in each.">
+          <FieldAsks />
+        </Section>
 
-        <section id="candidates" aria-labelledby="candidates-h" className="fp-sec scroll-mt-0">
-          <div className="fp-wrap">
-            <div className="fp-duo">
-              <h2 id="candidates-h" className="fp-big">One piece of work.<br />Three ways in.</h2>
-              <p className="fp-p">Looking for your next opportunity? Show Torch something you built and keep the card. Your work gets you in front of companies, not just your r&eacute;sum&eacute;.</p>
-            </div>
-            <div data-reveal><Routes /></div>
-          </div>
-        </section>
-
-        <section aria-labelledby="show-h" className="doors">
-          <div className="door">
-            <h2 id="show-h" className="door-h">Start with one thing you built.</h2>
-            <p className="door-p">A work project, a class project, a repair or lab work. Torch asks three questions, and you keep the card. It&rsquo;s always free.</p>
-            <StartBox cta="Show Torch" />
-            <p className="door-more"><Link href="/engineers" className="fp-link">How it works for you</Link></p>
-          </div>
-          <div className="door is-warm">
-            <h3 className="door-h">Can&rsquo;t show it? Describe it.</h3>
+        <section id="candidates" aria-labelledby="candidates-h" className="bw-paper bw-paper-2 py-20 md:py-28">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 sm:px-6 lg:grid-cols-2 lg:gap-16">
             <div>
-              <p className="fp-before"><span className="fp-tag">What you wrote</span>Cut alignment on <s>Orion-7</s> from 3 hours to 40 minutes with fixture <s>P/N 88-4471</s>.</p>
-              <p className="fp-after"><span className="fp-tag">What a company reads</span>Cut alignment on a star tracker from 3 hours to 40 minutes with a new fixture.</p>
+              <h2 id="candidates-h" className="bw-h2">Fair to candidates.</h2>
+              <p className="mt-4 max-w-[30rem] text-[17px] leading-relaxed text-pretty text-[var(--bw-muted)]">They talk about work they&rsquo;re proud of, and leave with something they can use again.</p>
+              <ul className="mt-8 border-t border-[var(--bw-hair)]">
+                {GETS.map((g) => <li key={g.title} className="border-b border-[var(--bw-hair)] py-5"><h3 className="text-[1.15rem] font-medium tracking-[-0.015em]">{g.title}</h3><p className="mt-1 text-[16px] leading-relaxed text-pretty text-[var(--bw-muted)]">{g.body}</p></li>)}
+              </ul>
+              <p className="mt-6"><Link href="/engineers" className="bw-link text-[15px] font-medium">What candidates see</Link></p>
             </div>
+            <CardPanel />
           </div>
         </section>
 
-        <Cta title="Who&rsquo;s your next interview?" body="Setting up takes about two minutes. Torch prepares, and your people decide.">
-          <Link href="/book?kind=talent" className="sh-link">Talk to us</Link><Link href="/signup?as=hiring" className="cop is-light">Set up your company</Link>
+        <section id="questions" aria-labelledby="questions-h" className="bw-paper py-20 md:py-28">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <h2 id="questions-h" className="bw-h2">What companies ask us</h2>
+              <p className="mt-4 text-[17px] leading-relaxed text-[var(--bw-muted)]">Something else? <Link href="/book?kind=talent" className="font-medium text-[var(--bw-text)] underline underline-offset-4">Ask the founders</Link>.</p>
+            </div>
+            <Questions items={FAQ} />
+          </div>
+        </section>
+
+        <Cta title="Who&rsquo;s your next interview?" body="Start with a 90-day pilot around one open role. We agree the price with you after it.">
+          <Link href="/signup?as=hiring" className="bw-btn bw-btn-light">Set up your company</Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost-ink">Talk to us</Link>
         </Cta>
       </main>
     </BwSite>

@@ -140,12 +140,15 @@ async function saved(page, path, text) {
     await josh.press('input[name="evidence"]', "Enter");
     await josh.getByRole("list", { name: "Proof added" }).getByRole("listitem").first().waitFor({ timeout: 10000 });
     await josh.fill('input[name="evidence"]', "youtu.be/fin-shapes-run3");
+    // A photo from his device goes with the links, and the officer sees the photo itself.
+    await josh.getByLabel("Choose a photo or video", { exact: true }).setInputFiles({ name: "fins.png", mimeType: "image/png", buffer: await josh.screenshot() });
+    await josh.getByRole("list", { name: "Photos and videos added" }).getByText("fins.png").waitFor({ timeout: 15000 });
     // Who can sign is said before he asks (lib/signers.ts): the club's officers, not him.
     await josh.getByText(/can sign this\. They'll see it on Home\./).waitFor({ timeout: 10000 });
     await josh.getByRole("button", { name: /Ask for verification/ }).click();
     await josh.getByText(/Measured lift on 3 fin shapes/).first().waitFor({ timeout: 15000 });
-    const saved = require("child_process").execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -tA", { input: "select evidence || '|' || (evidence_items->0->>'url') from public.milestones where title = 'Measured lift on 3 fin shapes' order by created_at desc limit 1" }).toString().trim();
-    if (saved !== "https://github.com/josh/wind-tunnel/commit/3f2a9c1|https://youtu.be/fin-shapes-run3") throw new Error(`both links weren't saved: ${saved}`);
+    const saved = require("child_process").execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -tA", { input: "select evidence || '|' || (evidence_items->0->>'type') || '|' || (evidence_items->1->>'url') from public.milestones where title = 'Measured lift on 3 fin shapes' order by created_at desc limit 1" }).toString().trim();
+    if (saved !== "https://github.com/josh/wind-tunnel/commit/3f2a9c1|image|https://youtu.be/fin-shapes-run3") throw new Error(`the photo and both links weren't saved: ${saved}`);
   }, josh);
   await step("Ben's week on Home says a milestone is waiting for him", async () => {
     await go(ben, "/feed");

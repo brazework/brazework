@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
 import { SALES, SALES_KINDS, type SalesKind } from "@/lib/pricing";
@@ -9,6 +10,13 @@ import { GuestBookForm } from "./guest-form";
 
 export const metadata: Metadata = { title: "Book a pilot", description: "Talk to the Brazework founders about hiring tools, chapter sponsorships or challenges." };
 
+// What a company can expect after it asks, in the pilot's own terms (/pricing).
+const NEXT = [
+  { title: "We pick one open role", body: "You tell us who you're hiring, and we set up the interviews with you." },
+  { title: "You use it for 90 days", body: "Send links to real candidates. They never pay." },
+  { title: "Then we agree a price", body: "You decide whether to carry on, knowing what it did for you." },
+];
+
 // /book?kind=talent|chapter|challenge|plus[&club=<id>]: a request for the founders, from the
 // pricing cards, a club's "Sponsor this chapter" and Find builders. Signed in, so it carries the
 // account's email; signed out, it takes a name and work email (guest-form.tsx, BRA-109). The Plus
@@ -16,8 +24,8 @@ export const metadata: Metadata = { title: "Book a pilot", description: "Talk to
 export default function BookPage({ searchParams }: PageProps<"/book">) {
   return (
     <BwSite>
-      <main className="mx-auto max-w-xl px-5 pt-32 pb-24 sm:px-6">
-        <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
+      <main>
+        <Suspense fallback={<div className="h-[42rem] shimmer" aria-busy="true" />}>
           <Book searchParams={searchParams} />
         </Suspense>
       </main>
@@ -33,10 +41,9 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
   const here = `/book?kind=${kind}${club ? `&club=${club}` : ""}`;
   const { data: c } = club && user ? await supabase.from("communities").select("name").eq("id", club).maybeSingle() : { data: null };
   return (
-    <>
-      <h1 className="text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Book a pilot"}</h1>
-      <p className="mt-3 text-[15px] leading-relaxed text-muted">Tell us what you want to set up. A founder will reply within a day.</p>
-      <div className="mt-8">
+    <PageHero hid="book-h" title={kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Book a pilot"}
+      lead="Tell us what you want to set up. A founder will reply within a day.">
+      <div className="mx-auto w-full max-w-[42rem] px-5 pb-24 sm:px-6">
         {user ? (
           <BookForm kind={kind} club={club} clubName={(c?.name as string | undefined) ?? ""} email={user.email ?? ""} />
         ) : kind !== "plus" ? (
@@ -54,7 +61,8 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
             </div>
           </div>
         )}
+        {kind === "talent" && <ol className="pg-next">{NEXT.map((n, i) => <li key={n.title}><span aria-hidden="true" className="bw-step-num">{i + 1}</span><div><h2>{n.title}</h2><p>{n.body}</p></div></li>)}</ol>}
       </div>
-    </>
+    </PageHero>
   );
 }

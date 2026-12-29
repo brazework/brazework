@@ -1,3 +1,4 @@
+import { PERSONAL_DOMAINS } from "@/lib/signup-path";
 import { roleLabel } from "@/lib/verify-public";
 
 // The proof graph (BRA-11): a member's record as a small node diagram. The member in the middle, then
@@ -66,6 +67,8 @@ const personKey = (name: string, real: boolean, orgKey: string) => (real ? `p:${
 /** Only public, signed work: the milestone and its project public, and signed now. */
 export const showsInGraph = (m: Pick<GraphMilestone, "status" | "private" | "project">) => m.status === "verified" && !m.private && !m.project.private;
 
+const isPersonalAddress = (domain: string) => domain.endsWith("(personal email)") || PERSONAL_DOMAINS.includes(domain);
+
 /** "Dr. Priya Lee, Assistant Professor · utexas.edu" → its parts. */
 export function parseVouch(label: string): { name: string; title: string; domain: string } {
   const dot = label.lastIndexOf(" · ");
@@ -82,8 +85,11 @@ export function signaturesOf(m: GraphMilestone): Signature[] {
   if (m.vouched_by) {
     const v = parseVouch(m.vouched_by);
     const name = m.reviewer_name || v.name || "Someone who saw it";
-    const orgKey = v.domain ? `domain:${v.domain}` : `person-only:${norm(name)}`;
-    out.push({ person: name, role: roleLabel(m.reviewer_role ?? ""), title: v.title, org: v.domain, orgKind: /\.edu$/.test(v.domain) ? "school" : "company", personKey: personKey(name, !!(m.reviewer_name || v.name), orgKey), orgKey, personHref: href, orgHref: href });
+    // A personal email address says who signed, not where they work: it's never an organization.
+    const personal = isPersonalAddress(v.domain);
+    const org = personal ? "" : v.domain;
+    const orgKey = org ? `domain:${org}` : `person-only:${norm(name)}`;
+    out.push({ person: name, role: roleLabel(m.reviewer_role ?? ""), title: v.title || (personal ? "personal email" : ""), org, orgKind: /\.edu$/.test(org) ? "school" : "company", personKey: personKey(name, !!(m.reviewer_name || v.name), orgKey), orgKey, personHref: href, orgHref: href });
   } else if (m.community_id) {
     const name = m.reviewer_name || "A club officer";
     const orgKey = `club:${m.community_id}`;

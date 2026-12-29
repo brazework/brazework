@@ -210,7 +210,7 @@ async function openBox(pg) {
     require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
     await go(page, "/feed");
     await openBox(page);
-    await page.locator('input[type="file"][accept^="image"]').first().setInputFiles(file);
+    await page.locator('input[type="file"][accept^="image"]:not([aria-label$="for Torch"])').first().setInputFiles(file);
     const prompt = page.getByRole("button", { name: "Add description" });
     await prompt.waitFor({ timeout: 20000 });
     await prompt.click();
