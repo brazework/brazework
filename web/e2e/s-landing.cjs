@@ -31,7 +31,20 @@ async function filmAt(page, id, p) {
     scrollTo({ top: r.top + scrollY + (r.height - innerHeight) * p, behavior: "instant" });
   }, [id, p]);
   await page.waitForTimeout(700);
+  await settled(page, id);
 }
+// GitHub's machines draw the 3D in software, a few frames a second, so a fixed wait can end mid-move.
+// Settled means: five frames in a row in which nothing the scroll plays has changed.
+const settled = (page, id) => page.evaluate((id) => new Promise((ok, no) => {
+  const end = performance.now() + 20000, film = document.getElementById(id);
+  const look = () => [...film.querySelectorAll("[data-in],[data-fill],[data-on]")].map((n) => `${n.style.opacity}${n.style.transform}${n.style.getPropertyValue("--p")}${n.hasAttribute("data-lit")}`).join();
+  let was = look(), same = 0;
+  const frame = () => {
+    const is = look(); same = is === was ? same + 1 : 0; was = is;
+    if (same >= 5) ok(); else if (performance.now() > end) no(new Error(`#${id} never settles`)); else requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}), id);
 // The lines of a film a reader can see and use right now.
 const onNow = (page, id) => page.locator(`#${id} .film-act`).evaluateAll((acts) => acts.map((a, i) => (Number(getComputedStyle(a).opacity) > 0.9 && !a.inert ? i : -1)).filter((i) => i >= 0));
 
@@ -108,6 +121,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     for (const [id, n] of [["build", 1], ["how", 2], ["work", 3]]) {
       await page.evaluate((id) => { document.documentElement.style.scrollBehavior = "auto"; location.hash = ""; location.hash = id; }, id);
       await page.waitForTimeout(900);
+      await settled(page, "top");
       if ((await onNow(page, "top")).join() !== String(n)) throw new Error(`#${id} lands on ${(await onNow(page, "top")).join() || "nothing"}`);
     }
     if (page.errs.length) throw new Error(page.errs[0]);

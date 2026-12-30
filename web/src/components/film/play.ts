@@ -16,7 +16,7 @@ export function usePlay(track: React.RefObject<HTMLElement | null>, also?: (p: n
     const el = track.current;
     if (!el) return;
     const plays = matchMedia(FILM_PLAYS);
-    let raf = 0, now = -1, near = false;
+    let raf = 0, now = -1, near = false, last = 0;
     const num = (s: string | undefined) => (s ?? "").split(" ").map(Number);
     const all = (q: string) => [...el.querySelectorAll<HTMLElement>(q)];
     const shown = all("[data-in]").map((n) => ({ n, a: Number(n.dataset.in), b: Number(n.dataset.out ?? 1), rise: Number(n.dataset.rise ?? 34), live: n.matches("a,button") || !!n.querySelector("a,button,input,textarea"), was: -9 }));
@@ -53,14 +53,16 @@ export function usePlay(track: React.RefObject<HTMLElement | null>, also?: (p: n
     };
     const want = () => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
     const land = () => { now = want(); paint(now); };
-    // The picture eases toward where the page is, so a notched wheel still reads as one move.
-    const step = () => {
+    // The picture eases toward where the page is, so a notched wheel still reads as one move. By time, not by
+    // frame: a slow phone arrives as soon as a fast laptop does.
+    const step = (t: number) => {
       raf = 0;
+      const frames = last ? (t - last) / 16.7 : 1; last = t;
       const to = want();
-      now = now < 0 || Math.abs(to - now) > 0.5 ? to : now + (to - now) * 0.16;
+      now = now < 0 || Math.abs(to - now) > 0.5 ? to : now + (to - now) * (1 - 0.84 ** frames);
       if (Math.abs(to - now) < 0.0004) now = to;
       paint(now);
-      if (now !== to && near) raf = requestAnimationFrame(step);
+      if (now !== to && near) raf = requestAnimationFrame(step); else last = 0;
     };
     const go = () => { if (!raf && near && plays.matches) raf = requestAnimationFrame(step); };
     const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; if (plays.matches) { if (near) go(); else land(); } }, { rootMargin: "120px" });
