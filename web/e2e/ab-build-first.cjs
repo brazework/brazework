@@ -8,7 +8,7 @@
 // 4. A second newcomer with no proof finishes with a draft, and the welcome says so.
 // 5. /pricing is public and says the record is free.
 const { execSync } = require("child_process");
-const { step, browser, go, hydrated, summary } = require("./lib.cjs");
+const { step, browser, go, hydrated, summary, toSignup } = require("./lib.cjs");
 const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -tA`, { input: sql }).toString().trim();
 
 (async () => {
@@ -74,7 +74,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await page.getByRole("button", { name: /Next: who saw it/ }).click();
     await page.getByText("Step 5 of 5").waitFor({ timeout: 10000 });
     const preview = page.getByRole("complementary", { name: "Record preview" });
-    await preview.getByText("Proof attached · Unsigned", { exact: true }).waitFor();
+    await preview.getByText("Proof attached, not signed yet", { exact: true }).waitFor();
     await page.waitForFunction(() => document.activeElement?.textContent === "Who saw it?");
   }, page);
   await step("asking a professor says why it didn't go (email is off here); nothing is half-saved", async () => {
@@ -131,7 +131,18 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   const p2 = await ctx2.newPage(); p2.errs = []; p2.on("pageerror", (e) => p2.errs.push(e.message));
   await step("on a phone, with no proof yet: the field is guessed, and it finishes as a draft", async () => {
     await go(p2, "/signup");
+    const pick = p2.getByRole("button", { name: /^A competition/ });
+    await hydrated(pick);
+    await pick.click();
+    await p2.getByRole("heading", { name: "Which competition?" }).waitFor();
+    await p2.getByLabel("In your own words").fill("audio storytelling");
+    await p2.getByRole("button", { name: "Continue" }).click();
+    await p2.getByRole("heading", { name: "Create your account" }).waitFor({ timeout: 20000 });
+    if (/audio/.test(p2.url())) throw new Error("the goal is in the address");
+    await p2.getByText("a competition win in audio storytelling").waitFor();
     await newcomer(p2, `fay${n}@forge.edu`, "Fay");
+    const goal = psql(`select kind || '|' || target || '|' || visible from public.member_goals g join auth.users u on u.id = g.uid where u.email = 'fay${n}@forge.edu'`);
+    if (goal !== "competition|audio storytelling|false") throw new Error(`the goal wasn't saved, privately: ${goal}`);
     await p2.locator("#first-build-text").fill("A podcast on our town's history");
     await p2.locator('summary[aria-label="Edit field and date"]').getByText("Media & Communication", { exact: true }).waitFor();
     await p2.getByRole("button", { name: /Next: proof/ }).click();
@@ -143,6 +154,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await p2.getByRole("region", { name: "Welcome to Brazework" }).getByText(/as a draft/).waitFor({ timeout: 15000 });
     const welcome = p2.getByRole("region", { name: "Welcome to Brazework" });
     await welcome.getByRole("link", { name: "View your record" }).waitFor();
+    if ((await welcome.getByRole("link", { name: "See what teams ask for in audio storytelling" }).getAttribute("href")) !== "/opportunities") throw new Error("the welcome doesn't lead to what teams ask for");
     await welcome.getByRole("button", { name: "Add evidence", exact: true }).click();
     await welcome.getByLabel("Evidence link").fill("https://example.com/podcast-evidence");
     await welcome.getByRole("button", { name: "Save evidence" }).click();
@@ -154,7 +166,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, p2);
   await step("with evidence and no signer, Save result and ask later offers a signing action", async () => {
     await p2.context().clearCookies();
-    await go(p2, "/signup");
+    await toSignup(p2);
     await newcomer(p2, `ava${n}@forge.edu`, "Ava");
     await p2.locator("#first-build-text").fill("Finished a classroom audio project");
     await p2.getByRole("button", { name: /Next: proof/ }).click();
@@ -169,7 +181,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   await step("someone who hasn't built anything yet can set up their profile instead", async () => {
     await go(p2, "/signup");
     await p2.context().clearCookies();
-    await go(p2, "/signup");
+    await toSignup(p2);
     await newcomer(p2, `gus${n}@forge.edu`, "Gus");
     await p2.getByRole("link", { name: /Set up your profile instead/ }).click();
     await p2.getByRole("heading", { name: /What do you build/ }).waitFor({ timeout: 15000 });
@@ -180,15 +192,15 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   // 5: pricing.
   const ctx3 = await b.newContext();
   const p3 = await ctx3.newPage(); p3.errs = [];
-  await step("/pricing is public: companies start with a pilot, then people (free, and Plus for anyone who isn't a student)", async () => {
+  await step("/pricing is public: companies start with a pilot, then people (free, and Plus for anyone who wants more)", async () => {
     await go(p3, "/pricing");
     await p3.getByRole("heading", { name: /Free for the people who do the work/ }).waitFor({ timeout: 15000 });
     for (const t of ["Companies", "People", "Torch interviews", "Pilot first", "Book a pilot", "Bring your club"]) await p3.getByText(t, { exact: false }).first().waitFor();
     const order = await p3.locator("h2[id^=pricing-]").evaluateAll((els) => els.map((el) => el.id));
     if (order.join() !== "pricing-companies,pricing-builders,pricing-questions") throw new Error(`price list order: ${order.join()}`);
-    // Plus is on the list for builders who aren't students; students never pay.
+    // Plus is on the list, open to anyone, and nobody needs it.
     if ((await p3.getByRole("link", { name: "See Plus" }).getAttribute("href")) !== "/plus") throw new Error("Plus isn't on the price list");
-    await p3.getByText(/For professionals and independent builders.*Students never pay/).waitFor();
+    await p3.getByText(/For anyone who wants more.*You never need it/).waitFor();
     if (await p3.getByText(/\bPro\b/).count()) throw new Error("the price list says Pro, which means pro verification");
     const allowance = p3.getByText(/Free includes 15 Torch a day/);
     // The questions are folded under each other: open this one, as a visitor would.

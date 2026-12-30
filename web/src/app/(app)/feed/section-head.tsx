@@ -6,7 +6,7 @@ export function SectionHead({ id, title, note, action }: { id: string; title: st
     <div className="mb-3 flex items-end justify-between gap-3 px-1">
       <div className="min-w-0">
         <h2 id={id} className="flex items-center gap-2 text-lg leading-tight font-semibold tracking-[-0.015em]">
-          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[var(--brand)]" />
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-text" />
           {title}
         </h2>
         {note && <p className="mt-1 text-[13px] text-muted">{note}</p>}

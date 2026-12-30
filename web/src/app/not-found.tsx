@@ -17,7 +17,7 @@ export default function NotFound() {
         <p className="mt-4 max-w-md text-muted">That page doesn&apos;t exist, or it moved. The work is this way.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button href="/" className="whitespace-nowrap">Back to Brazework</Button>
-          <Button href="/feed" variant="outline" className="whitespace-nowrap">Open your feed</Button>
+          <Button href="/feed" variant="outline" className="whitespace-nowrap">Go to Home</Button>
         </div>
       </div>
     </main>

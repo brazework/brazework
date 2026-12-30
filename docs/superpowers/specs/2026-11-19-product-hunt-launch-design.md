@@ -1,5 +1,7 @@
 # Product Hunt launch: build-first onboarding, pricing, launch kit
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-19. The user picked **B: build-first** for the first five minutes, and "Free core + a paid
 individual tier" for pricing. Built on top of #97 (two-field sign-up, About you), which is still open.
 

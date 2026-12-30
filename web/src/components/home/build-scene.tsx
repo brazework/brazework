@@ -75,7 +75,6 @@ export function BuildScene() {
       <div className="pin-stage">
         <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="bw-eyebrow"><span>01</span>Build it</p>
             <h2 id="build-h" className="bw-h2 mt-3">Show what you built.</h2>
             <p className="mx-auto mt-4 max-w-[34rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">Keep the files that show how it worked, from models and code to test results. Pick a build, then turn it, cut it open and load it.</p>
           </div>

@@ -2,11 +2,14 @@
 
 import { ArrowRight, Briefcase, Check, GraduationCap, Loader2 } from "lucide-react";
 import { useActionState, useState } from "react";
+import { GoalAsk } from "@/components/auth/goal-start";
+import { useWay } from "@/components/auth/way-panel";
 import { SignupSteps } from "@/components/signup-steps";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
 import { submitWithoutReset } from "@/lib/submit";
 import type { WayIn } from "@/lib/signup-path";
+import type { PickedGoal } from "@/lib/way";
 import { finishSignup, type FinishState } from "./actions";
 
 const CHOICES = [
@@ -14,24 +17,27 @@ const CHOICES = [
   { id: "professional", label: "Professional", hint: "Work, freelance, or independent projects.", icon: Briefcase },
 ] as const;
 
-export function FinishSignupForm({ email, provider, firstName, lastName, way = "person" }: { email: string; provider?: string; firstName: string; lastName: string; way?: WayIn }) {
+export function FinishSignupForm({ email, provider, firstName, lastName, way = "person", goal: picked = null }: { goal?: PickedGoal | null; email: string; provider?: string; firstName: string; lastName: string; way?: WayIn }) {
   const [state, action, pending] = useActionState<FinishState, FormData>(finishSignup, { message: "" });
   // Someone hiring is a working account, so they aren't asked which.
   const hiring = way === "hiring";
   const [type, setType] = useState<(typeof CHOICES)[number]["id"] | "">(hiring ? "professional" : "");
+  const [goal, setGoal] = useState<PickedGoal | null>(picked);
+  useWay({ wake: 0.45, goal });
 
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-6">
         <SignupSteps at="about" path={hiring ? "hiring" : "build"} />
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">About you</h1>
+          <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em]">About you</h1>
           <p className="mt-2 break-words text-sm text-muted">
             {provider ? `Signed in with ${provider} as ` : "Signed in as "}
             <span className="font-medium text-text">{email}</span>
           </p>
         </div>
         <input type="hidden" name="accountType" value={type} />
+        {goal && <><input type="hidden" name="goalKind" value={goal.kind} /><input type="hidden" name="goalTarget" value={goal.target} /></>}
         {!hiring && <fieldset className="grid gap-2 sm:grid-cols-2 sm:gap-3">
           <legend className="mb-2 text-sm font-medium text-text-2">How will you use Brazework?</legend>
           {CHOICES.map(({ id, label, hint, icon: Icon }) => (
@@ -55,6 +61,7 @@ export function FinishSignupForm({ email, provider, firstName, lastName, way = "
           <Field label="Last name"><input name="lastName" autoComplete="family-name" maxLength={80} required defaultValue={lastName} className={inputCls} /></Field>
         </div>
         {hiring && <p className="-mt-2 text-sm text-muted">This is the name candidates see.</p>}
+        {!hiring && <GoalAsk goal={goal} onGoal={setGoal} />}
         <Field label="Birthday" hint="Kept private. You must be at least 18 to join.">
           <input name="birthday" type="date" autoComplete="bday" required className={inputCls} />
         </Field>

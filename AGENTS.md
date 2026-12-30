@@ -2,6 +2,8 @@
 
 The one source of truth for how work ships in this repo, for people and for every AI tool (Claude Code, Cursor, Codex, cloud agents). `CLAUDE.md` and `.cursor/rules/` only point here. If another page disagrees with this one, this one wins; fix the other page.
 
+**What the product is:** [docs/product.md](docs/product.md). It wins over every other description of Brazework, including older docs and prompts; read it before changing what a member sees.
+
 New here? Start with [docs/onboarding.md](docs/onboarding.md). Roles and who approves what: [docs/team-playbook.md](docs/team-playbook.md). Day-to-day details (tests, the database, CI): [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Hard rules

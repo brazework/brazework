@@ -4,11 +4,14 @@ import { COPILOT_MODEL, copilotEnabled, copilotRequest, memberContext, taskPromp
 import { emberSystem, frame, runAgent } from "@/lib/copilot-agent";
 import { pageLine } from "@/lib/copilot-page";
 import { presetInstruction } from "@/lib/copilot-presets";
-import { OFFER_CHOICES, SUGGEST_NEXT, TOOLS, makeExec } from "@/lib/copilot-tools";
+import { OFFER_CHOICES, SUGGEST_NEXT, TOOLS, WEB_SEARCH, makeExec } from "@/lib/copilot-tools";
 import { nextLine } from "@/lib/copilot-text";
 import { takeEmberCredits } from "@/lib/ember-quota";
 import { followRefusal, threadMessages } from "@/lib/ember-thread";
+import { jobBrief } from "@/lib/torch-jobs";
+import { askPhotos } from "@/lib/ask-photos";
 import { attachedLine, parseProofMedia } from "@/lib/proof-media";
+import type { Glance } from "@/lib/link-read";
 import { viewerFromToken } from "@/lib/supabase/server";
 
 // POST /api/copilot: streams Copilot's reply as plain text, so it types out live in the UI.
@@ -50,10 +53,14 @@ export async function POST(req: Request) {
   const here = r.task === "ask" ? await pageLine(ctx.supabase, ctx.userId, r.page) : "";
   // Photos and videos handed over with it: the member's own files only.
   const media = r.task === "ask" ? parseProofMedia(JSON.stringify(r.media ?? []), ctx.userId) : [];
+  const photos = media.length ? await askPhotos(media, async (path) => (await ctx.supabase.storage.from("media").download(path)).data) : [];
+  if (photos.length) messages[messages.length - 1] = { role: "user", content: [...photos, { type: "text", text: String(messages[messages.length - 1].content) }] };
   // Their own date, if it's within a day of ours (every timezone is).
   const today = r.today && Math.abs(Date.parse(`${r.today}T12:00:00Z`) - Date.now()) < 36 * 36e5 ? r.today : undefined;
+  // A whole job, not a question (lib/torch-jobs.ts): what to do from start to finish.
+  const job = r.task === "ask" ? jobBrief([...(r.history ?? []).filter((m) => m.role === "user").map((m) => m.content), r.input]) : "";
   // The rules first, cached; then what's particular to this member and this request.
-  const system = emberSystem(ctx.rules, `${ctx.about}\n\n${instructions}${r.preset ? `\n\n${presetInstruction(r.preset)}` : ""}${here ? `\n\n${here}` : ""}${today ? `\n\nToday is ${today} for the member.` : ""}${media.length ? `\n\n${attachedLine(media)}` : ""}`);
+  const system = emberSystem(ctx.rules, `${ctx.about}\n\n${instructions}${r.preset ? `\n\n${presetInstruction(r.preset)}` : ""}${job ? `\n\n${job}` : ""}${here ? `\n\n${here}` : ""}${today ? `\n\nToday is ${today} for the member.` : ""}${media.length ? `\n\n${attachedLine(media, photos.length)}` : ""}`);
   const abort = new AbortController();
   // Torch's numbers (supabase/ember-card-counts.sql): how many cards and sets of answer buttons this answer
   // prepared, counted once it ends. Numbers only; best-effort.
@@ -73,8 +80,14 @@ export async function POST(req: Request) {
         if (r.task === "ask") {
           // Torch's follow-ups (suggest_next) become the <<next: …>> line the page already reads; once per answer.
           let nexted = false;
+          // Whether it has written any words: buttons never show without the question they answer.
+          let worded = false;
           const onNext = (options: string[]) => { if (!nexted) { nexted = true; out(nextLine(options)); } };
-          await runAgent({ client, model: COPILOT_MODEL, system, messages, tools: r.choices ? [...TOOLS, OFFER_CHOICES, SUGGEST_NEXT] : [...TOOLS, SUGGEST_NEXT], exec: makeExec(ctx.supabase, ctx.userId, (proposal) => { prepared++; out(frame({ proposal })); }, (choice) => { offered++; out(frame({ choice })); }, { carryOn: !!r.choices, onNext, media, today }), maxTokens, effort, fallbacks, signal: abort.signal, emit: (e) => out(e.type === "text" ? e.text : frame({ tool: e.name })) });
+          // What Torch has really opened, for a page that shows it (the ones that take `choices`).
+          const onRead = (read: Glance) => { if (r.choices) out(frame({ read })); };
+          if (photos.length) onRead({ kind: "photo", host: "", title: `${photos.length} ${photos.length === 1 ? "photo" : "photos"}`, read: "Seen" });
+          const said = [r.input, ...(r.history ?? []).filter((m) => m.role === "user").map((m) => m.content)].join("\n");
+          await runAgent({ client, model: COPILOT_MODEL, system, messages, tools: r.choices ? [...TOOLS, WEB_SEARCH, OFFER_CHOICES, SUGGEST_NEXT] : [...TOOLS, SUGGEST_NEXT], exec: makeExec(ctx.supabase, ctx.userId, (proposal) => { prepared++; out(frame({ proposal })); }, (choice, question) => { offered++; if (!worded && question) out(question); out(frame({ choice })); }, { carryOn: !!r.choices, onNext, onRead, said, media, today }), maxTokens, effort, fallbacks, signal: abort.signal, emit: (e) => { if (e.type === "text" && e.text.trim()) worded = true; out(e.type === "text" ? e.text : frame({ tool: e.name })); } });
         } else {
           const stream = client.messages.stream({ model: COPILOT_MODEL, max_tokens: maxTokens, system, messages, output_config: { effort } }, { signal: abort.signal });
           for await (const ev of stream) if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") out(ev.delta.text);

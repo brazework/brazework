@@ -23,11 +23,11 @@ The table below describes the screens behind those tabs (it predates the rename:
 | **Search** | People, clubs, events and posts in one search; people who share your interests first |
 | **Clubs** | Your clubs and discover, search, a club's page with its posts, join or ask to join. **Events**: upcoming club and organization events, a map of the place with directions, I'm going, join online |
 | **Profiles** | Anyone's profile from a post, reply, alert or thread: headline, field, interests, posts; follow and message them |
-| **Messages** | Club, event and team chats (start a team chat from a club with the people you pick; add clubmates, leave) (officers post announcements; Ember's answers show as Ember's), plus direct messages with requests, accept or decline. Long-press any message to react (8 emoji), reply with a quote, copy, or unsend your own (direct messages within 15 minutes). Threads update live (Realtime, with polling as a fallback). Open a club's chat from its page, an event's from its page once you're going |
+| **Messages** | Club, event and team chats (start a team chat from a club with the people you pick; add clubmates, leave) (officers post announcements; Torch's answers show as Torch's), plus direct messages with requests, accept or decline. Long-press any message to react (8 emoji), reply with a quote, copy, or unsend your own (direct messages within 15 minutes). Threads update live (Realtime, with polling as a fallback). Open a club's chat from its page, an event's from its page once you're going |
 | **Alerts** | Likes, replies, mentions, follows, club and milestone news; marked read once seen; tap to open the post or person |
-| **You** | Edit your profile (photo, name, headline, field, about, interests; the web's rules), your saved posts, light/dark and the web's five themes, links to settings and Ember on the web, sign out |
+| **You** | Edit your profile (photo, name, headline, field, about, interests; the web's rules), your saved posts, light/dark and the web's five themes, links to settings and Torch on the web, sign out |
 
-Sign-up (student or professional; personal, work, or school email; 18+), email confirmation, password reset and onboarding (major, field, 3+ interests) are native. So is Ember (`Features/Ember`), on the same `/api/copilot` as the web.
+Sign-up (student or professional; personal, work, or school email; 18+), email confirmation, password reset and onboarding (major, field, 3+ interests) are native. So is Torch (`Features/Ember`), on the same `/api/copilot` as the web.
 
 ## Build and run
 

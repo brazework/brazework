@@ -12,14 +12,14 @@ const seen = () => psql("select count(*) from public.seen_tours where key = 'wel
 // The welcome tour as a new member sees it (lib/tours.ts welcomeSteps), with the anchor each step lights.
 const STEPS = [
   [/^Welcome to Brazework/, null],
-  ["Five places", "menu"],
-  ["Ask Torch, or log what you did", "search"],
+  ["Three places", "menu"],
+  ["Start here", "search"],
   ["What needs you", "needs-you"],
-  ["Post an update", "composer"],
   ["Projects", "projects"],
   ["Proof", "proof"],
   ["Your record", "share"],
-  ["Clubs", "clubs"],
+  ["Opportunities", "opportunities"],
+  ["Groups", "clubs"],
   ["Ask your AI", "ai-tools"],
   ["Notifications", "bell"],
   ["You're all set", null],
@@ -66,7 +66,7 @@ async function clear(page, what) {
     await page.waitForTimeout(400);
     if ((await page.evaluate(() => scrollY)) !== before) throw new Error("the page scrolled under the tour");
     // A click on the sidebar lands on the lock, not the link.
-    const hit = await page.evaluate(() => { const a = document.querySelector('nav[aria-label="Main"] a[href="/messages"]'); const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.hasAttribute("data-tour-lock"); });
+    const hit = await page.evaluate(() => { const a = document.querySelector('nav[aria-label="Main"] a[href="/opportunities"]'); const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.hasAttribute("data-tour-lock"); });
     if (!hit) throw new Error("the page underneath can still be clicked");
   }, page);
 
@@ -96,6 +96,9 @@ async function clear(page, what) {
     await card(page).getByRole("button", { name: "Close tour" }).click();
     await card(page).waitFor({ state: "detached", timeout: 10000 });
     if (await locked(page)) throw new Error("the page is still locked after closing");
+    // A new member's Home can be shorter than the window; a short window always leaves something to scroll.
+    await page.setViewportSize({ width: 1440, height: 560 });
+    if (await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)) throw new Error("nothing to scroll, so this can't show the page is unlocked");
     const before = await page.evaluate(() => scrollY);
     await page.mouse.move(700, 600);
     await page.mouse.wheel(0, 800);
@@ -110,16 +113,18 @@ async function clear(page, what) {
     await card(phone).getByRole("heading", { name: STEPS[0][0] }).waitFor({ timeout: 15000 });
     if (!(await locked(phone))) throw new Error("the page isn't locked on a phone");
     await card(phone).getByRole("button", { name: "Next" }).click();
-    await card(phone).getByRole("heading", { name: "Five places" }).waitFor();
+    await card(phone).getByRole("heading", { name: "Three places" }).waitFor();
     await lit(phone, "menu");
     await clear(phone, "the tab bar");
     await card(phone).getByRole("button", { name: "Next" }).click();
-    await card(phone).getByRole("heading", { name: "Ask Torch, or log what you did" }).waitFor();
+    await card(phone).getByRole("heading", { name: "Start here" }).waitFor();
     await lit(phone, "search");
     await clear(phone, "the Ask Torch bar");
     await phone.keyboard.press("Escape");
     await card(phone).waitFor({ state: "detached", timeout: 10000 });
     if (await locked(phone)) throw new Error("the page is still locked after Escape");
+    // From the top: the tour can leave a short page already at its end.
+    await phone.evaluate(() => scrollTo(0, 0));
     const before = await phone.evaluate(() => scrollY);
     await phone.evaluate(() => scrollBy(0, 600));
     if ((await phone.evaluate(() => scrollY)) === before) throw new Error("the page can't scroll after the tour");

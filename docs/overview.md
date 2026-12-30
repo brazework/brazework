@@ -1,5 +1,7 @@
 # Brazework, in plain language
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for how trust, safety and measuring work.
+
 For anyone: co-founders, advisors, investors, a new teammate. No technical background needed. The engineering version is [architecture.md](architecture.md).
 
 ## What it is
@@ -23,7 +25,7 @@ Three kinds of people use it:
 5. **It shows on the student's profile** as verified work, with the club and officer behind it.
 6. **Companies find them.** A verified company searches by skills and verified work, messages students (who can accept or ignore), and sponsors challenges that clubs enter.
 
-**Ember** is the AI helper built in. It drafts posts and write-ups, plans events and finds clubs and people. It never acts on its own: it prepares, and a person taps Approve.
+**Torch** is the AI helper built in. It drafts posts and write-ups, plans events and finds clubs and people. It never acts on its own: it prepares, and a person taps Approve.
 
 ## Why people can trust it
 

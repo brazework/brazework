@@ -1,3 +1,4 @@
+import { WHAT } from "@/lib/product";
 import { createHash, randomBytes } from "node:crypto";
 import { MCP_PROTOCOLS, MCP_TOOLS, absolutize, annotationsFor, mcpDb, scopeFlags, sourceArgs, tokenHash, toolsFor } from "@/lib/mcp";
 import { actionPayload } from "@/lib/tool-actions";
@@ -35,7 +36,7 @@ const toolError = (id: Msg["id"], text: string) => rpc(id, { result: { content: 
 
 const CARD_TOOLS = new Set(["log_milestone", "draft_milestone"]);
 
-const ABOUT = "Brazework is the record of what people build, signed by the people who saw it, and home base for their clubs.";
+const ABOUT = WHAT;
 function instructions(s: { canDraft: boolean; canPost: boolean }) {
   const reads = "These tools read the member's Brazework (profile and club-verified work, clubs, events, projects, notifications, messages, search, and a résumé of their signed work); verified company admins can also find builders by signed work (find_builders).";
   const playbooks = `For the tools people in each field use and the moments worth recording, read ${PLAYBOOK_INDEX_URI}; the prompts shipped, result, week, ask_signature and setup run the common workflows, club_week helps club officers, and career_fair gets the member ready for a career fair.`;

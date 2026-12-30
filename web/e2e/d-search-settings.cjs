@@ -123,7 +123,7 @@ const pw = require("playwright-core");
     await josh.waitForURL(/\/login/, { timeout: 10000 });
   }, josh);
   const cara = await as(b, "cara@forge.test");
-  await step("a company's admin reaches the company and Find builders from the sidebar; others see no Company group (BRA-125)", async () => {
+  await step("a company's admin reaches the company from the sidebar, and Find builders in the company's own menu; others see no Company group (BRA-125)", async () => {
     // Cara has a verified company and nothing of her own yet, so she opens on its interviews; "Your own
     // side" takes her to Home, and Home stays hers from then on (BRA-164).
     await go(cara, "/feed");
@@ -133,10 +133,15 @@ const pw = require("playwright-core");
     await go(cara, "/feed");
     if (new URL(cara.url()).pathname !== "/feed") throw new Error(`Home didn't stay hers: ${cara.url()}`);
     const group = cara.getByTestId("sidebar-company");
+    // One door in her own sidebar; the company's pages are on its own side (2026-12-29).
+    if (await group.getByRole("link").count() !== 1) throw new Error("the company has more than one row in her own sidebar");
     await group.getByRole("link", { name: "Acme Aerospace" }).click();
+    await cara.waitForURL(/\/employers\/roles$/, { timeout: 15000 });
+    const side = cara.getByRole("navigation", { name: "Company", exact: true });
+    await side.getByRole("link", { name: "Company page" }).click();
     await cara.waitForURL(/\/org$/, { timeout: 15000 });
     await cara.getByText("Verified company").first().waitFor();
-    await group.getByRole("link", { name: "Find builders" }).click();
+    await side.getByRole("link", { name: "Find builders" }).click();
     await cara.waitForURL(/\/talent$/, { timeout: 15000 });
     await cara.getByRole("heading", { name: "Find builders" }).waitFor();
     const m = await as(b, "maya@forge.test");
@@ -228,12 +233,14 @@ const pw = require("playwright-core");
     await ben.waitForURL((u) => !/view=visitor/.test(u.toString()));
     await ben.getByRole("button", { name: "More profile actions" }).waitFor({ timeout: 15000 });
   }, ben);
-  await step("the weekly loop: a company looks at Ben; once he hides the checklist, Home shows his streak card (who looked) and his builds", async () => {
+  await step("the weekly loop: a company looks at Ben; once he hides the checklist, Progress shows his streak card (who looked) and Projects his builds", async () => {
     await go(cara, `/u/${process.env.BEN_ID}`); // Cara is an admin of Acme Aerospace, a verified company
     await go(ben, "/feed");
     const hide = ben.getByRole("button", { name: "Hide your first five minutes" });
     if (await hide.count()) await hide.click();
-    // Your week (FIX-92): one card on wide screens (no banner over Home): streak, verified, who looked.
+    // Your week lives on Progress, not Home: streak, verified, who looked.
+    if (await ben.getByRole("region", { name: "Your week" }).count()) throw new Error("Your week is still on Home");
+    await go(ben, "/dashboard");
     const week = ben.getByRole("region", { name: "Your week" });
     await week.waitFor({ timeout: 15000 });
     await week.getByText(/-week streak|No streak yet/).waitFor();
@@ -265,8 +272,8 @@ const pw = require("playwright-core");
     await row.getByRole("link").first().click();
     await ben.waitForURL((u) => u.pathname === "/dashboard", { timeout: 15000 });
   }, ben);
-  await step("composer: typing @ links another of your projects (no dropdown), and the menu draws above the feed tabs", async () => {
-    await go(ben, "/feed");
+  await step("composer: typing @ links another of your projects (no dropdown), and the menu draws above the feed's tabs", async () => {
+    await go(ben, "/communities/feed");
     const box = ben.locator("#create-box");
     await hydrated(box);
     await box.click();

@@ -5,7 +5,7 @@ import { PROOF_ACCEPT, type ProofUpload } from "@/components/projects/use-proof-
 import { cn } from "@/lib/forge";
 
 // A photo or video handed to Torch with what you did. It goes on the card Torch prepares as the proof;
-// Torch isn't shown the picture itself (lib/proof-media.ts attachedLine).
+// Torch looks at up to three of them to write the card (lib/ask-photos.ts).
 export function AttachButton({ up, label = "Choose a photo or video for Torch", className }: { up: ProofUpload; label?: string; className?: string }) {
   const file = useRef<HTMLInputElement>(null);
   const busy = up.sending !== null;

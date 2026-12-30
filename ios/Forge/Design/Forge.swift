@@ -6,6 +6,8 @@ import SwiftUI
 // paper with the place's balance in large light type. The band is dark in light and dark mode alike.
 
 enum ForgeTone {
+  /// The forge at night: the website's one dark, and this app's ground in dark mode.
+  static let ground = Color(hex: 0x0B0705)
   static let ember = Color(hex: 0xFF8A3D)
   static let seam = Color(hex: 0xFFD7A8)
   static let title = Color(hex: 0xFFF8F1)
@@ -86,7 +88,7 @@ struct WeldSeam: View {
   }
 }
 
-/// A place's hero: the band with its eyebrow, title and a trailing slot, and under the seam the balance.
+/// A place's top: the dark forge edge to edge with its title, then what's in the place on one card.
 struct ForgeHero<Trailing: View, Content: View>: View {
   var eyebrow: String?
   var title: String
@@ -95,34 +97,40 @@ struct ForgeHero<Trailing: View, Content: View>: View {
   @ViewBuilder var trailing: Trailing
   @ViewBuilder var content: Content
   @Environment(\.palette) private var p
+  @Environment(\.placeParts) private var parts
+  @State private var film = ScrollFilm()
 
   var body: some View {
-    VStack(spacing: 0) {
-      HStack(alignment: .top, spacing: 12) {
-        VStack(alignment: .leading, spacing: 4) {
-          if let eyebrow { Text(eyebrow).font(.footnote.weight(.medium)).foregroundStyle(ForgeTone.eyebrow) }
-          Text(title).font(.system(size: 28, weight: .light)).tracking(-0.9).foregroundStyle(ForgeTone.title)
-            .lineLimit(2).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
-          if let sub { Text(sub).font(.footnote).foregroundStyle(ForgeTone.sub) }
+    VStack(spacing: 14) {
+      ForgeScene(film: film, height: 120, embers: 0) { EmptyView() } content: {
+        VStack(alignment: .leading, spacing: 18) {
+          if parts == .record { RecordParts() } else if parts == .opportunities { OpportunityParts() }
+          HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+              Text(title).font(.system(size: 34, weight: .light)).tracking(-1.2).foregroundStyle(ForgeTone.title)
+                .lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+              if let sub = sub ?? eyebrow { Text(sub).font(.subheadline).foregroundStyle(ForgeTone.sub) }
+            }
+            Spacer(minLength: 0)
+            trailing
+          }
         }
-        Spacer(minLength: 0)
-        trailing
+        .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 22)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background { ForgeFire(calm: calm) }
-      .overlay(alignment: .bottom) { WeldSeam() }
-      .environment(\.colorScheme, .dark)
-
+      .padding(.horizontal, -16)
       content
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Under the seam the record keeps a trace of the fire's warmth, then turns to paper.
-        .background(LinearGradient(stops: [.init(color: p.brand.opacity(0.07), location: 0), .init(color: .clear, location: 0.46)], startPoint: .top, endPoint: .bottom).background(p.surface))
+        .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
     }
-    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
-    .shadow(color: .black.opacity(0.05), radius: 16, y: 8)
   }
+}
+
+private struct PlacePartsKey: EnvironmentKey { static let defaultValue: Place? = nil }
+extension EnvironmentValues {
+  /// The parts of this place, shown above its title (Results and Projects; For you, Groups and Chats).
+  var placeParts: Place? { get { self[PlacePartsKey.self] } set { self[PlacePartsKey.self] = newValue } }
 }
 
 /// A round glass button on the band (the bell, search).

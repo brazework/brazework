@@ -77,4 +77,19 @@ function summary() {
     console.log(`FAIL no Content-Security-Policy violations → ${seen.length} blocked:\n  ${seen.slice(0, 8).join("\n  ")}`);
   }
   const f = results.filter((r) => r[0] === "FAIL"); console.log(`\n${results.length - f.length}/${results.length} passed`); for (const r of f) console.log("  FAIL", r[1], "→", (r[3] || "").slice(0, 200)); }
-module.exports = { BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };
+// The small tools of a project or a result are behind its "⋯" (components/app/tool-menu.tsx): open it first.
+async function openTools(row) {
+  await hydrated(row.getByRole("button", { name: /^More for / }).last());
+  await row.getByRole("button", { name: /^More for / }).last().click();
+}
+
+// /signup asks where you're headed first (components/auth/goal-start.tsx). Tests about what comes after skip it.
+async function toSignup(page) {
+  await go(page, "/signup");
+  const skip = page.getByRole("button", { name: "I'm not sure yet" });
+  await hydrated(skip);
+  await skip.click();
+  await page.getByRole("heading", { name: "Create your account" }).waitFor({ timeout: 20000 });
+  await hydrated(page.locator('input[name="email"]'));
+}
+module.exports = { toSignup, openTools, BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };

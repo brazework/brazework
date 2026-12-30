@@ -8,6 +8,9 @@ import { MAX_TURN, type CardOutcome, type OfferedChoice, type ThreadTurn } from 
 
 export const ASK_PLACEHOLDER = "Ask Torch, or tell it what you did…";
 
+/** On Home, where the box is the page's main thing. */
+export const HOME_PLACEHOLDER = "Paste a link, or say what you did…";
+
 // Hand a question to the Ask Torch bar from anywhere on the page (the goal card's "Do it with Torch"):
 // the bar asks it and its answer, with its cards to approve, opens right there. Client only.
 export const TORCH_ASK = "torch:ask";
@@ -54,8 +57,8 @@ export function askShortcut(e: KeyLike): boolean {
  */
 export function cardLabels(kind: string, inline: boolean): { confirm: string; edit: string | null; dismiss: string } {
   // Asking a person to sign sends an email, so its button says so everywhere.
-  if (!inline) return { confirm: kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : "Confirm", edit: null, dismiss: "Dismiss" };
-  return { confirm: kind === "milestone" ? "Log and send to club" : kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : "Confirm", edit: "Edit", dismiss: "Not now" };
+  if (!inline) return { confirm: kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : kind === "apply" ? "Send it" : "Confirm", edit: null, dismiss: "Dismiss" };
+  return { confirm: kind === "milestone" ? "Log and send to club" : kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : kind === "apply" ? "Send it" : "Confirm", edit: "Edit", dismiss: "Not now" };
 }
 
 /**

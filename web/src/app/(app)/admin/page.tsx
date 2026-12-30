@@ -8,6 +8,7 @@ import { getViewer } from "@/lib/supabase/server";
 import { SponsorshipDecision } from "../challenges/challenge-client";
 import { ResolveReport } from "@/components/report/report-dialog";
 import { ClaimDecision } from "@/components/clubs/claim";
+import { demandNext, demandRows, type Demand } from "@/lib/career";
 import { dbFeatures } from "@/lib/db-features";
 import { launchTiles, weekLabel, type LaunchMetrics } from "@/lib/launch-metrics";
 import { torchTiles, type TorchMetrics } from "@/lib/torch-metrics";
@@ -46,7 +47,7 @@ async function Admin() {
   const { data: isAdmin } = await supabase.rpc("is_forge_admin");
   if (!isAdmin) notFound();
   const features = await dbFeatures();
-  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }, { data: rateRow }] = await Promise.all([
+  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }, { data: rateRow }, { data: demandRow }] = await Promise.all([
     supabase.rpc("admin_metrics"),
     supabase.from("challenges").select("id, title, prize, deadline, organizations(name)").eq("sponsorship", "requested").order("created_at", { ascending: true }).limit(50),
     supabase.from("admin_queue").select("id, kind, subject_id, detail, created_at").eq("status", "open").order("created_at", { ascending: true }).limit(50),
@@ -63,6 +64,8 @@ async function Admin() {
     features.firstSessionFunnel ? supabase.rpc("admin_first_session") : Promise.resolve({ data: null }),
     // The signing rate (step 124, Linear BRA-114). Until it runs, this errors and the panel stays hidden.
     supabase.rpc("admin_signing_rate"),
+    // Do people want it (step 133). Hidden until it runs.
+    features.career ? supabase.rpc("admin_demand") : Promise.resolve({ data: null }),
   ]);
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
   const claims = claimRows as unknown as Claim[] | null;
@@ -105,6 +108,7 @@ async function Admin() {
     <div className="mx-auto max-w-3xl xl:max-w-5xl">
       <PageHeader title="Brazework admin" subtitle="Whether the loop works, and what's waiting on the Brazework team." />
 
+      {demandRow && <DemandNumbers d={demandRow as Demand} />}
       {signing && <SigningRateNumbers m={signing} />}
       {launch && <LaunchNumbers m={launch} />}
       {firstSession && <FirstSessionNumbers m={firstSession} />}
@@ -258,6 +262,25 @@ function Cohorts({ cohorts }: { cohorts: Retention["cohorts"] }) {
 
 // How Torch is doing (supabase/ember-card-counts.sql): totals across all members for the last 7 days,
 // and questions a day for the last 14. Counts only: never what anyone asked or what a card held.
+// What strangers did, counted. Example and test accounts are left out in the database, so this starts at zero.
+function DemandNumbers({ d }: { d: Demand }) {
+  return (
+    <Panel className="mt-6 p-5 sm:p-6">
+      <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em]">Do people want it?</h2>
+      <p className="mt-1 text-sm text-muted">Only what real people did. Test and example accounts aren&apos;t counted.</p>
+      <ol aria-label="Real demand" className="mt-4 border-t border-line">
+        {demandRows(d).map((r) => (
+          <li key={r.what} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-baseline gap-x-4 border-b border-line py-3">
+            <span className="text-right text-[1.625rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">{r.n}</span>
+            <span className="min-w-0 text-[15px]">{r.what}<span className="block text-[13.5px] text-muted">{r.means}</span></span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 text-[15px]"><b className="font-medium">Next:</b> {demandNext(d)}</p>
+    </Panel>
+  );
+}
+
 function TorchNumbers({ m }: { m: TorchMetrics }) {
   const top = Math.max(1, ...m.days.map((d) => d.asks + d.follows));
   return (

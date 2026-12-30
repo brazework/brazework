@@ -17,7 +17,7 @@
 // The ask is seeded straight into the database with a known link, because the real link only ever
 // exists in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
-const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, summary, openTools } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const ben = psql("select id from auth.users where email = 'ben@forge.test'");
@@ -86,6 +86,7 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
   const page = await as(b, "ben@forge.test");
   await step("the member sees who vouched on their profile", async () => {
     await go(page, `/u/${ben}`);
+    await page.getByRole("tab", { name: /^Signed/ }).click();
     await page.getByText("Signed by Dr. Priya Lee, Assistant Professor · utexas.edu").first().waitFor({ timeout: 15000 });
   }, page);
 
@@ -120,6 +121,7 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await signer.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
     await ctx.close();
     await go(page, `/u/${ben}`);
+    await page.getByRole("tab", { name: /^Signed/ }).click();
     await page.getByText("Signed by Sam Rivera, Staff Engineer · northwind-payments.io (company not verified)").first().waitFor({ timeout: 15000 });
   }, page);
 
@@ -250,12 +252,13 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
       await go(maya, "/projects/p1");
       const seen = maya.locator('li[id^="milestone-"]', { has: maya.getByText(t5, { exact: true }) });
       await seen.locator("[data-unsigned]").getByText("Not signed", { exact: true }).waitFor({ timeout: 15000 });
-      if (await seen.getByRole("button", { name: /Ask someone to sign|Add evidence|Remove milestone/ }).count()) throw new Error("a visitor gets the owner's controls on an unsigned milestone");
+      if (await seen.getByRole("button", { name: /Ask someone to sign|Add evidence|Remove milestone|More for/ }).count()) throw new Error("a visitor gets the owner's controls on an unsigned milestone");
       if (await seen.locator(".text-ok").count()) throw new Error("an unsigned milestone carries a signed badge");
       // Ben hides it: gone for Maya.
       await go(page, "/projects/p1");
       const mine = page.locator('li[id^="milestone-"]', { has: page.getByText(t5, { exact: true }) });
       await mine.getByText("Not signed yet · on your profile").waitFor({ timeout: 15000 });
+      await openTools(mine);
       await mine.getByRole("button", { name: "Hide until it's signed" }).click();
       await mine.getByText("Not signed yet · only you see it").waitFor({ timeout: 15000 });
       await go(maya, "/projects/p1");
@@ -277,7 +280,7 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     psql(`select set_config('request.jwt.claim.sub', '${josh}', false);
       insert into public.milestones (project_id, community_id, title, evidence, private, show_unsigned)
       values ('p1', null, '${t6}', 'https://github.com/acme/rig/pull/15', false, true);`);
-    const owner = /^(Share|Shared · Link|Hide until it's signed|Show it on my profile|Dispute this|Ask someone to sign|Add evidence|Remove milestone)/;
+    const owner = /^(Share|Shared · Link|Hide until it's signed|Show it on my profile|Dispute this|Ask someone to sign|Add evidence|Remove milestone|More for)/;
     const jp = await as(b, "josh@forge.test");
     try {
       if (psql(`select status || '|' || show_unsigned from public.milestones where title = '${t6}'`) !== "pending|true") throw new Error("the seeded milestone isn't pending and shown");

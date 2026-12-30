@@ -1,5 +1,7 @@
 # Brazework: positioning research (2026-11-07)
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for its market research and sources.
+
 **Bottom line:** the opening is about *trust*, not a nicer LinkedIn.
 - AI has flooded hiring with noise: about 3x the applications per role, AI-written posts, and fake candidates.
 - Entry-level STEM jobs have gotten harder to land.

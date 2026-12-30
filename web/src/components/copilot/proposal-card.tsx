@@ -1,13 +1,13 @@
 "use client";
 import { Gem } from "@/components/app/gem";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, BadgeCheck, CalendarCheck, CalendarPlus, Check, ExternalLink, Flag, Loader2, Megaphone, MessageSquare, PenLine, PencilLine, Sparkles, Target, Bookmark, UserPlus, Users, Video, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarCheck, CalendarPlus, Check, ExternalLink, Flag, Loader2, Megaphone, MessageSquare, PenLine, PencilLine, Send, Sparkles, Target, Bookmark, UserPlus, Users, Video, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { createPost } from "@/app/(app)/feed/actions";
 import { createClubFromCard, joinCommunity, postInCommunity } from "@/app/(app)/communities/actions";
-import { saveEvent } from "@/app/(app)/org/actions";
+import { saveEvent } from "@/app/(company)/org/actions";
 import { Celebrate } from "@/components/app/celebrate";
 import { AttachButton, AttachedList } from "@/components/copilot/attach";
 import { useProofUpload } from "@/components/projects/use-proof-upload";
@@ -26,6 +26,7 @@ import { saveProject, startProject, updateProjectFields } from "@/lib/projects";
 import { addTeammate } from "@/lib/project-team";
 import { dismissDraft, settleDraft } from "@/lib/tool-drafts";
 import { acceptInviteCard } from "@/lib/invites";
+import { sendProof } from "@/lib/opportunity-actions";
 import { toggleFollow } from "@/lib/network";
 import { toggleRsvp } from "@/app/(app)/events/actions";
 import { acceptConversation, messagePerson } from "@/lib/messages";
@@ -44,6 +45,7 @@ const HEAD = {
   signature: { icon: PenLine, title: "Ask them to sign", done: "Asked", href: "/profile#projects", go: "See your projects" },
   join: { icon: Users, title: "Join a club", done: "Done", href: "", go: "Open the club" },
   club: { icon: Users, title: "Start a club", done: "Your club is live", href: "/communities", go: "Open your club" },
+  apply: { icon: Send, title: "Send your proof", done: "Sent", href: "/opportunities", go: "See where it stands" },
   follow: { icon: UserPlus, title: "Follow", done: "Following", href: "", go: "Open their profile" },
   event: { icon: CalendarPlus, title: "Host a club event", done: "Published", href: "", go: "See the club's events" },
   club_post: { icon: Megaphone, title: "Post in your club", done: "Posted", href: "", go: "See it in the club" },
@@ -150,6 +152,8 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
       r = res;
     } else if (p.kind === "join") {
       r = await joinCommunity(p.club_id);
+    } else if (p.kind === "apply") {
+      r = await sendProof(p.role_id, p.note, p.results.map((x) => x.id));
     } else if (p.kind === "follow") {
       r = await toggleFollow(p.person_id, true);
     } else if (p.kind === "project") {
@@ -413,6 +417,19 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
           )}
           {p.kind === "invite" && <p className="text-text-2">Join <b className="font-medium">{p.club_name}</b> with the invite link you were sent.</p>}
           {p.kind === "teammate" && <p className="text-text-2">Add <b className="font-medium">{p.name}</b>{p.headline && <span className="text-muted"> · {p.headline}</span>} to <b className="font-medium">{p.project_title}</b> as {p.role === "viewer" ? "a viewer (sees it, changes nothing)" : "a teammate (posts updates, logs milestones)"}.</p>}
+          {p.kind === "apply" && (
+            <>
+              <p className="text-[15px] font-medium text-text">{p.title}<span className="block text-[13px] font-normal text-muted">{p.company}{p.needs.length ? ` needs ${p.needs.join(" and ")}` : ""}</span></p>
+              <textarea aria-label={`Your note to ${p.company}`} value={p.note} onChange={(e) => set({ note: e.target.value })} maxLength={600} rows={4} className={cn(field, "resize-y leading-relaxed")} />
+              <ul aria-label="Signed results that go with it" className="flex flex-col gap-1.5">
+                {p.results.map((x) => (
+                  <li key={x.id} className="flex items-start gap-2 text-text-2"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" /><span className="min-w-0 flex-1">{x.title}</span>
+                    {p.results.length > 1 && <button type="button" aria-label={`Leave out ${x.title}`} onClick={() => set({ results: p.results.filter((y) => y.id !== x.id) })} className="rounded p-0.5 text-faint hover:text-text"><X className="size-3.5" /></button>}</li>
+                ))}
+              </ul>
+              <p className="text-xs text-faint">They get your name, your headline, this note and these results. Not your email.</p>
+            </>
+          )}
           {p.kind === "follow" && <p className="text-text-2"><b className="font-medium">{p.name}</b>{p.headline && <span className="text-muted"> · {p.headline}</span>}</p>}
           {p.kind === "event" && (
             <>

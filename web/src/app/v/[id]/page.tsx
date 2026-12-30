@@ -7,6 +7,9 @@ import { QrCode } from "@/components/qr-code";
 import { Logo } from "@/components/ui";
 import { TorchMark } from "@/components/work/torch-mark";
 import { env } from "@/lib/env";
+import { dbFeatures } from "@/lib/db-features";
+import { getViewer } from "@/lib/supabase/server";
+import { IntroAnswer } from "./intro-answer";
 import { splitProof } from "@/lib/proof-media";
 import { loadVerify } from "@/lib/verify-load";
 import { parseVouch } from "@/lib/proof-graph";
@@ -60,7 +63,7 @@ const TONE = {
 
 async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["params"]; searchParams: PageProps<"/v/[id]">["searchParams"] }) {
   const { id } = await params;
-  const fromLinkedin = (await searchParams).src === "li";
+  const sp = await searchParams, fromLinkedin = sp.src === "li", token = typeof sp.for === "string" ? sp.for : "";
   const v = await loadVerify(id);
   if (!v) {
     return (
@@ -72,6 +75,9 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
     );
   }
   const who = `${v.member.first} ${v.member.last}`.trim() || "A Brazework member";
+  // Sent to a company by the member (supabase/career.sql): it says so, and they can ask to talk.
+  let intro: { company: string; first: string; mine: boolean; answered: boolean } | null = null;
+  if (/^[0-9a-f-]{36}$/i.test(token) && v.state === "valid" && (await dbFeatures()).career) intro = (await (await getViewer()).supabase.rpc("career_intro_for", { p_token: token, p_milestone: v.id })).data;
   const state = stateLine(v);
   const tone = TONE[state.tone];
   const { media, links } = splitProof(v.evidence, evidenceLinks(v));
@@ -187,6 +193,7 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
           </div>
         </footer>
       </article>
+      {intro && <IntroAnswer token={token} {...intro} />}
       <p className="mt-4 text-sm leading-relaxed text-muted print:hidden">
         Brazework is the record of what people build, signed by the people who saw it. A club officer verifies work from their club; a professor, coworker, mentor or anyone else who saw it signs by email, and this page says what kind of address it was. The member can&apos;t sign their own work or edit it after it&apos;s signed.
       </p>

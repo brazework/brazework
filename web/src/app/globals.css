@@ -102,6 +102,18 @@
   --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 48px -16px rgba(0, 0, 0, 0.7);
 }
 
+/* The forge's light by day and by night, for the site's films. */
+:root {
+  --film-text: #1b120d; --film-soft: #6a4c3b; --film-link: #4a2413; --film-hot: #a8491f; --film-ok: #15703a;
+  --film-line: rgb(120 60 28 / 0.24); --film-ghost: rgb(27 18 13 / 0.13); --film-rgb: 247 247 245; --film-shade: rgb(110 52 20 / 0.45);
+  --film-glow-1: rgb(255 168 104 / 0.6); --film-glow-2: rgb(255 196 150 / 0.55); --pp-ground: #f4e9e0;
+}
+:root[data-theme="dark"] {
+  --film-text: #fff8f1; --film-soft: #e8c3a6; --film-link: #ffe9d6; --film-hot: #ffb67a; --film-ok: #8fd6ab;
+  --film-line: rgb(255 215 168 / 0.26); --film-ghost: rgb(255 248 241 / 0.16); --film-rgb: 11 7 5; --film-shade: rgb(0 0 0 / 0.8);
+  --film-glow-1: rgb(255 120 36 / 0.55); --film-glow-2: rgb(196 58 16 / 0.55); --pp-ground: #0c0705;
+}
+
 @theme inline {
   --color-accent: var(--accent);
   --color-glow: var(--glow);
@@ -250,11 +262,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground-light: rgba(255, 255, 255, 0.05); } }
 :root[data-theme="dark"] { --ground-light: rgba(255, 255, 255, 0.05); }
 @utility app-backdrop {
-  /* Sleek pass (2026-11-30): a plain, calm ground. BRA-79: the landing page's paper, with the faint
-     copper light its hero has, falling from the top of the page and gone by the first fold. */
+  /* A plain, calm ground (2026-12-29): no copper light behind the work. */
   background-color: var(--bg);
-  background-image: radial-gradient(60rem 26rem at 50% -8rem, color-mix(in oklab, var(--brand) 9%, transparent), transparent 70%);
-  background-repeat: no-repeat;
 }
 
 /* A soft light that follows the cursor across a card (position set by SpotlightTracker). */
@@ -368,6 +377,13 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 /* The feed's two columns (posts, then the rail), widening with the screen. The search row above the
    page takes the same frame on the feed, so the search bar lines up with the posts. */
+/* One box on Home: where Torch is off, the first-build box is it, so the bar above the page steps aside. */
+main:has(#first-build) .search-row { display: none; }
+
+/* Torch's page fills the window beside the sidebar, edge to edge, with its own box: no bar above it. */
+main:has(.torch-room) { padding: var(--m-top) 0 var(--m-bottom); }
+main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
+@media (width >= 48rem) { main:has(.torch-room) { padding: 0; } }
 /* Home redesign (2026-12-01): the frame stops growing at a reading width. Before, it widened with the
    screen up to 1840px, so on a big monitor a post was 1,300px wide, a video filled the screen and the
    page read as empty space. Now the posts stay at about 700px and the rail at 320-340px, centred. */
@@ -467,12 +483,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 .cover-blueprint[style*="--cover-tint"] { --cover-strength: 30%; }
 /* A profile with no cover yet: the same banked forge. */
-.cover-empty {
-  background:
-    radial-gradient(55% 110% at 84% 150%, rgb(255 132 44 / 0.5), transparent 70%),
-    radial-gradient(45% 100% at 16% 155%, rgb(214 72 22 / 0.4), transparent 70%),
-    linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #2a140a 100%);
-}
+.cover-empty { background: linear-gradient(180deg, var(--surface-2), var(--raised)); }
 /* How bright a glass edge catches the light: strong on light pages, a hint on dark ones. */
 :root { --glass-hi: rgba(255, 255, 255, 0.75); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass-hi: rgba(255, 255, 255, 0.1); } }
@@ -637,7 +648,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* The current page's row: a faint wash (its glowing icon tile carries the emphasis). */
 /* The sidebar (sidebar.tsx, BRA-44): a faint sheet of its own; each place's icon on a lit tile, the
    current page's tile in ink with light on it. */
-.sidebar-sheet { background: linear-gradient(180deg, color-mix(in oklab, var(--surface-2) 70%, var(--bg)), color-mix(in oklab, var(--surface-2) 45%, var(--bg))); }
+.sidebar-sheet { background: color-mix(in oklab, var(--surface-2) 55%, var(--bg)); }
+/* Your record at the foot of the sidebar: the brain, small, with a light for each signed result. */
+.side-record { background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 94%, white), var(--surface)); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); }
 .nav-gem {
   background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
   border: 1px solid var(--border);
@@ -1530,30 +1543,32 @@ select option { background-color: var(--surface); color: var(--text); }
   15% { opacity: 0.85; }
   100% { translate: var(--dx, 0) -5.5rem; opacity: 0; scale: 0.4; }
 }
-/* Under the seam, the record keeps a trace of the fire's warmth, then turns to paper. */
-.record-flush { background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 7%, var(--surface)), var(--surface) 46%); }
-.home-hero { box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow); }
+/* What a place opens on (components/app/stage.tsx): one raised sheet with the place's title and its picture. The
+   depth is light and shadow; the colour in it is the brain's and the proof's. */
+.stage {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 20px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 94%, white), var(--surface) 40%);
+  box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow);
+}
+/* The signed-in app's type (2026-12-29): each device's own system font, as LinkedIn's site does, numbers too. Brazework's
+   display face stays on the site. */
+:root:has(.app-type) body {
+  --font-bw: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-bw);
+}
 @media (prefers-reduced-motion: reduce) { .forge-heat, .forge-spark { animation: none; } .forge-spark { display: none; } }
-/* The sign-in pages (BRA-94, app/(auth)/layout.tsx): one entrance, in order. The band's words rise,
-   the record card rises, its line draws itself in, the dot lands on this week, then the result just
-   signed slides up under it and its seal settles. Still with reduced motion. */
-@keyframes auth-rise { from { opacity: 0; translate: 0 14px; } }
-@keyframes auth-band { from { opacity: 0.6; filter: brightness(0.6); } }
-.auth-forge { animation: auth-band 1.1s ease-out both; }
+/* The way in (components/auth/way-panel.tsx): dark in both themes, so the brain is what glows. The warmth under it is
+   the end of the homepage's forge. */
+.way-panel { background: radial-gradient(70% 38% at 50% 112%, rgb(226 104 42 / 0.42), transparent 72%), linear-gradient(180deg, #0b0909 0%, #100c0b 60%, #1b110c 100%); }
 /* The words are the page's largest paint, so they never start invisible (LCP): they settle up from 40%. */
 @keyframes auth-settle { from { opacity: 0.4; translate: 0 10px; } }
-.auth-words { animation: auth-settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.auth-card { animation: auth-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both; }
-.auth-line { animation: curve-wipe 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.6s both; }
-.auth-dot { animation: curve-dot 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.8s both; }
-.auth-signed { animation: auth-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 2.05s both; }
-.auth-seal svg { animation: curve-dot 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 2.45s both; }
-@media (prefers-reduced-motion: reduce) { .auth-forge, .auth-words, .auth-card, .auth-line, .auth-dot, .auth-signed, .auth-seal svg { animation: none; } }
+.auth-words { animation: auth-settle 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .auth-words { animation: none; } }
 /* The menu on your photo (sidebar.tsx YouMenu, BRA-81): its head is a small raised card. */
 .you-card { background: color-mix(in oklab, var(--surface-2) 60%, var(--surface)); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 70%, transparent); }
 .you-card:hover { background: var(--hover); }
 
-/* A work check report prints as the report alone (BRA-133, app/(app)/org/checks/[id]): no sidebar,
+/* A work check report prints as the report alone (BRA-133, app/(company)/org/checks/[id]): no sidebar,
    search row or tabs, on white paper whatever the theme. */
 @media print {
   body:has([data-print-report]) { background: #fff; }

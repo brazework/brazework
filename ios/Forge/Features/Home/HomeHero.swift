@@ -1,58 +1,58 @@
 import SwiftUI
 
-// The top of Home (BRA-86): the full forge with today's date and a greeting, the bell and search on
-// the band, and under the seam your record as a balance with what you do here: log a result, ask
-// someone to sign. Then what brings you back each day: your streak, what's waiting, and this week.
+// The top of Home: the forge with your record glowing in it, how many results people have signed, and the one
+// box where everything starts. It fills the first half of the phone and turns as you scroll past it.
 struct HomeHero: View {
   var name: String
   var balance: RecordBalance?
+  var film: ScrollFilm
   var unreadAlerts: Int
   var alerts: () -> Void
   var search: () -> Void
-  var logResult: () -> Void
-  var askToSign: () -> Void
   var me: Profile? = nil
   var openProfile: () -> Void = {}
   var editProfile: () -> Void = {}
   var settings: () -> Void = {}
-  @Environment(\.palette) private var p
+  @Environment(AppNav.self) private var nav
 
   var body: some View {
-    ForgeHero(eyebrow: Self.today(), title: Self.greeting(name), calm: false) {
-      HStack(spacing: 6) {
-        BandButton(icon: "magnifyingglass", label: "Search", action: search)
-        BandButton(icon: unreadAlerts > 0 ? "bell.badge" : "bell", label: unreadAlerts > 0 ? "Alerts, \(unreadAlerts) new" : "Alerts", dot: unreadAlerts > 0, action: alerts)
-        // You: your profile, editing it, and Settings, one tap from Home (the web's profile menu).
-        Menu {
-          Button(action: openProfile) { Label("View your profile", icon: "person.crop.circle") }
-          Button(action: editProfile) { Label("Edit profile", icon: "pencil") }
-          Button(action: settings) { Label("Settings", icon: "gearshape") }
-        } label: {
-          Avatar(first: me?.firstName ?? "", last: me?.lastName ?? "", path: me?.avatarPath, size: 44)
-            .overlay(Circle().strokeBorder(Color(hex: 0xFFBE8C).opacity(0.5), lineWidth: 2))
-        }
-        .accessibilityLabel("You: profile and settings")
-      }
+    let total = balance?.total ?? 0, waiting = balance?.waiting ?? 0
+    ForgeScene(film: film, height: 470) {
+      ForgeBrain(lit: total, film: film).frame(height: 300).padding(.top, 54)
     } content: {
       VStack(alignment: .leading, spacing: 0) {
-        if let balance {
-          RecordLine(balance: balance)
-        } else {
-          // Holds the hero's height while the record loads, so nothing jumps when it arrives.
-          VStack(alignment: .leading, spacing: 10) {
-            Capsule().fill(p.surface2).frame(width: 170, height: 10)
-            Capsule().fill(p.surface2).frame(width: 64, height: 44)
-            Capsule().fill(p.surface2).frame(width: 150, height: 10)
-          }
-          .padding(.horizontal, 20).padding(.top, 18).frame(height: 268, alignment: .top)
-          .accessibilityHidden(true)
-        }
         HStack(spacing: 8) {
-          Button("Log a result", action: logResult).buttonStyle(InkButtonStyle())
-          Button("Ask to sign", action: askToSign).buttonStyle(PillButtonStyle())
+          // You: your profile, editing it, and Settings, one tap from Home (the web's profile menu).
+          Menu {
+            Button(action: openProfile) { Label("View your profile", icon: "person.crop.circle") }
+            Button(action: editProfile) { Label("Edit profile", icon: "pencil") }
+            Button(action: settings) { Label("Settings", icon: "gearshape") }
+          } label: {
+            Avatar(first: me?.firstName ?? "", last: me?.lastName ?? "", path: me?.avatarPath, size: 40)
+          }
+          .accessibilityLabel("You: profile and settings")
+          Spacer()
+          BandButton(icon: "magnifyingglass", label: "Search", action: search)
+          BandButton(icon: unreadAlerts > 0 ? "bell.badge" : "bell", label: unreadAlerts > 0 ? "Alerts, \(unreadAlerts) new" : "Alerts", dot: unreadAlerts > 0, action: alerts)
         }
-        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 18)
+        Spacer(minLength: 230)
+        Text(Self.greeting(name)).font(.subheadline).foregroundStyle(ForgeTone.sub)
+        Button { nav.show(.me) } label: {
+          HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(total, format: .number).font(.system(size: 68, weight: .light)).tracking(-3.5).monospacedDigit()
+              .contentTransition(.numericText(value: Double(total)))
+            Text(total == 1 ? "result signed" : "results signed").font(.system(size: 21, weight: .light)).tracking(-0.5)
+          }
+          .foregroundStyle(ForgeTone.title)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens your record")
+        Text(total == 0 && waiting == 0 ? "Each one someone signs lights up a place here." : waiting > 0 ? "\(waiting) waiting for a signature" : "Nothing waiting to be signed")
+          .font(.footnote).foregroundStyle(waiting > 0 ? Color(hex: 0xFBBF24) : ForgeTone.sub.opacity(0.8))
+        TorchBox().padding(.top, 20)
       }
+      .padding(.horizontal, 20).padding(.top, 6)
     }
   }
 
@@ -61,38 +61,29 @@ struct HomeHero: View {
     let part = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
     return name.isEmpty ? part : "\(part), \(name)"
   }
-
-  static func today(_ now: Date = .now) -> String { now.formatted(.dateTime.weekday(.wide).month(.wide).day()) }
 }
 
-/// What brings you back: weeks in a row with something signed, what's waiting, and this week's events.
-struct HomeHooks: View {
-  var balance: RecordBalance
-  var eventsThisWeek: Int
-  var showEvents: () -> Void
+/// The one box: say what you did, and Torch turns it into something someone can sign.
+struct TorchBox: View {
+  var prompt = "What did you do?"
+  @Environment(AppNav.self) private var nav
   @Environment(\.palette) private var p
-
   var body: some View {
-    HStack(spacing: 8) {
-      FactTile(label: "Streak", value: "\(balance.streak)", unit: balance.streak == 1 ? "week" : "weeks") {
-        HStack(spacing: 3) {
-          ForEach(Array(balance.weeks.suffix(5).enumerated()), id: \.offset) { _, w in
-            Capsule().fill(w.signed > 0 ? p.brand : p.border).frame(width: 12, height: 5)
-          }
-        }
-        .padding(.top, 4)
+    Button { nav.torch = TorchStart() } label: {
+      HStack(spacing: 12) {
+        EmberOrb(size: 34, mood: .idle)
+        Text(prompt).font(.system(size: 18)).tracking(-0.2).foregroundStyle(p.muted)
+        Spacer(minLength: 0)
+        Icon("arrow.up").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.onAccent).frame(width: 40, height: 40).background(p.accent, in: Circle())
       }
-      FactTile(label: "Waiting", value: "\(balance.waiting)", tone: balance.waiting > 0 ? p.wait : nil) {
-        Text("to be signed").font(.caption2).foregroundStyle(p.faint)
-      }
-      Button(action: showEvents) {
-        FactTile(label: "This week", value: "\(eventsThisWeek)") {
-          Text(eventsThisWeek == 1 ? "event" : "events").font(.caption2).foregroundStyle(p.faint)
-        }
-      }
-      .buttonStyle(.plain)
-      .accessibilityHint("Shows this week's events")
+      .padding(.leading, 14).padding(.trailing, 10).frame(height: 62)
+      .background(p.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
+      .shadow(color: Color(hex: 0xFF7A2F).opacity(0.22), radius: 26, y: 8)
     }
+    .buttonStyle(PressStyle())
+    .accessibilityLabel("Tell Torch what you did")
+    .accessibilityIdentifier("torch-box")
   }
 }
 

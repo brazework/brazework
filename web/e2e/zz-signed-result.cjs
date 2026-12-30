@@ -10,7 +10,7 @@
 // its script on every run.
 const { execSync } = require("child_process");
 const path = require("path");
-const { step, browser, as, go, hydrated, summary } = require("./lib.cjs");
+const { step, browser, as, go, hydrated, summary, openTools } = require("./lib.cjs");
 
 const STACK = process.env.E2E_STACK || "forge-e2e";
 const GW = process.env.E2E_GATEWAY_PORT || "54321";
@@ -54,7 +54,7 @@ const HUBS = "Machined and fitted the tri-star wheel hubs";
 
     const student = await as(b, `dev@${D}`);
     await step("the student sees it on his Record, signed by her, still only his", async () => {
-      await go(student, "/profile");
+      await go(student, "/profile#proof");
       const row = student.locator("#proof").getByRole("article", { name: `Signed result: ${STAIRS}` });
       await row.waitFor({ timeout: 20000 });
       await row.getByText(/Signed by Elena R(uiz|\.), Faculty/).waitFor();
@@ -63,12 +63,18 @@ const HUBS = "Machined and fitted the tri-star wheel hubs";
     await step("he shows it on his Record, with the sharing control he already had", async () => {
       await go(student, `/u/${dev}#milestone-${M}`);
       const log = student.locator(`#milestone-${M}`);
+      await log.waitFor({ timeout: 20000 });
+      await openTools(log);
       const show = log.getByRole("button", { name: /Show on profile/ });
       await show.waitFor({ timeout: 20000 });
       await hydrated(show);
       await show.click();
+      await log.getByText("Only you can see this").waitFor({ state: "detached", timeout: 30000 });
+      await openTools(log);
       await log.getByRole("button", { name: /On your profile · Hide/ }).waitFor({ timeout: 30000 });
       if (psql(`select private from public.milestones where id = '${M}'`) !== "f") throw new Error("not shown on his Record");
+      // Saving refreshes the page, and he stays on the result he opened (it used to jump back to Signed).
+      if (!student.url().endsWith(`#milestone-${M}`)) throw new Error("saving moved him off the result: " + student.url());
     }, student);
     await student.context().close();
 

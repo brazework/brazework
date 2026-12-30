@@ -2,7 +2,7 @@ import { ArrowRight, Check, ChevronDown, PenLine, ShieldCheck, Sparkles, Termina
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
-import { PageHero } from "@/components/home/page-hero";
+import { PageFilm } from "@/components/film/page-film";
 import { BwSite } from "@/components/home/site";
 import { Gem } from "@/components/app/gem";
 import { ConnectSlot } from "@/components/connect/connect-live";
@@ -37,13 +37,14 @@ export default function AiGuidePage() {
 
       <main>
         {/* The promise, and the loop in three raised steps under it. */}
-        <PageHero hid="ai-h" kicker="Works with Claude, ChatGPT, Cursor and more" title={<>Let your AI draft the result. Ask a person to sign it.</>}
+        <PageFilm hid="ai-h" build="nn" note="Works with Claude, ChatGPT, Cursor and more" title={<>Let your AI draft the result. Ask a person to sign it.</>}
           lead={<>Ask in your own words, like &ldquo;draft a result for the analysis I finished&rdquo;. Your assistant can use evidence you give it or tools you connect. Review the draft, save it, and choose who to ask for a signature.</>}
           actions={<>
             <a href="#setup" className="bw-btn">Set it up <ArrowRight className="size-4" aria-hidden="true" /></a>
             <Link href="/signup" className="bw-btn bw-btn-ghost">Sign up free</Link>
-          </>}>
-          <div className="relative mx-auto w-full max-w-6xl px-5 pb-20 sm:px-6">
+          </>}
+          beats={[{ say: "It can write. It can’t say it saw you.", more: "So your assistant drafts the result from your files and tools, and a person who was there puts their name to it." }]} />
+          <div className="relative mx-auto w-full max-w-6xl px-5 pt-10 sm:px-6 md:pt-14">
             <ol aria-label="How it works" className="reveal grid grid-cols-1 gap-3 text-left md:grid-cols-3">
               {FLOW.map((f, i) => {
                 const Icon = STEP_ICONS[i];
@@ -60,7 +61,6 @@ export default function AiGuidePage() {
               })}
             </ol>
           </div>
-        </PageHero>
 
         <div className="mx-auto flex max-w-6xl flex-col gap-16 px-5 pt-16 pb-20 sm:px-6 md:gap-20 md:pt-24 md:pb-24">
           {/* Setup: the connect card (shared with Settings → Your tools), and the token path beside it. */}

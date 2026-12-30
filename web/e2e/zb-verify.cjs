@@ -12,7 +12,7 @@
 //    the public page at once with its question. The unclear one is never offered. Taken off, it's gone at once.
 const { execSync } = require("child_process");
 const fs = require("fs"), path = require("path");
-const { BASE, step, browser, as, go, openLogs, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, openLogs, summary, openTools } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const ben = psql("select id from auth.users where email = 'ben@forge.test'");
@@ -99,6 +99,7 @@ const rid = `vrev-${Date.now()}`;
   await step("Ben's verify link: the link, its QR code, the page, and the LinkedIn kit (BRA-10)", async () => {
     await go(page, `/u/${ben}`);
     await openLogs(page); // a long log on the profile is folded (FIX-240)
+    await openTools(page.locator("li").filter({ hasText: "Static fire at 1.2 kN" }).filter({ has: page.getByRole("button", { name: /^More for Static/ }) }).last());
     await page.getByRole("button", { name: "LinkedIn & verify link" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Verify link for your résumé" });
     await dialog.waitFor({ timeout: 10000 });
@@ -159,17 +160,14 @@ const rid = `vrev-${Date.now()}`;
     const card = page.locator("[data-proof-graph]");
     await card.waitFor({ timeout: 15000 });
     const headline = await card.locator("[data-proof-graph-headline]").innerText();
-    if (!/^\d+ results? signed by \d+ (person|people) from \d+ organizations?, across \d+ projects?\.$/.test(headline)) throw new Error("headline: " + headline);
-    if (!(await card.locator('svg[data-proof-graph-svg="wide"]').isVisible())) throw new Error("no graph drawn");
-    if ((await card.locator('svg[data-proof-graph-svg="wide"] [data-node]').count()) > 40) throw new Error("more than 40 nodes");
-    // Cropped to what's drawn, and every name inside the picture (a small record isn't a dot in an empty square).
-    const fit = await card.locator('svg[data-proof-graph-svg="wide"]').evaluate((svg) => {
-      const vb = svg.viewBox.baseVal;
-      const out = [...svg.querySelectorAll("text")].filter((t) => { const b = t.getBBox(); return b.x < vb.x - 1 || b.y < vb.y - 1 || b.x + b.width > vb.x + vb.width + 1 || b.y + b.height > vb.y + vb.height + 1; }).map((t) => t.textContent);
-      return { height: vb.height, out };
-    });
-    if (fit.height >= 600) throw new Error(`the drawing wasn't cropped (${fit.height}px tall)`);
-    if (fit.out.length) throw new Error(`names cut off at the edge: ${fit.out.join(", ")}`);
+    if (!/^\d+ results? signed by \d+ (person|people) from \d+ organizations?, across \d+ projects?\./.test(headline)) throw new Error("headline: " + headline);
+    // Every signed, public result is a light in the brain, and everyone who signed is beside it, all inside the card.
+    const lights = card.locator('[data-node="result"]'), people = card.locator('[data-node="person"]');
+    if (!(await lights.first().isVisible()) || (await lights.count()) > 24) throw new Error(`lights in the brain: ${await lights.count()}`);
+    await card.getByRole("button", { name: /^Maya Patel signed \d+ results?$/ }).waitFor({ timeout: 5000 });
+    const cut = await card.evaluate((c) => { const o = c.getBoundingClientRect(); return [...c.querySelectorAll('[data-node="person"] > *')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < o.left || r.right > o.right || r.top < o.top || r.bottom > o.bottom; }).map((e) => e.textContent); });
+    if (cut.length) throw new Error(`names cut off at the edge: ${cut.join(", ")}`);
+    if (!(await people.count())) throw new Error("nobody who signed shows");
     await card.getByText("Show as a list").click();
     const list = card.locator("[data-proof-graph-list]");
     await list.getByRole("link", { name: "Static fire at 1.2 kN" }).waitFor({ timeout: 5000 });
@@ -188,7 +186,11 @@ const rid = `vrev-${Date.now()}`;
     const res = await anon.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
     if (!res || res.status() !== 200 || /\/login/.test(anon.url())) throw new Error(`signed out, the shared graph didn't open (${res && res.status()} ${anon.url()})`);
     await anon.getByRole("heading", { level: 1, name: /^Ben/ }).waitFor({ timeout: 15000 });
-    if (!(await anon.locator('[data-proof-graph] svg[data-proof-graph-svg="phone"]').isVisible())) throw new Error("no phone graph");
+    if (!(await anon.locator('[data-proof-graph] [data-node="result"]').first().isVisible())) throw new Error("no brain on a phone");
+    // Signed out, it still answers, from the record alone.
+    await anon.getByRole("textbox", { name: /^Ask / }).fill("Have they run a static fire?");
+    await anon.keyboard.press("Enter");
+    await anon.locator("[data-brain-answer]").getByRole("link", { name: /Static fire at 1\.2 kN/ }).waitFor({ timeout: 20000 });
     const wide = await anon.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth);
     if (wide > 1) throw new Error(`scrolls sideways by ${wide}px`);
     if ((await anon.content()).includes("Private milestone")) throw new Error("a private milestone leaked onto the public graph");
@@ -202,7 +204,7 @@ const rid = `vrev-${Date.now()}`;
     await card.getByRole("button", { name: "Stop sharing" }).click();
     await card.getByText("Stopped sharing. The link no longer works.").waitFor({ timeout: 15000 });
     await anon.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
-    await anon.getByRole("heading", { name: "No proof graph at this link" }).waitFor({ timeout: 15000 });
+    await anon.getByRole("heading", { name: "No record at this link" }).waitFor({ timeout: 15000 });
   }, page);
 
   await step("hiding the milestone takes its page down at once", async () => {
@@ -213,8 +215,8 @@ const rid = `vrev-${Date.now()}`;
     await anon.getByRole("region", { name: "What next" }).getByRole("link", { name: "Find builders" }).waitFor();
     await go(page, `/u/${ben}`);
     await openLogs(page); // a long log on the profile is folded (FIX-240)
-    const hide = page.getByRole("button", { name: /On your profile · Hide/ });
-    const row = page.locator("li").filter({ hasText: "Static fire at 1.2 kN" }).filter({ has: hide }).last();
+    const row = page.locator('li[id^="milestone-"]').filter({ hasText: "Static fire at 1.2 kN" }).last();
+    await openTools(row);
     await row.getByRole("button", { name: /On your profile · Hide/ }).click();
     await page.getByRole("status").filter({ hasText: "Hidden from your profile." }).first().waitFor({ timeout: 15000 });
     await anon.goto(`${BASE}/v/m1`, { waitUntil: "networkidle" });

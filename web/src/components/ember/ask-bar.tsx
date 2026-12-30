@@ -1,23 +1,29 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AttachButton, AttachedList } from "@/components/copilot/attach";
 import { useProofUpload } from "@/components/projects/use-proof-upload";
 import { usedMedia, wireMedia } from "@/lib/proof-media";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Lookups } from "@/app/(app)/copilot/copilot-client";
 import { EmberReply, Thinking } from "@/components/copilot/reply";
 import { useCopilot } from "@/components/copilot/use-copilot";
 import { Ember } from "@/components/ember/ember";
 import { GlobalSearch } from "@/components/search/global-search";
+import { WorkTrail } from "@/components/copilot/work-trail";
 import type { Proposal, Segment } from "@/lib/copilot-agent";
+import { BUILD_KEY, cleanBuild } from "@/lib/front-door";
+import type { Glance } from "@/lib/link-read";
+import { LOG_HASH, focusLogBox } from "@/lib/log-box";
+import { endsAsking, workCard, workTrail } from "@/lib/work-trail";
 import { saveChat, type SavedMsg } from "@/lib/copilot-chats";
 import { splitNext } from "@/lib/copilot-text";
+import { forHandoff, giveChat, type TorchMsg } from "@/lib/torch-chat";
 import { TORCH_ASK, barHistory, carryOnSteps, followsAfter, pageContext, pickedFrom, type BarTurn } from "@/lib/ember-bar";
 import { ChoiceButtons } from "@/components/copilot/choices";
 import { CARD_LABEL, cardsOf, type CardOutcome, type OfferedChoice } from "@/lib/ember-thread";
+import { cn } from "@/lib/forge";
 import { TorchMeter } from "@/components/copilot/torch-meter";
 
 // The Ask Torch bar, at the top of every signed-in page (the flow redesign,
@@ -35,7 +41,7 @@ import { TorchMeter } from "@/components/copilot/torch-meter";
 
 // `choice`: answers Torch offered as buttons, with the one tapped once the member answers.
 // `follow`: Torch carried on by itself after a yes (`q` is empty when a confirmed card set it going).
-type Turn = { id: number; q: string; text: string; tools: string[]; proposals: Proposal[]; segments: Segment[]; choice?: OfferedChoice; follow?: boolean };
+type Turn = { id: number; q: string; text: string; tools: string[]; proposals: Proposal[]; segments: Segment[]; reads: Glance[]; files: number; choice?: OfferedChoice; follow?: boolean };
 type Done = Record<string, CardOutcome>;
 
 const toBar = (t: Turn, done: Done): BarTurn => ({ q: t.q, text: splitNext(t.text).text, cards: cardsOf(t.proposals, done), ...(t.choice ? { choice: t.choice } : {}), ...(t.follow ? { follow: true } : {}) });
@@ -45,9 +51,17 @@ const toSaved = (turns: Turn[], done: Done): SavedMsg[] => turns.filter((t) => s
   { role: "assistant", content: splitNext(t.text).text, tools: t.tools, cards: t.proposals.map((p) => CARD_LABEL[p.kind]), outcomes: cardsOf(t.proposals, done), ...(t.choice ? { choice: t.choice } : {}) },
 ]);
 
+// What they typed on the landing page before signing up (lib/front-door.ts) is waiting in Home's box.
+const noStore = () => () => {};
+const readBuild = () => { try { return cleanBuild(localStorage.getItem(BUILD_KEY) ?? ""); } catch { return ""; } };
+
 export function AskBar() {
   const path = usePathname();
   const router = useRouter();
+  // Home is this box and your results: there it's larger, and says what to put in it.
+  const home = path === "/feed";
+  const waiting = useSyncExternalStore(noStore, readBuild, () => "");
+  const [used, setUsed] = useState(false);
   const { run, busy, error, remaining, stop } = useCopilot();
   // Photos and videos go with every message until a card that carries them is confirmed.
   const up = useProofUpload();
@@ -79,13 +93,13 @@ export function AskBar() {
     // Only exchanges that got an answer carry on; one that failed gives way to the new question.
     const answered = turns.filter((t) => splitNext(t.text).text.trim());
     const before = answered.map((t, i) => (i === answered.length - 1 && t.choice ? { ...t, choice: pickedFrom(t.choice, tapped) } : t));
-    let last: Turn = { id: ++turnId.current, q, text: "", tools: [], proposals: [], segments: [], ...(carry ? { follow: true } : {}) };
+    let last: Turn = { id: ++turnId.current, q, text: "", tools: [], proposals: [], segments: [], reads: [], files: up.media.length, ...(carry ? { follow: true } : {}) };
     setTurns([...before, last]);
     setCarryPaid([]);
     setNotice("");
     let refused = false;
-    const out = await run({ task: "ask", input: q, page: pageContext(path) ?? undefined, history: barHistory(before.map((t) => toBar(t, doneNow.current))), choices: true, ...wireMedia(up.media), ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice) => {
-      last = { ...last, text: full, tools, proposals, segments, ...(choice ? { choice: { options: choice.options } } : {}) };
+    const out = await run({ task: "ask", input: q, page: pageContext(path) ?? undefined, history: barHistory(before.map((t) => toBar(t, doneNow.current))), choices: true, ...wireMedia(up.media), ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice, reads) => {
+      last = { ...last, text: full, tools, proposals, segments, reads, ...(choice ? { choice: { options: choice.options } } : {}) };
       setTurns([...before, last]);
     }, { onRefused: () => { refused = true; } });
     if (refused) {
@@ -104,10 +118,22 @@ export function AskBar() {
     if (r?.id) setChatId(r.id);
   };
   const close = () => { stop(); up.clear(); setTurns([]); setDone({}); setChatId(null); setCarryPaid([]); setNotice(""); };
+  // The whole conversation goes to Torch's page, cards and all; it's saved there.
+  const toTorch = () => {
+    const msgs = turns.filter((t) => splitNext(t.text).text.trim() || t.proposals.length).flatMap((t): TorchMsg[] => {
+      const { text, next } = splitNext(t.text);
+      return [{ role: "user", content: t.q, ...(t.follow ? { follow: true } : {}) }, { role: "assistant", content: text, next, tools: t.tools, proposals: t.proposals, segments: t.segments, reads: t.reads, files: t.files, ...(t.choice ? { choice: t.choice } : {}) }];
+    });
+    giveChat({ msgs: forHandoff(msgs, done), done, chatId });
+    router.push(chatId ? `/copilot?chat=${chatId}` : "/copilot");
+    close();
+  };
   const onOutcome = (id: string, o: CardOutcome, settled: boolean) => {
     doneNow.current = { ...doneNow.current, [id]: o };
     setDone((d) => ({ ...d, [id]: o }));
     if (settled && usedMedia(o)) up.clear();
+    // Home lists your results under the box: a card you just confirmed is there at once.
+    if (settled && o.state === "confirmed" && home) router.refresh();
     if (settled && o.state === "confirmed" && o.then) setPendingFollow((p) => ({ id, n: (p?.n ?? 0) + 1 }));
   };
   // A card was confirmed with a next step: carry on, if it's in the newest answer and nothing is running.
@@ -138,13 +164,23 @@ export function AskBar() {
     return () => window.removeEventListener(TORCH_ASK, on);
   }, [router]);
 
+  // Arriving to log work (lib/log-box.ts LOG_HREF): the box is ready to type in.
+  useEffect(() => {
+    const on = () => { if (window.location.hash === LOG_HASH) focusLogBox(); };
+    on();
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, [path]);
+
   // Torch's own page has its composer: a second box to ask in would only compete with it.
   if (path.startsWith("/copilot")) return null;
   return (
-    <div>
-      <GlobalSearch onAsk={(q) => void ask(q)} asking={busy} uploading={up.sending !== null} joined={turns.length > 0} attach={<AttachButton up={up} className="-mr-1" />} />
+    <div className={cn(home && "home-box")}>
+      {home && <p className="mb-3 text-[1.375rem] leading-tight font-[480] tracking-[-0.02em] text-balance sm:text-[1.625rem]">What did you work on?</p>}
+      <GlobalSearch big={home} carried={home && !used ? waiting : ""} onAsk={(q) => { if (waiting) { setUsed(true); try { localStorage.removeItem(BUILD_KEY); } catch {} } void ask(q); }} asking={busy} uploading={up.sending !== null} joined={turns.length > 0} answering={!busy && !!turns.length && !turns.at(-1)!.proposals.length && endsAsking(splitNext(turns.at(-1)!.text).text)} attach={<AttachButton up={up} className="-mr-1" />} />
       <AttachedList up={up} sent={turns.length > 0} className={turns.length > 0 ? "border-x border-line bg-surface px-3 py-2" : "mt-2"} />
-      <AskAnswer turns={turns} busy={busy} error={error} remaining={remaining} chatId={chatId} follows={follows} carryPaid={carryPaid} notice={notice} onAsk={(q, tapped, carry) => void ask(q, tapped, carry)} onClose={close} onOutcome={onOutcome} />
+      {home && !turns.length && <p className="mt-2.5 px-1 text-[13px] leading-relaxed text-muted">Paste a link to a site, repo, doc or video, add a photo, or say it in one sentence. Torch writes it up, and you check it before anyone sees it.</p>}
+      <AskAnswer turns={turns} done={done} busy={busy} error={error} remaining={remaining} follows={follows} carryPaid={carryPaid} notice={notice} onAsk={(q, tapped, carry) => void ask(q, tapped, carry)} onClose={close} onOpen={toTorch} onOutcome={onOutcome} />
     </div>
   );
 }
@@ -152,7 +188,7 @@ export function AskBar() {
 // Torch's answers, hanging from the bar as one piece: each thing you said as a quiet line, Torch's
 // reply beside its mark with the cards to approve, and under the newest its suggested next questions,
 // one tap to ask. A long exchange scrolls inside the panel, so the page under it stays put.
-function AskAnswer({ turns, busy, error, remaining, chatId, follows, carryPaid, notice, onAsk, onClose, onOutcome }: { turns: Turn[]; busy: boolean; error: string; remaining: number | null; chatId: string | null; follows: number; carryPaid: string[]; notice: string; onAsk: (q: string, tapped?: string, carry?: boolean) => void; onClose: () => void; onOutcome: (id: string, o: CardOutcome, settled: boolean) => void }) {
+function AskAnswer({ turns, done, busy, error, remaining, follows, carryPaid, notice, onAsk, onClose, onOpen, onOutcome }: { turns: Turn[]; done: Done; busy: boolean; error: string; remaining: number | null; follows: number; carryPaid: string[]; notice: string; onAsk: (q: string, tapped?: string, carry?: boolean) => void; onClose: () => void; onOpen: () => void; onOutcome: (id: string, o: CardOutcome, settled: boolean) => void }) {
   const reduce = useReducedMotion();
   const scroller = useRef<HTMLDivElement>(null);
   const newest = turns.at(-1)?.id;
@@ -179,14 +215,16 @@ function AskAnswer({ turns, busy, error, remaining, chatId, follows, carryPaid, 
               const live = busy && i === turns.length - 1;
               const lastOne = i === turns.length - 1;
               const { text, next } = splitNext(t.text);
-              const thinking = live && !text && !t.tools.length;
+              const card = workCard(t.proposals);
+              const trail = workTrail({ q: t.q, live, files: t.files, reads: t.reads, tools: t.tools, proposals: t.proposals, outcome: card && done[card.id], asked: t.choice ? !t.choice.picked : endsAsking(text) });
+              const thinking = live && !text && !t.tools.length && !trail;
               return (
                 <div key={t.id} className="border-t border-line first:border-t-0">
                   <p className="truncate px-3 pt-3 pr-12 pb-1 text-sm text-muted sm:px-4 sm:pr-12" title={t.q || undefined}>{t.follow && !t.q ? "Confirmed. Carrying on…" : t.q}</p>
                   <div className="flex gap-3 px-3 pb-4 sm:px-4" aria-live={lastOne ? "polite" : undefined} aria-busy={lastOne ? busy : undefined}>
                     <Ember size={28} mood={thinking ? "thinking" : lastOne && error ? "sleepy" : "idle"} className="mt-0.5" />
                     <div className="min-w-0 flex-1 text-[15px] leading-relaxed whitespace-pre-wrap text-text">
-                      <Lookups tools={t.tools} live={live} />
+                      {trail ? <WorkTrail trail={trail} live={live} /> : <Lookups tools={t.tools} live={live} />}
                       {thinking && <p className="flex items-center gap-2 text-sm text-muted"><Thinking label="Looking at this page" /> Looking at this page…</p>}
                       {(t.text || t.proposals.length > 0) && <EmberReply text={t.text} proposals={t.proposals} segments={t.segments} live={live} inline cardProps={{ onOutcome }} />}
                       {lastOne && error && <p role="alert" className="text-sm text-text-2">{error}</p>}
@@ -210,7 +248,7 @@ function AskAnswer({ turns, busy, error, remaining, chatId, follows, carryPaid, 
           </div>
           {(!busy || remaining !== null) && (
             <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-xs sm:px-4">
-              <Link href={chatId ? `/copilot?chat=${chatId}` : "/copilot"} className="font-medium text-text-2 underline-offset-4 hover:text-text hover:underline">Keep going on Torch&apos;s page</Link>
+              {!busy && <button type="button" onClick={onOpen} className="font-medium text-text-2 underline-offset-4 hover:text-text hover:underline">Open in Torch</button>}
               {remaining !== null && <TorchMeter remaining={remaining} className="ml-auto" />}
             </div>
           )}

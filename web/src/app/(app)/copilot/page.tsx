@@ -19,11 +19,9 @@ export const metadata: Metadata = { title: "Torch" };
 
 export default function CopilotPage({ searchParams }: PageProps<"/copilot">) {
   return (
-    <div className="mx-auto max-w-[92rem]">
-      <Suspense fallback={<Skeleton className="h-[70vh]" />}>
-        <Copilot searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<Skeleton className="h-[70vh]" />}>
+      <Copilot searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -49,7 +47,7 @@ async function Copilot({ searchParams }: { searchParams: PageProps<"/copilot">["
 
 // What Torch can see of your workspace, on the right of the chat (Torch redesign, 2026-11-30): your
 // record's counts, your latest projects and your unread chats, each a link to its place. The same
-// numbers Record and Projects show, so the four places agree.
+// numbers Record and Projects show, so every place agrees.
 async function workspace(supabase: Awaited<ReturnType<typeof getViewer>>["supabase"], uid: string): Promise<Workspace> {
   const { milestones } = await dbFeatures();
   const [projects, signed, waiting, badges] = await Promise.all([

@@ -1,5 +1,7 @@
 # Product audit, December 2026: keep, merge or cut
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for December's keep, merge and cut decisions.
+
 Written 2026-11-29 for Josh and Ian to decide on. **Nothing here has been removed.** Each cut or merge is a Linear issue in Backlog (team Brazework, project Brand & growth, assigned to Josh): BRA-12 to BRA-25.
 
 ## The test

@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { EmptyState, PageHeader, Skeleton } from "@/components/app/page-ui";
 import { Bench, jointsOf, linkJoints } from "@/components/torch/brief-view";
 import { LocalTime } from "@/components/torch/local-time";
-import { MiniSeam, Seam } from "@/components/torch/seam";
+import { Seam } from "@/components/torch/seam";
 import { cn } from "@/lib/forge";
 import { deskOrder, nextUp, readAt, stepOf, toldYou, type DeskRow, type KindStat } from "@/lib/torch/desk";
 import { fieldLabel, type Report } from "@/lib/torch/rules";
@@ -121,7 +121,7 @@ async function Desk() {
   );
 }
 
-/** One candidate, and the one thing to do about them. */
+/** One candidate, and the one thing to do about them. Never how they did: that stays inside the brief. */
 function Row({ c, now }: { c: DeskRow; now: number }) {
   const step = stepOf(c, now), s = STATUS[c.status] ?? STATUS.sent;
   return (
@@ -129,7 +129,6 @@ function Row({ c, now }: { c: DeskRow; now: number }) {
       <Link href={`/employers/interviews/${c.id}`} className="desk-row" data-step={step.id} aria-label={`${c.email}: ${step.label}`}>
         <span className="min-w-0"><span className="block truncate font-medium">{c.title || c.email}</span><span className="block truncate text-[13.5px] text-muted">{c.title ? `${c.email} · ` : ""}{c.role_title}</span>{c.meets_at && <span className="desk-when-in mt-0.5 block text-[13px] text-faint"><LocalTime at={c.meets_at} /></span>}</span>
         <span className="desk-when text-[13.5px] text-muted">{c.meets_at ? <LocalTime at={c.meets_at} /> : `Sent ${shortDay(c.created_at)}`}</span>
-        <span className="desk-bar">{c.answers.length ? <MiniSeam answers={c.answers} /> : null}</span>
         <span className={cn("inline-flex items-center justify-end gap-1 text-[14px]", step.do ? "font-medium text-brand" : "text-muted")}>{step.do ? step.label : s.chip}{step.do && <ChevronRight className="size-4" aria-hidden="true" />}</span>
       </Link>
     </li>

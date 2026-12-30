@@ -10,7 +10,8 @@ import { ConnectDialog } from "@/components/network/connect-dialog";
 import { Avatar } from "@/components/ui";
 import { Ember } from "@/components/ember/ember";
 import { membersLabel, PRIVACY_LABEL } from "@/lib/communities";
-import { ASK_PLACEHOLDER, askShortcut } from "@/lib/ember-bar";
+import { ASK_PLACEHOLDER, HOME_PLACEHOLDER, askShortcut } from "@/lib/ember-bar";
+import { hostOf, linkIn, onlyLink } from "@/lib/link-read";
 import { cn } from "@/lib/forge";
 import { respondToRequest, sendConnectionRequest } from "@/lib/network";
 import { searchForge, type CommunityHit, type PersonHit, type SearchResults } from "@/lib/search";
@@ -20,13 +21,15 @@ import { searchForge, type CommunityHit, type PersonHit, type SearchResults } fr
 // Press "/" anywhere to jump to it. Inside the Ask Torch bar (components/ember/ask-bar.tsx) it gets
 // `onAsk`: then Enter, and the "Ask Torch" row, ask Torch right here instead of opening a page.
 // `joined`: Torch's answer hangs from the bar (ask-bar.tsx), so the bar's lower corners square off.
-export function GlobalSearch({ onAsk, asking = false, joined = false, attach, uploading = false }: { onAsk?: (text: string) => void; asking?: boolean; joined?: boolean; attach?: React.ReactNode; uploading?: boolean } = {}) {
+export function GlobalSearch({ onAsk, asking = false, joined = false, attach, uploading = false, big = false, carried = "", answering = false }: { onAsk?: (text: string) => void; asking?: boolean; joined?: boolean; attach?: React.ReactNode; uploading?: boolean; answering?: boolean; big?: boolean; carried?: string } = {}) {
   const router = useRouter();
   const path = usePathname();
   const listId = useId();
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [q, setQ] = useState("");
+  // `carried`: words already waiting for them (typed before they signed up), until they type their own.
+  const [typed, setQ] = useState<string | null>(null);
+  const q = typed ?? carried;
   const [open, setOpen] = useState(false);
   const [res, setRes] = useState<SearchResults | null>(null);
   const [loading, start] = useTransition();
@@ -36,7 +39,8 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
   useEffect(() => {
     const query = q.trim();
     latest.current = query;
-    if (query.length < 2) return;
+    // A link is something to read, not a name to look up.
+    if (query.length < 2 || onlyLink(query)) return;
     const t = setTimeout(() => start(async () => {
       const r = await searchForge(query, 5).catch(() => null);
       if (latest.current === query) setRes(r);
@@ -75,12 +79,13 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
   const query = q.trim();
   const showPanel = open && query.length >= 2;
   // Only show answers for what is typed now; anything older reads as still searching.
+  const link = onAsk && onlyLink(query) ? hostOf(linkIn(query)) : "";
   const cur = res && res.query === query ? res : null;
   const nothing = cur && !cur.people.length && !cur.communities.length && !cur.projects.length && !cur.events.length && !cur.posts.length;
   const askInside = (
     <>
       <span className="bg-accent-grad grid size-9 shrink-0 place-items-center rounded-xl text-on-accent"><Sparkles className="size-4" /></span>
-      <span className="min-w-0"><span className="block truncate font-medium">Ask Torch: &ldquo;{query}&rdquo;</span><span className="block text-xs text-faint">{onAsk ? "Answers or drafts for you to approve" : "Answers with clubs, events and people from Brazework"}</span></span>
+      <span className="min-w-0"><span className="block truncate font-medium">{link ? `Read ${link} and fill in a card` : <>Ask Torch: &ldquo;{query}&rdquo;</>}</span><span className="block text-xs text-faint">{link ? "Torch opens the page and writes it up. You check it first" : onAsk ? "Answers or drafts for you to approve" : "Answers with clubs, events and people from Brazework"}</span></span>
       {onAsk && <kbd className="ml-auto hidden font-mono text-[10px] text-faint sm:block" aria-hidden="true">↵</kbd>}
     </>
   );
@@ -96,7 +101,7 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
         role="search"
         aria-label={onAsk ? "Ask Torch or search Brazework" : "Search Brazework"}
         onSubmit={(e) => { e.preventDefault(); if (!query) return; if (onAsk) askHere(); else { setOpen(false); router.push(`/search?q=${encodeURIComponent(query)}`); } }}
-        className={cn("flex h-10 items-center gap-2.5 rounded-lg border border-line bg-surface px-3 transition hover:border-line-strong focus-within:border-line-strong focus-within:ring-[3px] focus-within:ring-text/8", joined && "rounded-b-none")}
+        className={cn("flex items-center gap-2.5 border border-line bg-surface", big ? "h-14 rounded-2xl pr-2 pl-4" : "h-10 rounded-lg px-3", "transition hover:border-line-strong focus-within:border-line-strong focus-within:ring-[3px] focus-within:ring-text/8", joined && "rounded-b-none")}
       >
         {/* The Torch bar (redesign stage 1): one bar to search, jump anywhere or ask Torch. Typing searches
             right here; the button at the end (or ⌘K) opens the palette, the way into Torch. */}
@@ -110,14 +115,16 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder={onAsk ? ASK_PLACEHOLDER : "Ask Torch, search, or jump anywhere"}
+          placeholder={answering ? "Answer Torch here…" : big ? HOME_PLACEHOLDER : onAsk ? ASK_PLACEHOLDER : "Ask Torch, search, or jump anywhere"}
           autoComplete="off"
           aria-controls={showPanel ? listId : undefined}
-          className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
+          className={cn("min-w-0 flex-1 bg-transparent outline-none", big ? "text-[16px]" : "text-[15px]", " placeholder:text-faint [&::-webkit-search-cancel-button]:hidden")}
         />
         {/* Hand Torch a photo or video of the work with what you did. */}
         {attach}
-        {q ? (
+        {big && q ? (
+          <button type="submit" disabled={uploading || asking} aria-label="Give it to Torch" className="btn-ink inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium">Write it up</button>
+        ) : q ? (
           <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} aria-label="Clear search" className="grid size-7 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
         ) : (
           <button type="button" onClick={() => window.dispatchEvent(new Event("forge:palette"))} aria-label={onAsk ? "Jump anywhere (Command K)" : "Ask Torch, or jump anywhere (Command K)"}
@@ -140,7 +147,7 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
             <p className="sr-only" aria-live="polite">
               {cur ? `${cur.people.length} people, ${cur.communities.length} communities, ${cur.projects.length} projects, ${cur.events.length} events, ${cur.posts.length} posts` : "Searching"}
             </p>
-            {!cur && <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> Searching…</div>}
+            {!cur && !link && <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> Searching…</div>}
             {(onAsk || cur?.question) && askRow}
             {cur && cur.topics.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2 pb-1">

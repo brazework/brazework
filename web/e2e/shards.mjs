@@ -59,6 +59,8 @@ export const browser = [
   { file: "e2e/zn-view-only.cjs", shard: "b5" },
   { file: "e2e/zp-post-files.cjs", shard: "b4" },
   { file: "e2e/zq-club-projects.cjs", shard: "b2" },
+  { file: "e2e/zr-opportunities.cjs", shard: "b3" },
+  { file: "e2e/zt-career.cjs", shard: "b4" },
   { file: "e2e/zt-progress.cjs", shard: "b6" },
   { file: "e2e/zv-project-steps.cjs", shard: "b2" },
   { file: "e2e/zs-sponsors.cjs", shard: "b1" },

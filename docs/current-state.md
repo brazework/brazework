@@ -1,5 +1,7 @@
 # Brazework: current state (2026-11-09)
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for the codebase as it was on 9 November.
+
 A map of what exists today, for restructuring the product around one loop:
 **Join a club → post what you're building → your club verifies it → it becomes proof on your profile → companies find you.**
 

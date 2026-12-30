@@ -20,7 +20,7 @@ import { ClubPictureButton } from "../../communities/_components/club-picture-bu
 import { inLog, withHost, type HostedEvent } from "@/lib/events";
 import { requestTime } from "@/lib/forge";
 import { EventCard } from "../../events/event-card";
-import { CalendarImport, EventEditor, EventRow } from "../../org/org-client";
+import { CalendarImport, EventEditor, EventRow } from "@/app/(company)/org/org-client";
 import { CommunityComposer, HeldActions, JoinButton, ModRemove } from "./community-client";
 import { dbFeatures, eventWithHost, postSelect } from "@/lib/db-features";
 import Image from "next/image";
@@ -129,16 +129,20 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
     { n: joinReqs.count ?? 0, label: "join requests", one: "join request", href: `/c/${c.id}/manage?tab=requests`, show: can(role, "approve") },
     { n: (held.data ?? []).length, label: "held posts to review", one: "held post to review", href: `/c/${c.id}?tab=held`, show: isMod },
   ].filter((t) => officer && t.show && t.n > 0);
+  // Nothing empty on show: events and the chat appear once the club uses them. Officers always see them,
+  // because they're the ones who start them; a link straight to the tab still opens it.
+  const showEvents = events.length > 0 || canHost || tab === "events";
+  const chatOpen = me && groupChats && (rank(role) >= 2 || !!(await supabase.from("chats").select("id").eq("community_id", id).limit(1)).data?.length);
   const kind = c.type === "study" ? "Study group" : "Club";
   return (
     <>
       {/* Clubs redesign (2026-11-30): the workspace bar, then the club in one compact row, its numbers
           as a ledger, and two columns: what to do and the club's feed on the left, who's building and
           what's been signed on the right. No tall banner; a cover photo, if the club has one, is a slim band. */}
-      <PlaceBar place="clubs" label="Clubs" crumbs={[{ label: "Your clubs", href: "/communities" }, { label: c.name }]}
+      <PlaceBar place="opportunities" label="Opportunities" crumbs={[{ label: "Your groups", href: "/communities" }, { label: c.name }]}
         actions={<>
           <CopyLink path={`/c/${c.id}`} label="Share" className="h-8 rounded-md px-2.5 text-[13px] font-medium [&_svg]:size-3.5" />
-          {me && groupChats && (
+          {chatOpen && (
             <form action={openClubChat.bind(null, c.id)}>
               <button className={btnCls}><MessagesSquare /> Club chat</button>
             </form>
@@ -195,7 +199,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
         ...(msOn ? [{ label: "Signed this term", value: verifiedTerm ?? 0, tone: (verifiedTerm ?? 0) > 0 ? ("ok" as const) : undefined, hint: "Work its officers signed" }] : []),
         ...(officer && msOn ? [{ label: "To verify", value: toVerify.count ?? 0, href: `/c/${c.id}/manage?tab=verify`, tone: (toVerify.count ?? 0) > 0 ? ("wait" as const) : undefined, hint: (toVerify.count ?? 0) > 0 ? "Waiting on officers" : "All caught up" }] : []),
         // When, not what: the next event's title stays its own link (To do, the Events tab), so this cell is never mistaken for it.
-        { label: "Coming up", value: upcomingEvents.length, href: `/c/${c.id}?tab=events`, hint: nextEvent ? nextIn(nextEvent.starts_at, now) : "No events planned" },
+        ...(nextEvent ? [{ label: "Coming up", value: upcomingEvents.length, href: `/c/${c.id}?tab=events`, hint: nextIn(nextEvent.starts_at, now) }] : []),
       ]} />
       {typeof sp.chat_error === "string" && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-[13px] text-danger">{sp.chat_error}</p>}
       {sp.joined === "1" && (
@@ -237,7 +241,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
       <div id="club-feed" className="sticky top-[var(--m-top)] z-20 mt-8 scroll-mt-24 bg-bg/85 backdrop-blur md:top-0">
         <Tabs active={tab} tabs={[
           { id: "posts", label: "Posts", href: `/c/${c.id}` },
-          { id: "events", label: "Events", href: `/c/${c.id}?tab=events`, count: upcomingEvents.length },
+          ...(showEvents ? [{ id: "events", label: "Events", href: `/c/${c.id}?tab=events`, count: upcomingEvents.length }] : []),
           ...(isMod ? [{ id: "held", label: "Held for review", href: `/c/${c.id}?tab=held`, count: heldPosts.length }] : []),
           { id: "about", label: "About & rules", href: `/c/${c.id}?tab=about` },
         ]} />
@@ -334,7 +338,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
               <ul className="-mx-1.5 space-y-0.5 text-[13px]">
                 <li><Link href="/projects" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><PenLine className="size-3.5 text-muted" /> Log work for its officers to sign</Link></li>
                 <li><Link href="/profile#proof" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><BadgeCheck className="size-3.5 text-muted" /> Your record</Link></li>
-                <li><Link href={`/c/${c.id}?tab=events`} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><CalendarDays className="size-3.5 text-muted" /> Events</Link></li>
+                {showEvents && <li><Link href={`/c/${c.id}?tab=events`} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><CalendarDays className="size-3.5 text-muted" /> Events</Link></li>}
               </ul>
             </PropertyGroup>
           )}

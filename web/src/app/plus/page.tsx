@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
-import { PageHero } from "@/components/home/page-hero";
+import { PageFilm } from "@/components/film/page-film";
 import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
 import { H2 } from "@/components/landing/sections";
@@ -22,14 +22,14 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
   return (
     <BwSite>
       <main>
-        <PageHero hid="plus-h" title={PLUS.name}
-          lead={<>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and use Torch {EMBER_DAILY_LIMIT.plus} times a day.</>}>
-          <div className="mx-auto w-full max-w-[38rem] px-5 pb-6 sm:px-6"><div>
+        <PageFilm hid="plus-h" build="pcb" title={PLUS.name}
+          lead={<>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and use Torch {EMBER_DAILY_LIMIT.plus} times a day.</>}
+          actions={<a href="#get" className="bw-btn">See the price</a>} />
+          <div id="get" className="mx-auto w-full max-w-[38rem] scroll-mt-24 px-5 pt-8 pb-6 sm:px-6"><div>
             <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
               <Plus searchParams={searchParams} />
             </Suspense>
           </div></div>
-        </PageHero>
         <Shows />
         <div aria-hidden="true" className="h-20 sm:h-28" />
         <Cta title="Free stays free, forever." body="Your record, signature requests, clubs and the tools that connect your AI. Companies can find you through the signed work you choose to share.">
@@ -50,11 +50,9 @@ const DIFF = [
 // The price and the one button, for whoever is looking.
 async function Plus({ searchParams }: { searchParams: PageProps<"/plus">["searchParams"] }) {
   const welcome = (await searchParams).welcome === "1";
-  const { supabase, user, profile } = await getViewer();
+  const { supabase, user } = await getViewer();
   const has = user && (await dbFeatures()).money ? Boolean((await supabase.rpc("has_plus")).data) : false;
   const onSale = plusOnSale();
-  // Students never pay (founders, 2026-11-26): Plus is for professionals and independent builders.
-  const studying = profile?.account_type === "student";
   const yearly = onSale && plusYearlyOnSale();
   const tier = PLUS_TIER;
   return (
@@ -67,8 +65,6 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/plus">["search
       <div className="mt-8">
         {has ? (
           <p role="status" className="flex items-start gap-2 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> {welcome ? "Welcome to Plus. It's on your account now." : "You have Plus."} <Link href="/dashboard" className="font-medium underline-offset-4 hover:underline">See who looked</Link></p>
-        ) : studying ? (
-          <p role="status" className="flex items-start gap-2 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> Students never pay. Your record, every signature, your clubs and being found are free for good. Plus is for professionals and independent builders.</p>
         ) : user ? (
           yearly ? (
             <div className="flex flex-wrap gap-3">
@@ -81,8 +77,8 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/plus">["search
         ) : (
           <Link href="/login?next=/plus" className="inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90">{onSale ? `Log in to get ${PLUS.name}` : "Log in to join the waitlist"}</Link>
         )}
-        {!has && !studying && !onSale && <p className="mt-3 text-sm text-muted">{PLUS.name} opens soon. Join the waitlist and we&apos;ll email you, at the launch price.</p>}
-        {!has && !studying && onSale && <p className="mt-3 text-sm text-muted">Cancel anytime, from Settings. Your record stays yours either way.</p>}
+        {!has && !onSale && <p className="mt-3 text-sm text-muted">{PLUS.name} opens soon. Join the waitlist and we&apos;ll email you, at the launch price.</p>}
+        {!has && onSale && <p className="mt-3 text-sm text-muted">Cancel anytime, from Settings. Your record stays yours either way.</p>}
       </div>
     </div>
   );

@@ -2,10 +2,6 @@
    field picker, the candidate's routes, and small grids. Everything here uses the homepage's tokens, so light
    and dark follow the theme. */
 
-/* Over the band, a page's buttons are white and outlined. */
-.bw-page-hero .bw-forge .bw-btn { color: var(--ink); background: linear-gradient(180deg, #fff, #f6e9dd); box-shadow: 0 0 0 1px rgb(255 170 110 / 0.22), 0 18px 40px -16px rgb(0 0 0 / 0.7); }
-.bw-page-hero .bw-forge .bw-btn-ghost { color: #fff8f1; background: transparent; box-shadow: inset 0 0 0 1px rgb(255 200 160 / 0.38); }
-.bw-page-hero .bw-forge .bw-btn-ghost:hover { background: rgb(255 255 255 / 0.08); }
 .bw-page-lift { position: relative; margin-top: -6rem; }
 @media (min-width: 768px) { .bw-page-lift { margin-top: -8rem; } }
 /* These pages keep the named tabs on every phone; they have no numbered ones. */
@@ -13,7 +9,7 @@
 @media (max-width: 640px) { .bw-page-hero .bw-deck-tabs { display: grid; } }
 
 /* A section with the copper warmth behind it, as behind the homepage's 3D build. */
-.pg-warm { background: radial-gradient(60rem 32rem at 50% 45%, color-mix(in oklab, var(--accent-bw) 10%, transparent), transparent 72%), var(--bw-paper); }
+.pg-warm { background: radial-gradient(60rem 32rem at 50% 45%, color-mix(in oklab, var(--accent-bw) 10%, transparent), transparent 72%); }
 
 /* ---------- /companies ---------- */
 .cd-ask { margin-top: 1.4rem; padding-top: 1.3rem; border-top: 1px solid color-mix(in oklab, var(--accent-bw) 38%, var(--bw-hair)); }

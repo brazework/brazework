@@ -54,14 +54,14 @@ export async function HomePulse() {
             <span className="font-medium text-text">{names.join(", ")}{more > 0 ? ` and ${more} ${more === 1 ? "other" : "others"}` : ""}</span>{" "}
             shared work this month
           </p>
-          <Link href="/feed?tab=latest" className="ml-auto hidden shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline sm:inline">See it all</Link>
+          <Link href="/communities/feed?tab=latest" className="ml-auto hidden shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline sm:inline">See it all</Link>
         </div>
       )}
       {tags.length > 0 && (
         <div className={`flex flex-wrap items-center gap-1.5 xl:hidden ${faces.length ? "mt-2.5 border-t border-line pt-2.5" : ""}`}>
           <span className="mr-1 text-xs text-muted">Trending</span>
           {tags.map(([t, n]) => (
-            <Link key={t} href={`/feed?tab=latest&tag=${encodeURIComponent(t)}`} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-text-2 transition hover:border-line-strong hover:text-text">
+            <Link key={t} href={`/communities/feed?tab=latest&tag=${encodeURIComponent(t)}`} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-text-2 transition hover:border-line-strong hover:text-text">
               #{t} <span className="text-faint tabular-nums">{n}</span>
             </Link>
           ))}

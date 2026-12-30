@@ -1,5 +1,7 @@
 # People and companies on one site
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 **Why:** the live site speaks to people, the Torch version speaks to companies. Josh wants one product that keeps regular users and adds the company side. Built locally first; not shipped.
 
 **What it does**

@@ -93,7 +93,7 @@ async function saved(page, path, text) {
   }, josh);
   await step("Josh posts an update about the project, shared with Rocketry Club", async () => {
     const stamp = Date.now() % 100000;
-    await go(josh, "/feed");
+    await go(josh, "/communities/feed");
     // No dropdown: the post links to your latest project on its own, shown as a chip under the box.
     const linked = josh.getByRole("group", { name: "Linked project" });
     await linked.waitFor({ timeout: 15000 });
@@ -150,8 +150,8 @@ async function saved(page, path, text) {
     const saved = require("child_process").execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -tA", { input: "select evidence || '|' || (evidence_items->0->>'type') || '|' || (evidence_items->1->>'url') from public.milestones where title = 'Measured lift on 3 fin shapes' order by created_at desc limit 1" }).toString().trim();
     if (saved !== "https://github.com/josh/wind-tunnel/commit/3f2a9c1|image|https://youtu.be/fin-shapes-run3") throw new Error(`the photo and both links weren't saved: ${saved}`);
   }, josh);
-  await step("Ben's week on Home says a milestone is waiting for him", async () => {
-    await go(ben, "/feed");
+  await step("Ben's week on Progress says a milestone is waiting for him", async () => {
+    await go(ben, "/dashboard");
     const week = ben.getByRole("region", { name: /Your week/ });
     await week.getByText(/milestones? waiting for you to verify/).waitFor({ timeout: 15000 });
     const href = await week.getByRole("link", { name: /waiting for you to verify/ }).getAttribute("href");
@@ -171,10 +171,11 @@ async function saved(page, path, text) {
     await go(josh, "/notifications");
     await josh.getByText(/verified your milestone/).first().waitFor({ timeout: 15000 });
     await go(josh, `/u/${JOSH}`);
+    await josh.getByRole("tab", { name: /^Signed/ }).click();
     await josh.getByRole("region", { name: "Club-verified work" }).getByText("Measured lift on 3 fin shapes").first().waitFor({ timeout: 15000 });
   }, josh);
   await step("the proof card appears in Ben's feed", async () => {
-    await go(ben, "/feed");
+    await go(ben, "/communities/feed");
     await ben.getByText("Measured lift on 3 fin shapes").first().waitFor({ timeout: 15000 });
   }, ben);
   console.log("page errors:", [...josh.errs, ...ben.errs].slice(0, 5));

@@ -1,7 +1,7 @@
 import { EMBER_CREDIT_COST } from "@/lib/ember-credits";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
-import { PageHero } from "@/components/home/page-hero";
+import { PageFilm } from "@/components/film/page-film";
 import { Questions } from "@/components/home/quiet";
 import { BwSite } from "@/components/home/site";
 import type { Metadata } from "next";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 // with the questions people ask about it folded under each other. In the homepage's look since
 // 2026-12-28. The words and numbers are pricing.ts's; change them there.
 const QUESTIONS: [string, string][] = [
-  ["Do students ever pay?", "No. A student's record, every signature, their clubs and being found by companies are free for good, with no ads. When they graduate they move the account to a personal email and keep everything."],
+  ["Do students have to pay?", "No. A student's record, every signature, their clubs and being found by companies are free for good, with no ads. When they graduate they move the account to a personal email and keep everything. Plus is there for anyone who wants more, students included."],
   ["How much Torch can I use?", `Free includes ${EMBER_DAILY_LIMIT.free} Torch a day, and Plus ${EMBER_DAILY_LIMIT.plus}. A message counts as ${EMBER_CREDIT_COST.ask}. Bigger jobs count a little more: polishing a post, asking in a group, summarizing a chat or organizing a project count ${EMBER_CREDIT_COST.post}, and a project write-up ${EMBER_CREDIT_COST.writeup}. Torch shows what's left today as you use it, and web and iPhone share it. ${EMBER_RESET} Connecting your own AI has no extra Brazework charge. Your AI provider's plan and limits apply.`],
   ["Why do signatures matter?", "A signature shows who reviewed the work and confirmed the result. Employers can see who signed work a member shares."],
   ["Where does sponsorship money go?", "All of it. A chapter sponsorship goes to the club in full, for its builds, events and travel, and Brazework takes none of it. Sponsors pay a separate service fee for setup, coordination and reporting, agreed before anything is charged. Challenge prizes go to the winners in full. Sponsors never choose whose work gets signed."],
@@ -28,8 +28,8 @@ export default function PricingPage() {
   return (
     <BwSite>
       <main>
-        <PageHero hid="pricing-h" title={<>Free for the people who do the work.</>}
-          lead={<>Companies pay to interview and hire. Candidates and students never pay, and professionals can add Plus.</>} />
+        <PageFilm hid="pricing-h" build="bridge" title={<>Free for the people who do the work.</>}
+          lead={<>Companies pay to interview and hire. Your record and signing are always free, and anyone can add Plus.</>} />
         <div className="bw-paper pt-6 pb-20 md:pb-28"><div className="mx-auto w-full max-w-6xl px-5 sm:px-6"><PriceList /></div></div>
         <section aria-labelledby="pricing-questions" className="bw-paper bw-paper-2 py-20 md:py-28">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">

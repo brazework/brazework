@@ -6,7 +6,7 @@
 // profile, no sign-up details) finishes signing up in onboarding under the email form's rules.
 const fs = require("fs");
 const path = require("path");
-const { BASE, step, browser, as, go, hydrated, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, hydrated, summary, toSignup } = require("./lib.cjs");
 const SUPABASE = "http://localhost:54321";
 const ANON = fs.readFileSync(path.join(__dirname, ".anon-key"), "utf8").trim();
 const SERVICE = fs.readFileSync(path.join(__dirname, ".service-key"), "utf8").trim();
@@ -29,7 +29,7 @@ async function providerNewcomer(email, name) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   await step("sign-up and log-in offer the providers switched on in Supabase (GitHub here), not the others", async () => {
-    for (const p of ["/signup", "/login"]) {
+    for (const p of ["/signup?goal=later", "/login"]) {
       await go(page, p);
       await page.getByRole("link", { name: "Continue with GitHub" }).waitFor({ timeout: 15000 });
       if (await page.getByRole("link", { name: /Continue with (Google|LinkedIn)/ }).count()) throw new Error(`${p} shows a provider that isn't on`);
@@ -39,7 +39,7 @@ async function providerNewcomer(email, name) {
 
   // Followed hop by hop over HTTP, so nothing ever reaches GitHub (a browser can't be stopped mid-redirect).
   await step("Continue with GitHub goes to GitHub with Brazework's app, coming back through Supabase", async () => {
-    await go(page, "/signup");
+    await toSignup(page);
     const href = await page.getByRole("link", { name: "Continue with GitHub" }).getAttribute("href");
     if (href !== "/auth/oauth?provider=github&from=signup") throw new Error(`button links to ${href}`);
     // From a club invite link the button carries the code (SignupForm); the start keeps it in a cookie.

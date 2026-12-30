@@ -6,10 +6,10 @@
 // a place on the waitlist. Never call it "Pro": Pro means pro verification, a professional at a
 // verified company signing a milestone (supabase/pro-verification.sql).
 //
-// What Plus is for (founders, 2026-11-26): builders who aren't students (professionals, independent
-// builders) pay to be recognized at work (the review packet: their signed work, ready for a review or
-// promotion) and to see every company that looked. Students never pay: no student price, and checkout
-// refuses a student account (lib/money.ts). Torch: 15 a day free, 50 with Plus, no packs.
+// What Plus is for: anyone who wants more than Free (Josh, 2026-12-30; from 2026-11-26 to then it was closed to
+// students). They pay to be recognized at work (the review packet: their signed work, ready for a review or
+// promotion) and to see every company that looked. One price for
+// everyone, and nobody needs it: the record, signing and clubs are free for good. Torch: 15 a day free, 50 with Plus, no packs.
 
 import { FEATURE_ACCESS } from "@/lib/plans";
 
@@ -32,11 +32,11 @@ export type Tier = {
   short?: string; // the plan's name in /pricing's row of plans on a phone, where the full one won't fit
 };
 
-// Companies first, then the people who do the work (founders, 2026-12-18): students, clubs and signers
-// never pay. Builders who aren't students can add Plus.
+// Companies first, then the people who do the work (founders, 2026-12-18): the record, clubs and
+// signing are free. Anyone can add Plus.
 export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
   { id: "companies", label: "Companies", line: "Interview and hire on real work. Start with a pilot." },
-  { id: "builders", label: "People", line: "Free, always, for everyone who builds. Plus for professionals. Students never pay." },
+  { id: "builders", label: "People", line: "Your record is free, always. Plus is optional, for anyone who wants more." },
 ];
 
 // Companies show no figures on the site (founders, 2026-12-18): a pilot first, then the price is set
@@ -50,7 +50,7 @@ export const TIERS: Tier[] = [
   },
   {
     id: "plus", audience: "builders", name: PLUS.name, price: `$${PLUS.everyoneYear}/yr`,
-    note: `For professionals and independent builders, or $${PLUS.everyone}/mo. Students never pay. Join the waitlist while paid plans are being set up.`,
+    note: `For anyone who wants more, or $${PLUS.everyone}/mo. You never need it to keep a record or get signed. Join the waitlist while paid plans are being set up.`,
     points: [
       "Everything in Free",
       // Free while it's a Plus preview (lib/plans.ts), and the card says so: one word there changes both.

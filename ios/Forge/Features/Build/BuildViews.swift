@@ -21,6 +21,7 @@ struct BuildView: View {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 14) {
           ProjectsHero(builds: builds ?? [], balance: balance, start: { newProject = true }, log: { compose = true })
+            .environment(\.placeParts, .record)
           if let builds {
             if builds.isEmpty {
               EmptyBuilds { newProject = true }
@@ -40,9 +41,10 @@ struct BuildView: View {
             ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 24, style: .continuous).fill(p.surface).frame(height: 190) }
           }
         }
-        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
+        .padding(.horizontal, 16).padding(.bottom, 24)
       }
       .background(p.bg)
+      .placeRoot()
       .navigationTitle("Projects")
       .toolbarVisibility(.hidden, for: .navigationBar)
       .refreshable { await load() }
@@ -164,7 +166,7 @@ struct BuildCard: View {
             }
           }
           if build.counts.verified > 0 {
-            Button { nav.tab = .me } label: { Label("On your record", icon: "checkmark.seal").font(.footnote.weight(.medium)).foregroundStyle(p.text2) }
+            Button { nav.show(.me) } label: { Label("On your record", icon: "checkmark.seal").font(.footnote.weight(.medium)).foregroundStyle(p.text2) }
               .buttonStyle(.plain)
           }
         }

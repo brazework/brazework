@@ -11,9 +11,9 @@ export function ThemeChrome({ landing = false }: { landing?: boolean }) {
     try { localStorage.removeItem("forge-skin"); } catch {}
 
     const paint = () => {
-      // On the marketing pages the bar's tone follows the section under it (nav.tsx sets data-chrome).
-      const ink = landing && d.dataset.chrome === "ink";
-      const bg = ink ? (d.dataset.theme === "dark" ? "#08090a" : "#0f1012") : getComputedStyle(landing ? document.body : d).getPropertyValue("--bg").trim() || getComputedStyle(document.body).backgroundColor;
+      // The marketing pages stand on one ground of their own in dark mode (home.css --bw-ink-color).
+      const css = getComputedStyle(d);
+      const bg = (landing && css.getPropertyValue("--bw-ink-color").trim()) || css.getPropertyValue("--bg").trim() || getComputedStyle(document.body).backgroundColor;
       let metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
       if (!metas.length) { const m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); metas = [m]; }
       // One value for every media variant, so the tint follows Brazework's theme, not just the OS setting.
@@ -21,7 +21,7 @@ export function ThemeChrome({ landing = false }: { landing?: boolean }) {
     };
     paint();
     const mo = new MutationObserver(paint);
-    mo.observe(d, { attributes: true, attributeFilter: ["data-theme", "class", "data-chrome"] });
+    mo.observe(d, { attributes: true, attributeFilter: ["data-theme", "class"] });
     const mq = matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener("change", paint);
     return () => {

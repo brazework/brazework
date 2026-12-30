@@ -21,7 +21,7 @@ struct WeekInput: Hashable, Sendable {
 }
 
 struct WeekGoal: Hashable, Sendable {
-  /// verify, join, project, ask, done, update or share (the web's ids).
+  /// verify, project, ask, done, update or share (the web's ids).
   let id: String
   let text: String
   /// The web's link for it, a path on the site ("/projects", "/c/rkt/manage?tab=verify").
@@ -38,9 +38,8 @@ enum WeekLogic {
     if let v = w.toVerify, v.n > 0 {
       return .init(id: "verify", text: "Verify \(plural(v.n, "milestone")) for your club", href: "/c/\(v.clubId)/manage?tab=verify", action: "Review", done: false)
     }
-    if !w.hasClub { return .init(id: "join", text: "Join your club, so its officers can verify your work", href: "/communities?tab=discover", action: "Find it", done: false) }
     if !w.hasProject { return .init(id: "project", text: "Add what you're building", href: "/projects", action: "Add", done: false) }
-    if !w.hasMilestone { return .init(id: "ask", text: "Ask your club to verify your first milestone", href: "/projects", action: "Ask", done: false) }
+    if !w.hasMilestone { return .init(id: "ask", text: w.hasClub ? "Ask your club to verify your first milestone" : "Ask someone who saw your work to sign it", href: "/projects", action: "Ask", done: false) }
     if shownThisWeek { return .init(id: "done", text: "You've shown your work this week", href: "/profile", action: "", done: true) }
     if let q = w.quietProject { return .init(id: "update", text: "Post an update on \(q.title)", href: "/feed?project=\(q.id)#composer", action: "Post", done: false) }
     return .init(id: "share", text: "Share what you built this week", href: "/feed#composer", action: "Post", done: false)

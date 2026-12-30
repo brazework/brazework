@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { PageFilm } from "@/components/film/page-film";
 import { CompanyDeck } from "@/components/front/company-deck";
 import { CompanyHow } from "@/components/front/company-how";
 import { Cta } from "@/components/front/cta";
@@ -8,7 +9,6 @@ import { FieldAsks } from "@/components/front/field-asks";
 import { InterviewRoom } from "@/components/front/interview-room";
 import { CardPanel } from "@/components/front/panels";
 import { SampleBrief } from "@/components/front/report";
-import { PageHero } from "@/components/home/page-hero";
 import { Questions } from "@/components/home/quiet";
 import { Section } from "@/components/home/section";
 import { BwSite } from "@/components/home/site";
@@ -44,24 +44,33 @@ export default function CompaniesPage() {
   return (
     <BwSite>
       <main>
-        <PageHero hid="top-h" kicker="Better technical interviews" title="Know what to ask."
-          lead={<>Send candidates one link. Torch, our AI, asks about something they built, and your engineer gets the two questions to ask next.</>}
-          actions={<><Link href="/signup?as=hiring" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost">Talk to us</Link></>}>
+        <PageFilm hid="top-h" build="arm" mode="twins" title="Know what to ask."
+          callouts={{ elbow: "“We swapped this gearbox twice.”", grip: "“It kept dropping parts.”", "claim-elbow": "“It just worked.”" }} example="Example answers"
+          lead={<>Send candidates one link. Torch, our AI agent, asks about something they built, and your engineer gets the two questions to ask next.</>}
+          actions={<><Link href="/signup?as=hiring" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost">Talk to us</Link></>}
+          beats={[
+            { say: "Two résumés. The same robot arm.", more: "Both sound right. AI can polish anyone’s first answer." },
+            { say: "So take the work apart.", more: "Torch asks about the choices behind it, and gives your engineer the two questions worth asking." },
+            { say: "Now you know where to dig.", more: "Your team asks, listens and decides. Torch never scores anyone." },
+          ]} />
+
+        <section aria-labelledby="deck-h" className="bw-paper pt-10 md:pt-14">
+          <h2 id="deck-h" className="bw-h2 mx-auto mb-8 max-w-[18ch] px-5 text-center md:mb-10">What your engineer walks in with.</h2>
           <CompanyDeck />
-        </PageHero>
+        </section>
 
         <CompanyHow />
 
-        <Section id="ai" hid="ai-h" tone="warm" title="Who did the work?" lead="Two candidates have the same line on their résumé. AI can help anyone prepare a good first answer. Ask the next two questions and see what changes.">
+        <Section id="ai" hid="ai-h" tone="warm" title="What comes after the first answer?" lead="Two candidates have the same line on their résumé. AI can help anyone prepare a good first answer. Ask the next two questions and see what changes.">
           <InterviewRoom />
           <p className="mx-auto mt-6 max-w-[42rem] text-center text-[14px] leading-relaxed text-pretty text-[var(--bw-muted)]">Example people and answers. Using AI to write is fine, and Brazework never guesses who did. Your engineer listens, and your team decides.</p>
         </Section>
 
-        <Section id="brief" hid="brief-h" tone="two" title="Walk in ready." lead="This is the page your engineer reads before the call. It takes two minutes, even when the work isn’t their field.">
+        <Section id="brief" hid="brief-h" tone="two" title="Walk in ready." lead="This is the page your engineer reads before the call. It’s one page, written for someone whose field is something else.">
           <SampleBrief />
         </Section>
 
-        <Section id="fields" hid="fields-h" title="Pick the kind of work you hire for." lead="Software, hardware, labs and trades. Torch knows what to ask in each.">
+        <Section id="fields" hid="fields-h" title="Pick the kind of work you hire for." lead="Software, hardware, labs and trades. Torch asks about the work in front of it.">
           <FieldAsks />
         </Section>
 

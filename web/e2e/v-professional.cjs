@@ -6,7 +6,7 @@
 // The LinkedIn profile link (Linear FIX-214) is optional (supabase/linkedin-optional.sql, step 87):
 // offered in About you and Settings, never asked for where they ask, removable, kept private.
 const { execSync } = require("child_process");
-const { step, browser, go, closeTour, hydrated, summary } = require("./lib.cjs");
+const { step, browser, go, closeTour, hydrated, summary, toSignup } = require("./lib.cjs");
 // stderr is kept out of the run's output: one step expects the database to refuse, and reads why.
 const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA`, { input: sql, stdio: ["pipe", "pipe", "pipe"] }).toString().trim();
 
@@ -17,7 +17,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   const email = `pat${Date.now() % 100000}@voltline.test`;
 
   await step("sign up as a professional with a work email", async () => {
-    await go(page, "/signup");
+    await toSignup(page);
     await page.fill('input[name="email"]', email); await page.fill('input[name="password"]', "forge-test-pass-1");
     await page.locator('button[type="submit"]').click();
     await page.getByText("Check your inbox").first().waitFor({ timeout: 20000 });
@@ -59,7 +59,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
 
   await step("Today starts with their work: the first-build box, and nothing says to join a club first", async () => {
     await hydrated(page.locator("#first-build"));
-    const text = await page.locator("main").innerText();
+    const text = await page.locator("main:visible").innerText();
     if (/Next: Join your club/.test(text)) throw new Error("Today told a professional to join a club first");
     // Asked about their work, not a semester or a club (lib/front-door.ts firstBuildCopy).
     await page.getByLabel(/^What are you working on, /).waitFor();
@@ -202,7 +202,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   const p2 = await ctx2.newPage(); p2.errs = []; p2.on("pageerror", (e) => p2.errs.push(e.message));
   const email2 = `sky${Date.now() % 100000}@voltline.test`;
   await step("first build as a professional with no link: the last screen never asks for one, and the ask goes", async () => {
-    await go(p2, "/signup");
+    await toSignup(p2);
     await p2.fill('input[name="email"]', email2); await p2.fill('input[name="password"]', "forge-test-pass-1");
     await p2.locator('button[type="submit"]').click();
     await p2.getByText("Check your inbox").first().waitFor({ timeout: 20000 });

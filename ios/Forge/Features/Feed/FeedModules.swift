@@ -91,7 +91,7 @@ struct MessagesCard: View {
             row(e)
           }
           Divider()
-          Button { nav.tab = .messages } label: {
+          Button { nav.show(.messages) } label: {
             HStack { Text("Open Messages").font(.footnote.weight(.semibold)); Icon("arrow.right").font(.caption.weight(.bold)) }
               .foregroundStyle(p.text2).frame(maxWidth: .infinity, minHeight: 40)
           }

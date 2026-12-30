@@ -54,11 +54,11 @@ export const savedMedia = (media: ProofMedia[]): (ProofMedia & { public?: true }
 /** Said wherever a photo or video is added. */
 export const MEDIA_PUBLIC = "Photos and videos show on the public page if you share this once it's signed.";
 
-/** What Torch is told about files handed to it: that they're the proof, and that it hasn't seen them. */
-export function attachedLine(media: ProofMedia[]): string {
+/** What Torch is told about files handed to it: that they're the proof, and whether it can see them. `seen`: how many pictures came with the message (lib/ask-photos.ts). */
+export function attachedLine(media: ProofMedia[], seen = 0): string {
   const n = (t: ProofMedia["type"], word: string) => { const c = media.filter((m) => m.type === t).length; return c ? `${c} ${word}${c === 1 ? "" : "s"}` : ""; };
   const what = [n("image", "photo"), n("video", "video")].filter(Boolean).join(" and ");
-  return what ? `The member attached ${what} of the work. They go on the milestone or signature card by themselves, as its proof, so don't ask for a link. You haven't seen them: never say what they show, and go only by the member's words.` : "";
+  return what ? `The member attached ${what} of the work. They go on the milestone or signature card by themselves, as its proof, so don't ask for a link. ${seen ? `You can see ${seen === media.length ? "them" : `${seen} of them`}${media.some((m) => m.type === "video") ? " (a video as one still picture)" : ""}: use what is plainly there to name the work, and never guess a number, a result, a place or who anyone is from a picture.` : "You haven't seen them: never say what they show, and go only by the member's words."}` : "";
 }
 
 /** The attached files as a request sends them; nothing when there are none. */

@@ -55,7 +55,7 @@ const KB = 1024;
   let firstBytes = 0, gwMark = 0;
   await step("the first page and the photos above the fold are under 300 KB", async () => {
     net.length = 0;
-    await go(page, "/feed?tab=latest");
+    await go(page, "/communities/feed?tab=latest");
     await page.locator("article").first().waitFor({ timeout: 20000 });
     await page.waitForLoadState("networkidle");
     const doc = net.filter((n) => n.type === "document" || (n.type === "fetch" && /\/feed/.test(n.url) && !/feed_page/.test(n.url)));
@@ -118,15 +118,15 @@ const KB = 1024;
     if (!vids.every((x) => x.status === 206)) throw new Error(`video answered ${vids.map((x) => x.status).join(",")} (expected 206 partial content)`);
   }, page);
 
-  await step("back to Home reuses the cached pages (no new feed request)", async () => {
+  await step("back to What's new reuses the cached pages (no new feed request)", async () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     const mark = gw().length;
     const link = page.locator("article a[href^='/post/'], article a[href^='/u/']").first();
     await link.click();
-    await page.waitForURL((u) => !u.pathname.startsWith("/feed"), { timeout: 15000 });
+    await page.waitForURL((u) => !u.pathname.startsWith("/communities/feed"), { timeout: 15000 });
     await page.goBack();
-    await page.waitForURL(/\/feed/, { timeout: 15000 });
+    await page.waitForURL(/\/communities\/feed/, { timeout: 15000 });
     await page.locator("article").first().waitFor({ timeout: 15000 });
     await page.waitForTimeout(1500);
     const again = gw().slice(mark).filter((g) => g.p === "/rest/v1/rpc/feed_page" && g.who === "browser");

@@ -13,7 +13,7 @@ export function useProofUpload() {
   const [media, setMedia] = useState<AddedMedia[]>([]);
   const [sending, setSending] = useState<number | null>(null); // 0 to 1 while a file goes up
   const [error, setError] = useState("");
-  const add = async (files: FileList | null) => {
+  const add = async (files: Iterable<File> | null) => {
     const picked = [...(files ?? [])].slice(0, MAX_PROOF_MEDIA - media.length);
     if (!picked.length) return;
     setError("");

@@ -106,14 +106,14 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
           your clubs as a balance (how many, what's on this week, what waits on you) with the two
           things you do here. Finding and starting a club each have a way back. */}
       <div data-tour="clubs">
-        <PageHero className="mb-12" eyebrow={profile.field || "Clubs"} title={tab === "discover" ? "Find a club" : tab === "create" ? "Start a club" : "Your clubs"}
-          sub={tab === "mine" ? "Your chapter, team or lab: what's happening, what's next, and what waits on you." : tab === "discover" ? "Clubs in your field first, then the biggest." : "For the chapter, team or lab that isn't here yet."}>
+        <PageHero className="mb-12"  title={tab === "discover" ? "Find a club" : tab === "create" ? "Start a club" : "Your groups"}
+          sub={tab === "mine" ? "The clubs, teams and labs you build with. The people here saw your work, so they're who can sign it." : tab === "discover" ? "Clubs in your field first, then the biggest." : "For the chapter, team or lab that isn't here yet."}>
           {tab === "mine" ? (
             <HeroBalance ariaLabel="Your clubs this week" label={joined.length === 1 ? "Club you're in" : "Clubs you're in"} value={joined.length}
               beside={faces.length > 0 && <span aria-hidden="true" className="mb-1.5 flex -space-x-2">{faces.map((m) => <Avatar key={m.uid} first={m.first} last={m.last} src={m.avatar} size={30} className="ring-2 ring-surface" />)}</span>}
               stats={[
                 { value: weekPosts || "No", label: `post${weekPosts === 1 ? "" : "s"} this week` },
-                { value: upcoming || "No", label: `event${upcoming === 1 ? "" : "s"} coming up` },
+                ...(upcoming ? [{ value: upcoming, label: `event${upcoming === 1 ? "" : "s"} coming up` }] : []),
                 ...(toSign ? [{ value: toSign, label: "waiting for your signature", tone: "wait" as const }] : []),
               ]}
               actions={<>

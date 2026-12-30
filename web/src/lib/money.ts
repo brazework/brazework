@@ -10,7 +10,7 @@ import { SALES, SALES_KINDS } from "@/lib/pricing";
 import { notifySales } from "@/lib/sales-alert";
 import { getViewer } from "@/lib/supabase/server";
 
-// Money paths (supabase/money.sql, lib/pricing.ts): Plus for builders who aren't students, search seats for verified
+// Money paths (supabase/money.sql, lib/pricing.ts): Plus for anyone who wants it, search seats for verified
 // companies, and requests (a pilot, sponsoring a chapter or a challenge, a school's demo) that land in
 // the founders' admin queue. Stripe Checkout through lib/billing.ts when its keys and prices are set;
 // until then, a request the founders answer. Nobody types an email address: requests carry the
@@ -30,8 +30,7 @@ export async function startPlus(yearly = false): Promise<MoneyState> {
   if (!(await dbFeatures()).money) return { ok: false, message: "Plus isn't open yet. Try again soon." };
   const { data: has } = await supabase.rpc("has_plus");
   if (has) return { ok: true, message: "You already have Plus." };
-  // Students never pay (founders, 2026-11-26): no checkout and no waitlist for a student account.
-  if (profile.account_type === "student") return { ok: false, message: "Students never pay on Brazework. Plus is for professionals and independent builders." };
+  // Plus is open to anyone, a student included, at the one price (Josh, 2026-12-30). Nothing you need is behind it.
   if (plusOnSale()) {
     const priceEnv = plusPriceEnv({ student: false, yearly: yearly === true });
     const pay = await billing().checkout({

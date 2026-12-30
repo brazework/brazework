@@ -1,5 +1,6 @@
 // What Brazework costs (lib/pricing.ts): one config for /pricing and /plus. Run: npm test
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { AUDIENCES, PLUS, PLUS_TIER, SALES, SALES_KINDS, TIERS, tiersFor } from "@/lib/pricing";
 
@@ -14,14 +15,15 @@ test("every audience has two or three tiers and exactly one primary call to acti
   }
 });
 
-test("companies come first, students and clubs never pay, Plus is for other builders, and every /book link is a kind the database accepts", () => {
+test("companies come first, the record and clubs are free, Plus is for anyone who wants it, and every /book link is a kind the database accepts", () => {
   assert.deepEqual(AUDIENCES.map((a) => a.id), ["companies", "builders"]);
-  // People: Free and Clubs cost nothing; Plus is the one paid card, for builders who aren't students.
+  // People: Free and Clubs cost nothing; Plus is the one paid card, open to anyone, at one price.
   for (const t of tiersFor("builders").filter((t) => t.id !== "plus")) assert.match(t.price, /^(\$0|Free)$/, t.id);
   assert.deepEqual(tiersFor("builders").map((t) => t.id), ["free", "plus", "clubs"]);
   assert.equal(PLUS_TIER.cta.href, "/plus");
-  assert.match(PLUS_TIER.note, /Students never pay/);
-  assert.ok(!("student" in PLUS) && !("studentYear" in PLUS), "no student price: students never pay");
+  assert.match(PLUS_TIER.note, /For anyone who wants more.*never need it/);
+  for (const f of ["lib/money.ts", "app/plus/page.tsx"]) assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /account_type/, `${f}: Plus isn't closed to students`);
+  assert.ok(!("student" in PLUS) && !("studentYear" in PLUS), "one price for everyone");
   // Interviews start in the product; hiring and sponsorship start with a call.
   assert.ok(tiersFor("companies").every((t) => t.cta.href.startsWith("/book?kind=") || t.cta.href === "/signup?as=hiring"));
   for (const t of TIERS) {

@@ -13,13 +13,13 @@ import { Seal } from "./braid";
 // the work itself, which goes along to sign-up when they press the button (lib/front-door.ts).
 const WORK = "Made our robot arm 2.3 seconds faster per part", SIGNER = "Dana Ruiz";
 const SIDES = [
-  { id: "people", tab: "I build things", play: "Try it. Type something you built, then a name to sign it.", more: "Free for students and clubs. Professionals start free.",
+  { id: "people", tab: "I build things", play: "Try it. Type something you built, then a name to sign it.", more: "Your record is free, always. Plus is optional.",
     steps: [["Save what you built", "A project, a repair, a result at work. Add a photo, a file or a link as proof."],
       ["Someone who saw it signs", "A professor, coworker or manager gets an email, reads it and types their name. No account needed."],
       ["Share one link", "Put it on LinkedIn, your résumé or an application. Anyone can open it and see who signed."]] },
   { id: "companies", tab: "I’m hiring", play: "Try it. Pick who you’re interviewing.", more: "Start with a 90-day pilot around one open role.",
     steps: [["Send candidates one link", "It goes out with your interview invite. They need no account, and it’s free for them."],
-      ["Torch asks about their work", "Torch is our AI. It asks three questions about one thing they built. It never scores anyone."],
+      ["Torch asks about their work", "Torch is our AI agent. It asks three questions about one thing they built. It never scores anyone."],
       ["Walk in knowing what to ask", "Your engineer gets one page: what was explained, what wasn’t, and two questions to ask."]] },
 ] as const;
 
@@ -77,7 +77,7 @@ export function What() {
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
         <div className="mx-auto max-w-[46rem] text-center">
           <h2 id="what-h" className="bw-h2">What is Brazework?</h2>
-          <p className="mx-auto mt-4 max-w-[38rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-pretty text-[var(--bw-muted)]">A record of work you&rsquo;ve really done, signed by someone who saw it. Companies can use it to interview people about that work.</p>
+          <p className="mx-auto mt-4 max-w-[38rem] text-[clamp(1.05rem,1.5vw,1.2rem)] leading-relaxed text-pretty text-[var(--bw-muted)]">Your work, signed by the people who saw it. Try it with something of yours.</p>
           <div role="group" aria-label="Show how it works for" className="bw-what-switch mt-8">
             {SIDES.map((s, i) => <button key={s.id} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{s.tab}</button>)}
           </div>

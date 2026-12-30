@@ -3,8 +3,8 @@
 // 1. /pricing: one primary call to action per audience, and a paid one for each.
 // 2. /book signed out takes a name and work email, no account (BRA-109); signed in, a pilot request lands in the admin
 //    queue with the account's email (none typed), and the founders see it on /admin.
-// 3. /plus: the waitlist, while Plus isn't on sale, for a builder who isn't a student; a student is
-//    told students never pay (2026-11-26).
+// 3. /plus: the waitlist, while Plus isn't on sale, for anyone, a student included
+//    (Josh, 2026-12-30).
 // 4. Dashboard: companies that looked, 7 days on Free; an older look from a verified company is
 //    counted, not named, in one quiet line that links to Plus (plus-teaser.sql).
 // 5. A public club's page offers "Sponsor this chapter" to visitors, not to its members.
@@ -88,29 +88,25 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
       await ben.getByRole("heading", { name: /Companies that looked/ }).waitFor({ timeout: 15000 });
       await ben.getByText("last 7 days").waitFor();
       if (await ben.getByText("Teaser Test Co").count()) throw new Error("Free named a company it should only count");
-      // Ben is a student, and students never pay: no Plus upsell under who looked.
-      if (await ben.getByRole("link", { name: "See who with Plus" }).count()) throw new Error("a student is offered Plus");
+      // Ben is a student, and Plus is open to anyone: the same quiet line everyone gets.
+      await ben.getByRole("link", { name: "See who with Plus" }).waitFor();
     } finally { psql(unseed); }
   }, ben);
 
-  await step("/plus: a student is told students never pay, with nothing to buy", async () => {
-    await go(ben, "/plus");
-    await ben.getByText(/Students never pay\. Your record, every signature/).waitFor({ timeout: 15000 });
-    if (await ben.getByRole("button", { name: /Join the waitlist|Get Plus/ }).count()) throw new Error("a student can still sign up for Plus");
-  }, ben);
-
-  await step("/plus while it isn't on sale: a builder who isn't a student joins the waitlist", async () => {
-    // Cara, as a professional for this step (restored after), so later journeys see the data they expect.
-    psql("update public.profiles set account_type = 'professional' where id = (select id from auth.users where email = 'cara@forge.test')");
+  await step("/plus while it isn't on sale: a professional is offered the waitlist, and a student joins it", async () => {
+    // Cara, as a professional first and then as the student the account is, so both kinds of account are shown the same way in.
+    const kind = (k) => psql(`update public.profiles set account_type = '${k}' where id = (select id from auth.users where email = 'cara@forge.test')`);
+    const cara = await as(b, "cara@forge.test");
     try {
-      const pro = await as(b, "cara@forge.test");
-      await go(pro, "/plus");
-      await pro.getByRole("button", { name: "Join the waitlist" }).click();
-      await pro.getByText(/on the Plus waitlist/).waitFor({ timeout: 15000 });
-      await pro.context().close();
-    } finally {
-      psql("update public.profiles set account_type = 'student' where id = (select id from auth.users where email = 'cara@forge.test')");
-    }
+      kind("professional");
+      await go(cara, "/plus");
+      await cara.getByRole("button", { name: "Join the waitlist" }).waitFor({ timeout: 15000 });
+    } finally { kind("student"); }
+    await go(cara, "/plus");
+    await cara.getByText(/You never need it to keep a record or get signed/).waitFor({ timeout: 15000 });
+    await cara.getByRole("button", { name: "Join the waitlist" }).click();
+    await cara.getByText(/on the Plus waitlist/).waitFor({ timeout: 15000 });
+    await cara.context().close();
   });
 
   const maya = await as(b, "maya@forge.test");

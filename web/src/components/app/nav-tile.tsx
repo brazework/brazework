@@ -19,8 +19,8 @@ export function NavTile({ icon: Icon, active = false, ember = false, letter, ima
     // row (globals.css .nav-pill) in brazed copper, the one touch of the brand colour in the sidebar.
     <span className={cn(TILE, active ? "text-text" : "text-text-2 group-hover:text-text")}>
       {letter
-        ? <span className={cn("grid size-5 place-items-center rounded-full text-[10px] font-semibold", active ? "nav-gem-on" : "avatar-initials border border-line")}>{letter.slice(0, 1).toUpperCase()}</span>
-        : Icon && <Icon className={cn("icon-duo size-[17px] transition-colors", active && "nav-icon-on")} strokeWidth={active ? 2.1 : 1.8} />}
+        ? <span className={cn("grid size-6 place-items-center rounded-[7px] text-[11px] font-semibold", active ? "nav-gem-on" : "avatar-initials border border-line")}>{letter.slice(0, 1).toUpperCase()}</span>
+        : Icon && <Icon className={cn("icon-duo size-[19px] transition-colors", active && "nav-icon-on")} strokeWidth={active ? 2.1 : 1.8} />}
     </span>
   );
 }

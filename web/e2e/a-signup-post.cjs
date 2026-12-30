@@ -1,12 +1,9 @@
-const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, closeTour, hydrated, summary, toSignup } = require("./lib.cjs");
 const { execSync } = require("child_process");
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 // With no project yet, Home's one box is the first-project question; the log box is a tap away.
 async function openBox(pg) {
-  // Home streams in: wait for whichever of the two boxes it shows.
-  await pg.locator('#create-box, button:has-text("Post an update instead")').first().waitFor({ timeout: 15000 });
-  const instead = pg.getByRole("button", { name: "Post an update instead" });
-  if (await instead.count()) { await hydrated(instead); await instead.click(); }
+  // What's new streams in: wait for the box to post in.
   await pg.locator("#create-box").waitFor({ timeout: 15000 });
 }
 (async () => {
@@ -25,15 +22,25 @@ async function openBox(pg) {
     await page.fill('input[name="birthday"]', birthday);
     await page.getByRole("button", { name: "Continue" }).click();
   }
-  await step("sign-up asks only for an email and a password, step 1 of 5", async () => {
+  await step("sign-up starts with where you're headed, and Back changes it", async () => {
     await go(page, "/signup");
+    const pick = page.getByRole("button", { name: /^A research lab/ });
+    await hydrated(pick);
+    if (await page.locator('input[name="email"]').count()) throw new Error("it asks for an email before the goal");
+    await pick.click();
+    await page.getByRole("heading", { name: "What kind of lab?" }).waitFor();
+    await page.getByRole("button", { name: "Change goal" }).click();
+    await page.getByRole("heading", { name: "Where are you headed?" }).waitFor();
+  }, page);
+  await step("sign-up asks only for an email and a password, step 1 of 5", async () => {
+    await toSignup(page);
     await page.getByText("Step 1 of 5").waitFor();
     for (const gone of ["firstName", "lastName", "birthday"]) if (await page.locator(`input[name="${gone}"]`).count()) throw new Error(`/signup still asks for ${gone}`);
     if (await page.getByRole("button", { name: /^Student/ }).count()) throw new Error("/signup still asks student or professional");
     await page.getByText("Use a personal, work, or school email.").waitFor();
   }, page);
   await step("a student with a personal email can skip their first result and set up a profile instead", async () => {
-    await go(page, "/signup");
+    await toSignup(page);
     await page.fill('input[name="email"]', `sam${Date.now() % 100000}@gmail.com`); await page.fill('input[name="password"]', "forge-test-pass-1");
     await page.locator('button[type="submit"]').click();
     await page.getByText("Check your inbox").first().waitFor({ timeout: 20000 });
@@ -100,12 +107,17 @@ async function openBox(pg) {
     await page.waitForURL(/\/feed/, { timeout: 20000 });
   }, page);
   await closeTour(page);
-  await step("the build typed on the landing page is waiting in the first-build box on Today", async () => {
+  await step("the build typed on the landing page is waiting in the first-build box on Home", async () => {
     await page.waitForFunction((b) => document.querySelector("#first-build")?.value === b, BUILD, { timeout: 15000 });
   }, page);
-  // Home: what needs you and the box to post an update on top, then the community feed, which is
-  // never empty for a new member (2026-11-30: the feed is back under the desk).
-  await step("Home has the box to post an update, then the community feed, never empty for a new member", async () => {
+  // Home is only your own work; posts live under Clubs, in What's new, never empty for a new member.
+  await step("Home is the member's own work: no feed and no box to post in", async () => {
+    await page.getByRole("region", { name: "Your first build" }).waitFor({ timeout: 15000 });
+    if (await page.locator("#create-box").count()) throw new Error("Home still has the box to post an update");
+    if (await page.getByRole("region", { name: "Community" }).count()) throw new Error("Home still has the community feed");
+  }, page);
+  await step("What's new has the box to post an update, then the community feed, never empty for a new member", async () => {
+    await go(page, "/communities/feed");
     await page.getByRole("heading", { name: "Post an update" }).waitFor({ timeout: 10000 });
     for (const tab of ["For you", "Latest", "Following"]) await page.getByRole("link", { name: tab, exact: true }).first().waitFor({ timeout: 10000 });
     await page.getByRole("region", { name: "Community" }).locator("article").first().waitFor({ timeout: 10000 });
@@ -114,6 +126,7 @@ async function openBox(pg) {
   // The first session (Linear BRA-34): the shortest path, build → first milestone → who saw it, is the
   // one next step; the first-five-minutes checklist waits until it's done or skipped.
   await step("Home leads with the first session in three steps, and the checklist waits", async () => {
+    await go(page, "/feed");
     const card = page.getByRole("region", { name: "Your first build" });
     await card.waitFor({ timeout: 15000 });
     const steps = await card.getByRole("list", { name: /Your first build, in three steps/ }).innerText();
@@ -121,6 +134,7 @@ async function openBox(pg) {
     if (await page.getByRole("region", { name: "Get started" }).count()) throw new Error("the checklist shows next to the first-session card");
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
+    await go(page, "/communities/feed");
     await openBox(page);
     const box = page.locator("#create-box");
     await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
@@ -134,18 +148,18 @@ async function openBox(pg) {
   // Your new post shows first in the community feed, so what you posted is right there.
   const yours = (pg) => pg.getByRole("region", { name: "Community" }).locator("article");
   await step("your new post shows first in For you (desktop and phone)", async () => {
-    await go(page, "/feed");
+    await go(page, "/communities/feed");
     const first = await yours(page).first().innerText();
     if (!first.includes("Hello Brazework! Thanks")) throw new Error("first post is: " + first.slice(0, 80));
     const phone = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, storageState: await page.context().storageState() });
     const pp = await phone.newPage();
-    await go(pp, "/feed");
+    await go(pp, "/communities/feed");
     const firstPhone = await yours(pp).first().innerText();
     await phone.close();
     if (!firstPhone.includes("Hello Brazework! Thanks")) throw new Error("phone first post is: " + firstPhone.slice(0, 80));
   }, page);
   await step("the feed's Signed work filter shows only signed work, never plain posts", async () => {
-    await go(page, "/feed");
+    await go(page, "/communities/feed");
     await page.locator("summary[title=\"Filter the feed\"]").first().click();
     await page.getByRole("link", { name: "Signed work", exact: true }).click();
     await page.waitForURL(/[?&]kind=signed/, { timeout: 15000 });
@@ -155,7 +169,7 @@ async function openBox(pg) {
     if (plain.length) throw new Error(`a plain post shows under Signed work: ${plain[0].slice(0, 80)}`);
     if (cards.some((t) => t.includes("Hello Brazework! Thanks"))) throw new Error("the new post shows under Signed work");
     if (!cards.length) await page.getByText("No signed work here yet").waitFor();
-    await go(page, "/feed"); // back to the whole feed for the steps that follow
+    await go(page, "/communities/feed"); // back to the whole feed for the steps that follow
   }, page);
   await step("mention renders as a profile link", async () => {
     const href = await page.locator("article a", { hasText: "@Ben Cho" }).first().getAttribute("href");
@@ -208,7 +222,7 @@ async function openBox(pg) {
     const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
     const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
     require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
-    await go(page, "/feed");
+    await go(page, "/communities/feed");
     await openBox(page);
     await page.locator('input[type="file"][accept^="image"]:not([aria-label$="for Torch"])').first().setInputFiles(file);
     const prompt = page.getByRole("button", { name: "Add description" });
@@ -237,9 +251,9 @@ async function openBox(pg) {
     fs.writeFileSync(file, Buffer.concat([clip, pad]));
     const resumable = [];
     page.on("request", (r) => { if (r.url().includes("/storage/v1/upload/resumable")) resumable.push(r.method()); });
-    await go(page, "/feed");
+    await go(page, "/communities/feed");
     await openBox(page);
-    // Home streams its stream above the composer, so wait for the composer itself to hydrate before
+    // The page streams in, so wait for the composer itself to hydrate before
     // picking the file (go() only waits for the first input on the page, the Ask Torch bar).
     await hydrated(page.locator("#create-box"));
     await page.locator('input[type="file"][accept^="video"]').first().setInputFiles(file);

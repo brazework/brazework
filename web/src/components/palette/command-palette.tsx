@@ -1,7 +1,8 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Building2, CalendarDays, FolderGit2, MessageSquare, PenLine, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { openLogBox } from "@/lib/log-box";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
 
@@ -11,7 +12,6 @@ type Item = { id: string; label: string; hint?: string; icon: typeof Search; run
 
 export function CommandPalette() {
   const router = useRouter();
-  const path = usePathname();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
@@ -36,7 +36,7 @@ export function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     const text = q.trim();
     const actions: Item[] = [
-      { id: "post", label: "Log work", hint: "What did you build today?", icon: PenLine, run: () => { setOpen(false); if (path === "/feed") window.dispatchEvent(new Event("forge:compose")); else router.push("/feed#composer"); } },
+      { id: "post", label: "Log work", hint: "What did you build today?", icon: PenLine, run: () => { setOpen(false); requestAnimationFrame(() => openLogBox(router.push)); } },
       { id: "project", label: "Add a project", icon: FolderGit2, run: go("/projects") },
       { id: "verify", label: "Ask your professor or club to verify a milestone", icon: BadgeCheck, run: go("/projects") },
       { id: "clubs", label: "Find a club", icon: Users, run: go("/communities?tab=discover") },
@@ -53,7 +53,7 @@ export function CommandPalette() {
     ] : [{ id: "ask-empty", label: "Ask Torch anything", hint: "Plan a meeting, draft an update, find people", icon: Sparkles, run: go("/copilot") }];
     return [...typed, ...match];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, path]);
+  }, [q]);
   const sel = Math.min(i, items.length - 1);
 
   return (

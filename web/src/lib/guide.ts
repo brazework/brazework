@@ -31,17 +31,16 @@ export async function loadGuide(): Promise<Guide | null> {
   const rows = (memberships.data ?? []) as unknown as { role: string; communities: Club | Club[] | null }[];
   const mine = rows.flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []).map((c) => ({ ...c, role: r.role })));
   const ms = (milestones.data ?? []) as { status: string }[];
-  // Students, and anyone in a club, get the club's steps; someone working with no club starts with the work (lib/guide-steps.ts).
+  // Anyone in a club can ask it to sign; anyone else asks a person who saw the work (lib/guide-steps.ts).
   const student = profile.account_type !== "professional";
-  const byClub = clubPath({ student, inClub: mine.length > 0 });
+  const byClub = clubPath({ inClub: mine.length > 0 });
 
   const member: GuideStep[] = [
     ...(f.media ? [{ id: "photo", label: "Add a profile photo", done: !!p.avatar_path, href: "/profile", why: "People and clubs recognize you faster with a face." }] : []),
     { id: "headline", label: "Write your headline", done: !!p.headline?.trim(), href: "/settings#profile", why: "It's the first line everyone reads about you.", ask: `Suggest three sharp profile headlines for me, ${describeMember(p.field, student)}. Ask me what I'm working on if you need to.` },
     { id: "interests", label: "Pick at least 3 interests", done: (p.interests ?? []).length >= 3, href: "/settings#profile", why: "They decide what For you shows and who finds you." },
-    ...(byClub ? [{ id: "club", label: "Join your club", done: mine.length > 0, href: "/communities?tab=discover", why: "Clubs are where your work gets seen and verified.", ask: "Which clubs on Brazework fit me best, and why?" }] : []),
     { id: "project", label: "Add a project", done: (projects.count ?? 0) > 0, href: "/profile#projects", why: "Projects are the heart of your profile.", ask: "Help me turn something I've built into a project: ask me a few questions, then draft a title and a one-line summary." },
-    { id: "post", label: "Share your first post", done: (posts.count ?? 0) > 0, href: "/feed", why: "A post puts your work in front of your field.", ask: "Give me three ideas for a first post about what I'm building, based on my projects." },
+    { id: "post", label: "Share your first post", done: (posts.count ?? 0) > 0, href: "/communities/feed#composer", why: "A post puts your work in front of your field.", ask: "Give me three ideas for a first post about what I'm building, based on my projects." },
     ...(f.milestones ? [
       { id: "ask-verify", label: byClub ? "Ask your club to verify a milestone" : "Ask someone who saw it to verify a milestone", done: ms.length > 0, href: "/profile#projects", why: byClub ? "A club-verified milestone is proof no résumé can fake." : "A milestone signed by a coworker or mentor is proof no résumé can fake.", ask: "Which of my project milestones would make a strong verified milestone, and how should I describe it?" },
       { id: "verified", label: "Get your first verified milestone", done: ms.some((m) => m.status === "verified"), href: "/profile#projects", why: byClub ? "It shows on your profile with your club's name on it." : "It shows on your profile with their name on it." },

@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
+import { dbFeatures } from "@/lib/db-features";
 import { CompanyShell } from "./company-nav";
 import { torchCompany } from "./employers/roles/company";
 
-// The company's side: interviews, the cards people send them, and finding builders. The people's app
+// The company's side: interviews, the cards people send them, finding builders and the company page. The people's app
 // (app/(app)) is one tap away under "Your own side". Each page checks who may see it.
 export default function CompanyLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,6 +19,6 @@ export default function CompanyLayout({ children }: { children: React.ReactNode 
 }
 
 async function Shell() {
-  const { viewer: { user }, company } = await torchCompany();
-  return <CompanyShell company={company?.name ?? null} verified={company?.verification_status === "verified"} email={user?.email ?? ""} />;
+  const [{ viewer: { user }, company, on }, { workChecks }] = await Promise.all([torchCompany(), dbFeatures()]);
+  return <CompanyShell company={company?.name ?? null} interviews={on} checks={workChecks && company?.verification_status === "verified"} verified={company?.verification_status === "verified"} email={user?.email ?? ""} />;
 }

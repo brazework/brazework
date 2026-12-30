@@ -1,13 +1,12 @@
 import { cache } from "react";
 import { dbFeatures } from "@/lib/db-features";
-import type { BadgeKey } from "@/lib/places";
+import type { Badges } from "@/lib/places";
 import { getViewer } from "@/lib/supabase/server";
 
 // What's waiting for you, as the counts shown across the app: on the sidebar's places and on the
 // place tabs inside them (supabase/activity.sql, messages.sql). Remembered for one render (React
 // cache), so the sidebar and the tab row ask the database once between them. Row-level security
 // limits every count to your own rows.
-export type Badges = Record<BadgeKey, number>;
 
 export const loadBadges = cache(async (): Promise<Badges | null> => {
   const { supabase, user } = await getViewer();

@@ -63,7 +63,7 @@ export function TrendingNews({ trending, news, hasInterests }: { trending: [stri
             <ol className="mt-2 flex flex-col">
               {trending.map(([t, n], i) => (
                 <li key={t}>
-                  <Link href={`/feed?tab=latest&tag=${encodeURIComponent(t)}`} className="group flex items-center gap-3 rounded-lg px-1.5 py-1.5 transition hover:bg-hover">
+                  <Link href={`/communities/feed?tab=latest&tag=${encodeURIComponent(t)}`} className="group flex items-center gap-3 rounded-lg px-1.5 py-1.5 transition hover:bg-hover">
                     <span className="w-4 text-[11px] text-faint tabular-nums">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium group-hover:text-text">#{t}</span>
                     <span className="text-[11px] text-faint tabular-nums">{n} {n === 1 ? "post" : "posts"}</span>

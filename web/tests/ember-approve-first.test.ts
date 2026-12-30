@@ -106,11 +106,13 @@ test("milestone drafts never carry a link that isn't real, and wait for proof be
 test("offering answers as buttons never writes: it only hands the buttons to the page", async () => {
   const { db, writes } = readOnlyDb();
   const choices: Choice[] = [];
+  const asked: string[] = [];
   const cards: Proposal[] = [];
-  const exec = makeExec(db, ME, (p) => cards.push(p), (c) => choices.push(c));
-  const r = (await exec("offer_choices", { options: ["Rocketry Club", "A person who saw it"] })) as { shown_to_member?: boolean };
+  const exec = makeExec(db, ME, (p) => cards.push(p), (c, q) => { choices.push(c); asked.push(q); });
+  const r = (await exec("offer_choices", { question: " Who  saw it? ", options: ["Rocketry Club", "A person who saw it"] })) as { shown_to_member?: boolean };
   assert.equal(r.shown_to_member, true);
   assert.deepEqual(choices.map((c) => c.options), [["Rocketry Club", "A person who saw it"]]);
+  assert.deepEqual(asked, ["Who saw it?"], "the question goes with them, for when Torch wrote no words");
   assert.equal(cards.length, 0);
   const bad = (await exec("offer_choices", { options: ["Only one"] })) as { error?: string };
   assert.ok(bad.error, "fewer than two answers is refused");

@@ -9,6 +9,7 @@ import { isWayIn, type WayIn } from "@/lib/signup-path";
 import { rememberedCard } from "@/lib/torch/keep";
 import { SignupForm } from "../forms";
 import { RememberBuild } from "./remember-build";
+import { GoalStart } from "@/components/auth/goal-start";
 import { RememberGoal } from "./remember-goal";
 import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
 
@@ -23,7 +24,8 @@ export default function SignupPage({ searchParams }: PageProps<"/signup">) {
 }
 
 // /signup?invite=<code> (from a club invite link): show which club, and remember it through sign-up.
-// /signup?goal=<kind> (from the landing page's goal picker): remembered for the goal card.
+// /signup on its own: "Where are you headed?" first (components/auth/goal-start.tsx), then this form.
+// /signup?goal=<kind> (from that question, or the landing page's goal picker): remembered through sign-up.
 // /signup?as=hiring (from the company page): a work email, then their company.
 // /signup?card=1 (from a finished interview, lib/torch/keep.ts): the card waiting in this browser.
 // /signup?build=<line> (from the landing page's "What are you building?" box): remembered for Today.
@@ -32,6 +34,8 @@ async function WithInvite({ searchParams }: { searchParams: PageProps<"/signup">
   const oauth = typeof sp.oauth === "string" ? sp.oauth : undefined;
   const card = sp.card === "1" ? await rememberedCard() : null;
   if (card) return <SignupForm providers={providers} oauth={oauth} card={card} />;
+  // Nothing came along: start with where they're headed. "later" is someone who skipped it.
+  if (!sp.goal && !sp.build && !sp.invite && !sp.as && !oauth) return <><ProductHuntWelcome place="signup" /><GoalStart /></>;
   const goal = isGoalKind(sp.goal) ? <RememberGoal goal={sp.goal} /> : null;
   // Shown on the form too ("Starting with …"), so it's plain it came along.
   const typed = typeof sp.build === "string" ? cleanBuild(sp.build) : "";

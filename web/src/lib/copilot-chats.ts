@@ -1,4 +1,5 @@
 "use server";
+import { chatTitle } from "@/lib/torch-chat";
 import { dbFeatures } from "@/lib/db-features";
 import { MAX_CARDS, cardOutcome, offeredChoice, type CardOutcome, type OfferedChoice } from "@/lib/ember-thread";
 import { getViewer } from "@/lib/supabase/server";
@@ -52,7 +53,7 @@ export async function loadChat(id: string): Promise<{ id: string; title: string;
 export async function saveChat(id: string | null, messages: SavedMsg[]): Promise<{ id: string | null; title: string }> {
   const msgs = clean(messages);
   const first = msgs.find((m) => m.role === "user")?.content ?? "";
-  const title = first.replace(/\s+/g, " ").trim().slice(0, 70) || "New chat";
+  const title = chatTitle(first);
   if (!msgs.length || !(await dbFeatures()).copilotChats) return { id: null, title };
   const { supabase, user } = await getViewer();
   if (!user) return { id: null, title };

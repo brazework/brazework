@@ -1,5 +1,5 @@
 "use client";
-import { Briefcase, Building2, LogOut, ReceiptText, Search, User } from "lucide-react";
+import { Briefcase, Building2, ClipboardCheck, LogOut, ReceiptText, Search, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -9,18 +9,19 @@ import { onPage } from "@/lib/nav-match";
 import { rememberSide } from "@/lib/signup-path";
 
 // The company's menu: a sidebar on a wide screen, a top bar and four tabs on a phone.
-export function CompanyShell({ company, verified, email }: { company: string | null; verified: boolean; email: string }) {
+export function CompanyShell({ company, verified, interviews, checks, email }: { company: string | null; verified: boolean; interviews: boolean; checks: boolean; email: string }) {
   const path = usePathname();
-  const on = (href: string) => onPage(path, href) || (href === "/employers/roles" && onPage(path, "/employers/interviews"));
+  const on = (href: string) => (onPage(path, href) && !(href === "/org" && onPage(path, "/org/checks") && !interviews)) || (href === "/employers/roles" && onPage(path, "/employers/interviews"));
   const links = company
     ? [
-        { href: "/employers/roles", label: "Interviews", icon: Briefcase },
-        { href: "/employers/receipts", label: "Cards sent to you", short: "Cards", icon: ReceiptText },
+        // Only what this company can use: interviews and cards once they're on, work checks until then.
+        ...(interviews ? [{ href: "/employers/roles", label: "Interviews", icon: Briefcase }, { href: "/employers/receipts", label: "Cards sent to you", short: "Cards", icon: ReceiptText }]
+          : checks ? [{ href: "/org/checks", label: "Work checks", short: "Checks", icon: ClipboardCheck }] : []),
         ...(verified ? [{ href: "/talent", label: "Find builders", short: "Find", icon: Search }] : []),
         { href: "/org", label: "Company page", short: "Company", icon: Building2 },
       ]
     : [];
-  const home = company ? "/employers/roles" : "/feed";
+  const home = !company ? "/feed" : interviews ? "/employers/roles" : "/org";
   return (
     <>
       <aside className="hidden border-r border-line md:sticky md:top-0 md:block md:h-dvh md:w-60 md:shrink-0">

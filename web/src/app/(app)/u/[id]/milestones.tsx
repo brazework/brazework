@@ -3,11 +3,14 @@ import { proofSource } from "@/lib/proof-source";
 import { localDay } from "@/lib/local-day";
 import { ProofPicker } from "@/components/projects/proof-picker";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Check, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Plus, Scale, Send, Share2, Trash2, UserRound, Users, X, XCircle } from "lucide-react";
+import { BadgeCheck, Check, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Plus, QrCode, Scale, Send, Share2, Trash2, UserRound, Users, X, XCircle } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Celebrate } from "@/components/app/celebrate";
 import { FreshSeal } from "@/components/app/fresh-seal";
+import { ToolMenu } from "@/components/app/tool-menu";
+import { Seal } from "@/components/app/verified-seal";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
 import { mediaUrl } from "@/lib/media";
@@ -18,7 +21,7 @@ import { addMilestone, addMilestoneEvidence, disputeMilestone, removeMilestone, 
 import { approvedLine } from "@/lib/backing";
 import { proofPostText, proofUrl, shareLinks } from "@/lib/proof-card";
 import { PublicLine } from "./public-line";
-import { VerifyLinkButton } from "./verify-link";
+import { VerifyLinkDialog } from "./verify-link";
 import { WelcomeNext } from "./welcome-next";
 import { submitWithoutReset } from "@/lib/submit";
 import { RELATIONSHIPS } from "@/lib/vouch-email";
@@ -63,6 +66,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
   const [patch, setPatch] = useState<Record<string, Partial<Milestone>>>({});
   const [disputing, setDisputing] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const [adding, setAdding] = useState<string | null>(null);
@@ -84,125 +88,128 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
     if (r.ok && r.item) { setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], evidence_items: [...(m.evidence_items ?? []), r.item!] } })); setAdding(null); setEvidenceDraft(""); }
   });
   const refused = (s: Milestone["status"]) => s === "declined" || s === "refused";
+  const date = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  // One result, one status line, one thing to do. The proof is under it, and every other tool is behind "⋯".
   return (
-    <ol className="relative mt-4 flex flex-col gap-3 border-l-2 border-line pl-4">
-      {msg && <li className="text-xs text-muted" role="status">{msg}</li>}
+    <ol className="mt-5 flex flex-col divide-y divide-line border-y border-line">
+      {msg && <li className="py-3 text-[14px] text-muted" role="status">{msg}</li>}
       <AnimatePresence initial={false}>
-        {shown.map((m) => (
-          <motion.li key={m.id} id={milestoneAnchor(m.id)} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className={cn("relative scroll-mt-24", m.status === "pending" && "rounded-xl border border-dashed border-line-strong px-2.5 py-2")}>
-            <span className={cn("absolute top-0.5 -left-[25px] grid size-[18px] place-items-center rounded-full ring-4 ring-surface", m.status === "verified" ? "bg-ok text-white" : m.status === "logged" ? "bg-info text-white" : m.status === "pending" || m.status === "disputed" || m.status === "draft" ? "bg-raised text-muted" : "bg-danger text-white")}>
-              {m.status === "verified" ? <BadgeCheck className="size-3" /> : m.status === "disputed" ? <Scale className="size-3" /> : m.status === "logged" ? <GitMerge className="size-3" /> : m.status === "pending" || m.status === "draft" ? <Clock className="size-3" /> : <X className="size-3" />}
+        {shown.map((m) => {
+          const b = m.status !== "revoked" ? backingOf(m) : null;
+          const canShow = mine(m) && (m.status === "verified" || (m.status === "logged" && !!backingOf(m))) && m.private !== undefined;
+          const canShare = mine(m) && m.shared_at !== undefined && (m.status === "verified" || m.status === "pending" || (m.status === "logged" && !!backingOf(m)));
+          const photos = (m.evidence_items ?? []).filter((e) => e.path && e.type === "image");
+          const videos = (m.evidence_items ?? []).filter((e) => e.path && e.type === "video");
+          const links = (m.evidence_items ?? []).filter((e) => e.url && e.url !== m.evidence);
+          const chip = "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] text-text-2 transition hover:border-line-strong hover:text-text";
+          return (
+          <motion.li key={m.id} id={milestoneAnchor(m.id)} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="relative flex scroll-mt-24 items-start gap-3.5 py-5 has-[[data-tools-open]]:z-20">
+            {/* Colour is only ever proof: the green seal is signed, blue is GitHub, a dashed ring waits. */}
+            <span className="mt-px shrink-0">
+              {m.status === "verified" ? <FreshSeal id={m.id} at={m.reviewed_at}><Seal size={24} /></FreshSeal>
+                : m.status === "logged" && b ? <span className="grid size-6 place-items-center rounded-full bg-info text-white"><GitMerge className="size-3.5" /></span>
+                : m.status === "pending" ? <span className="block size-6 rounded-full border-2 border-dashed border-wait" />
+                : m.status === "disputed" ? <Scale className="size-6 p-0.5 text-muted" />
+                : m.status === "draft" || m.status === "logged" ? <span className="block size-6 rounded-full border-2 border-line-strong" />
+                : <XCircle className="size-6 text-danger" />}
             </span>
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">{m.title}</div>
-                {m.detail && <p className="mt-0.5 text-xs leading-relaxed text-muted">{m.detail}</p>}
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
-                  <span className="text-faint">{day(m.achieved_on)}</span>
-                  {/* The badge: who verified it, their role, the club and when. */}
-                  {m.status === "verified" && m.vouched_by && (
-                    <span className="inline-block max-w-full rounded-lg bg-[color-mix(in_oklab,var(--ok)_14%,transparent)] px-2 py-0.5 font-medium text-ok">
-                      <FreshSeal id={m.id} at={m.reviewed_at}><BadgeCheck className="block size-3" /></FreshSeal>Signed by {m.vouched_by}{m.reviewed_at ? ` · ${new Date(m.reviewed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}
-                    </span>
-                  )}
-                  {m.status === "verified" && !m.vouched_by && (
-                    // Inline text, not flex: on a phone the sentence wraps as one line of text instead of
-                    // splitting into columns (each text piece was its own flex item).
-                    <span className="inline-block max-w-full rounded-lg bg-[color-mix(in_oklab,var(--ok)_14%,transparent)] px-2 py-0.5 font-medium text-ok">
-                      <FreshSeal id={m.id} at={m.reviewed_at}><BadgeCheck className="block size-3" /></FreshSeal>Verified{m.reviewer_name ? ` by ${m.reviewer_name}` : ""}{m.reviewer_role ? ` (${m.reviewer_role})` : ""}{m.community_name && <>, {m.community_id ? <Link href={`/c/${m.community_id}`} className="hover:underline">{m.community_name}</Link> : m.community_name}</>}{m.reviewed_at ? ` · ${new Date(m.reviewed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}
-                    </span>
-                  )}
-                  {m.status === "pending" && <span data-waiting className="inline-flex items-center gap-1 rounded-full border border-dashed border-wait/60 bg-[color-mix(in_oklab,var(--wait)_9%,transparent)] px-2 py-0.5 font-medium text-wait"><Clock className="size-3" /> {m.community_id ? `Waiting for ${m.community_name}` : "Waiting for a signature"}</span>}
-                  {/* Logged with nobody asked (BRA-110). Only the owner ever sees it: visitors get signed and backed work only. */}
-                  {m.status === "draft" && <span data-unsigned className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-muted">{!mine(m) ? "Not signed" : m.show_unsigned ? "Not signed yet · on your profile" : "Not signed yet · only you see it"}</span>}
-                  {/* Show or hide it while it isn't signed (unsigned-shown.sql); signed, the usual control takes over. */}
-                  {mine(m) && (m.status === "draft" || m.status === "pending") && m.show_unsigned !== undefined && (
-                    <button type="button" data-unsigned-toggle onClick={() => start(async () => { const r = await setUnsignedShown(m.id, !m.show_unsigned); setMsg(r.message); if (r.ok) setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], show_unsigned: !m.show_unsigned, ...(m.show_unsigned ? {} : { private: false }) } })); })} className="inline-flex items-center gap-1 text-muted hover:text-text">
-                      {m.show_unsigned ? <><EyeOff className="size-3" /> Hide until it&apos;s signed</> : <><Eye className="size-3" /> Show it as not signed</>}
-                    </button>
-                  )}
-                  {/* Backed by data, never "verified": a different colour, the word "Backed", and what was checked. */}
-                  {backingOf(m) && m.status !== "revoked" && (() => { const b = backingOf(m)!; return (
-                    <a href={b.url} target="_blank" rel="noopener noreferrer" data-backed title={`Checked with GitHub on ${new Date(b.checked_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}: made by this member's own GitHub account.${approvedLine(b) ? " A reviewer approved this pull request on GitHub; that isn't a signature given to Brazework." : ""}`}
-                      className="inline-block max-w-full rounded-lg bg-[color-mix(in_oklab,var(--info)_13%,transparent)] px-2 py-0.5 font-medium text-info hover:underline">
-                      <GitMerge className="mr-1 inline size-3 align-[-2px]" />Backed by GitHub · {backedWhat(b)}{approvedLine(b) && <span data-approved> · {approvedLine(b)}</span>}
-                    </a>
-                  ); })()}
-                  {m.status === "logged" && !backingOf(m) && <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-muted">Logged</span>}
-                  {refused(m.status) && <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] px-2 py-0.5 text-danger"><XCircle className="size-3" /> Not verified by {m.community_name}</span>}
-                  {m.status === "revoked" && <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] px-2 py-0.5 text-danger"><XCircle className="size-3" /> Revoked by {m.community_name}</span>}
-                  {m.status === "disputed" && <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-muted"><Scale className="size-3" /> Disputed · {m.escalated ? "with Brazework admins" : "with the club's owner"}</span>}
-                  {m.evidence && <a href={m.evidence} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-muted hover:text-text"><ExternalLink className="size-3" /> {proofSource(m.evidence)?.label ?? "Evidence"}</a>}
-                  {(m.evidence_items ?? []).filter((e) => e.path && (e.type === "image" || e.type === "video")).map((e) => (
-                    <a key={e.path} href={mediaUrl(e.path!)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-muted hover:text-text"><ExternalLink className="size-3" /> {e.type === "video" ? "Video" : "Photo"}</a>
-                  ))}
-                  {/* Evidence beyond the first link. Anything added after it was signed says so, with the
-                      date, so nobody mistakes it for what the signer saw. */}
-                  {(m.evidence_items ?? []).filter((e) => e.url && e.url !== m.evidence).map((e) => (
-                    <a key={e.url} href={e.url} target="_blank" rel="noopener noreferrer nofollow" data-late={e.after_signing ? "" : undefined} className="inline-flex items-center gap-1 text-muted hover:text-text">
-                      <ExternalLink className="size-3" /> {proofSource(e.url!)?.label ?? "Evidence"}
-                      {e.after_signing && <span className="rounded bg-surface-2 px-1 text-faint">added after signing{e.added_at ? ` · ${new Date(e.added_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}</span>}
-                    </a>
-                  ))}
-                  {canAddEvidence(m) && adding !== m.id && (
-                    <button type="button" onClick={() => { setAdding(m.id); setEvidenceDraft(""); }} className="inline-flex items-center gap-1 font-medium text-text-2 hover:text-text"><Plus className="size-3" /> Add evidence</button>
-                  )}
-                  {mine(m) && (m.status === "verified" || (m.status === "logged" && backingOf(m))) && m.private !== undefined && (
-                    <button type="button" onClick={() => start(async () => { const r = await setMilestoneVisible(m.id, !!m.private); setMsg(r.message); if (r.ok) setPatch((p) => ({ ...p, [m.id]: { private: !m.private } })); })} className="inline-flex items-center gap-1 text-muted hover:text-text">
-                      {m.private ? <><EyeOff className="size-3" /> Only you · Show on profile</> : <><Eye className="size-3" /> On your profile · Hide</>}
-                    </button>
-                  )}
-                  {/* Proof without revealing (redacted-proof.sql): one public line for private signed work. */}
-                  {mine(m) && m.status === "verified" && (m.private || projectPrivate) && m.public_line !== undefined && <PublicLine id={m.id} line={m.public_line} />}
-                  {/* Résumé verify link (verify-links.sql): a public page and QR code for a signed, public milestone. */}
-                  {mine(m) && m.status === "verified" && m.private === false && <VerifyLinkButton id={m.id} title={m.title} signedAt={m.reviewed_at ?? m.achieved_on} />}
-                  {/* Proof cards (FIX-128): share a signed or backed result as a public link. */}
-                  {mine(m) && m.shared_at !== undefined && (m.status === "verified" || m.status === "pending" || (m.status === "logged" && backingOf(m))) && (
-                    <button type="button" onClick={() => setSharing(m.id)} className="inline-flex items-center gap-1 font-medium text-text-2 hover:text-text">
-                      <Share2 className="size-3" /> {m.shared_at ? "Shared · Link" : "Share"}
-                    </button>
-                  )}
-                </div>
-                {adding === m.id && (
-                  <form className="mt-2 flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); addEvidence(m); }}>
-                    <div className="flex gap-2">
-                      <label htmlFor={`ev-${m.id}`} className="sr-only">Evidence link for {m.title}</label>
-                      <input id={`ev-${m.id}`} autoFocus value={evidenceDraft} onChange={(e) => setEvidenceDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setAdding(null)} maxLength={300} placeholder="github.com/you/repo, the Onshape doc, the write-up…" className={cn(inputCls, "h-9 min-w-0 flex-1 text-xs")} />
-                      <Button type="submit" disabled={addPending || !evidenceDraft.trim()}>{addPending && <Loader2 className="size-4 animate-spin" />} Add</Button>
-                      <Button type="button" variant="ghost" onClick={() => setAdding(null)}>Cancel</Button>
-                    </div>
-                    {m.status === "verified" && <p className="text-[11px] text-faint">It&apos;s already signed: the signature stays, and this shows as added after signing.</p>}
-                  </form>
-                )}
-                {/* Whoever logged it asks, even a teammate on a project they don't own (BRA-110). */}
-                {mine(m) && (m.status === "draft" || askedHere.has(m.id)) && (
-                  <div data-ask-later className="[&>div]:mt-2">
-                    <WelcomeNext key={m.id} id={m.id} hasEvidence={hasProof(m)} student={!professional}
-                      onEvidence={(url) => setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], evidence: m.evidence || url } }))}
-                      onSent={() => { setAskedHere((a) => new Set(a).add(m.id)); setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], status: "pending" } })); }} />
-                  </div>
-                )}
-                {refused(m.status) && m.review_note && <p className="mt-1 rounded-lg bg-surface-2 px-2 py-1 text-[11px] text-text-2">&ldquo;{m.review_note}&rdquo;</p>}
-                {m.status === "revoked" && m.revoked_reason && <p className="mt-1 rounded-lg bg-surface-2 px-2 py-1 text-[11px] text-text-2">&ldquo;{m.revoked_reason}&rdquo;</p>}
-                {mine(m) && (refused(m.status) || m.status === "revoked") && (disputing === m.id ? (
-                  <form className="mt-2 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await disputeMilestone(m.id, note); setMsg(r.message); if (r.ok) { setPatch((p) => ({ ...p, [m.id]: { status: "disputed", escalated: false } })); setDisputing(null); setNote(""); } }); }}>
-                    <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} required placeholder="What happened? The club's owner decides first; if they disagree, Brazework admins look at it." className={cn(inputCls, "h-auto resize-none py-2 text-xs")} />
-                    <div className="flex gap-2"><Button type="submit">Send dispute</Button><Button type="button" variant="ghost" onClick={() => setDisputing(null)}>Cancel</Button></div>
-                  </form>
-                ) : (
-                  <button type="button" onClick={() => { setDisputing(m.id); setNote(""); }} className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-text-2 hover:text-text"><Scale className="size-3" /> Dispute this</button>
-                ))}
-              </div>
-              {mine(m) && !["verified", "revoked", "disputed"].includes(m.status) && (
-                <button type="button" aria-label={`Remove milestone ${m.title}`} onClick={() => confirm("Remove this milestone?") && start(async () => { const r = await removeMilestone(m.id); if (r.ok) setGone((g) => new Set(g).add(m.id)); })} className="grid size-7 shrink-0 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-danger">
-                  <Trash2 className="size-3.5" />
-                </button>
+            <div className="min-w-0 flex-1">
+              <div className="text-[17px] leading-snug font-medium tracking-[-0.012em] text-pretty">{m.title}</div>
+              {m.detail && <p className="mt-1 max-w-[62ch] text-[15px] leading-relaxed text-text-2">{m.detail}</p>}
+              <p className="mt-1.5 text-[14px] leading-relaxed">
+                {m.status === "verified" && m.vouched_by && <span className="font-medium text-ok">Signed by {m.vouched_by}{m.reviewed_at ? `, ${date(m.reviewed_at)}` : ""}</span>}
+                {m.status === "verified" && !m.vouched_by && <span className="font-medium text-ok">Verified{m.reviewer_name ? ` by ${m.reviewer_name}` : ""}{m.reviewer_role ? ` (${m.reviewer_role})` : ""}{m.community_name && <>, {m.community_id ? <Link href={`/c/${m.community_id}`} className="hover:underline">{m.community_name}</Link> : m.community_name}</>}{m.reviewed_at ? `, ${date(m.reviewed_at)}` : ""}</span>}
+                {m.status === "pending" && <span data-waiting className="font-medium text-wait">{m.community_id ? `Waiting for ${m.community_name}` : "Waiting for a signature"}</span>}
+                {/* Logged with nobody asked (BRA-110). Only the owner ever sees it: visitors get signed and backed work only. */}
+                {m.status === "draft" && <span data-unsigned className="text-muted">{!mine(m) ? "Not signed" : m.show_unsigned ? "Not signed yet · on your profile" : "Not signed yet · only you see it"}</span>}
+                {m.status === "logged" && !b && <span className="text-muted">Logged</span>}
+                {refused(m.status) && <span className="text-danger">Not verified by {m.community_name}</span>}
+                {m.status === "revoked" && <span className="text-danger">Revoked by {m.community_name}</span>}
+                {m.status === "disputed" && <span className="text-muted">Disputed, {m.escalated ? "with Brazework admins" : "with the club's owner"}</span>}
+                {/* The day it was signed is the date that counts; anything else shows the day it happened. */}
+                {!(m.status === "verified" && m.reviewed_at) && <span className="text-muted">, {day(m.achieved_on)}</span>}
+                {canShow && m.private && <span className="text-muted">. Only you can see this.</span>}
+              </p>
+              {/* Backed by data, never "verified": a different colour, the word "Backed", and what was checked. */}
+              {b && (
+                <a href={b.url} target="_blank" rel="noopener noreferrer" data-backed title={`Checked with GitHub on ${date(b.checked_at)}: made by this member's own GitHub account.${approvedLine(b) ? " A reviewer approved this pull request on GitHub; that isn't a signature given to Brazework." : ""}`}
+                  className="mt-1 inline-block max-w-full text-[14px] font-medium text-info hover:underline">
+                  <GitMerge className="mr-1.5 inline size-4 align-[-3px]" />Backed by GitHub · {backedWhat(b)}{approvedLine(b) && <span data-approved> · {approvedLine(b)}</span>}
+                </a>
               )}
+              {refused(m.status) && m.review_note && <p className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-text-2">&ldquo;{m.review_note}&rdquo;</p>}
+              {m.status === "revoked" && m.revoked_reason && <p className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-text-2">&ldquo;{m.revoked_reason}&rdquo;</p>}
+
+              {/* The proof: photos as photos, everything else as a link that says what it is. */}
+              {photos.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {photos.slice(0, 4).map((e, i) => (
+                    <a key={e.path} href={mediaUrl(e.path!)} target="_blank" rel="noopener noreferrer" aria-label={`Photo ${i + 1} of ${m.title}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2">
+                      <Image src={mediaUrl(e.path!)} alt="" width={288} height={224} sizes="144px" className="h-28 w-36 object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {(m.evidence || videos.length > 0 || links.length > 0 || canShare) && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {canShare && <button type="button" onClick={() => setSharing(m.id)} className={cn(chip, "font-medium text-text")}><Share2 className="size-3.5" /> {m.shared_at ? "Shared · Link" : "Share"}</button>}
+                  {m.evidence && <a href={m.evidence} target="_blank" rel="noopener noreferrer nofollow" className={chip}><ExternalLink className="size-3.5" /> {proofSource(m.evidence)?.label ?? "Evidence"}</a>}
+                  {videos.map((e) => <a key={e.path} href={mediaUrl(e.path!)} target="_blank" rel="noopener noreferrer" className={chip}><ExternalLink className="size-3.5" /> Video</a>)}
+                  {/* Anything added after it was signed says so, with the date, so nobody mistakes it for
+                      what the signer saw. */}
+                  {links.map((e) => (
+                    <a key={e.url} href={e.url} target="_blank" rel="noopener noreferrer nofollow" data-late={e.after_signing ? "" : undefined} className={chip}>
+                      <ExternalLink className="size-3.5" /> {proofSource(e.url!)?.label ?? "Evidence"}
+                      {e.after_signing && <span className="text-muted">added after signing{e.added_at ? ` · ${date(e.added_at)}` : ""}</span>}
+                    </a>
+                  ))}
+                </div>
+              )}
+              {/* Proof without revealing (redacted-proof.sql): one public line for private signed work. */}
+              {mine(m) && m.status === "verified" && (m.private || projectPrivate) && m.public_line !== undefined && <div className="mt-3 text-[14px]"><PublicLine id={m.id} line={m.public_line} /></div>}
+              {adding === m.id && (
+                <form className="mt-3 flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); addEvidence(m); }}>
+                  <div className="flex flex-wrap gap-2">
+                    <label htmlFor={`ev-${m.id}`} className="sr-only">Evidence link for {m.title}</label>
+                    <input id={`ev-${m.id}`} autoFocus value={evidenceDraft} onChange={(e) => setEvidenceDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setAdding(null)} maxLength={300} placeholder="github.com/you/repo, the Onshape doc, the write-up…" className={cn(inputCls, "min-w-48 flex-1")} />
+                    <Button type="submit" disabled={addPending || !evidenceDraft.trim()}>{addPending && <Loader2 className="size-4 animate-spin" />} Add</Button>
+                    <Button type="button" variant="ghost" onClick={() => setAdding(null)}>Cancel</Button>
+                  </div>
+                  {m.status === "verified" && <p className="text-[13px] text-muted">It&apos;s already signed: the signature stays, and this shows as added after signing.</p>}
+                </form>
+              )}
+              {/* Whoever logged it asks, even a teammate on a project they don't own (BRA-110). */}
+              {mine(m) && (m.status === "draft" || askedHere.has(m.id)) && (
+                <div data-ask-later className="[&>div]:mt-3">
+                  <WelcomeNext key={m.id} id={m.id} hasEvidence={hasProof(m)} student={!professional}
+                    onEvidence={(url) => setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], evidence: m.evidence || url } }))}
+                    onSent={() => { setAskedHere((a) => new Set(a).add(m.id)); setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], status: "pending" } })); }} />
+                </div>
+              )}
+              {mine(m) && (refused(m.status) || m.status === "revoked") && (disputing === m.id ? (
+                <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await disputeMilestone(m.id, note); setMsg(r.message); if (r.ok) { setPatch((p) => ({ ...p, [m.id]: { status: "disputed", escalated: false } })); setDisputing(null); setNote(""); } }); }}>
+                  <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} required placeholder="What happened? The club's owner decides first; if they disagree, Brazework admins look at it." className={cn(inputCls, "h-auto resize-none py-2")} />
+                  <div className="flex gap-2"><Button type="submit">Send dispute</Button><Button type="button" variant="ghost" onClick={() => setDisputing(null)}>Cancel</Button></div>
+                </form>
+              ) : (
+                <button type="button" onClick={() => { setDisputing(m.id); setNote(""); }} className={cn(chip, "mt-3 font-medium")}><Scale className="size-3.5" /> Dispute this</button>
+              ))}
             </div>
+            <ToolMenu label={`More for ${m.title}`} className="-mt-1.5 -mr-1.5" tools={[
+              canAddEvidence(m) && { label: "Add evidence", icon: <Plus />, run: () => { setAdding(m.id); setEvidenceDraft(""); } },
+              // Résumé verify link (verify-links.sql): a public page and QR code for a signed, public milestone.
+              mine(m) && m.status === "verified" && m.private === false && { label: "LinkedIn & verify link", icon: <QrCode />, run: () => setLinking(m.id) },
+              canShow && { label: m.private ? "Show on profile" : "On your profile · Hide", icon: m.private ? <Eye /> : <EyeOff />, run: () => start(async () => { const r = await setMilestoneVisible(m.id, !!m.private); setMsg(r.message); if (r.ok) setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], private: !m.private } })); }) },
+              // Show or hide it while it isn't signed (unsigned-shown.sql); signed, the usual control takes over.
+              mine(m) && (m.status === "draft" || m.status === "pending") && m.show_unsigned !== undefined && { label: m.show_unsigned ? "Hide until it's signed" : "Show it as not signed", mark: "data-unsigned-toggle", icon: m.show_unsigned ? <EyeOff /> : <Eye />, run: () => start(async () => { const r = await setUnsignedShown(m.id, !m.show_unsigned); setMsg(r.message); if (r.ok) setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], show_unsigned: !m.show_unsigned, ...(m.show_unsigned ? {} : { private: false }) } })); }) },
+              mine(m) && !["verified", "revoked", "disputed"].includes(m.status) && { label: "Remove milestone", danger: true, icon: <Trash2 />, run: () => { if (confirm("Remove this milestone?")) start(async () => { const r = await removeMilestone(m.id); if (r.ok) setGone((g) => new Set(g).add(m.id)); }); } },
+            ]} />
           </motion.li>
-        ))}
+          );
+        })}
       </AnimatePresence>
-      {sharing && (() => { const m = shown.find((x) => x.id === sharing); return m ? <ShareProof m={m} onClose={() => setSharing(null)} onChange={(shared_at, priv) => setPatch((p) => ({ ...p, [m.id]: { shared_at, private: priv } }))} /> : null; })()}
+      {linking && (() => { const m = shown.find((x) => x.id === linking); return m ? <li className="contents"><VerifyLinkDialog id={m.id} title={m.title} signedAt={m.reviewed_at ?? m.achieved_on} onClose={() => setLinking(null)} /></li> : null; })()}
+      {sharing && (() => { const m = shown.find((x) => x.id === sharing); return m ? <li className="contents"><ShareProof m={m} onClose={() => setSharing(null)} onChange={(shared_at, priv) => setPatch((p) => ({ ...p, [m.id]: { ...p[m.id], shared_at, private: priv } }))} /></li> : null; })()}
     </ol>
   );
 }
@@ -237,19 +244,22 @@ export function MilestoneLog({ items, own, projectPrivate = false, professional 
   if (!folds) return <MilestoneTimeline items={items} own={own} projectPrivate={projectPrivate} professional={professional} />;
   const top = latestSigned(items);
   return (
-    <div data-milestone-log className="mt-4">
+    <div data-milestone-log className="mt-5">
+      {!open && top && (
+        <div data-log-latest className="flex items-start gap-3.5 border-t border-line pt-5 pb-1 print:hidden">
+          <Seal size={24} className="mt-px shrink-0" />
+          <div className="min-w-0">
+            <p className="text-[17px] leading-snug font-medium tracking-[-0.012em] text-pretty">{top.title}</p>
+            <p className="mt-1.5 text-[14px] font-medium text-ok">{top.vouched_by ? `Signed by ${top.vouched_by.split(",")[0]}` : `Verified by ${top.reviewer_name ? `${top.reviewer_name}, ` : ""}${top.community_name}`}</p>
+          </div>
+        </div>
+      )}
       <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}
-        className="inline-flex max-w-full items-center gap-1.5 rounded-lg px-1 py-0.5 -mx-1 text-left text-xs font-medium text-text-2 transition hover:bg-hover hover:text-text print:hidden">
-        <ChevronDown aria-hidden="true" className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-180")} />
+        className="-ml-2.5 mt-2 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full px-2.5 text-left text-[14px] text-text-2 transition hover:bg-hover hover:text-text print:hidden">
+        <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} />
         <span suppressHydrationWarning>{logSummary(items, undefined, own)}</span>
         <span className="sr-only">{open ? ", hide the log" : ", show the log"}</span>
       </button>
-      {!open && top && (
-        <p data-log-latest className="mt-1.5 flex items-start gap-1.5 text-xs text-muted print:hidden">
-          <BadgeCheck aria-hidden="true" className="mt-px size-3.5 shrink-0 text-ok" />
-          <span className="min-w-0"><span className="font-medium text-text-2">{top.title}</span>{" · "}{top.vouched_by ? `Signed by ${top.vouched_by.split(",")[0]}` : `Verified by ${top.reviewer_name ? `${top.reviewer_name}, ` : ""}${top.community_name}`}</span>
-        </p>
-      )}
       <div id={listId} className={cn(!open && "hidden print:block")}>
         <MilestoneTimeline items={items} own={own} projectPrivate={projectPrivate} professional={professional} />
       </div>
@@ -335,9 +345,9 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
   const [sent, setSent] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-line-strong px-3 text-xs font-medium text-text-2 transition hover:border-solid hover:bg-hover active:scale-95">
+      <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium transition hover:bg-hover">
         {sent && <Celebrate pieces={16} />}
-        <Flag className="size-3.5" /> Add milestone
+        <Flag className="size-4" /> Add milestone
       </button>
       {shown && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} showUnsigned={showUnsigned} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
     </>

@@ -23,8 +23,3 @@ export function Seam({ joints, label, className, still }: { joints: Joint[]; lab
     </ol>
   );
 }
-
-/** The same bar in a list row. The row says the count in words. */
-export function MiniSeam({ answers }: { answers: (boolean | null)[] }) {
-  return <span className="prog-mini" aria-hidden="true">{answers.map((a, i) => <i key={i} data-joint={a ? "joined" : a === false ? "open" : "waiting"} />)}</span>;
-}

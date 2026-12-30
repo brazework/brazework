@@ -28,7 +28,7 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
     const toggle = l.getByRole("button", { name: /3 milestones · 3 signed · latest / });
     await toggle.waitFor({ timeout: 15000 });
     if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error("the log should start folded for a visitor");
-    if (!/Log e2e: hot fire at 900 N · Verified by Maya Patel, Rocketry Club/.test(await l.locator("[data-log-latest]").innerText())) throw new Error("the latest signed result isn't shown under the summary");
+    if (!/Log e2e: hot fire at 900 N\s+Verified by Maya Patel, Rocketry Club/.test(await l.locator("[data-log-latest]").innerText())) throw new Error("the latest signed result isn't shown under the summary");
     if (await l.getByText("Log e2e: nozzle reprinted").isVisible()) throw new Error("a folded log shows its milestones");
   }, maya);
 
@@ -55,8 +55,8 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
   }, maya);
 
   await step("the proof list links each result into its log", async () => {
-    await go(maya, `/u/${ben}`);
-    // Its title in the proof list opens the log at that milestone. The list shows three results and
+    await go(maya, `/u/${ben}#proof`);
+    // Its title in the proof list (the Signed tab) opens the log at that milestone. The list shows three results and
     // folds the rest; earlier journeys add results of their own, so open the fold if it's in there.
     const proof = maya.locator("#proof"), link = proof.getByRole("link", { name: "Log e2e: hot fire at 900 N", exact: true });
     if (!(await link.isVisible())) await proof.locator("details > summary").click();

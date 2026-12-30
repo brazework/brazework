@@ -12,6 +12,8 @@ import { submitWithoutReset } from "@/lib/submit";
 import { oauthMessage, type ProviderId } from "@/lib/oauth";
 import { ProviderButtons } from "./provider-buttons";
 import { readWayIn, rememberWayIn, type WayIn } from "@/lib/signup-path";
+import { goalFromCookie, readGoalCookie } from "@/lib/way";
+import { useWay } from "@/components/auth/way-panel";
 
 function ErrorLine({ message }: { message: string }) {
   return (
@@ -93,7 +95,7 @@ export function LoginForm({ next, confirmed, resetExpired, linkExpired, provider
     <div className="rise-in flex flex-col gap-5">
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{joining ? "Log in to join the club" : "Welcome back"}</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Log in to see your work, messages and groups."}</p>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Your record is where you left it."}</p>
       </div>
       {confirmed && <Notice tone="ok"><MailCheck className="size-4 shrink-0" /> Your email is confirmed. Log in to continue.</Notice>}
       {linkExpired && <Notice tone="danger">That link was already used or has expired. Log in below, or have a new code emailed to you.</Notice>}
@@ -202,12 +204,14 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build, car
   // The way in survives the confirmation email (lib/signup-path.ts).
   useEffect(() => { rememberWayIn(way); }, [way]);
   const hiring = way === "hiring";
+  const goal = useMyGoal(!hiring && !card);
+  useWay(goal ? { wake: 0.24, goal } : null);
   return (
     <form onSubmit={submitWithoutReset(action)} className="rise-in flex flex-col gap-5">
       <SignupSteps at="account" path={hiring ? "hiring" : "build"} />
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{card ? "Keep your card" : hiring ? "Set up your company" : "Create your account"}</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{card ? "Make a free account and it will be there, ready to send to the next company." : hiring ? "Start with your own account. Then name your company and send your first candidate a link." : "Start your free record. Add something you built and ask someone who saw it to sign."}</p>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{card ? "Make a free account and it will be there, ready to send to the next company." : hiring ? "Start with your own account. Then name your company and send your first candidate a link." : "Free, and it takes a minute. Then add the first thing you built."}</p>
       </div>
       {invite && <input type="hidden" name="invite" value={invite} />}
       {clubName && <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">You&apos;re joining <strong className="font-medium">{clubName}</strong>. Create your account and you&apos;ll land in the club once you&apos;re set up.</p>}
@@ -231,16 +235,24 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build, car
       <Field label="Password" hint="At least 8 characters. Longer, with a mix of letters and numbers, is stronger."><PasswordInput name="password" autoComplete="new-password" meter /></Field>
       <ErrorLine message={state.message} />
       <Button type="submit" size="lg" disabled={pending}>{pending && <Loader2 className="size-4 animate-spin" />} {pending ? "Creating your account…" : "Create account"}</Button>
-      <p className="text-xs text-faint">Next: a confirmation email, then {hiring ? "your name and your company" : "a minute about you and your work"}. By creating an account you agree to the <Link href="/terms" className="underline hover:text-text">Terms</Link>. <Link href="/privacy" className="underline hover:text-text">How we handle your data</Link></p>
+      <p className="text-xs text-faint">Next: a confirmation email, then {hiring ? "your name and your company" : "a minute about you and your work"}. By creating an account you agree to the <Link href="/terms" prefetch={false} className="underline hover:text-text">Terms</Link>. <Link href="/privacy" prefetch={false} className="underline hover:text-text">How we handle your data</Link></p>
       <p className="text-sm text-muted">Already have an account? <Link href={card ? "/login?next=/work/receipts/keep" : hiring ? "/login?next=/employers/roles" : "/login"} className="text-accent underline underline-offset-4">Log in</Link></p>
       {!card && !invite && <p className="-mt-3 text-sm text-muted">{hiring ? <>Here for your own work? <Link href="/signup" className="text-accent hover:underline">Create a personal account</Link></> : <>Hiring? <Link href="/signup?as=hiring" className="text-accent hover:underline">Set up your company</Link></>}</p>}
     </form>
   );
 }
 
+/** The goal picked a step ago, from this browser's cookie. */
+function useMyGoal(on = true) {
+  const raw = useSyncExternalStore(noSubscribe, readGoalCookie, () => "");
+  return on ? goalFromCookie(raw) : null;
+}
+
 export function VerifyPanel({ email }: { email: string }) {
   // The way in is in a cookie, read after hydration.
   const way = useSyncExternalStore(noSubscribe, readWayIn, () => "person" as WayIn);
+  const goal = useMyGoal(way !== "hiring");
+  useWay(goal ? { wake: 0.32, goal } : null);
   const [msg, setMsg] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");

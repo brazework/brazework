@@ -1,5 +1,7 @@
 # Brazework: strategy to YC and to revenue (updated 2026-11-30: a record that fills itself)
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for who pays and go-to-market.
+
 ## 2026-11-30: A record that fills itself (verified work as a layer, not only a place)
 
 We looked at the "Stripe for verified work" pitch: don't build a website people have to visit; be the

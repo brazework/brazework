@@ -75,25 +75,18 @@ export function goalChoices(type: "student" | "professional" | null | undefined)
   return order.map((kind) => ({ kind, label: label(kind) }));
 }
 
-// Sign-up asks where you're headed (Josh, 22 Nov: the app is set up around your field and your goal),
-// on "About you" (app/onboarding/finish-signup-form.tsx). The goals that fit a student or someone who
-// already works, most likely first, each with an example of what it's in. Optional: skipping it is fine.
-export type SignupGoal = { kind: GoalKind; label: string; example: string };
-export function signupGoals(type: "student" | "professional"): SignupGoal[] {
-  return type === "student"
-    ? [
-        { kind: "internship", label: "An internship", example: "power electronics" },
-        { kind: "job", label: "My first job", example: "backend engineering" },
-        { kind: "grad", label: "Grad school", example: "a robotics PhD" },
-        { kind: "research", label: "A research lab", example: "a materials lab" },
-        { kind: "competition", label: "A competition", example: "Formula SAE" },
-      ]
-    : [
-        { kind: "job", label: "My next role", example: "staff engineer" },
-        { kind: "funding", label: "Funding", example: "a climate hardware startup" },
-        { kind: "grad", label: "Grad school", example: "an MBA" },
-        { kind: "research", label: "A research lab", example: "applied ML" },
-      ];
+// Sign-up starts with where you're headed (components/auth/goal-start.tsx), before it knows whether someone studies or
+// works, so it offers all six and keeps whichever they pick.
+export type SignupGoal = { kind: GoalKind; label: string };
+export function signupGoals(): SignupGoal[] {
+  return [
+    { kind: "internship", label: "An internship" },
+    { kind: "job", label: "A job" },
+    { kind: "research", label: "A research lab" },
+    { kind: "grad", label: "Grad school" },
+    { kind: "competition", label: "A competition" },
+    { kind: "funding", label: "Funding" },
+  ];
 }
 
 /** A goal from outside the app's own form (sign-up, Torch): null when it isn't one of ours; a field that breaks the rules is left out. */
@@ -101,12 +94,6 @@ export function goalFrom(kind: unknown, target: unknown): { kind: GoalKind; targ
   if (!isGoalKind(kind)) return null;
   const t = typeof target === "string" ? target.replace(/\s+/g, " ").trim() : "";
   return { kind, target: t.length <= 80 && !/[<>]/.test(t) ? t : "" };
-}
-
-/** A goal from the sign-up form, or null when none was picked or it doesn't fit (the form never blocks on it). */
-export function signupGoalFrom(kind: unknown, target: unknown, type: "student" | "professional"): { kind: GoalKind; target: string } | null {
-  const goal = goalFrom(kind, target);
-  return goal && signupGoals(type).some((g) => g.kind === goal.kind) ? goal : null;
 }
 
 // Torch does the next step (Josh, 26 Nov: "integrate with Torch to actually do it"). Each is what the

@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, CheckCircle2, ExternalLink, Loader2, Lock, Pencil, Plus, Share2, Sparkles, Trash2, X, Link as LinkIcon } from "lucide-react";
+import { ExternalLink, Loader2, Lock, Pencil, Plus, Share2, Sparkles, Trash2, X, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
 import { useCopilot } from "@/components/copilot/use-copilot";
 import { importFromGitHub } from "@/lib/connectors/actions";
@@ -9,6 +9,7 @@ import { StackPicker } from "@/components/projects/stack-picker";
 import { AddMilestone, MilestoneLog, type Club, type Milestone } from "./milestones";
 import { cleanLink, workSource, type WorkSource } from "@/lib/work-link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { ToolMenu } from "@/components/app/tool-menu";
 import { chipCls } from "@/components/app/page-ui";
 import { Button, Field, inputCls } from "@/components/ui";
 import { ALL_TOPICS, cn, timeAgo } from "@/lib/forge";
@@ -108,55 +109,53 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
   const act = (fn: () => Promise<ProjectState>) => start(async () => { const r = await fn(); setMsg(r.ok ? r.message : r.message); });
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)] transition hover:border-line-strong">
-      {/* No banner strip (Record redesign, 2026-11-30): what's signed sits beside the title, in the
-          seal's green, so a recruiter scanning a record still sees each build's standing first. */}
-      <div className="flex flex-1 flex-col p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 text-[15px] leading-snug font-semibold tracking-[-0.01em]"><Link href={`/projects/${project.id}`} className="hover:underline">{project.title}</Link></h3>
-        <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
-          {verified > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-medium text-ok"><BadgeCheck className="size-3.5" /> {verified} signed</span>}
-          {project.private && <span className="inline-flex items-center gap-1 rounded-md border border-line px-1.5 text-[11px] leading-5 text-muted"><Lock className="size-3" /> Private</span>}
-        </span>
+    <article className="relative rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow)] has-[[data-tools-open]]:z-20 sm:p-8">
+      {/* One project, read top to bottom: what it is, what's been signed, one thing to do next. The small
+          tools are behind "⋯" (2026-12-29: the cards were cluttered and small). */}
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[1.5rem] leading-tight font-medium tracking-[-0.025em] text-balance"><Link href={`/projects/${project.id}`} className="underline-offset-4 hover:underline">{project.title}</Link></h3>
+          <p suppressHydrationWarning className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+            {verified > 0 && <span className="font-medium text-ok">{verified} signed</span>}
+            <span>{meta(project)}</span>
+            {project.private && <span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Private</span>}
+            {project.club && <span>with <Link href={`/c/${project.club.id}`} className="font-medium text-text-2 hover:underline">{project.club.name}</Link></span>}
+          </p>
+        </div>
+        {edit && <ToolMenu label={`More for ${project.title}`} className="-mt-1 -mr-2" tools={[
+          { label: "Edit", icon: <Pencil />, run: () => setEditing(true) },
+          { label: "Share to feed", icon: <Share2 />, run: () => setSharing((v) => !v) },
+          { label: project.private ? "Make public" : "Make private", icon: <Lock />, off: pending, run: () => act(() => setProjectPrivate(project.id, !project.private)) },
+          { label: `Delete ${project.title}`, danger: true, off: pending, icon: <Trash2 />, run: async () => { if (await askConfirm({ title: `Delete ${project.title}?`, body: "Its milestones and the posts about it are removed too. This can't be undone.", confirmLabel: "Delete project", danger: true })) act(() => deleteProject(project.id)); } },
+        ]} />}
       </div>
-      <p suppressHydrationWarning className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
-        {project.status === "completed" ? <CheckCircle2 className="size-3.5 text-ok" /> : <span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-50" /><span className="relative size-2 rounded-full bg-accent" /></span>}
-        {meta(project)}
-      </p>
-      {project.club && <p className="mt-1 text-xs text-muted">with <Link href={`/c/${project.club.id}`} className="font-medium text-text-2 hover:underline">{project.club.name}</Link></p>}
-      <p className="mt-2.5 text-[13.5px] leading-relaxed text-text-2">{project.summary}</p>
-      {project.tags.length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{project.tags.map((t) => <span key={t} className="rounded-md border border-line px-1.5 text-[11.5px] leading-5 text-muted">#{t}</span>)}</div>}
-      {!!project.tools?.length && <p className="mt-2 truncate text-xs text-muted"><span className="text-faint">Built with</span> {project.tools.slice(0, 5).join(" · ")}{project.tools.length > 5 ? ` +${project.tools.length - 5}` : ""}</p>}
+      {project.summary && project.summary.trim() !== project.title.trim() && <p className="mt-3 max-w-[62ch] text-[15.5px] leading-relaxed text-text-2">{project.summary}</p>}
+      {!!project.tools?.length && <p className="mt-2 text-[14px] text-muted">Built with {project.tools.slice(0, 5).join(", ")}{project.tools.length > 5 ? ` and ${project.tools.length - 5} more` : ""}</p>}
+      {msg && <p role="status" className="mt-3 text-[14px] text-muted">{msg}</p>}
       {project.milestones && <MilestoneLog items={project.milestones} own={own} projectPrivate={project.private} professional={professional} />}
-      {own && clubs && <div className="mt-3"><AddMilestone projectId={project.id} projectTitle={project.title} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} showUnsigned={showUnsigned} /></div>}
-      {(project.details || link) && (
-        <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-4 inline-flex items-center gap-1.5 self-start rounded-full bg-surface-2 px-3 py-1.5 text-xs font-medium text-text-2 transition hover:bg-hover hover:text-text">
-          {open ? "Hide write-up" : "Read the write-up"}
-          <motion.span animate={{ rotate: open ? 45 : 0 }} className="inline-flex"><Plus className="size-3.5" /></motion.span>
-        </button>
+      {((own && clubs) || project.details || link) && (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          {own && clubs && <AddMilestone projectId={project.id} projectTitle={project.title} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} showUnsigned={showUnsigned} />}
+          {(project.details || link) && (
+            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-text-2 transition hover:bg-hover hover:text-text">
+              {open ? "Hide write-up" : "Read the write-up"}
+              <motion.span animate={{ rotate: open ? 45 : 0 }} className="inline-flex"><Plus className="size-4" /></motion.span>
+            </button>
+          )}
+        </div>
       )}
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
-            <div className="mt-3 rounded-2xl border border-line bg-surface-2 p-4 text-sm leading-relaxed whitespace-pre-wrap text-text-2">
+            <div className="mt-4 max-w-[68ch] text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">
               {project.details}
-              {link && <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 flex items-center gap-1.5 text-text underline underline-offset-4"><ExternalLink className="size-3.5" /> {new URL(link).hostname}</a>}
+              {link && <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 flex items-center gap-1.5 text-text underline underline-offset-4"><ExternalLink className="size-4" /> {new URL(link).hostname}</a>}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      {edit && (
-        <div className="-mx-4 -mb-2.5 mt-auto flex flex-wrap items-center gap-0.5 border-t border-line px-2.5 pt-1.5">
-          <IconBtn label="Edit" onClick={() => setEditing(true)}><Pencil className="size-4" /></IconBtn>
-          <IconBtn label="Share to feed" onClick={() => setSharing((v) => !v)}><Share2 className="size-4" /></IconBtn>
-          <IconBtn label={project.private ? "Make public" : "Make private"} onClick={() => act(() => setProjectPrivate(project.id, !project.private))} disabled={pending}><Lock className="size-4" /></IconBtn>
-          <IconBtn label={`Delete ${project.title}`} onClick={async () => { if (await askConfirm({ title: `Delete ${project.title}?`, body: "Its milestones and the posts about it are removed too. This can't be undone.", confirmLabel: "Delete project", danger: true })) act(() => deleteProject(project.id)); }} disabled={pending}><Trash2 className="size-4" /></IconBtn>
-          {msg && <span className="ml-1 text-xs text-muted">{msg}</span>}
-        </div>
-      )}
       {sharing && <ShareBox id={project.id} title={project.title} onDone={(m) => { setSharing(false); setMsg(m); }} />}
       {editing && <ProjectDialog project={project} interests={interests} copilot={copilot} stack={stack} specsOn={specsOn} onClose={() => setEditing(false)} />}
-      </div>
     </article>
   );
 }
@@ -174,7 +173,7 @@ export function ProjectGrid({ projects, own, interests, copilot = false, clubs, 
   const count = (id: string) => (id === "all" ? projects.length : projects.filter((p) => p.status === id).length);
   return (
     <>
-      {projects.length > 1 && (
+      {projects.length > 5 && (
         <div role="radiogroup" aria-label="Filter projects" className="mb-3 inline-flex gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5">
           {FILTERS.map((f) => (
             <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} onClick={() => setFilter(f.id)} className={cn("relative h-7 rounded-md px-2.5 text-[13px] transition", filter === f.id ? "font-medium text-text" : "text-muted hover:text-text")}>
@@ -184,10 +183,10 @@ export function ProjectGrid({ projects, own, interests, copilot = false, clubs, 
           ))}
         </div>
       )}
-      <motion.div layout className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <motion.div layout className="flex flex-col gap-5">
         <AnimatePresence mode="popLayout" initial={false}>
           {shown.map((pr) => (
-            <motion.div key={pr.id} layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.25 }}>
+            <motion.div key={pr.id} layout className="relative has-[[data-tools-open]]:z-20" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.25 }}>
               <ProjectCard project={pr} own={own} interests={interests} copilot={copilot} clubs={clubs} vouches={vouches} backing={backing} stack={stack} specsOn={specsOn} field={field} professional={professional} showUnsigned={showUnsigned} />
             </motion.div>
           ))}
@@ -195,14 +194,6 @@ export function ProjectGrid({ projects, own, interests, copilot = false, clubs, 
       </motion.div>
       {projects.length > 0 && !shown.length && <p className="text-sm text-muted">No {filter === "completed" ? "completed" : "in-progress"} projects yet.</p>}
     </>
-  );
-}
-
-function IconBtn({ label, children, ...rest }: { label: string; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button type="button" aria-label={label} title={label} className="grid size-8 place-items-center rounded-md text-muted transition hover:bg-hover hover:text-text disabled:opacity-50 [&_svg]:size-3.5" {...rest}>
-      {children}
-    </button>
   );
 }
 
