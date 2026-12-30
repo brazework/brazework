@@ -220,7 +220,7 @@ export async function torchAddArtifact(who: Who, form: FormData): Promise<Ok<{ v
     if (!/^https:\/\/[^\s]{4,590}$/.test(url)) return { ok: false, message: "Paste a link that starts with https://." };
     row.link_url = url;
     text = url;
-    // A public GitHub project is read; any other link is only for people to open. If GitHub doesn't answer, or
+    // A public GitHub project is read; any other link is kept, unread. If GitHub doesn't answer, or
     // the project has a key in it, the link still goes along, unread.
     const repo = repoFrom(url);
     const words = repo ? await readRepo(repo.owner, repo.repo).then(repoWords, () => "") : "";

@@ -585,7 +585,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   }, p);
 
   await step("schools are gone: the old addresses go home, and the public pages don't mention them", async () => {
-    for (const path of ["/schools", "/request-school", "/showcase/demo.edu"]) { await go(page, path); if (new URL(page.url()).pathname !== "/") throw new Error(`${path} went to ${page.url()}`); }
+    for (const path of ["/schools", "/request-school", "/showcase/demo.edu", "/plan", "/plan/an-old-emailed-link"]) { await go(page, path); if (new URL(page.url()).pathname !== "/") throw new Error(`${path} went to ${page.url()}`); }
     for (const path of ["/", "/companies", "/pricing", "/engineers", "/for/clubs"]) { await go(page, path); if (/for schools|your campus|school or department/i.test(await page.locator("body").innerText())) throw new Error(`${path} still talks to schools`); }
   }, page);
 

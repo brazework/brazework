@@ -126,6 +126,13 @@ select t.refused($$select public.resolve_interview_review(current_setting('t.v1'
 reset role;
 select t.ok((select result = 'holds_up' and report ? 'reviewed' from public.interviews where id = :'j1'::uuid), 'the person''s decision changes the result, on the record');
 
+-- ---------- The day's limit ----------
+-- Starting and deleting over and over still runs out: the log of what Torch did stays.
+insert into public.torch_runs (owner_id, agent, prompt_version, model) select current_setting('t.ben')::uuid, 'reader', 'test', 'test' from generate_series(1, 100);
+select t.as_('ben'); set local role authenticated;
+select t.refused($$select public.start_my_interview('self_started', 'One more thing', 'software', '[]', false, null)$$, 'P0001', 'a day of Torch runs out, even with every interview deleted');
+reset role;
+
 -- ---------- Not judged yet ----------
 select t.as_('josh'); set local role authenticated;
 select public.start_my_interview('self_started', 'Night build', 'software', '["Testing"]', false, null) as jn \gset

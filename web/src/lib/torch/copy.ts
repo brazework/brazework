@@ -15,13 +15,13 @@ export function buildInviteEmail(p: { company: string; role: string; link: strin
     `${company} is considering you for ${p.role} and would like to hear about something you built, fixed or figured out.`, "",
     "Show Torch a photo or a file, or describe it in a few sentences. Then answer three questions about it. It takes about ten minutes, and you don't need an account.", "",
     `Start here: ${p.link}`, "",
-    `The link works for ${INVITE_DAYS} days. ${company} sees nothing until you press Send, and you keep a card of your own. If you didn't apply there, ignore this email and nothing happens.`,
+    `The link works for ${INVITE_DAYS} days. ${company} sees whether you've opened or started it, and nothing you share or write until you press Send. You keep a card of your own. If you didn't apply there, ignore this email and nothing happens.`,
   ].join("\n");
   const html = wrap(`<p>Hi,</p>
 <p><b>${esc(company)}</b> is considering you for <b>${esc(p.role)}</b> and would like to hear about something you built, fixed or figured out.</p>
 <p>Show Torch a photo or a file, or describe it in a few sentences. Then answer three questions about it. About ten minutes, no account needed.</p>
 <p><a href="${esc(p.link)}" style="${BUTTON}">Show your work</a></p>
-<p style="font-size:12px;color:#666">The link works for ${INVITE_DAYS} days. ${esc(company)} sees nothing until you press Send, and you keep a card of your own. If you didn't apply there, ignore this email.</p>`);
+<p style="font-size:12px;color:#666">The link works for ${INVITE_DAYS} days. ${esc(company)} sees whether you've opened or started it, and nothing you share or write until you press Send. You keep a card of your own. If you didn't apply there, ignore this email.</p>`);
   return { subject, text, html };
 }
 

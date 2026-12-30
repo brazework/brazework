@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 // The rules for using Brazework, written in plain language like /privacy. Like that page, every line
 // has to stay true to the code (18+, the record is free and Plus is optional, Torch drafts only, sponsors pay clubs).
 // Have a lawyer review this before relying on it in a dispute, and change LAST_UPDATED on every edit.
-const LAST_UPDATED = "1 December 2026";
+const LAST_UPDATED = "30 December 2026";
 
 const SECTIONS: { h: string; items: string[] }[] = [
   {

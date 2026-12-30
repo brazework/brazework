@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 const GETS = [
-  { title: "They choose what to show", body: "One piece of work, in their own words. Nothing reaches you until they press Send." },
+  { title: "They choose what to show", body: "One piece of work, in their own words. None of it reaches you until they press Send." },
   { title: "No score and no ranking", body: "Torch never scores or rejects anyone. Your people read, ask and decide." },
   { title: "They keep the card", body: "It shows what they explained. They can send it to any company, and turn the link off." },
 ];

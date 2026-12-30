@@ -83,6 +83,10 @@ reset role; select t.as_('ben'); set local role authenticated;
 select t.ok((select question = 'Have they done stress analysis?' and missing = 'a stress analysis' and found = 'no' from public.my_open_questions()), 'the member sees what wasn''t answered, settled once');
 select id as oq from public.my_open_questions() \gset
 reset role;
+insert into public.message_blocks (blocker, blocked) values (:'ben', :'josh');
+select t.as_('josh'); set local role authenticated;
+select t.refused(format('select public.ask_record(%L, ''Are you there?'')', :'ben'), 'P0001', 'someone they blocked can''t ask, or tell that they''re blocked');
+reset role; delete from public.message_blocks where blocker = :'ben' and blocked = :'josh';
 select t.ok((select actor_id is null and actor_first = '' from public.notifications where user_id = :'ben' and kind = 'record_asked'), 'the notification doesn''t say who asked');
 update public.app_config set value = '1' where key = 'limit_record_questions_per_day';
 select t.as_('josh'); set local role authenticated;
@@ -105,3 +109,4 @@ select t.refused('select * from public.open_roles()', '42501', 'nothing for some
 select t.refused(format('select public.ask_record(%L, ''Hi there?'')', :'ben'), '42501', 'signed out, no questions through the database');
 reset role;
 rollback;
+\echo 'opportunities tests: all passed'

@@ -188,6 +188,8 @@ create table if not exists public.torch_runs (
   created_at timestamptz not null default now()
 );
 create index if not exists torch_runs_org_idx on public.torch_runs (org_id, created_at desc) where org_id is not null;
+create index if not exists torch_runs_owner_idx on public.torch_runs (owner_id, created_at desc) where owner_id is not null;
+create index if not exists torch_runs_interview_idx on public.torch_runs (interview_id) where interview_id is not null;
 
 alter table public.roles enable row level security;
 alter table public.interviews enable row level security;

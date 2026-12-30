@@ -210,7 +210,8 @@ declare me uuid := auth.uid(); q text := btrim(regexp_replace(coalesce(p_questio
 begin
   if me is null or not public.is_member() then raise exception 'Sign in first.' using errcode = '42501'; end if;
   if char_length(q) < 3 or char_length(q) > 300 then raise exception 'Ask one question, up to 300 characters.' using errcode = 'P0001'; end if;
-  if not exists (select 1 from public.profiles where id = p_member) then raise exception 'No member with that record.' using errcode = 'P0001'; end if;
+  -- Someone either of them blocked reads as nobody, so a block can't be found out this way.
+  if public.blocked_between(me, p_member) or not exists (select 1 from public.profiles where id = p_member) then raise exception 'No member with that record.' using errcode = 'P0001'; end if;
   perform pg_advisory_xact_lock(hashtextextended('record_question:' || me, 0));
   if (select count(*) from public.record_questions where asker_id = me and created_at > now() - interval '1 day') >= public.config_int('limit_record_questions_per_day', 40) then
     raise exception 'That''s today''s limit on questions. Try again tomorrow.' using errcode = 'P0001';

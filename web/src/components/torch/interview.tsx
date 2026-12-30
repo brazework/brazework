@@ -80,7 +80,7 @@ function Side({ v, step, live }: { v: View; step: number; live: boolean }) {
         </div>
         <ul className="bench-s flex flex-col gap-2" data-wide hidden={step === 3}>
           <li>A photo, a file or a few sentences. About ten minutes.</li>
-          <li>{v.company ? `${v.company} sees nothing until you press Send.` : "Only you see it until you share it."}</li>
+          <li>{v.company ? `${v.company} sees nothing you share or write until you press Send.` : "Only you see it until you share it."}</li>
           <li>Torch never scores or rejects anyone.</li>
         </ul>
         <div className="mt-auto"><Seam joints={joints} label="Your progress" className="is-progress" /></div>
@@ -116,7 +116,7 @@ function Start({ v, busy, disabled, onStart }: { v: View; busy: boolean; disable
       {described && <p className="mt-1 text-sm text-muted">Describe it without the private parts. Torch checks for code, links and part numbers before you start, and your card says &ldquo;described, not uploaded&rdquo;.</p>}
       <Button type="submit" size="lg" className="mt-5 w-full" disabled={disabled || title.trim().length < 2}>{busy ? <Loader2 className="size-4 animate-spin" /> : null} Agree and start</Button>
       <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        Torch is AI and reads only what you share here. {v.company ? `${v.company} sees nothing until you press Send, and then gets what you shared, your answers and Torch's notes to prepare their interview. ` : "Only you see it until you share it. "}Torch never scores or rejects anyone.
+        Torch is AI and reads only what you share here. {v.company ? `Until you press Send, ${v.company} sees only whether you've opened or started this. Then it gets your answers and Torch's notes on what you shared, not the files or links themselves. ` : "Only you see it until you share it. "}Torch never scores or rejects anyone.
       </p>
     </form>
   );
@@ -221,7 +221,7 @@ function Share({ v, who, busy, disabled, run }: { v: View; who: Who; busy: strin
       {!v.described_only && (link ? (
         <form ref={form} className="mt-3" action={(fd) => run("link", async () => { const r = await add("link", fd); if (r.ok) { form.current?.reset(); setLink(false); } return r; })}>
           <input name="url" type="url" required pattern="https://.*" placeholder="https://…" aria-label="Link" className={field} />
-          <p className="mt-1.5 text-[13px] text-muted">Torch reads public GitHub projects. Any other link goes along for people to open.</p>
+          <p className="mt-1.5 text-[13px] text-muted">Torch reads public GitHub projects. It can&apos;t open other links, so say what matters in your own words.</p>
           <div className="mt-2 flex gap-2">
             <Button type="submit" variant="outline" disabled={disabled}>{busy === "link" ? <><Loader2 className="size-4 animate-spin" /> Reading it…</> : "Add it"}</Button>
             <Button type="button" variant="ghost" onClick={() => setLink(false)}>Cancel</Button>
@@ -250,8 +250,8 @@ function Shared({ a, who, disabled, run }: { a: View["artifacts"][number]; who: 
         <Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
         <div className="min-w-0 flex-1 break-words text-text-2">
           <p>{a.label.length > 180 ? `${a.label.slice(0, 180)}…` : a.label}</p>
-          {!flagged && (a.kind === "file" || a.kind === "photo") && <p className="mt-0.5 text-[13px] text-muted">{a.reads ? "Torch will look at this." : "Torch can't open this kind. People can, so say what matters in your own words."}</p>}
-          {!flagged && a.kind === "link" && <p className="mt-0.5 text-[13px] text-muted">{a.reads ? "Torch will read this project." : "For people to open. Torch won't read it, so say what matters in your own words."}</p>}
+          {!flagged && (a.kind === "file" || a.kind === "photo") && <p className="mt-0.5 text-[13px] text-muted">{a.reads ? "Torch will look at this." : "Torch can't open this kind, so say what matters in your own words."}</p>}
+          {!flagged && a.kind === "link" && <p className="mt-0.5 text-[13px] text-muted">{a.reads ? "Torch will read this project." : "Torch won't read this link, so say what matters in your own words."}</p>}
         </div>
         <button type="button" aria-label="Remove" disabled={disabled} onClick={() => run("rm", () => torchRemoveArtifact(who, a.id))} className="-m-2 p-2 text-faint transition hover:text-danger"><Trash2 className="size-4" /></button>
       </div>
@@ -309,7 +309,7 @@ function Chat({ v, busy, disabled, onBegin, onAnswer, onSend }: { v: View; busy:
     return (
       <div className="mt-6">
         <h2 ref={q} tabIndex={-1} className="torch-h outline-none">That&apos;s all three.</h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-text-2">{v.company ? `Press Send and Torch makes your card. ${v.company} gets the card, what you shared, your answers and Torch's notes for their interview.` : "Torch will read your answers and make your card. Only you see it until you share it."}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-text-2">{v.company ? `Press Send and Torch makes your card. ${v.company} gets the card, your answers and Torch's notes on what you shared, to prepare their interview. Files and links stay with Brazework.` : "Torch will read your answers and make your card. Only you see it until you share it."}</p>
         <Button size="lg" className="mt-5 w-full" disabled={disabled} onClick={onSend}>{busy === "send" ? <><Loader2 className="size-4 animate-spin" /> Making your card…</> : v.company ? `Send to ${v.company}` : "Make my card"}</Button>
         {busy === "send" && <p role="status" className="mt-2 text-center text-[13px] text-muted">This can take up to a minute.</p>}
         {history}

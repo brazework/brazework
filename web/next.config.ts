@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
   // permanent, so browsers don't hold on to them if a page comes back.
   async redirects() {
     return [
-      ...["/schools", "/request-school", "/showcase/:path*", "/plan"].map((source) => ({ source, destination: "/", permanent: false })),
+      ...["/schools", "/request-school", "/showcase/:path*", "/plan/:path*"].map((source) => ({ source, destination: "/", permanent: false })),
       { source: "/school/:path*", destination: "/feed", permanent: false },
     ];
   },

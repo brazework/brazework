@@ -56,6 +56,10 @@ begin
   if (select count(*) from public.interviews where owner_id = me and created_at > now() - interval '1 day') >= 10 then
     raise exception 'You''ve started 10 interviews today. Try again tomorrow.' using errcode = 'P0001';
   end if;
+  -- Torch's own log outlives a deleted interview, so starting and deleting can't get past the day's limit.
+  if (select count(*) from public.torch_runs where owner_id = me and created_at > now() - interval '1 day') >= 100 then
+    raise exception 'That''s all Torch can do for you today. Try again tomorrow.' using errcode = 'P0001';
+  end if;
   insert into public.interviews (origin, owner_id, title, field, skills, described_only, expires_at)
     values (p_origin, me, t, p_field, sk, coalesce(p_described, false), now() + interval '30 days') returning id into new_id;
   if m.id is not null then
@@ -162,7 +166,7 @@ begin
   return jsonb_build_object(
     'id', i.id, 'email', i.email, 'company', o.name, 'role_id', r.id, 'role_title', r.title, 'field', i.field, 'skills', i.skills,
     'status', public.interview_status(i), 'result', i.result, 'outcome', i.outcome, 'created_at', i.created_at,
-    'submitted_at', i.submitted_at, 'reported_at', i.reported_at, 'described_only', i.described_only, 'title', case when done then i.title else '' end,
+    'submitted_at', i.submitted_at, 'reported_at', i.reported_at, 'described_only', done and i.described_only, 'title', case when done then i.title else '' end,
     'report', case when done then i.report else '{}'::jsonb end,
     'evidence', case when done then coalesce((select jsonb_agg(jsonb_build_object('label', e.label, 'kind', e.kind, 'location', e.location, 'summary', e.summary) order by e.label)
       from public.interview_evidence e where e.interview_id = i.id), '[]') else '[]'::jsonb end,

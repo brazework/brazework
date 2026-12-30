@@ -73,6 +73,8 @@ async function addTurn(admin: Admin, id: string, seq: number, t: Omit<Turn, "seq
 
 /** They shared only files, and Torch couldn't read any of them: it needs their words. */
 export class Unreadable extends Error {}
+/** How many times Torch reads what one interview shared, before it works from the person's words alone. */
+const MAX_READS = 8;
 
 /** The photos and PDFs, opened. Confidential work is described, never uploaded, so nothing is opened for it. */
 async function openFiles(admin: Admin, row: InterviewRow, artifacts: Awaited<ReturnType<typeof loadArtifacts>>) {
@@ -102,9 +104,12 @@ export async function begin(admin: Admin, row: InterviewRow, company: string | n
   const shared = artifacts.map((a) => ({ id: a.id, kind: a.kind, text: a.body || a.link_url || fileName(a.storage_path) }));
   const ids = artifacts.map((a) => a.id);
   const words = artifacts.some((a) => (a.kind === "description" || a.kind === "milestone") && (a.body ?? "").trim());
-  const files = await openFiles(admin, row, artifacts);
+  // One link can only be read so many times: after that Torch works from their own words, at no cost.
+  const { count } = await admin.from("torch_runs").select("id", { count: "exact", head: true }).eq("interview_id", row.id).eq("agent", "reader");
+  const spent = (count ?? 0) >= MAX_READS;
+  const files = spent ? { open: [], missed: artifacts.filter((a) => a.storage_path && !a.body).map((a) => fileName(a.storage_path)) } : await openFiles(admin, row, artifacts);
   const read = async (user: Parameters<typeof ask>[3], limit?: Parameters<typeof ask>[4]) => {
-    const raw = await ask(admin, row, READER, user, limit);
+    const raw = spent ? null : await ask(admin, row, READER, user, limit);
     return raw ? clean(READER.parse(raw, ids)) : null;
   };
   // With their files first, once. If that doesn't work, their words alone. (check/[token] maxDuration covers both.)

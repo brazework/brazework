@@ -79,3 +79,4 @@ select t.as_('maya'); set local role authenticated;
 select t.ok((public.admin_demand() ->> 'sent')::int = 0, 'test accounts never count as demand');
 reset role;
 rollback;
+\echo 'career tests: all passed'
