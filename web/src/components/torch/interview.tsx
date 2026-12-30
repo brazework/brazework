@@ -122,10 +122,11 @@ function Start({ v, busy, disabled, onStart }: { v: View; busy: boolean; disable
   );
 }
 
+// Sentence starters, not a sample project: these have to fit code, a lab result and a bracket alike.
 const PROMPTS = [
-  { q: "What was the problem?", eg: "The motor bracket on our robot arm kept cracking." },
-  { q: "What did you do about it?", eg: "Moved a bolt hole away from the bend, instead of using thicker plate." },
-  { q: "What happened?", eg: "It ran 2,000 lifts without a crack. The old one lasted about 200." },
+  { q: "What was the problem?", eg: "It was slow, broken or hard to do, because…" },
+  { q: "What did you do about it?", eg: "I used… The part I did myself was…" },
+  { q: "What happened?", eg: "Now it can… It still can't…" },
 ];
 const ACCEPT = "image/*,.pdf,.txt,.md,.csv,.json,.py,.js,.ts,.c,.cpp,.h,.ino,.m,.ipynb,.step,.stp,.stl,.dxf";
 
@@ -203,7 +204,6 @@ function Share({ v, who, busy, disabled, run }: { v: View; who: Who; busy: strin
               </label>
             ))}
           </div>
-          {text.length > 0 && text.length < 40 && <p className="mt-2 text-[13px] text-muted">A little more: a sentence or two.</p>}
         </details>
       )}
       {v.mine.length > 0 && !told && (
@@ -233,6 +233,7 @@ function Share({ v, who, busy, disabled, run }: { v: View; who: Who; busy: strin
       <Button size="lg" className="mt-6 w-full" disabled={disabled || open || !enough} onClick={go}>
         {busy === "begin" ? <><Loader2 className="size-4 animate-spin" /> Torch is reading…</> : "Ask me three questions"}
       </Button>
+      {!enough && !open && <p className="mt-2 text-center text-[13px] text-muted" role="status">{text ? "A little more: a sentence or two is enough." : v.described_only ? "Write a sentence or two first. Rough is fine." : "Add a file or write a sentence or two first. Rough is fine."}</p>}
       {flagged && <p className="mt-2 text-center text-[13px] text-muted">{open ? "Edit or remove what's marked above to continue." : "Check what's marked above. If it's fine to share, carry on."}</p>}
     </div>
   );
