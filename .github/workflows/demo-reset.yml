@@ -1,6 +1,6 @@
 name: Demo University (hosted)
-# Keeps the hosted demo school (docs/demo-university.md, Linear BRA-31) ready for sales calls: every
-# night, and from Run workflow before a call, it brings the demo Supabase project up to date with the
+# Keeps the hosted demo school (docs/demo-university.md, Linear BRA-31) ready for sales calls: from
+# Run workflow before a call, it brings the demo Supabase project up to date with the
 # database steps and rebuilds Demo University (web/e2e/demo-university.sh). The rebuild puts the
 # school's structure, the capstone class and the clubs back as they were and resets the demo people's
 # password; anything else a visitor made (posts, messages, new projects) stays.
@@ -13,8 +13,8 @@ name: Demo University (hosted)
 #   seed        rebuilds Demo University
 #
 # Never production or staging: the demo is its own Supabase project, preflight refuses their refs,
-# and demo-university.sh refuses them again. Until DEMO_PROJECT_REF is set, the nightly run skips
-# every job; Run workflow says what's missing.
+# and demo-university.sh refuses them again. Until DEMO_PROJECT_REF is set, it says
+# what's missing and stops.
 #
 # Needs (Settings → Secrets and variables → Actions):
 #   variable DEMO_PROJECT_REF     the demo project's ref
@@ -29,8 +29,6 @@ name: Demo University (hosted)
 #   secret   SUPABASE_DEMO_TOKEN  a Supabase access token scoped to the demo project only, so this
 #                                 workflow never holds the token that can change production
 on:
-  schedule:
-    - cron: "40 8 * * *"
   workflow_dispatch:
 concurrency:
   group: demo-reset

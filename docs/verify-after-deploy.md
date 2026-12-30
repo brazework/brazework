@@ -31,7 +31,7 @@ Until then Vercel leaves production where it is. After an instant rollback, new 
    ```sh
    gh secret set VERCEL_TOKEN -R brazework/brazework
    ```
-   The nightly drift check (`infra-drift.yml`) uses the same secret.
+   The weekly drift check (`infra-drift.yml`) uses the same secret.
 2. Dry-run it against production's real state (it reads, changes nothing): Actions → **Verify after deploy** → Run workflow → the newest commit on `main`, mode `dry-run`, verdict `red`. The summary says which commit production serves and what it would roll back to.
 3. Mark the commit production is serving as known-good, so the first red has somewhere to go back to: Run workflow → that commit's SHA, mode `mark-verified`. After that, every green run marks its own commit.
 

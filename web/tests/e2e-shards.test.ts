@@ -18,13 +18,13 @@ const ON_MAIN: [string, string][] = [
   ["e2e/ab-build-first.cjs", "b3"],
   ["e2e/ac-money.cjs", "b3"],
   ["e2e/b-clubs-events.cjs", "b5"],
-  ["e2e/c-messages-projects.cjs", "b6"],
+  ["e2e/c-messages-projects.cjs", "b5"],
   ["e2e/d-search-settings.cjs", "b4"],
   ["e2e/e-chat.cjs", "b4"],
   ["e2e/h-challenges.cjs", "b7"],
   ["e2e/i-chapters.cjs", "b2"],
   ["e2e/j-pro.cjs", "b7"],
-  ["e2e/k-feed-budget.cjs", "b6"],
+  ["e2e/k-feed-budget.cjs", "b2"],
   ["e2e/l-tools.cjs", "b3"],
   ["e2e/la-mcp-oauth.cjs", "b2"],
   ["e2e/lb-mcp-card.cjs", "b6"],
@@ -35,9 +35,10 @@ const ON_MAIN: [string, string][] = [
   ["e2e/q-study.cjs", "b3"],
   ["e2e/r-officer-setup.cjs", "b6"],
   ["e2e/s-landing.cjs", "b1"],
+  ["e2e/sa-landing-phones.cjs", "b6"],
   ["e2e/t-model-viewer.cjs", "b7"],
   ["e2e/u-build.cjs", "b4"],
-  ["e2e/v-professional.cjs", "b7"],
+  ["e2e/v-professional.cjs", "b4"],
   ["e2e/w-backed.cjs", "b2"],
   ["e2e/x-proof.cjs", "b4"],
   ["e2e/y-oauth.cjs", "b5"],
@@ -55,26 +56,26 @@ const ON_MAIN: [string, string][] = [
   ["e2e/zm-photo-viewer.cjs", "b3"],
   ["e2e/zo-chat-delete.cjs", "b1"],
   ["e2e/zn-view-only.cjs", "b5"],
-  ["e2e/zp-post-files.cjs", "b4"],
+  ["e2e/zp-post-files.cjs", "b1"],
   ["e2e/zq-club-projects.cjs", "b2"],
   ["e2e/zr-opportunities.cjs", "b3"],
   ["e2e/zt-career.cjs", "b4"],
-  ["e2e/zt-progress.cjs", "b6"],
+  ["e2e/zt-progress.cjs", "b5"],
   ["e2e/zv-project-steps.cjs", "b2"],
-  ["e2e/zs-sponsors.cjs", "b1"],
+  ["e2e/zs-sponsors.cjs", "b2"],
   ["e2e/zy-home-balance.cjs", "b1"],
-  ["e2e/zz-signed-result.cjs", "b1"],
+  ["e2e/zz-signed-result.cjs", "b2"],
   ["e2e/zz-unsigned-email.cjs", "b2"],
   ["e2e/zz-work-checks.cjs", "b1"],
   ["e2e/g-account.cjs", "b7"],
   ["e2e/zj-milestone-log.cjs", "b3"],
-  ["e2e/zz-work-check.cjs", "b1"],
+  ["e2e/zz-work-check.cjs", "b4"],
 ];
 
 test("browser journeys match main, each in exactly one shard", () => {
   check();
   assert.equal(browser.length, ON_MAIN.length);
-  assert.equal(ON_MAIN.length, 55); // 57 until the four school journeys went with schools (2026-12-28)
+  assert.equal(ON_MAIN.length, 56); // s-landing became two (2026-12-30)
   assert.deepEqual(
     browser.map((row) => [row.file, row.shard]),
     ON_MAIN,
@@ -88,11 +89,11 @@ test("browser journeys match main, each in exactly one shard", () => {
     assert.deepEqual(specsFor(shard), files);
     covered += files.length;
   }
-  assert.equal(covered, 55);
+  assert.equal(covered, 56);
   assert.deepEqual(shardIds(), ["sql", "b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
   assert.deepEqual(
     ["b1", "b2", "b3", "b4", "b5", "b6", "b7"].map((id) => specsFor(id).length),
-    [7, 9, 8, 8, 7, 7, 9], // b3 to b6 each lost a school journey, b3 gained opportunities (2026-12-28), b4 the career engine (2026-12-29)
+    [5, 12, 8, 9, 9, 5, 8], // rebalanced by time, not count (2026-12-30)
   );
 });
 

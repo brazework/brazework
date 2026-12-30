@@ -16,7 +16,7 @@ A red check comes before new work. Fix the cause. Don't re-run the job until you
 ## 2. Fix the cause on the same branch
 
 - Change the code or the test that is wrong. Keep the pull request's scope.
-- Never weaken or skip a check: don't mark a test skipped, don't lower a lint, Lighthouse, audit, CodeQL, or ZAP threshold, and don't edit `.github/workflows/` so the failure is ignored.
+- Never weaken or skip a check: don't mark a test skipped, don't lower a lint, Lighthouse, audit, Semgrep, or ZAP threshold, and don't edit `.github/workflows/` so the failure is ignored.
 - A workflow file change needs Josh's yes anyway. Leave it for him unless he already asked for that edit.
 - No production SQL, no secrets, no `web/.env.local`.
 

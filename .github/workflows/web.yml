@@ -9,7 +9,7 @@ name: Web (Next.js)
 #              and passes only when every shard succeeded. A failed, cancelled, or skipped shard
 #              fails it. On a pull request the shards and that check still skip together when no
 #              app or database file changed. merge_group and a push to main always run them.
-#   security - production dependency audit and a secret scan of the git history
+#   security - production dependency audit, a secret scan of the git history, and a code security scan
 # Pull requests, the weekly run and Run workflow only (not a push to main, and not the merge
 # queue: it already ran on the pull request and isn't required):
 #   quality  - Lighthouse budgets (speed, accessibility, best practices) on public and logged-in
@@ -148,8 +148,9 @@ jobs:
     needs: changes
     # Required on pull requests. Every SQL rule test plus the must-not-break journeys
     # (web/e2e/shards.mjs → fast), on one runner. Skips with the rest when no app file changed.
+    # Skips too when the full suite runs on this pull request: every check in here is part of that one.
     # Also runs in the merge queue, so a required check there never waits for a job that skipped.
-    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.changes.outputs.app == 'true') || github.event_name == 'merge_group') }}
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.changes.outputs.app == 'true' && needs.changes.outputs.full != 'true') || github.event_name == 'merge_group') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -359,3 +360,9 @@ jobs:
         run: node scripts/audit.mjs
       - name: Secret scan (gitleaks, whole history, values redacted)
         run: docker run --rm -v "$GITHUB_WORKSPACE:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --config /repo/.gitleaks.toml
+      # Replaces CodeQL (2026-12-30), which can't report on a private repository on GitHub's free plan. Semgrep's
+      # community rules, on what ships to members. Any ERROR-level finding fails the job.
+      - name: Code security scan (Semgrep)
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 \
+            semgrep scan --config p/typescript --config p/react --config p/nextjs --severity ERROR --error --metrics=off /src/web/src

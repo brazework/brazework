@@ -28,7 +28,7 @@ Linear team **Brazework**, key `BRA`. All work starts as a BRA issue with **one 
 
 ## Branch, commit, pull request
 
-- **Branch:** the issue's Linear branch name, `<name>/bra-<number>-<slug>` (Linear → the issue → "Copy git branch name"), cut from the latest `origin/main`. Linear then links the pull request to the issue by itself. `wip/…` branches are never shipped by Ship Bot.
+- **Branch:** the issue's Linear branch name, `<name>/bra-<number>-<slug>` (Linear → the issue → "Copy git branch name"), cut from the latest `origin/main`. Linear then links the pull request to the issue by itself.
 - **Commits:** subject `BRA-30: what changed, in plain words`. `Fixes BRA-30` on its own line when the commit finishes the issue. An agent adds the trailer `Agent: <name>` (e.g. `Agent: Rivet`).
 - **Before you push**, from `web/`: `npx next typegen`, then `npx tsc --noEmit && npm run lint && npm test`, plus `npm run e2e` (or the specs the change touches) for pages, data or auth, and `npm run quality` for layout, headers or performance. Don't commit typegen's output.
 - **Pull request:** title starts with the issue ID; the body is `.github/pull_request_template.md` filled in (what a member sees, how it was built, tested and not tested, screenshots, the Linear link). One change per pull request.

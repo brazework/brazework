@@ -112,10 +112,13 @@ function openRevertPr(sha, runUrl) {
   sh("git", ["switch", "-q", "-c", branch, "origin/main"]);
   try { sh("git", ["revert", "--no-edit", sha]); } catch { sh("git", ["revert", "--abort"]); return "skipped: it doesn't revert cleanly on top of main"; }
   sh("git", ["push", "-q", "origin", branch]);
-  try { gh(["label", "create", "hold", "-R", repo, "--color", "d93f0b", "--description", "Ship Bot leaves auto-merge off"]); } catch { /* already there */ }
+  try { gh(["label", "create", "hold", "-R", repo, "--color", "d93f0b", "--description", "Leave auto-merge off"]); } catch { /* already there */ }
   const subject = sh("git", ["log", "-1", "--format=%s", sha]);
-  return gh(["pr", "create", "-R", repo, "--head", branch, "--base", "main", "--label", "hold", "--title", `Revert "${subject}"`.slice(0, 250), "--body-file", "-"],
-    `${sha.slice(0, 7)} failed its check after deploy (${runUrl}), and production was taken off it.\n\nMerge this to undo it, or close it and fix forward. The \`hold\` label keeps it from merging itself.`);
+  // No pull request, no branch: a dozen revert-… branches had piled up with nothing pointing at them.
+  try {
+    return gh(["pr", "create", "-R", repo, "--head", branch, "--base", "main", "--label", "hold", "--title", `Revert "${subject}"`.slice(0, 250), "--body-file", "-"],
+      `${sha.slice(0, 7)} failed its check after deploy (${runUrl}), and production was taken off it.\n\nMerge this to undo it, or close it and fix forward. The \`hold\` label keeps it from merging itself.`);
+  } catch (e) { sh("git", ["push", "-q", "origin", "--delete", branch]); throw e; }
 }
 
 async function main() {

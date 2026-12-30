@@ -52,7 +52,7 @@ portal, company search, and Torch, the AI teammate that drafts everything for th
   apply themselves to staging and then production after a merge (`.github/workflows/db-migrate.yml`).
 - **Every change** goes through a pull request that merges itself once the required checks pass:
   typecheck, lint, unit tests, build, the full end-to-end suite on a throwaway database, a dependency
-  audit and secret scan, plus Lighthouse/ZAP quality scans and CodeQL. See
+  audit and secret scan, plus Lighthouse/ZAP quality scans and a Semgrep code scan. See
   [../CONTRIBUTING.md](../CONTRIBUTING.md). That is how the founders ship. Agent-authored pull requests
   follow [team-playbook.md](team-playbook.md).
 - **Work tracking:** Linear, team Forge, key `FIX`. Commits name their issue; a nightly sync logs

@@ -27,7 +27,7 @@ Two guards keep untested code off production's database, whatever anyone's setti
    npx tsc --noEmit && npm run lint && npm test   # types, lint, unit tests (~30 s)
    npm run e2e                                    # the full suite: database rules + browser journeys (~8 min, needs Docker and Chrome)
    ```
-3. Push the branch. **Ship Bot** opens the pull request with auto-merge on ([docs/ship-bot.md](docs/ship-bot.md)), except for an agent's (an `Agent:` commit trailer or the `agent` label), which waits for Temper; name a branch `wip/…` to push without shipping, or add the `hold` label to stop one. Fill in the template either way. Until the bot is set up, open it yourself:
+3. Push the branch and open the pull request with the template filled in. An agent's (an `Agent:` commit trailer or the `agent` label) waits for Temper; add the `hold` label to stop one:
    ```sh
    git push -u origin HEAD
    gh pr create --fill && gh pr merge --auto --squash
@@ -40,7 +40,7 @@ Two guards keep untested code off production's database, whatever anyone's setti
 
    A pull request that touches no app or database file (docs, other workflows) skips checks and e2e, which counts as passing. Also on pull requests, every Monday, and on demand (Actions → Run workflow), not required (the whole picture is in [docs/ci.md](docs/ci.md)):
    - **quality**: Lighthouse budgets on public and logged-in pages (accessibility ≥ 90, best practices ≥ 90, no layout shift; speed is reported) and an OWASP ZAP scan of the running app that fails on any High-risk finding. Run it locally with `npm run quality` before a change to layout, scripts or headers.
-   - **CodeQL**: code security analysis, results in the Security tab; it fails on a new high or critical alert. Swift (`ios/`) is analyzed only when it changes, and weekly.
+   - **Semgrep** (in the security job): code security scan of `web/src`; it fails on any ERROR-level finding.
 4. Green: it squash-merges into `main`, Vercel deploys production, and any new database step is applied to production (below). Red: fixing it comes before anything else; push the fix to the same branch and it merges once green. Failure screenshots are attached to the run.
 5. Want someone's eyes on something risky? Request their review on the pull request (`CODEOWNERS` suggests who). The Review gate's summary says which reviews are required.
 

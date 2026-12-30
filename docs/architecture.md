@@ -77,7 +77,7 @@ supabase/tests/         SQL rule tests, run as real members inside rolled-back t
 supabase/maintenance/   health-check.sql (read-only), remove-test-data.sql
 ios/                    The iPhone app (SwiftUI)
 public/                 The original vanilla app, kept until production is confirmed on web/
-.github/workflows/      CI, CodeQL, preview deploy, Linear sync, load test
+.github/workflows/      CI, database steps, Linear sync, load test
 .claude/skills/         /next, /ship, /standup for working from the Linear board
 ```
 
@@ -142,7 +142,7 @@ Home has no endless feed any more: it's what needs you (`feed/stream.tsx`: draft
 
 ## Quality gates
 
-Every push to main runs checks, end-to-end, and the audit and secret scan (about 12 Actions minutes). The speed, accessibility and security scan runs on pull requests, every Monday and on demand; CodeQL also runs on every push to main. See [ci.md](ci.md).
+Every push to main runs checks, end-to-end, and the audit and secret scan (about 12 Actions minutes). The speed, accessibility and security scan runs on pull requests, every Monday and on demand. See [ci.md](ci.md).
 
 | Job | What it proves |
 |---|---|
@@ -150,7 +150,7 @@ Every push to main runs checks, end-to-end, and the audit and secret scan (about
 | **End-to-end** | A throwaway Supabase with every database step, all SQL rule tests, then 8 browser journeys (79 checks) as real members, failing on any Content-Security-Policy violation |
 | **Speed, accessibility and security scan** | Lighthouse budgets on public and logged-in pages (accessibility and best practices ≥ 90, no layout shift) and an OWASP ZAP scan of the running app that fails on any High-risk finding |
 | **Dependency audit and secret scan** | `npm audit` (high and critical, except dated exceptions in `web/audit-exceptions.json` that fail once they expire) and gitleaks over the whole git history |
-| **CodeQL** | Static security analysis (also weekly); fails on severity 7 or higher |
+| **Semgrep** | Static security analysis of `web/src`; fails on any ERROR-level finding |
 
 On demand: `npm run load` (k6: 200 members browsing at once plus a sign-up burst). Weekly: Dependabot dependency updates.
 

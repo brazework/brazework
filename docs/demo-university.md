@@ -52,10 +52,9 @@ http://localhost:3000/dev/outbox. Running it again rebuilds the colleges, class,
 ## Host it for sales calls (Linear BRA-31)
 
 Never production, never staging. A demo school lives in its own Supabase project, so nothing in it can
-reach real students. `.github/workflows/demo-reset.yml` keeps it ready: every night (and from Run
-workflow before a call) it checks its settings point at the demo project and nothing else, applies any
-new database steps, and rebuilds Demo University. Until `DEMO_PROJECT_REF` is set, the nightly run skips
-itself; Run workflow says what's missing.
+reach real students. `.github/workflows/demo-reset.yml` keeps it ready: run it by hand (Actions → Run
+workflow) before a call. It checks its settings point at the demo project and nothing else, applies any
+new database steps, and rebuilds Demo University. Until `DEMO_PROJECT_REF` is set, it says what's missing and stops.
 
 **What a reset puts back, and what it leaves.** It rebuilds the school's colleges, departments and
 admins, the capstone class with its projects and signed work, the three clubs and their requests to be

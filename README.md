@@ -87,7 +87,7 @@ supabase/maintenance/   health-check.sql (read-only) and remove-test-data.sql
 ios/                    The iPhone app (SwiftUI; paused)
 public/                 The original app, kept until production is confirmed on web/
 docs/                   Everything else: start at docs/README.md
-.github/workflows/      CI, CodeQL, preview deploy, Linear sync, load test
+.github/workflows/      CI, database steps, Linear sync, load test
 .claude/                Shared Claude Code setup: settings + guard hook, agents (Rivet, Temper), /next /ship /temper /standup
 .devcontainer/          Codespaces / dev container (same setup as a laptop)
 scripts/setup.sh        npm run setup: fresh clone to the app running locally

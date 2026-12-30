@@ -54,7 +54,16 @@ jobs:
           awk '/^-- 4\./{on=1;next} on&&/^-- 5\./{exit} on{print}' $hc > /tmp/tables.sql
           for q in steps norls tables; do
             grep -q select /tmp/$q.sql || { echo "::error::Couldn't find the $q block in $hc"; exit 1; }
-            supabase db query --remote="$PROJECT_REF" --read-only -f /tmp/$q.sql --output-format json > /tmp/$q.json
+            # With --output-format json the CLI writes its error JSON to stdout, so keep stdout and the
+            # exit code, and show that output when the query fails instead of hiding it in the file.
+            if supabase db query --remote="$PROJECT_REF" --read-only -f /tmp/$q.sql --output-format json > /tmp/$q.out; then
+              mv /tmp/$q.out /tmp/$q.json
+            else
+              rc=$?
+              echo "::error::supabase db query failed for the $q block (exit $rc). The CLI said:"
+              cat /tmp/$q.out
+              exit 1
+            fi
           done
       - name: Compare with the accepted list
         env:

@@ -47,7 +47,7 @@ An agent working for an engineer follows both rows: Temper always, and a person'
 
 **Temper's approval** is a comment review whose first line is `Temper: approved <head-sha>`. It counts for that commit only: a new push needs a new review. Temper never uses GitHub's Approve button, because its session may run under the author's account.
 
-**How it's enforced.** The **Review gate** check (`.github/workflows/review-gate.yml`, rules in `.github/review-rules.json`) reads the author, labels, files and reviews and fails until the table above is met. It runs from `main`'s copy, so a pull request can't loosen its own gate. `CODEOWNERS` asks the right people to review. Ship Bot never turns auto-merge on for an agent's pull request. Claude Code's shared settings and guard hook stop pushes to `main`, force-pushes, `.env` reads and production database commands in every session.
+**How it's enforced.** The **Review gate** check (`.github/workflows/review-gate.yml`, rules in `.github/review-rules.json`) reads the author, labels, files and reviews and fails until the table above is met. It runs from `main`'s copy, so a pull request can't loosen its own gate. `CODEOWNERS` asks the right people to review. Claude Code's shared settings and guard hook stop pushes to `main`, force-pushes, `.env` reads and production database commands in every session.
 
 ## Moving from "Temper + a person" to "Temper only"
 

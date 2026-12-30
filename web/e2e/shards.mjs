@@ -4,8 +4,8 @@
 // order, on one local Supabase. CI sets E2E_SHARD. Each value is one Actions job on its own runner,
 // and that job starts its own local Supabase, so shards do not share a database, accounts, or rows.
 //
-// Browser shards are balanced from the per-spec times in main run 45902587269 (job 140191750586,
-// 2026-11-26). The longest journey is s-landing.cjs at 166s. sql is every file in
+// Browser shards are balanced from the per-spec times in pull request run 52831143899 (2026-12-30): about
+// 275 to 300 s of tests each, after ~110 s to start. The longest journey is s-landing.cjs at ~240 s. sql is every file in
 // supabase/tests/*.test.sql; each one rolls back, and that shard does not start the Next server.
 import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,13 +20,13 @@ export const browser = [
   { file: "e2e/ab-build-first.cjs", shard: "b3" },
   { file: "e2e/ac-money.cjs", shard: "b3" },
   { file: "e2e/b-clubs-events.cjs", shard: "b5" },
-  { file: "e2e/c-messages-projects.cjs", shard: "b6" },
+  { file: "e2e/c-messages-projects.cjs", shard: "b5" },
   { file: "e2e/d-search-settings.cjs", shard: "b4" },
   { file: "e2e/e-chat.cjs", shard: "b4" },
   { file: "e2e/h-challenges.cjs", shard: "b7" },
   { file: "e2e/i-chapters.cjs", shard: "b2" },
   { file: "e2e/j-pro.cjs", shard: "b7" },
-  { file: "e2e/k-feed-budget.cjs", shard: "b6" },
+  { file: "e2e/k-feed-budget.cjs", shard: "b2" },
   { file: "e2e/l-tools.cjs", shard: "b3" },
   { file: "e2e/la-mcp-oauth.cjs", shard: "b2" },
   { file: "e2e/lb-mcp-card.cjs", shard: "b6" },
@@ -37,9 +37,10 @@ export const browser = [
   { file: "e2e/q-study.cjs", shard: "b3" },
   { file: "e2e/r-officer-setup.cjs", shard: "b6" },
   { file: "e2e/s-landing.cjs", shard: "b1" },
+  { file: "e2e/sa-landing-phones.cjs", shard: "b6" },
   { file: "e2e/t-model-viewer.cjs", shard: "b7" },
   { file: "e2e/u-build.cjs", shard: "b4" },
-  { file: "e2e/v-professional.cjs", shard: "b7" },
+  { file: "e2e/v-professional.cjs", shard: "b4" },
   { file: "e2e/w-backed.cjs", shard: "b2" },
   { file: "e2e/x-proof.cjs", shard: "b4" },
   { file: "e2e/y-oauth.cjs", shard: "b5" },
@@ -57,24 +58,24 @@ export const browser = [
   { file: "e2e/zm-photo-viewer.cjs", shard: "b3" },
   { file: "e2e/zo-chat-delete.cjs", shard: "b1" },
   { file: "e2e/zn-view-only.cjs", shard: "b5" },
-  { file: "e2e/zp-post-files.cjs", shard: "b4" },
+  { file: "e2e/zp-post-files.cjs", shard: "b1" },
   { file: "e2e/zq-club-projects.cjs", shard: "b2" },
   { file: "e2e/zr-opportunities.cjs", shard: "b3" },
   { file: "e2e/zt-career.cjs", shard: "b4" },
-  { file: "e2e/zt-progress.cjs", shard: "b6" },
+  { file: "e2e/zt-progress.cjs", shard: "b5" },
   { file: "e2e/zv-project-steps.cjs", shard: "b2" },
-  { file: "e2e/zs-sponsors.cjs", shard: "b1" },
+  { file: "e2e/zs-sponsors.cjs", shard: "b2" },
   { file: "e2e/zy-home-balance.cjs", shard: "b1" },
-  // BRA-100: seeds Demo University into its runner's stack (e2e/demo-university.sh). b1: the lightest shard.
-  { file: "e2e/zz-signed-result.cjs", shard: "b1" },
+  // BRA-100: seeds Demo University into its runner's stack (e2e/demo-university.sh).
+  { file: "e2e/zz-signed-result.cjs", shard: "b2" },
   { file: "e2e/zz-unsigned-email.cjs", shard: "b2" },
-  // BRA-133: a verified company sends a work check and reads the report. b1: the lightest shard.
+  // BRA-133: a verified company sends a work check and reads the report.
   { file: "e2e/zz-work-checks.cjs", shard: "b1" },
   // Last in the plan on purpose: its name sorts before h-challenges, and the shard must not follow that sort.
   { file: "e2e/g-account.cjs", shard: "b7" },
   { file: "e2e/zj-milestone-log.cjs", shard: "b3" },
-  // BRA-132: an applicant's work check on a phone, against a stand-in GitHub. b1: the lightest shard.
-  { file: "e2e/zz-work-check.cjs", shard: "b1" },
+  // BRA-132: an applicant's work check on a phone, against a stand-in GitHub.
+  { file: "e2e/zz-work-check.cjs", shard: "b4" },
 ];
 
 // The fast gate (Linear FIX-315): the pull request check that blocks a merge. Every SQL rule test

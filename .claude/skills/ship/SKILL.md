@@ -18,18 +18,18 @@ Steps 1–5 are the same for everyone. Step 6 depends on who is shipping. The ru
 
 ## People
 
-6. **Pull request.** `git push -u origin HEAD`, then `gh pr create` with `.github/pull_request_template.md` filled in. If Ship Bot already opened it from the push, fill in the body with `gh pr edit`.
+6. **Pull request.** `git push -u origin HEAD`, then `gh pr create` with `.github/pull_request_template.md` filled in.
 7. **Merge path:**
    - **Founder, safe paths:** `gh pr merge --auto --squash --delete-branch`. CI is the gate.
    - **Protected paths** (the Review gate lists them): Josh's yes first. Ian requests Josh's review; Josh's own pull request is his yes.
    - **Engineer:** `/temper <n>` for Temper's review. Until you have 10 merged pull requests, a person (a CODEOWNER of the area) approves too. Then turn auto-merge on.
-8. **Watch CI:** `gh pr checks --watch`, then confirm the merge (`gh pr view --json state,mergeCommit`). `BEHIND`? `gh pr update-branch`. After the merge, the push to `main` runs Web, CodeQL, Linear sync, and Database steps if `supabase/` changed: confirm each is green (`gh run list --branch main --limit 5`). Done means merged and green, not pushed.
+8. **Watch CI:** `gh pr checks --watch`, then confirm the merge (`gh pr view --json state,mergeCommit`). `BEHIND`? `gh pr update-branch`. After the merge, the push to `main` runs Web, Linear sync, and Database steps if `supabase/` changed: confirm each is green (`gh run list --branch main --limit 5`). Done means merged and green, not pushed.
 9. **Red CI?** Fixing it comes before anything else. Read the failing job's log and its artifact, fix the cause, push to the same branch. Never re-run until green without knowing why it failed.
 10. **Report** on the Linear issue: the pull request, the merge commit, the CI result, how it was verified.
 
 ## Agents
 
-6. **Pull request, not merging.** At most **4 open agent pull requests per person** (`gh pr list --label agent --author @me --state open`): at 4, stop and report. `git push -u origin HEAD`, then `gh pr create --label agent --body-file <file>` with the template filled in. If Ship Bot opened it already from the push, `gh pr edit <n> --add-label agent --title … --body-file …`. Ship Bot sees the `Agent:` trailer and leaves auto-merge off.
+6. **Pull request, not merging.** At most **4 open agent pull requests per person** (`gh pr list --label agent --author @me --state open`): at 4, stop and report. `git push -u origin HEAD`, then `gh pr create --label agent --body-file <file>` with the template filled in.
 7. **Review.** Run `/temper <n>`. Fix what it asks on the same branch (a new push needs a new Temper verdict). Read the checks; red is fixed first.
 8. **After Temper approves:**
    - **Safe paths, CI green:** tell the person it's ready. They turn auto-merge on, or tell you to (`gh pr merge <n> --auto --squash --delete-branch`).

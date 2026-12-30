@@ -43,7 +43,7 @@ async function gh<T>(path: string, accept = "application/vnd.github+json"): Prom
 
 // HTML comments and tags out, in one left-to-right scan: no "<" or ">" is ever copied to the output,
 // so no tag or comment can survive or be rebuilt (a regex replace could leave "<scr<script>ipt>"
-// as "<script>", which is what CodeQL flagged).
+// as "<script>", which a code scan flagged).
 export function stripHtml(s: string) {
   let out = "";
   for (let i = 0; i < s.length; ) {

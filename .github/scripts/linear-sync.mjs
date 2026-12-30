@@ -4,7 +4,7 @@
 //   - A commit that names no issue is logged as a comment on that week's "Shipped without an issue"
 //     issue (labelled Commit, Done), so Linear shows everything that shipped, not only what was planned,
 //     for one issue a week. (It used to be one new issue per commit, which filled the Free plan's
-//     250-issue cap in two weeks; .github/workflows/linear-archive-logged.yml archives those.)
+//     250-issue cap in two weeks.)
 // Runs from .github/workflows/linear-sync.yml. Needs the LINEAR_API_KEY repository secret (a Linear
 // personal API key); without it, it says so and exits cleanly. Safe to re-run: it never logs a
 // commit twice. Skip a commit with "[skip linear]" in its message.
@@ -111,7 +111,7 @@ for (const c of commits) {
     // fail main's checks or stop the commits after this one being linked and closed, so warn and go on.
     // Once there's room again, re-run it or run it by hand with a date: it logs each commit only once.
     if (!/usage limit/i.test(e.message)) throw e;
-    console.log(`::warning title=Linear issue limit::${short(c)} wasn't logged: Linear says "${e.message}" (the Free plan's issue cap). Archive old issues (the Linear cleanup workflow) or upgrade, then run Linear sync by hand with a date to log it.`);
+    console.log(`::warning title=Linear issue limit::${short(c)} wasn't logged: Linear says "${e.message}" (the Free plan's issue cap). Archive old issues in Linear or upgrade, then run Linear sync by hand with a date to log it.`);
     continue;
   }
   if (week.comments.nodes.some((n) => n.body.includes(c.id))) { console.log(`${short(c)}: already logged on ${week.identifier}`); continue; }

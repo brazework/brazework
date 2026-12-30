@@ -1,6 +1,6 @@
 name: Infra drift
 
-# Every night (and from Run workflow): is production still what the repo says? Runs infra/check.mjs
+# Every Monday (and from Run workflow): is production still what the repo says? Runs infra/check.mjs
 # read-only against Supabase (auth, storage), Vercel (project, domains, cron, env var NAMES) and
 # brazework.com's DNS, and compares them with infra/desired.json (Linear FIX-131, step 2 of FIX-82).
 #   no drift       → passes
@@ -11,10 +11,10 @@ name: Infra drift
 #
 # Needs repository secrets: SUPABASE_ACCESS_TOKEN (already used by db-migrate.yml), VERCEL_TOKEN (a
 # Vercel token for the team), and LINEAR_API_KEY to file issues. Until VERCEL_TOKEN is set, the run
-# says so and passes, so it doesn't fail every night before setup.
+# says so and passes, so it doesn't fail every week before setup.
 on:
   schedule:
-    - cron: "40 7 * * *"
+    - cron: "40 7 * * 1"
   workflow_dispatch:
 
 permissions:

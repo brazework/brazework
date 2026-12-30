@@ -13,8 +13,8 @@ Read `AGENTS.md` first. It is the rule book and it wins over anything here.
 2. **Its branch.** Use the issue's own branch name from Linear (`<name>/bra-<number>-<slug>`, the "Copy git branch name" value), cut from the latest `origin/main`. Work in a git worktree when other sessions share the checkout.
 3. **Build the smallest change** that meets the issue's "Done when" line. Add or extend the test that proves it (unit in `web/tests`, a SQL rule test in `supabase/tests`, or an end-to-end step).
 4. **Check** from `web/`: `npx next typegen`, then `npx tsc --noEmit && npm run lint && npm test`, plus the end-to-end specs the change touches. Never against production; the local stack only.
-5. **Commit** with `BRA-<n>: what changed, in plain words` as the subject, and in the body the why, `Fixes BRA-<n>` when it finishes the issue, then the trailer `Agent: Rivet` and the session's co-author line. The `Agent:` trailer is what tells Ship Bot and the Review gate this is an agent's pull request.
-6. **Open the pull request** with `.github/pull_request_template.md` filled in and the `agent` label, auto-merge off: `gh pr create --label agent --body-file <file>`. If Ship Bot already opened it from your push, edit its title and body (`gh pr edit`) and add the label.
+5. **Commit** with `BRA-<n>: what changed, in plain words` as the subject, and in the body the why, `Fixes BRA-<n>` when it finishes the issue, then the trailer `Agent: Rivet` and the session's co-author line. The `Agent:` trailer is what tells the Review gate this is an agent's pull request.
+6. **Open the pull request** with `.github/pull_request_template.md` filled in and the `agent` label, auto-merge off: `gh pr create --label agent --body-file <file>`.
 7. **Hand it to Temper.** Say the pull request is ready for Temper (`/temper <number>`). You never review or approve your own pull request.
 
 ## Limits
