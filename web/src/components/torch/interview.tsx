@@ -116,7 +116,7 @@ function Start({ v, busy, disabled, onStart }: { v: View; busy: boolean; disable
       {described && <p className="mt-1 text-sm text-muted">Describe it without the private parts. Torch checks for code, links and part numbers before you start, and your card says &ldquo;described, not uploaded&rdquo;.</p>}
       <Button type="submit" size="lg" className="mt-5 w-full" disabled={disabled || title.trim().length < 2}>{busy ? <Loader2 className="size-4 animate-spin" /> : null} Agree and start</Button>
       <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        Torch is AI and reads only what you share here. {v.company ? `Until you press Send, ${v.company} sees only whether you've opened or started this. Then it gets your answers and Torch's notes on what you shared, not the files or links themselves. ` : "Only you see it until you share it. "}Torch never scores or rejects anyone.
+        Torch is AI and reads only what you share here. {v.company ? `Until you press Send, ${v.company} sees only whether you've opened or started this. Then it gets your answers and Torch's notes on what you shared, not the files themselves. A link you add may show in those notes. ` : "Only you see it until you share it. "}Torch never scores or rejects anyone.
       </p>
     </form>
   );
@@ -309,7 +309,7 @@ function Chat({ v, busy, disabled, onBegin, onAnswer, onSend }: { v: View; busy:
     return (
       <div className="mt-6">
         <h2 ref={q} tabIndex={-1} className="torch-h outline-none">That&apos;s all three.</h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-text-2">{v.company ? `Press Send and Torch makes your card. ${v.company} gets the card, your answers and Torch's notes on what you shared, to prepare their interview. Files and links stay with Brazework.` : "Torch will read your answers and make your card. Only you see it until you share it."}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-text-2">{v.company ? `Press Send and Torch makes your card. ${v.company} gets the card, your answers and Torch's notes on what you shared, to prepare their interview. Your files stay with Brazework. A link you added may show in the notes.` : "Torch will read your answers and make your card. Only you see it until you share it."}</p>
         <Button size="lg" className="mt-5 w-full" disabled={disabled} onClick={onSend}>{busy === "send" ? <><Loader2 className="size-4 animate-spin" /> Making your card…</> : v.company ? `Send to ${v.company}` : "Make my card"}</Button>
         {busy === "send" && <p role="status" className="mt-2 text-center text-[13px] text-muted">This can take up to a minute.</p>}
         {history}
