@@ -31,20 +31,20 @@ async function filmAt(page, id, p) {
     scrollTo({ top: r.top + scrollY + (r.height - innerHeight) * p, behavior: "instant" });
   }, [id, p]);
   await page.waitForTimeout(700);
-  await settled(page, id);
+  await settled(page);
 }
 // GitHub's machines draw the 3D in software, a few frames a second, so a fixed wait can end mid-move.
 // Settled means: five frames in a row in which nothing the scroll plays has changed.
-const settled = (page, id) => page.evaluate((id) => new Promise((ok, no) => {
-  const end = performance.now() + 20000, film = document.getElementById(id);
-  const look = () => [...film.querySelectorAll("[data-in],[data-fill],[data-on]")].map((n) => `${n.style.opacity}${n.style.transform}${n.style.getPropertyValue("--p")}${n.hasAttribute("data-lit")}`).join();
+const settled = (page) => page.evaluate(() => new Promise((ok, no) => {
+  const end = performance.now() + 20000;
+  const look = () => [...document.querySelectorAll(".film :is([data-in],[data-fill],[data-on])")].map((n) => `${n.style.opacity}${n.style.transform}${n.style.getPropertyValue("--p")}${n.hasAttribute("data-lit")}`).join();
   let was = look(), same = 0;
   const frame = () => {
     const is = look(); same = is === was ? same + 1 : 0; was = is;
-    if (same >= 5) ok(); else if (performance.now() > end) no(new Error(`#${id} never settles`)); else requestAnimationFrame(frame);
+    if (same >= 5) ok(); else if (performance.now() > end) no(new Error("the film never settles")); else requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-}), id);
+}));
 // The lines of a film a reader can see and use right now.
 const onNow = (page, id) => page.locator(`#${id} .film-act`).evaluateAll((acts) => acts.map((a, i) => (Number(getComputedStyle(a).opacity) > 0.9 && !a.inert ? i : -1)).filter((i) => i >= 0));
 
@@ -121,7 +121,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     for (const [id, n] of [["build", 1], ["how", 2], ["work", 3]]) {
       await page.evaluate((id) => { document.documentElement.style.scrollBehavior = "auto"; location.hash = ""; location.hash = id; }, id);
       await page.waitForTimeout(900);
-      await settled(page, "top");
+      await settled(page);
       if ((await onNow(page, "top")).join() !== String(n)) throw new Error(`#${id} lands on ${(await onNow(page, "top")).join() || "nothing"}`);
     }
     if (page.errs.length) throw new Error(page.errs[0]);
@@ -475,15 +475,19 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
         await go(p, path);
         const films = await p.evaluate(() => [...document.querySelectorAll(".film")].map((f, i) => { f.dataset.n = i; return { id: f.id, acts: [...f.querySelectorAll(".film-act")].map((a) => [Number(a.dataset.in), Math.min(1, Number(a.dataset.out))]) }; }));
         for (const [i, f] of films.entries()) for (const [k, [from, to]] of (f.acts.length ? f.acts : [[0.8, 1]]).entries()) {
-          const r = await p.evaluate(async ([i, k, at, flat]) => {
+          const plays = await p.evaluate(async ([i, at]) => {
             const f = document.querySelector(`.film[data-n="${i}"]`), t = f.getBoundingClientRect();
-            if (getComputedStyle(f.querySelector(".film-stage")).position !== "sticky") return null; // laid out plainly: it scrolls
+            if (getComputedStyle(f.querySelector(".film-stage")).position !== "sticky") return false; // laid out plainly: it scrolls
             scrollTo({ top: t.top + scrollY + (t.height - innerHeight) * at, behavior: "instant" });
             await new Promise((r) => setTimeout(r, 350));
-            const bar = document.querySelector("header nav").getBoundingClientRect().bottom, act = flat ? f.querySelector(".film-stage") : f.querySelectorAll(".film-act")[k];
+            return true;
+          }, [i, k === 0 && f.acts.length > 1 ? 0 : from + (to - from) * 0.8]);
+          if (plays) await settled(p);
+          const r = plays && await p.evaluate(([i, k, flat]) => {
+            const f = document.querySelector(`.film[data-n="${i}"]`), bar = document.querySelector("header nav").getBoundingClientRect().bottom, act = flat ? f.querySelector(".film-stage") : f.querySelectorAll(".film-act")[k];
             const boxes = [...act.querySelectorAll("h1, h2, p, figure, form, button, li")].filter((e) => !e.closest(".ks-row") && getComputedStyle(e).display !== "none").map((e) => e.getBoundingClientRect()).filter((q) => q.height);
             return { above: Math.round(bar - Math.min(...boxes.map((q) => q.top))), below: Math.round(Math.max(...boxes.map((q) => q.bottom)) - innerHeight) };
-          }, [i, k, k === 0 && f.acts.length > 1 ? 0 : from + (to - from) * 0.8, !f.acts.length]);
+          }, [i, k, !f.acts.length]);
           if (r && (r.above > 0 || r.below > 0)) throw new Error(`${path} at ${width}x${height}: #${f.id} line ${k + 1} doesn't fit (${JSON.stringify(r)})`);
         }
         if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`${path} scrolls sideways at ${width}px`);
@@ -563,6 +567,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
         // Arriving at a section (a link, or the bar's own links) puts its heading below the bar.
         await phone.evaluate((id) => document.getElementById(id).scrollIntoView({ block: "start", behavior: "instant" }), id);
         await phone.waitForTimeout(300);
+        await settled(phone);
         const r = await phone.evaluate((line) => {
           const bar = document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom;
           const h = [...document.querySelectorAll(line)].find((e) => Number(getComputedStyle(e.closest(".film-act") ?? e).opacity) > 0.5).getBoundingClientRect().top;
