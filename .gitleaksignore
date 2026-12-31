@@ -1,0 +1,6 @@
+# Single findings the secret scan (gitleaks, .github/workflows/web.yml) skips, each by its exact
+# commit, file, rule and line. Only for a value a person has confirmed was never a real key; a real
+# one gets revoked, not listed here. Nothing else in these files or commits is exempt.
+
+# A made-up Stripe-style key in the leak-check test on BRA-150's branch. Josh confirmed it, Dec 28 2026.
+d935e1a3c936529dc3bae71fdcbefff1b88c88a6:web/tests/engineer-record.test.ts:stripe-access-token:31
