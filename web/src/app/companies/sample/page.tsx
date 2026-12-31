@@ -21,7 +21,7 @@ export default function SampleReportPage() {
         <p className="mt-3 text-[15px] leading-relaxed text-muted">This is what your team reads after an applicant shows their work. The applicant, project and people are made up; the layout is the real one.</p>
         <div className="mt-8"><WorkCheckReportView report={SAMPLE_REPORT} sample /></div>
         <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-          <Link href="/book?kind=talent" className="bw-btn">Run a pilot on one role <ArrowRight className="size-4" aria-hidden="true" /></Link>
+          <Link href="/book?kind=talent" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link>
           <Link href="/companies#how" className="bw-btn bw-btn-ghost">How it works</Link>
         </div>
       </main>

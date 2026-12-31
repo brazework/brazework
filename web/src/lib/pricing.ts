@@ -63,7 +63,7 @@ export type Tier = {
 // Brazework finds the people. Students, clubs and signers never pay; Plus is $12 a month for anyone who wants more.
 export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
   { id: "companies", label: "Companies", line: "Know they really did the work. Three checks free, then $250 a role." },
-  { id: "builders", label: "Builders", line: "Free, always, for students and clubs. Plus for anyone who wants more." },
+  { id: "builders", label: "Builders", line: "Free, always, for students and clubs. Plus for builders who aren't students." },
   { id: "schools", label: "Schools", line: "A portal for your faculty and offices. Never per student or per club." },
 ];
 
@@ -102,7 +102,7 @@ export const TIERS: Tier[] = [
   },
   {
     id: "plus", audience: "builders", name: PLUS.name, price: `$${PLUS.everyone}/mo`,
-    note: `For anyone who wants more, or $${PLUS.everyoneYear} a year. Students never pay to keep a record or get signed. Join the waitlist while paid plans are being set up.`,
+    note: `For builders who aren't students, or $${PLUS.everyoneYear} a year. Students never pay. Join the waitlist while paid plans are being set up.`,
     points: [
       "Everything in Free",
       // Free while it's a Plus preview (lib/plans.ts), and the card says so: one word there changes both.
@@ -145,7 +145,7 @@ export const tiersFor = (a: Audience) => TIERS.filter((t) => t.audience === a);
 export const SALES_KINDS = ["talent", "chapter", "challenge", "school", "plus"] as const;
 export type SalesKind = (typeof SALES_KINDS)[number];
 export const SALES: Record<SalesKind, { label: string; ask: string; org: string | null }> = {
-  talent: { label: "Search seats for my company", ask: "A pilot of Find builders: search signed work and message members.", org: "Company" },
+  talent: { label: "Hire through Brazework", ask: "Three work checks free for your first role, then $250 a role; $1,000 when we find the people.", org: "Company" },
   chapter: { label: "Sponsor a chapter", ask: "Your name on a chapter, with reporting on what its members build.", org: "Company" },
   challenge: { label: "Sponsor a build challenge", ask: "A challenge clubs opt into, and the members who win it.", org: "Company" },
   school: { label: "A pilot for my school", ask: "A semester pilot for a department or a few classes: your students' projects, verified by faculty and clubs, with a report at the end. Every student and club included.", org: "School or department" },

@@ -153,7 +153,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("Torch: your work goes in, it finds the proof, gets it signed and does what you ask next, only things it can do today", async () => {
     const torch = page.locator("#torch");
-    for (const [p, h] of [[0.02, "Meet Torch, your agent."], [0.38, "It finds the proof."], [0.68, "It gets it signed."], [0.85, "It keeps things moving."]]) {
+    for (const [p, h] of [[0.02, "Meet Torch, your career engine."], [0.38, "It finds the proof."], [0.68, "It gets it signed."], [0.85, "It keeps things moving."]]) {
       await filmAt(page, "torch", p);
       const on = await onNow(page, "torch"), says = on.length === 1 ? (await torch.locator(".film-act").nth(on[0]).locator("h2, h3").innerText()).replace(/\s+/g, " ") : on.join();
       if (says !== h) throw new Error(`at ${p} it says ${says || "nothing"}, not ${h}`);
@@ -616,7 +616,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("reduced motion: /pricing and /plus don't lock, and every plan sits side by side with its button", async () => {
     await still.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     if (await still.locator("[data-pinned], [role=tab]").count()) throw new Error("/pricing still locks with reduced motion");
-    for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Start with one seat", "Book a pilot", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
+    for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Set up your company", "Tell us what you're working on", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
     await still.goto(BASE + "/plus", { waitUntil: "networkidle" });
     if (await still.evaluate(() => getComputedStyle(document.querySelector(".scene-plus .scene-pin")).position === "sticky")) throw new Error("/plus still locks with reduced motion");
   }, still);

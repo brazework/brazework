@@ -3,7 +3,7 @@ import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import type { Metadata } from "next";
 import { PricingTour } from "@/components/landing/pricing-tour";
-import { AUDIENCES, CAMPUS_BANDS, EMBER_DAILY_LIMIT, EMBER_RESET, FOUNDING, SCHOOL, SPONSORSHIP, TALENT, departmentPrice, perStudent, seatsWhereCampusWins } from "@/lib/pricing";
+import { AUDIENCES, CAMPUS_BANDS, EMBER_DAILY_LIMIT, EMBER_RESET, FOUNDING, SCHOOL, SPONSORSHIP, departmentPrice, perStudent, seatsWhereCampusWins } from "@/lib/pricing";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
@@ -31,7 +31,7 @@ export default function PricingPage() {
   return (
     <BwSite>
       <main>
-        <PageHero hid="pricing-h" kicker="Pricing" title={<>Schools pay for the portal. Students and clubs use Brazework free.</>}
+        <PageHero hid="pricing-h" kicker="Pricing" title={<>Companies pay to know. Students and clubs use Brazework free.</>}
           lead="Every student and every club is included in school plans. Companies can buy recruiting and sponsorship tools. Professionals can start free and add Plus when they need it." />
         <div className="mx-auto max-w-6xl px-5 pb-24 sm:px-6">
         {/* Each audience locks and its plans pass one at a time (pricing-tour.tsx). */}
