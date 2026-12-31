@@ -3,16 +3,18 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FIX, HOME_LINE, PAIN } from "@/components/front-page/words";
+import { BOTH, FIX, PAIN } from "@/components/front-page/words";
 
 const WEB = join(__dirname, ".."), DIR = join(WEB, "src/components/front-page");
 const read = (f: string) => readFileSync(join(DIR, f), "utf8");
 const pages = readdirSync(DIR).filter((f) => f.endsWith(".tsx"));
 
-test("it opens on the pain and the fix, and never promises a reply or a job", () => {
+test("it opens on the pain, then one line for both sides, and never promises a reply or a job", () => {
   assert.equal(read("forge-film.tsx").match(/<h1[^>]*>(.*?)<\/h1>/)?.[1].replace(/<br \/>/g, ""), PAIN);
-  assert.match(read("forge-film.tsx"), /import \{ FIX, HOME_LINE \}/);
-  assert.ok(FIX && HOME_LINE);
+  assert.match(read("forge-film.tsx"), /import \{ BOTH \}/);
+  assert.ok(BOTH && FIX);
+  // The company line opens the Companies page, not the homepage.
+  assert.match(readFileSync(join(__dirname, "../src/app/companies/page.tsx"), "utf8"), /import \{ FIX \}/);
   for (const f of pages) assert.doesNotMatch(read(f), /get (more|a) (replies|reply|interviews?)(?! me)|get hired|guarantee/i, f);
 });
 
