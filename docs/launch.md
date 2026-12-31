@@ -72,7 +72,7 @@ before Saturday night. Each points to the doc with the details.
 
 1. **Email (signatures depend on it).** In Vercel → Production, set `RESEND_API_KEY` and
    `FORGE_EMAIL_FROM`, then redeploy. Set Supabase SMTP to Resend and paste in the email templates
-   ([accounts.md](accounts.md), steps 6 and 7). To check, ask a founder's school address to sign a
+   ([sign-in-and-restore.md](sign-in-and-restore.md), steps 6 and 7). To check, ask a founder's school address to sign a
    milestone and confirm the email arrives.
 2. **One-click connect for assistants.** In Supabase → Authentication → OAuth Server: turn it on, set
    the path to `/oauth/consent`, and allow dynamic apps. Do staging first, then production. To check,
@@ -86,7 +86,7 @@ before Saturday night. Each points to the doc with the details.
    - Set up an uptime monitor on `/` and `/api/health`, checking every minute and emailing both founders.
    - Optionally create a Sentry project and set `NEXT_PUBLIC_SENTRY_DSN`.
 5. **Optional:**
-   - Google, GitHub and LinkedIn sign-in ([accounts.md](accounts.md)).
+   - Google, GitHub and LinkedIn sign-in ([sign-in-and-restore.md](sign-in-and-restore.md)).
    - Stripe keys and prices ([product-hunt.md](product-hunt.md), "Money"). Launch works without them.
 
 ## The days
