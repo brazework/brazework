@@ -2,6 +2,7 @@ import { BW_FONTS } from "@/components/home/fonts";
 import { Pilot } from "@/components/front-page/pilot";
 import { ClosingFilm } from "@/components/front-page/closing-film";
 import { ForgeFilm } from "@/components/front-page/forge-film";
+import { AgentsScene } from "@/components/front-page/agents-scene";
 import { KindsScene } from "@/components/front-page/kinds-scene";
 import { ReplyScene } from "@/components/front-page/reply-scene";
 import { SawScene } from "@/components/front-page/saw-scene";
@@ -38,6 +39,7 @@ export default function Landing() {
         <ReplyScene />
         <What />
         <KindsScene />
+        <AgentsScene />
         <WorksWith />
         <Torch />
         <SawScene />

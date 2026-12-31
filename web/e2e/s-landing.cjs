@@ -38,8 +38,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("hero: it opens on the pain and the fix, and what you type goes with you to sign-up", async () => {
     await go(page, "/");
-    await page.getByRole("heading", { level: 1, name: "Applying and hearing nothing?" }).waitFor();
-    await page.locator("#top").getByText("Send proof they can check.", { exact: true }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Interviews should be about the work." }).waitFor();
+    await page.locator("#top").getByText("Brazework starts the conversation with something a person really built.", { exact: true }).waitFor();
     // Not a learning platform (founders, 2026-11-29, BRA-8): no courses, grades, quizzes or attendance anywhere on the page.
     if (await page.locator("main").getByText(LEARNING).count()) throw new Error("the landing page still sells a learning platform");
     await page.locator("#top").getByText("Example work, people and answers").waitFor();
@@ -81,7 +81,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("the film: the 3D draws, the scroll plays Build it, Prove it and Own it one at a time, and what isn't on screen can't be reached", async () => {
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#top .film-canvas")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if ((await page.locator("#top .film-canvas").getAttribute("data-state")) === "ready" && !(await page.locator("#top .film-canvas canvas").count())) throw new Error("ready, but no canvas");
-    for (const [p, n, h] of [[0, 0, "Applying and hearing nothing?"], [0.245, 1, "Build it."], [0.6, 2, "Prove it."], [0.95, 3, "Own it."]]) {
+    for (const [p, n, h] of [[0, 0, "Interviews should be about the work."], [0.245, 1, "Build it."], [0.6, 2, "Prove it."], [0.95, 3, "Own it."]]) {
       await filmAt(page, "top", p);
       const on = await onNow(page, "top");
       if (on.join() !== String(n)) throw new Error(`at ${p} the acts showing are ${on.join() || "none"}, not ${n}`);
@@ -153,7 +153,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("Torch: your work goes in, it finds the proof, gets it signed and does what you ask next, only things it can do today", async () => {
     const torch = page.locator("#torch");
-    for (const [p, h] of [[0.02, "Meet Torch, your agent."], [0.38, "It finds the proof."], [0.68, "It gets it signed."], [0.85, "It keeps things moving."]]) {
+    for (const [p, h] of [[0.02, "Meet Torch, your career engine."], [0.38, "It finds the proof."], [0.68, "It gets it signed."], [0.85, "It keeps things moving."]]) {
       await filmAt(page, "torch", p);
       const on = await onNow(page, "torch"), says = on.length === 1 ? (await torch.locator(".film-act").nth(on[0]).locator("h2, h3").innerText()).replace(/\s+/g, " ") : on.join();
       if (says !== h) throw new Error(`at ${p} it says ${says || "nothing"}, not ${h}`);
@@ -521,7 +521,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await page.locator("#plan-school").getByRole("link", { name: "Book a call" }).waitFor({ timeout: 5000 });
     // A link to an audience lands on its first plan, though the page grew when the scenes locked.
     await go(page, "/pricing#pricing-companies");
-    await page.waitForFunction(() => document.querySelector("#plan-tab-starter")?.getAttribute("aria-selected") === "true" && Math.abs(document.getElementById("pricing-companies").closest("section").getBoundingClientRect().top) < 3, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector("#plan-tab-checks")?.getAttribute("aria-selected") === "true" && Math.abs(document.getElementById("pricing-companies").closest("section").getBoundingClientRect().top) < 3, null, { timeout: 10000 });
   }, page);
 
   await step("phone: /pricing locks too, and the tall Department plan rolls up to its button", async () => {
@@ -616,7 +616,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("reduced motion: /pricing and /plus don't lock, and every plan sits side by side with its button", async () => {
     await still.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     if (await still.locator("[data-pinned], [role=tab]").count()) throw new Error("/pricing still locks with reduced motion");
-    for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Start with one seat", "Book a pilot", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
+    for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Set up your company", "Tell us what you're working on", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
     await still.goto(BASE + "/plus", { waitUntil: "networkidle" });
     if (await still.evaluate(() => getComputedStyle(document.querySelector(".scene-plus .scene-pin")).position === "sticky")) throw new Error("/plus still locks with reduced motion");
   }, still);

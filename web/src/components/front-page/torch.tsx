@@ -83,7 +83,7 @@ export function Torch() {
 
         <Act from={0} to={0.19}>
           <div className="film-in"><div className="film-col">
-            <h2 id="torch-h" className="film-h">Meet Torch, your agent.</h2>
+            <h2 id="torch-h" className="film-h">Meet Torch, your career engine.</h2>
             <p className="film-p">You build. Torch does the writing and the asking, and stops for your yes.</p>
           </div></div>
         </Act>

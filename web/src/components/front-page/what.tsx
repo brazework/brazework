@@ -21,7 +21,7 @@ const SIDES = [
     steps: [["Save what you built", "A project, a repair, a result at work. Add a photo, a file or a link as proof."],
       ["Someone who saw it signs", "A professor, coworker or manager gets an email, reads it and types their name. No account needed."],
       ["Share one link", "Put it on LinkedIn, your résumé or an application. Anyone can open it and see who signed."]] },
-  { id: "companies", tab: "I’m hiring", play: "Pick who you’re interviewing.", more: "Pilots start with one open role.",
+  { id: "companies", tab: "I’m hiring", play: "Pick who you’re interviewing.", more: "Your first three checks are free.",
     steps: [["Send an applicant one link", "Type their email and the role. They need no account, and it’s free for them."],
       ["They show their work", "They share a real project and answer three questions Torch, our AI agent, writes about it. It takes about five minutes."],
       ["Read a clear report", "Whether the work is theirs, who saw them do it, and whether they can explain it. Your team decides."]] },
