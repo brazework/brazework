@@ -25,12 +25,18 @@ test("every photo is there, and each project is linked to its source", () => {
   const all = [...`${wall}${read("quiet.tsx")}`.matchAll(/(?:src|pic): "([a-z0-9]+-\d)"/g)].map((m) => m[1]);
   assert.ok(all.length >= 8);
   for (const f of all) assert.ok(existsSync(join(WEB, "public/open", `${f}.jpg`)), f);
-  assert.equal((wall.match(/href: "https:\/\//g) ?? []).length, 5);
+  const links = [...wall.matchAll(/href: (?:"https:\/\/[^"]+"|`\${[a-z]+\}[^`]+`)/gi)];
+  assert.equal(links.length, 5, "each project has a link to its source");
   assert.match(wall, /They aren(&rsquo;|&apos;|'|’)t Brazework members/);
 });
 
 test("its styles stay inside the page", () => {
   const css = read("front-page.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes [\w-]+ \{[\s\S]*?\n?\}\s*\}/g, "");
-  const loose = [...css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)].map((m) => m[1].trim()).filter((s) => s && !/^(from|to|[\d.]+%)/.test(s) && !s.split(/,(?![^()]*\))/).every((x) => x.includes(".front")));
+  const loose = [...css.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)].map((m) => m[1].trim()).filter((s) => s && !/^(from|to|[\d.]+%)/.test(s) && !s.split(/,(?![^()]*\))/).every((x) => x.includes(".front") || x.trim().startsWith("html:root[data-front]")));
   assert.deepEqual(loose, []);
+  assert.doesNotMatch(css, /:has\(\.front/, "a page you've left stays in the document, so :has(.front) would colour the next one");
+});
+
+test("no photo carries hidden data, such as where it was taken", () => {
+  for (const f of readdirSync(join(WEB, "public/open")).filter((f) => f.endsWith(".jpg"))) assert.doesNotMatch(readFileSync(join(WEB, "public/open", f)).toString("latin1"), /Exif\0\0|ns\.adobe\.com/, f);
 });

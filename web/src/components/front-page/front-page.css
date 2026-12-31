@@ -1,10 +1,14 @@
-/* The homepage's styles (components/front-page). Every rule sits inside .front, so no other page changes. */
-/* The one backdrop, for the landing page and the whole app (Josh, 2026-12-31: "use what I have from my landing page, that clean"):
+/* The homepage's styles (components/front-page). Every rule sits inside .front, so no other page changes. The
+   document's own ground, seen when a phone pulls past the ends, is set only while the page is up (ground.tsx). */
+html:root[data-front] { background-color: #f6f0ea; overscroll-behavior-y: none; transition: none; }
+html:root[data-front][data-theme="dark"] { background-color: #0b0705; }
+@media (prefers-color-scheme: dark) { html:root[data-front]:not([data-theme]) { background-color: #0b0705; } }
+/* The one backdrop, for the landing page and the whole app (2026-12-31):
    plain paper with two very soft glows. home.css (.bw) and components/app/ground.css (.app-backdrop) only read these. */
-:root:has(.front) { --site-paper: #f6f0ea; --site-drift: 7%; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]):has(.front) { --site-paper: #0b0705; --site-drift: 11%; } }
-:root[data-theme="dark"]:has(.front) { --site-paper: #0b0705; --site-drift: 11%; }
-:root:has(.front) { --site-glow: radial-gradient(44rem 30rem at 4% 22%, color-mix(in oklab, #e8803f var(--site-drift), transparent), transparent 70%), radial-gradient(48rem 34rem at 98% 70%, color-mix(in oklab, #d2622a var(--site-drift), transparent), transparent 70%); }
+.front { --site-paper: #f6f0ea; --site-drift: 7%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .front { --site-paper: #0b0705; --site-drift: 11%; } }
+:root[data-theme="dark"] .front { --site-paper: #0b0705; --site-drift: 11%; }
+.front { --site-glow: radial-gradient(44rem 30rem at 4% 22%, color-mix(in oklab, #e8803f var(--site-drift), transparent), transparent 70%), radial-gradient(48rem 34rem at 98% 70%, color-mix(in oklab, #d2622a var(--site-drift), transparent), transparent 70%); }
 /* The landing page (redesign 2026-12). Scoped to .bw so the product keeps its own look.
    Brazework's own colours, laid out calmly in the manner of a modern fintech site: paper and ink
    from the site's tokens (globals.css, so dark follows the theme), brazed copper as the one accent
@@ -14,10 +18,9 @@
    over a printed name, in the page's ink (white in dark), as on a signed form. */
 
 /* Match the footer at the document edge, including Safari's overscroll background. */
-:root:has(.front) { background-color: var(--bw-ink-color); overscroll-behavior-y: none; }
 /* One ground from the top of the page to the bottom, films and footer included, so it never changes under you
    (2026-12-29): paper by day, the forge at night. */
-:root:has(.front) { --bw-ink-color: var(--site-paper); }
+.front { --bw-ink-color: var(--site-paper); }
 
 .front.bw {
   /* Ink sections: graphite, warmed by a copper glow. */
@@ -26,7 +29,7 @@
   --forge: var(--bw-ink-color);
   --glow: #e8946a;
   --accent-bw: var(--brand);
-  /* Signatures follow the theme: ink on paper in light, white in dark (Josh, 2026-12-03). */
+  /* Signatures follow the theme: ink on paper in light, white in dark (2026-12-03). */
   --pen: var(--text);
 
   --bw-paper: var(--bg);
@@ -46,7 +49,7 @@
   color: var(--bw-text);
 }
 :root[data-theme="dark"] .front.bw { --bw-paper: var(--forge); --bw-paper-2: #17100c; --bw-card: #15100d; --ink-2: #17100c; --bw-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); }
-/* Light by default, even on a dark device (Josh, 2026-11-27): dark only once picked with the toggle. */
+/* Light by default, even on a dark device (2026-11-27): dark only once picked with the toggle. */
 
 .front.bw :is(a, button, input, summary):focus-visible { outline: 2px solid var(--accent-bw); outline-offset: 3px; border-radius: 10px; }
 .front .bw-ink :is(a, button, input):focus-visible { outline-color: var(--glow); }
@@ -59,7 +62,7 @@
 /* Daylight with the same presence as the forge at night (2026-12-30): a warm white ground, so the white cards and
    the white metal stand off it, a hotter glow behind the machine, and edges you can see. A device's own light
    setting (System, no data-theme) gets it too; a dark device never does. */
-:root[data-theme="light"]:has(.front) { --bw-ink-color: var(--site-paper); }
+:root[data-theme="light"] .front { --bw-ink-color: var(--site-paper); }
 :root[data-theme="light"] .front.bw {
     --bw-paper: var(--forge); --bw-paper-2: #eee3d8; --bw-hair: #dccdbf;
     --film-soft: #573d2e; --film-hot: #98401a; --film-line: rgb(120 60 28 / 0.34); --film-rgb: 246 240 234; --film-shade: rgb(96 42 14 / 0.55);
@@ -69,7 +72,7 @@
 :root[data-theme="light"] .front.bw .film-fire { opacity: 0.62; }
 :root[data-theme="light"] .front.bw .ks-sheet { box-shadow: var(--bw-shadow); }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme]):has(.front) { --bw-ink-color: var(--site-paper); }
+  :root:not([data-theme]) .front { --bw-ink-color: var(--site-paper); }
   :root:not([data-theme]) .front.bw {
     --bw-paper: var(--forge); --bw-paper-2: #eee3d8; --bw-hair: #dccdbf;
     --film-soft: #573d2e; --film-hot: #98401a; --film-line: rgb(120 60 28 / 0.34); --film-rgb: 246 240 234; --film-shade: rgb(96 42 14 / 0.55);

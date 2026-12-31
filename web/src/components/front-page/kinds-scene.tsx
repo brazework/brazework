@@ -8,7 +8,7 @@ const WORK = [
   { src: "sls-0", title: "Four rocket engines, fired at once", by: "NASA Stennis Space Center", href: "https://www.nasa.gov/news-release/nasa-mega-moon-rocket-passes-key-test-readies-for-launch/", at: "62% 30%" },
   { src: "driver-0", title: "A motor driver that weighs 13 grams", by: "Open Dynamic Robot Initiative", href: `${gh}open-dynamic-robot-initiative/open_robot_actuator_hardware`, at: "50% 30%" },
   { src: "doggo-0", title: "A four-legged robot that jumps", by: "Stanford Student Robotics", href: `${gh}Nate711/StanfordDoggoProject`, at: "50% 80%" },
-  { src: "x57-0", title: "An airplane battery, overheated on purpose", by: "NASA X-57 Maxwell", href: "https://www.nasa.gov/image-article/nasa-successfully-tests-x-57-battery-system/", at: "50% 60%" },
+  { src: "x57-0", title: "The batteries for an electric airplane", by: "NASA X-57 Maxwell", href: "https://images.nasa.gov/details/AFRC2022-0131-04", at: "50% 60%" },
   { src: "rover-0", title: "A six-wheel rover you can build", by: "NASA JPL Open Source Rover", href: `${gh}nasa-jpl/open-source-rover`, at: "50% 50%" },
 ] as const;
 
@@ -29,7 +29,7 @@ export function KindsScene() {
           </li>
         ))}
       </ul>
-      <p className="kw-eg">Real open projects from the web, credited to the people who made them. They aren’t Brazework members.</p>
+      <p className="kw-eg">Real public work from the web, credited to the people who made it. They aren’t Brazework members.</p>
     </section>
   );
 }

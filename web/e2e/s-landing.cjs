@@ -16,7 +16,13 @@ async function filmAt(page, id, p) {
     const f = document.getElementById(id), r = f.getBoundingClientRect();
     scrollTo({ top: r.top + scrollY + (r.height - innerHeight) * p, behavior: "instant" });
   }, [id, p]);
-  await page.waitForTimeout(700);
+  await settled(page);
+}
+// The films ease to where the page is: wait until every line has stopped changing, however slow the machine.
+async function settled(page) {
+  const look = () => page.evaluate(() => [...document.querySelectorAll("[data-in], [data-fill]")].map((n) => n.style.opacity + n.style.getPropertyValue("--p")).join() + scrollY);
+  let was = "", same = 0;
+  for (let i = 0; i < 60 && same < 3; i++) { await page.waitForTimeout(120); const now = await look(); same = now === was ? same + 1 : 0; was = now; }
 }
 // The lines of a film a reader can see and use right now.
 const onNow = (page, id) => page.locator(`#${id} .film-act`).evaluateAll((acts) => acts.map((a, i) => (Number(getComputedStyle(a).opacity) > 0.9 && !a.inert ? i : -1)).filter((i) => i >= 0));
@@ -433,7 +439,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       for (const [id, line] of [["build", "#top .film-act h2"], ["compare", "#compare h2"], ["torch", "#torch .film-act :is(h2, h3)"], ["start", "#finale h2"]]) {
         // Arriving at a section (a link, or the bar's own links) puts its heading below the bar.
         await phone.evaluate((id) => document.getElementById(id).scrollIntoView({ block: "start", behavior: "instant" }), id);
-        await phone.waitForTimeout(300);
+        await settled(phone);
         const r = await phone.evaluate((line) => {
           const bar = document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom;
           const h = [...document.querySelectorAll(line)].find((e) => Number(getComputedStyle(e.closest(".film-act") ?? e).opacity) > 0.5).getBoundingClientRect().top;
@@ -453,7 +459,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
   }, phone);
 
-  await step("light by default, even on a dark device; dark once picked, on the landing page and /pricing", async () => {
+  await step("light by default, even on a dark device; dark once picked, on the landing page, /pricing and /schools", async () => {
     const look = {};
     for (const [name, saved] of [["first visit", null], ["picked dark", "dark"]]) {
       const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, colorScheme: "dark" });
@@ -464,11 +470,35 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       const home = await p.evaluate(() => [".bw", "#what [data-state], #what article, #what .bw-what-switch"].map((q) => getComputedStyle(document.querySelector(q)).backgroundColor).concat(getComputedStyle(document.querySelector("#what h2")).color));
       await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
       look[name] = home.concat(await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
+      await p.goto(BASE + "/schools", { waitUntil: "networkidle" });
+      look[name].push(await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
       await ctx.close();
     }
-    for (let i = 0; i < 4; i++) if (look["first visit"][i] === look["picked dark"][i]) throw new Error(`part ${i} looks the same in both themes: ${look["first visit"][i]}`);
+    for (let i = 0; i < 5; i++) if (look["first visit"][i] === look["picked dark"][i]) throw new Error(`part ${i} looks the same in both themes: ${look["first visit"][i]}`);
     if (look["first visit"][0] !== "rgb(246, 240, 234)") throw new Error(`a first visit on a dark device isn't light: ${look["first visit"][0]}`);
+    if (look["first visit"][4] !== "rgb(247, 247, 245)") throw new Error(`/schools doesn't start light: ${look["first visit"][4]}`);
     if (look["first visit"][3] !== "rgb(247, 247, 245)") throw new Error(`/pricing doesn't start light: ${look["first visit"][3]}`);
+  }, page);
+
+  // Next keeps a page you've left in the document, hidden: its styles must not colour the next one.
+  await step("leaving the homepage: the next page looks the same as when you open it directly", async () => {
+    const seen = (p) => p.evaluate(() => { const show = (e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color].join(); }; const f = [...document.querySelectorAll("footer")].find((e) => e.checkVisibility()); return [getComputedStyle(document.documentElement).backgroundColor, show(document.body), f ? show(f) : "", f?.querySelector("a") ? show(f.querySelector("a")) : ""].join(" | "); });
+    for (const theme of ["light", "dark"]) for (const to of ["/companies", "/pricing", "/schools", "/signup"]) {
+      const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, reducedMotion: "reduce" });
+      await ctx.addInitScript((t) => localStorage.setItem("forge-theme", t), theme);
+      const p = await ctx.newPage();
+      try {
+        await p.goto(BASE + to, { waitUntil: "networkidle" });
+        const direct = await seen(p);
+        await go(p, "/");
+        await p.locator(`a[href^="${to}"]:visible`).first().click();
+        await p.waitForURL((u) => u.pathname === to, { timeout: 15000 });
+        await p.waitForFunction(() => !("front" in document.documentElement.dataset), null, { timeout: 5000 });
+        await p.waitForTimeout(600);
+        const after = await seen(p);
+        if (after !== direct) throw new Error(`${to} in ${theme} mode changes after the homepage: ${direct} then ${after}`);
+      } finally { await ctx.close(); }
+    }
   }, page);
 
   // /pricing as a journey (2026-12-02, pricing-tour.tsx): each audience locks and the scroll walks its

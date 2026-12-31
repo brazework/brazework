@@ -13,6 +13,7 @@ import { LegacyLinks } from "@/components/landing/legacy-links";
 import { Torch } from "@/components/front-page/torch";
 import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
 import { ThemeChrome } from "@/components/theme-chrome";
+import { Ground } from "@/components/front-page/ground";
 import "@/components/front-page/front-page.css";
 
 // The homepage, as one journey (2026-12-29). It opens on the pain (applying and hearing
@@ -22,12 +23,12 @@ import "@/components/front-page/front-page.css";
 // any tool; Torch, the agent that gets it proven (landing/torch.tsx); who saw it
 // (saw-scene.tsx); who it's for, the questions, bringing a club or team, and the box to start: the
 // first film's other half, which ends on the finished machine (closing-film.tsx).
-// The page always scrolls freely (BRA-118): the scenes follow the scroll and never hold it. The words follow
-// docs/product.md.
+// The page always scrolls freely (BRA-118): the scenes follow the scroll and never hold it.
 
 export default function Landing() {
   return (
     <div id="site-top" className={`front bw ${BW_FONTS} flex min-h-dvh flex-col`}>
+      <Ground />
       <LegacyLinks />
       <HomeNav home />
       <ThemeChrome landing />
