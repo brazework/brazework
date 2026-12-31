@@ -13,8 +13,38 @@ engineering drawing: a calm sheet with a faint grid, the work drawn in ink, and 
 it, who signed it and what's still waiting.
 
 - **Work first.** The thing someone made is the biggest thing on its page. Chrome stays quiet.
-- **Torch on every page.** The Ask Torch bar sits at the top of the main column. Its answers and
-  approve cards open in the page, never on another screen.
+- **Torch on every page.** Its box sits at the foot of every page. What you say there opens as a chat over
+  the page, and the same conversation carries on in Torch's own tab.
+- **Torch's tab is one real chat** (2026-12-31). `/copilot` (`components/torch/chat/`) is a conversation on a
+  plain ground: bubbles, your photos and 3D parts in them, Torch's three questions, your card and the request for a
+  signature, all in the thread. Past chats open on the same page. Nothing opens a second page or tab to carry on.
+- **Home is the feed** (2026-12-31). `/feed` shows what people built, large (a photo, a video, a part you can turn),
+  what broke and how they fixed it, who signed it, and who's stuck. The box to post is at the top, your own next
+  step is one line under it (`lib/torch/lead.ts` picks the step, in a tested order), and openings sit among the
+  posts on a dark card so nobody takes one for a post. A post opens over the feed and closes back to the same
+  spot. Counts show once there's something to count. Someone new reads what Brazework is in two sentences and
+  sees the spot their first post goes. Only real work is ever shown: nothing made up to fill it, never a score.
+  It's the only feed: `/communities/feed` redirects here.
+- **Torch opens with what it has done** (2026-12-31). Above the chat, one project at a time: a tidier write-up, a
+  result worth getting signed, the one thing missing, and what it fits (`components/torch/did/`, `lib/torch-work.ts`).
+  Nothing goes out until the person says so. At most six readings a person a day. Companies have the same tab
+  (`/employers/torch`): questions for the next call, introductions moving, and who it found.
+- **The Explore look is the look** (2026-12-31). A real photo of the work, large, with one soft card over its foot that
+  says what it is and who signed it. Portfolio, Cards, Openings, Groups, Matches, Briefs and the company page all use
+  it (`components/app/ground.css` holds the ground, glass and copper tokens). Light is neutral: no orange, pink or peach.
+- **No step trackers, graphs, percentages, streaks or scores.** Progress is a person's work, month by month, and one
+  next step.
+- **No filler pictures.** A project with no photo shows its own words. Photos from the web appear only as "Open
+  project, from the web", with the maker, the license and a link (`lib/open-projects.ts`, `public/open/licenses`).
+  They are off in production unless `OPEN_PROJECTS=1`.
+- **The tour is offered, never started.** "Take a quick tour" sits on a new person's Home; seven short steps.
+- **One look** (2026-12-31). `--h1`, `--r`, `--page`, `--card`, `--card-up` in `globals.css`: a plain header, white
+  sheets, ink for what's chosen. Film and 3D scenes are the landing page's only; copper marks a signature's line.
+- **Never claim more than it does.** `lib/works-with.ts` says for each outside tool whether it connects, takes a
+  link or a file, or isn't built, and a test holds it to what the app accepts.
+- **Each page opens on its own subject, large**: a role and your signed results that fit it (Openings), a
+  candidate and the question to ask them (the company desk), a real card (Cards), the people (Groups, Chats,
+  Find builders), one sentence about your month (Progress). One stylesheet beside each page.
 - **One obvious next action per page.** A page shows at most one `NextStrip` and one primary
   button. Everything else is a plain link or a quiet button.
 - **Calm surfaces.** White or near-black sheets, hairline borders, no gradient washes, no glow. Ink
@@ -52,7 +82,8 @@ it, who signed it and what's still waiting.
   Body 15px. Small print 12–13px in `text-muted`; never smaller than 12px.
 - Color tokens: `--bg`, `--surface`, `--surface-2`, `--border` (`border-line`), `--border-strong`
   (`border-line-strong`), `--text`, `--text-2`, `--muted`, `--faint`, `--ok`, `--brand`. Each has a dark value.
-- One theme, light and dark (redesign 2026-11): paper and ink, or graphite. The colour skins
+- One theme, light and dark: the site's warm paper, or its forge at night, in the site's typeface
+  (2026-12-30; before, plain gray and each device's system font). The colour skins
   (Blueprint, Fire, Aurora, Emerald) were removed; Settings → Appearance is System, Light or Dark, and
   an old saved skin is cleared on the next visit. `.theme-dark` forces the dark tokens inside one band
   (the landing page's CAD lab).

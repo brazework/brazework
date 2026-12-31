@@ -6,7 +6,7 @@ import { keepCards } from "@/lib/torch/keep";
 // Where a candidate lands after logging in to keep their card (lib/torch/keep.ts): put it in, then show it.
 // A page and not a route handler: after a password login the browser follows a page's redirect, not a route's.
 export default function Page() {
-  return <Suspense fallback={<p className="text-[15px] text-muted">Putting your card in your account…</p>}><Keep /></Suspense>;
+  return <Suspense fallback={<p className="text-[0.9375rem] text-muted">Putting your card in your account…</p>}><Keep /></Suspense>;
 }
 
 async function Keep(): Promise<never> {

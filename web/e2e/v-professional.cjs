@@ -6,7 +6,7 @@
 // The LinkedIn profile link (Linear FIX-214) is optional (supabase/linkedin-optional.sql, step 87):
 // offered in About you and Settings, never asked for where they ask, removable, kept private.
 const { execSync } = require("child_process");
-const { step, browser, go, closeTour, hydrated, summary, toSignup } = require("./lib.cjs");
+const { step, browser, go, closeTour, hydrated, summary, toSignup, openEdit, saved } = require("./lib.cjs");
 // stderr is kept out of the run's output: one step expects the database to refuse, and reads why.
 const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA`, { input: sql, stdio: ["pipe", "pipe", "pipe"] }).toString().trim();
 
@@ -57,77 +57,74 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, page);
   await closeTour(page);
 
-  await step("Today starts with their work: the first-build box, and nothing says to join a club first", async () => {
-    await hydrated(page.locator("#first-build"));
-    const text = await page.locator("main:visible").innerText();
-    if (/Next: Join your club/.test(text)) throw new Error("Today told a professional to join a club first");
-    // Asked about their work, not a semester or a club (lib/front-door.ts firstBuildCopy).
-    await page.getByLabel(/^What are you working on, /).waitFor();
-    const box = await page.getByRole("region", { name: "Your first build" }).innerText();
-    if (/semester|club/i.test(box)) throw new Error("the first-build box talks about a semester or a club: " + box.replace(/\s+/g, " ").slice(0, 200));
+  await step("Home starts with work, and nothing says to join a club first", async () => {
+    await hydrated(page.locator("#create-box"));
+    await page.getByRole("heading", { name: "People show their work here. The people who saw it sign it." }).waitFor();
+    if (/Join your club/.test(await page.locator("main:visible").innerText())) throw new Error("Home told a professional to join a club first");
+    const spot = await page.getByRole("region", { name: "Your first post" }).innerText();
+    if (/semester|club/i.test(spot)) throw new Error("the place for a first post talks about a semester or a club: " + spot);
   }, page);
 
   // The first session (Linear BRA-34): after the build, its first milestone and a person who saw it,
   // with no club in it. The test stack sends no email, so the ask says so and leaves nothing behind;
-  // "Save it and ask later" keeps it as a draft.
+  // "Not yet" keeps it as a draft.
   await step("after the first build: its first milestone, then a coworker by email, no club", async () => {
-    await page.fill("#first-build", "A pick-and-place cell for the battery line");
-    await page.getByRole("button", { name: /Start my build/ }).first().click();
-    const ms = page.getByRole("region", { name: "Your first milestone" });
-    await ms.waitFor({ timeout: 20000 });
-    await hydrated(page.locator("#first-milestone"));
-    await page.fill("#first-milestone", "Cell picked its first 100 parts");
-    await ms.getByLabel("Proof", { exact: true }).fill("https://github.com/voltline/cell/pull/3");
-    await ms.getByRole("button", { name: /Next: who saw it/ }).click();
-    const ask = page.getByRole("region", { name: "Ask someone to sign" });
-    await ask.getByRole("heading", { name: "Who saw this? Ask them to sign" }).waitFor({ timeout: 10000 });
-    if (await ask.getByRole("radio", { name: /My club/ }).count()) throw new Error("a professional with no club was offered a club");
-    if ((await ask.getByRole("combobox").inputValue()) !== "manager") throw new Error("a professional's signer should start as a coworker");
-    await page.fill("#first-signer", "sam.rivera@northwind-payments.io");
-    await ask.getByRole("button", { name: "Ask sam.rivera@northwind-payments.io to sign" }).click();
+    await go(page, "/copilot");
+    await hydrated(page.locator("#torch-box"));
+    await page.fill("#torch-box", "I built a pick-and-place cell for the battery line");
+    await page.keyboard.press("Enter");
+    // Torch saves it as a project first, then offers to talk about it (this stack has no AI key).
+    await page.getByText(/is saved in your projects/).first().waitFor({ timeout: 30000 });
+    await page.getByRole("button", { name: "Ask me", exact: true }).click();
+    await page.getByText("What problem were you solving here, and what did you do?").waitFor({ timeout: 30000 });
+    await page.getByRole("button", { name: "Skip the questions" }).click();
+    await page.getByRole("button", { name: "Get it signed" }).first().click();
+    await page.getByLabel("What happened", { exact: true }).fill("Cell picked its first 100 parts");
+    await page.keyboard.press("Enter");
+    await page.getByLabel("A link that shows it", { exact: true }).fill("https://github.com/voltline/cell/pull/3");
+    await page.keyboard.press("Enter");
+    await page.getByLabel("Their email", { exact: true }).fill("sam.rivera@northwind-payments.io");
+    const said = await page.getByRole("log", { name: "Conversation with Torch" }).innerText();
+    if (/club/i.test(said)) throw new Error("a professional with no club was offered a club: " + said.slice(-240));
+    await page.keyboard.press("Enter");
+    await page.getByRole("group", { name: "How they know your work" }).getByRole("button", { name: /manager|coworker/i }).click();
+    const ask = page.getByRole("form", { name: "Ask someone to sign" });
+    await ask.getByText("sam.rivera@northwind-payments.io").waitFor({ timeout: 10000 });
+    await ask.getByRole("button", { name: "Ask them to sign" }).click();
+    const alert = page.getByRole("region", { name: "Getting it signed" }).getByRole("alert");
     const outcome = await Promise.race([
-      page.getByRole("status").getByText("Asked sam.rivera@northwind-payments.io to sign").waitFor({ timeout: 25000 }).then(() => "asked"),
-      ask.locator('p[role="alert"]').waitFor({ timeout: 25000 }).then(() => "error"),
+      page.getByText("I'll tell you when they answer.").waitFor({ timeout: 25000 }).then(() => "asked"),
+      alert.waitFor({ timeout: 25000 }).then(() => "error"),
     ]);
     if (outcome === "error") {
-      const msg = await ask.locator('p[role="alert"]').innerText();
+      const msg = await alert.innerText();
       if (!/isn't available|couldn't send/.test(msg)) throw new Error("unexpected message: " + msg);
       const left = psql(`select count(*) from public.milestones m join auth.users u on u.id = m.owner_id where u.email = '${email}'`);
       if (left !== "0") throw new Error(`a milestone was left waiting on an ask that never went out (${left})`);
-      await ask.getByRole("button", { name: "Save it and ask later" }).click();
-      await page.getByRole("status").getByText("Saved as a draft").waitFor({ timeout: 20000 });
+      await ask.getByRole("button", { name: "Not yet" }).click();
+      await page.getByText("Saved as a draft. Nobody has been asked.").waitFor({ timeout: 20000 });
       const row = psql(`select m.status || '|' || m.evidence from public.milestones m join auth.users u on u.id = m.owner_id where u.email = '${email}'`);
       if (row !== "draft|https://github.com/voltline/cell/pull/3") throw new Error("draft: " + row);
     }
-    await page.getByRole("status").getByRole("button", { name: "Done" }).click();
   }, page);
 
-  await step("then the steps are about the work and a person who saw it", async () => {
-    const list = page.getByRole("region", { name: "Get started" });
-    await list.waitFor({ timeout: 20000 });
-    const text = await list.innerText();
-    if (!/\/4/.test(text)) throw new Error("a professional's list should have 4 steps, got: " + text.replace(/\s+/g, " ").slice(0, 160));
-    if (!text.includes("Next: Post an update about it")) throw new Error("the next step should be the update, got: " + text.replace(/\s+/g, " ").slice(0, 160));
-    // The rest of the list opens on a tap.
-    await list.getByRole("button", { name: /All steps/ }).click();
-    await list.getByText("Ask someone who saw it to verify a milestone").waitFor({ timeout: 10000 });
-    const all = await list.innerText();
-    if (/club/i.test(all)) throw new Error("the list mentions a club: " + all.replace(/\s+/g, " ").slice(0, 240));
+  await step("then Torch asks where they're headed, and never sends them to a club", async () => {
+    await page.getByText("Where do you want this to take you?").waitFor({ timeout: 20000 });
+    const said = await page.getByRole("region", { name: "Torch", exact: true }).innerText();
+    if (/club/i.test(said)) throw new Error("Torch mentions a club: " + said.replace(/\s+/g, " ").slice(0, 240));
   }, page);
 
   await step("Settings: switching to Studying accepts a work address", async () => {
-    await go(page, "/settings");
+    await go(page, "/settings#profile");
     const working = page.getByRole("radio", { name: "Working" });
     await working.waitFor({ timeout: 15000 });
     if (!(await working.isChecked())) throw new Error("Working isn't picked for a professional");
     await page.getByRole("radio", { name: "Studying" }).check();
-    await page.getByRole("button", { name: "Save profile" }).click();
-    await page.getByText("Profile saved.").waitFor({ timeout: 15000 });
-    await go(page, "/settings");
+    await saved(page);
+    await go(page, "/settings#profile");
     if (!(await page.getByRole("radio", { name: "Studying" }).isChecked())) throw new Error("the account did not switch");
     await page.getByRole("radio", { name: "Working" }).check();
-    await page.getByRole("button", { name: "Save profile" }).click();
-    await page.getByText("Profile saved.").waitFor({ timeout: 15000 });
+    await saved(page);
   }, page);
 
   const id = psql(`select id from auth.users where email = '${email}'`);
@@ -135,7 +132,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   await step("nobody is stopped for LinkedIn: without a link they use the app, and Settings shows the field empty", async () => {
     await go(page, "/feed");
     if (!/\/feed/.test(page.url())) throw new Error("a professional with no link was sent to " + page.url());
-    await go(page, "/settings");
+    await go(page, "/settings#profile");
     if ((await page.getByLabel(/LinkedIn profile/).inputValue()) !== "") throw new Error("Settings shows a link nobody gave");
   }, page);
 
@@ -150,6 +147,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     if (psql(`select count(*) from public.milestone_vouches where requested_by = '${id}' and state = 'asked'`) !== "1") throw new Error("a working account with no link couldn't ask");
     psql(`delete from public.milestones where owner_id = '${id}' and title = '${title}'`);
     await go(page, "/u/" + id);
+    await openEdit(page);
     await hydrated(page.getByRole("button", { name: "Add milestone" }).first());
     await page.getByRole("button", { name: "Add milestone" }).first().click();
     const dialog = page.locator("dialog[open]");
@@ -170,22 +168,19 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, page);
 
   await step("Settings: the link is optional, saved cleaned, and can be removed even after asking someone to sign", async () => {
-    await go(page, "/settings");
+    await go(page, "/settings#profile");
     const link = page.getByLabel(/LinkedIn profile/);
     await link.waitFor({ timeout: 15000 });
     await link.fill("https://uk.linkedin.com/in/pat-okoro/?utm_source=share");
-    await page.getByRole("button", { name: "Save profile" }).click();
-    await page.getByText("Profile saved.").waitFor({ timeout: 15000 });
-    await go(page, "/settings");
+    await saved(page);
+    await page.reload({ waitUntil: "networkidle" }); // the same address with a #part never reloads by itself
     if ((await page.getByLabel(/LinkedIn profile/).inputValue()) !== "https://www.linkedin.com/in/pat-okoro") throw new Error("the saved link is " + (await page.getByLabel(/LinkedIn profile/).inputValue()));
     await page.getByLabel(/LinkedIn profile/).fill("");
-    await page.getByRole("button", { name: "Save profile" }).click();
-    await page.getByText("Profile saved.").waitFor({ timeout: 15000 });
+    await saved(page);
     if (psql(`select coalesce(linkedin_url, '') from public.profiles where id = '${id}'`) !== "") throw new Error("the link couldn't be removed");
     // Back on, for the privacy check below.
     await page.getByLabel(/LinkedIn profile/).fill("linkedin.com/in/pat-okoro");
-    await page.getByRole("button", { name: "Save profile" }).click();
-    await page.getByText("Profile saved.").waitFor({ timeout: 15000 });
+    await saved(page);
   }, page);
 
   await step("the link is private: it isn't on their record, and another member can't read it", async () => {

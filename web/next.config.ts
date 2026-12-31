@@ -63,12 +63,15 @@ const nextConfig: NextConfig = {
     return [
       ...["/schools", "/request-school", "/showcase/:path*", "/plan/:path*"].map((source) => ({ source, destination: "/", permanent: false })),
       { source: "/school/:path*", destination: "/feed", permanent: false },
+      // What's new is Home now: one feed. Its tab, tag, project and #composer come along.
+      { source: "/communities/feed", destination: "/feed", permanent: false },
     ];
   },
   // One-click connect for AI assistants (lib/mcp-oauth.ts): the OAuth discovery documents live at
   // well-known paths, served by route handlers.
   async rewrites() {
     return [
+      { source: "/.well-known/brazework-seal-keys.json", destination: "/api/seal-keys" },
       { source: "/.well-known/oauth-protected-resource", destination: "/api/oauth-protected-resource" },
       { source: "/.well-known/oauth-protected-resource/:path*", destination: "/api/oauth-protected-resource" },
       { source: "/.well-known/oauth-authorization-server", destination: "/api/oauth-authorization-server" },

@@ -56,9 +56,10 @@ export function checkedLookup(look: Lookup = systemLookup) {
   };
 }
 
-type Answer = { status: number; type: string; location: string; body: string };
+type Answer = { status: number; type: string; location: string; body: string; bytes?: Buffer };
 
-function get(url: string, signal: AbortSignal): Promise<Answer> {
+const WORDS = /^(text\/|application\/(json|xhtml))/, PICTURE = /^image\/(png|jpeg|webp|gif)\b/;
+function get(url: string, signal: AbortSignal, want = WORDS, most = MAX_BYTES): Promise<Answer> {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
     const req = request({
@@ -70,10 +71,10 @@ function get(url: string, signal: AbortSignal): Promise<Answer> {
       const location = String(res.headers.location ?? "");
       const chunks: Buffer[] = [];
       let size = 0;
-      const end = () => resolve({ status, type, location, body: Buffer.concat(chunks).toString("utf8") });
+      const end = () => resolve({ status, type, location, body: want === WORDS ? Buffer.concat(chunks).toString("utf8") : "", ...(want !== WORDS && { bytes: Buffer.concat(chunks) }) });
       // Only words are worth reading: a redirect or a photo is answered by its headers.
-      if (status !== 200 || !/^(text\/|application\/(json|xhtml))/.test(type)) { res.destroy(); return end(); }
-      res.on("data", (c: Buffer) => { size += c.length; chunks.push(c); if (size > MAX_BYTES) { res.destroy(); end(); } });
+      if (status !== 200 || !want.test(type)) { res.destroy(); return end(); }
+      res.on("data", (c: Buffer) => { size += c.length; chunks.push(c); if (size > most) { res.destroy(); if (want === WORDS) end(); else reject(new Error("too big")); } });
       res.on("end", end);
       res.on("error", (e) => (chunks.length ? end() : reject(e)));
     });
@@ -82,7 +83,7 @@ function get(url: string, signal: AbortSignal): Promise<Answer> {
   });
 }
 
-export type LinkWords = { glance: Glance; page?: { title: string; description?: string; author?: string; published?: string; text?: string } };
+export type LinkWords = { glance: Glance; page?: { title: string; description?: string; author?: string; published?: string; text?: string; image?: string } };
 
 const SIGN_IN = /(^|\.)(accounts\.google\.com|login\.microsoftonline\.com)$/;
 const SIGN_IN_PATH = /\/(login|signin|sign-in|authwall|accounts\/login)(\/|$|\?)/i;
@@ -131,9 +132,25 @@ export async function readLink(raw: string, ask: (url: string, signal: AbortSign
     if (!body && !p.title) return shut("The page has no words Torch can read.", "", words.kind);
     return {
       glance: { kind: words.kind, host, url, title, read: body ? howMuch(body) : "Title only" },
-      page: { title, ...(p.description && { description: p.description }), ...(p.author && { author: p.author }), ...(p.published && { published: p.published }), ...(p.text && { text: p.text }) },
+      page: { title, ...(p.description && { description: p.description }), ...(p.author && { author: p.author }), ...(p.published && { published: p.published }), ...(p.text && { text: p.text }), ...(p.image && { image: p.image }) },
     };
   } catch {
     return shut("The page didn't answer.", "", words.kind);
   }
+}
+
+/** The picture a page gives for itself, or null. The same checks as the page: https, a public address at every step, capped in
+ *  time and size. Only a plain picture comes back, never SVG, which can hold a script. */
+export async function readPicture(page: string, image: string): Promise<{ type: string; bytes: Buffer } | null> {
+  try {
+    const signal = AbortSignal.timeout(DEADLINE_MS);
+    let at = new URL(image, page).toString().replace(/^http:/, "https:");
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (!mayAsk(at)) return null;
+      const a = await get(at, signal, PICTURE, 4_000_000);
+      if (a.status >= 300 && a.status < 400 && a.location) { at = new URL(a.location, at).toString().replace(/^http:/, "https:"); continue; }
+      return a.status === 200 && PICTURE.test(a.type) && a.bytes?.length ? { type: a.type.split(";")[0], bytes: a.bytes } : null;
+    }
+    return null;
+  } catch { return null; }
 }

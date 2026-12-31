@@ -40,7 +40,7 @@ async function Card({ params }: { params: PageProps<"/receipt/[token]">["params"
       {r ? (
         <>
           <ReceiptCard receipt={r.receipt} result={r.result} />
-          <p className="mt-4 text-[13px] text-muted">Shared privately with {r.shared_with}. Torch interviewed the person about their own work and wrote down only what the evidence shows. It&apos;s proof they chose to share, not a background check.</p>
+          <p className="mt-4 text-[max(12px,0.8125rem)] text-muted">Shared privately with {r.shared_with}. Torch interviewed the person about their own work and wrote down only what the evidence shows. It&apos;s proof they chose to share, not a background check.</p>
           <p className="mt-6 text-sm"><Link href="/" className="underline underline-offset-2">How Brazework works</Link></p>
         </>
       ) : (

@@ -32,12 +32,6 @@ export function deskOrder(rows: DeskRow[], now: number): DeskRow[] {
   return [...rows].sort((a, b) => rank(a) - rank(b) || (soon(a) === soon(b) ? 0 : soon(a) - soon(b)) || newest(b) - newest(a));
 }
 
-/** The one on the bench: the soonest interview still to come, or else the newest brief nobody has marked. */
-export function nextUp(rows: DeskRow[], now: number): DeskRow | null {
-  const soon = rows.filter((r) => at(r) !== null && !past(r, now) && r.status !== "expired" && r.marked < 2).sort((a, b) => at(a)! - at(b)!)[0];
-  return soon ?? rows.filter((r) => r.has_brief && r.marked === 0 && !past(r, now)).sort((a, b) => Date.parse(b.reported_at!) - Date.parse(a.reported_at!))[0] ?? null;
-}
-
 /** Counts in words. Never a rate until there's enough to mean something, and never about a person. */
 export function toldYou(stats: KindStat[]) {
   return stats.filter((s) => s.asked > 0 && s.kind in KINDS).map((s) => ({

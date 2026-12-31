@@ -10,7 +10,7 @@
 // its script on every run.
 const { execSync } = require("child_process");
 const path = require("path");
-const { step, browser, as, go, hydrated, summary, openTools } = require("./lib.cjs");
+const { step, browser, as, go, hydrated, summary, openTools, openEdit } = require("./lib.cjs");
 
 const STACK = process.env.E2E_STACK || "forge-e2e";
 const GW = process.env.E2E_GATEWAY_PORT || "54321";
@@ -55,9 +55,10 @@ const HUBS = "Machined and fitted the tri-star wheel hubs";
     const student = await as(b, `dev@${D}`);
     await step("the student sees it on his Record, signed by her, still only his", async () => {
       await go(student, "/profile#proof");
-      const row = student.locator("#proof").getByRole("article", { name: `Signed result: ${STAIRS}` });
+      const row = student.locator("#proof li").filter({ hasText: STAIRS }).first();
       await row.waitFor({ timeout: 20000 });
-      await row.getByText(/Signed by Elena R(uiz|\.), Faculty/).waitFor();
+      await row.getByText(/Elena R(uiz|\.)/).first().waitFor();
+      await row.getByText(/^Faculty, .*saw it and signed/).waitFor(); // a professor, never "Club president"
       await row.getByText("Only you can see this").waitFor();
     }, student);
     await step("he shows it on his Record, with the sharing control he already had", async () => {

@@ -1,9 +1,9 @@
 import { BW_FONTS } from "@/components/home/fonts";
 import { Pilot } from "@/components/home/closing";
 import { ClosingFilm } from "@/components/home/closing-film";
+import { AgentsScene } from "@/components/home/agents-scene";
 import { ForgeFilm } from "@/components/home/forge-film";
 import { KindsScene } from "@/components/home/kinds-scene";
-import { OpportunitiesScene } from "@/components/home/opportunities-scene";
 import { ReplyScene } from "@/components/home/reply-scene";
 import { SawScene } from "@/components/home/saw-scene";
 import { HomeNav } from "@/components/home/nav";
@@ -18,13 +18,12 @@ import "@/components/home/home.css";
 
 // The homepage, as one journey (2026-12-29). It opens on the pain (applying and hearing
 // nothing) and a film the scroll plays (forge-film.tsx): pieces in the
-// fire become a machine (Build it), someone who saw it signs (Prove it), and it turns to light that answers for
-// you (Own it). Then the pain and its answer: applications nobody answered, and the one page to send (reply-scene.tsx); what Brazework is, to try with your own work (what.tsx); any kind of work (kinds-scene.tsx) from
-// any tool; Torch, the agent that gets it proven (landing/torch.tsx) and the opportunity it answers (opportunities-scene.tsx); who saw it
+// fire become a machine (Build it), someone who saw it signs (Prove it), and it turns to light that carries
+// a link (Own it). Then the pain and its answer: applications nobody answered, and the one page to send (reply-scene.tsx); what Brazework is, to try with your own work (what.tsx); any kind of work (kinds-scene.tsx) from
+// any tool; Torch, the agent that gets it proven (landing/torch.tsx); who saw it
 // (saw-scene.tsx); who it's for, the questions, bringing a club or team, and the box to start: the
 // first film's other half, which ends on the finished machine (closing-film.tsx).
-// The page always scrolls freely (BRA-118): the scenes follow the scroll and never hold it. The words follow
-// docs/product.md.
+// The page always scrolls freely (BRA-118): the scenes follow the scroll and never hold it.
 
 export default function Landing() {
   return (
@@ -38,9 +37,9 @@ export default function Landing() {
         <ReplyScene />
         <What />
         <KindsScene />
+        <AgentsScene />
         <WorksWith />
         <Torch />
-        <OpportunitiesScene />
         <SawScene />
         <People />
         <Faq />

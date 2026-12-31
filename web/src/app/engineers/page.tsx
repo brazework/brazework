@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 const TELL = [
   { title: "Show what you built", body: "A photo, a report or a few sentences. A work problem, a class project, a repair or lab work. Pick something you really worked on." },
-  { title: "Answer three questions", body: "Torch, our AI agent, asks about your decisions, one at a time. About ten minutes. It never scores or rejects anyone." },
+  { title: "Answer three questions", body: "Torch, our career engine, asks about your decisions, one at a time. About ten minutes. It never scores or rejects anyone." },
   { title: "Keep the card", body: "It shows what you explained. Send it to any company, and turn the link off whenever you like." },
 ];
 const BACK = [
@@ -33,7 +33,7 @@ export default function EngineersPage() {
     <BwSite>
       <main>
         <PageFilm hid="eng-h" build="drone" mode="open" callouts={{ arm: "Why carbon here?", motor: "How did you pick it?", stack: "What happens if it fails?" }} example="Example questions" title={<>Show your work once.<br />Use it everywhere.</>}
-          lead={<>Torch, our AI agent, asks about one thing you built, and you keep the card. Use it for any job or internship you go after. It&rsquo;s always free.</>}
+          lead={<>Torch, our career engine, asks about one thing you built, and you keep the card. Use it for any job or internship you go after. It&rsquo;s always free.</>}
           actions={<><Link href="/signup" className="bw-btn">Show Torch what you built <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/#how" className="bw-btn bw-btn-ghost">Get it signed</Link></>}
           beats={[
             { say: "You know every part of it.", more: "Why it’s that shape. What you tried first. What broke at two in the morning." },
@@ -55,15 +55,15 @@ export default function EngineersPage() {
 
         <Section hid="ways-h" tone="two" title="Two ways to back up your work.">
           <ul className="pg-two">
-            {BACK.map((b) => <li key={b.title} className="bw-col"><h3>{b.title}</h3><p>{b.body}</p><Link href={b.href} className="bw-link mt-4 inline-block text-[15px] font-medium">{b.link}</Link></li>)}
+            {BACK.map((b) => <li key={b.title} className="bw-col"><h3>{b.title}</h3><p>{b.body}</p><Link href={b.href} className="bw-link mt-4 inline-block text-[0.9375rem] font-medium">{b.link}</Link></li>)}
           </ul>
         </Section>
 
         <Section hid="hide-h" title="Can&rsquo;t show it? Describe it." lead="Leave out names, files and numbers you can’t share. The result still reads clearly.">
           <div className="bw-record mx-auto max-w-[46rem]">
-            <p className="text-[13.5px] text-[var(--bw-muted)]">What you know</p>
+            <p className="text-[max(12px,0.8438rem)] text-[var(--bw-muted)]">What you know</p>
             <p className="pg-say text-[var(--bw-muted)]">Cut alignment on <s>Orion-7</s> from 3 hours to 40 minutes with fixture <s>P/N 88-4471</s>.</p>
-            <p className="mt-6 border-t border-[var(--bw-hair)] pt-6 text-[13.5px] font-medium text-[var(--accent-bw)]">What a company reads</p>
+            <p className="mt-6 border-t border-[var(--bw-hair)] pt-6 text-[max(12px,0.8438rem)] font-medium text-[var(--accent-bw)]">What a company reads</p>
             <p className="pg-say">Cut alignment on a star tracker from 3 hours to 40 minutes with a new fixture.</p>
           </div>
         </Section>

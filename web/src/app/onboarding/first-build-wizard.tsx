@@ -129,12 +129,12 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
             <form onSubmit={(e) => { e.preventDefault(); if (cleanBuild(s.text).length >= 3) go("proof"); }} className="flex flex-col gap-5 sm:gap-7">
               <div>
                 <h1 ref={stepHeading} tabIndex={-1} className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance outline-none">Welcome{firstName ? `, ${firstName}` : ""}. What did you build?</h1>
-                <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">Start with one thing you made, ran, wrote, or shipped. A class project counts. You can add evidence and ask someone to sign when you’re ready.</p>
+                <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-muted">Start with one thing you made, ran, wrote, or shipped. A class project counts. You can add evidence and ask someone to sign when you’re ready.</p>
               </div>
               <Field label="What you built" count={s.text.length} max={300}>
                 <textarea id="first-build-text" value={s.text} onChange={(e) => setText(e.target.value)} maxLength={300} rows={2}
                   placeholder={student ? "e.g. A line-following robot that won our club's fall expo" : "e.g. Shipped the onboarding flow that cut sign-up time in half"}
-                  className={cn(inputCls, "h-auto min-h-20 resize-none py-2.5 text-[17px] leading-snug")} />
+                  className={cn(inputCls, "h-auto min-h-20 resize-none py-2.5 text-[1.0625rem] leading-snug")} />
               </Field>
               <details className="group overflow-hidden rounded-xl border border-line">
                 <summary aria-label="Edit field and date" className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2 text-sm hover:bg-hover [&::-webkit-details-marker]:hidden">
@@ -171,7 +171,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
             <form onSubmit={(e) => { e.preventDefault(); if (s.proof === "later" || hasProof) go("signer"); else setError(s.proof === "photo" ? "Add a photo or video, or pick another kind of proof." : "Paste a link that starts with https://"); }} className="flex flex-col gap-7">
               <div>
                 <h1 ref={stepHeading} tabIndex={-1} className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance outline-none">Show it.</h1>
-                <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">The person who signs looks at this first. A repo, a video, a doc, slides, a photo of it working: whatever shows <span className="text-text">&ldquo;{s.text.length > 80 ? `${s.text.slice(0, 77)}…` : s.text}&rdquo;</span> is real.</p>
+                <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-muted">The person who signs looks at this first. A repo, a video, a doc, slides, a photo of it working: whatever shows <span className="text-text">&ldquo;{s.text.length > 80 ? `${s.text.slice(0, 77)}…` : s.text}&rdquo;</span> is real.</p>
               </div>
               <div role="radiogroup" aria-label="Kind of proof" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {([["link", "A link", "From the tool you used: Drive, Figma, Onshape, GitHub…", Link2], ["photo", "A photo or video", "Of it built, running or on stage", Camera], ["later", "Add it later", "Save it as a draft for now", Clock]] as const).map(([id, label, hint, Icon]) => (
@@ -220,7 +220,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
             <form onSubmit={(e) => { e.preventDefault(); finish(); }} className="flex flex-col gap-7">
               <div>
                 <h1 ref={stepHeading} tabIndex={-1} className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance outline-none">Who saw it?</h1>
-                <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{hasProof
+                <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-muted">{hasProof
                   ? "A signature from someone who saw it is what makes it count. They get one email with your proof, and sign in a minute. No account needed."
                   : "A signature needs proof to look at, so this one waits as a draft. Add proof from your profile, then ask."}</p>
               </div>

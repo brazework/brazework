@@ -11,13 +11,16 @@ import { getViewer } from "@/lib/supabase/server";
 export type FileState = { ok: boolean; message: string };
 
 const BUCKET = "post-files";
-const done = (postId: string) => { revalidatePath("/feed"); revalidatePath("/communities/feed"); revalidatePath(`/post/${postId}`); revalidatePath("/c", "layout"); };
+const done = (postId: string) => { revalidatePath("/feed"); revalidatePath(`/post/${postId}`); revalidatePath("/c", "layout"); };
 
 export async function recordPostFile(postId: string, path: string, name: string, size: number): Promise<FileState> {
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };
   const cleanName = name.trim().slice(0, 200) || "File";
   if (!kindOfFile(cleanName) || !path.startsWith(`${postId}/`)) return { ok: false, message: "That file type can't be added." };
+  // Only what really arrived is recorded: a half-finished upload would show as a blank card for good.
+  const { error: lost } = await supabase.storage.from(BUCKET).info(path);
+  if (lost) return { ok: false, message: `${cleanName} didn't finish uploading. Add it again.` };
   const { error } = await supabase.from("post_files").insert({ post_id: postId, kind: "file", name: cleanName, path, size: Math.max(0, Math.round(size)) });
   if (error) {
     await supabase.storage.from(BUCKET).remove([path]);

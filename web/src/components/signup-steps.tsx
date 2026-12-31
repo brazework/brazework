@@ -20,20 +20,11 @@ export function signupSteps(path: SignupPath = "build", student = true): { id: S
 export function SignupSteps({ at, path = "build", student = true, className }: { at: SignupStep; path?: SignupPath; student?: boolean; className?: string }) {
   const steps = signupSteps(path, student);
   const i = Math.max(0, steps.findIndex((s) => s.id === at));
+  // No counter and no bar (Josh, 2026-12-31: no step trackers): the step's name, and what comes next for a screen reader.
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      <div className="flex items-baseline justify-between gap-3 text-[14px]">
-        <span className="text-muted">Step {i + 1} of {steps.length}</span>
-        <span className="font-medium text-text-2">{steps[i].label}</span>
-      </div>
-      <ol aria-label={`Step ${i + 1} of ${steps.length}: ${steps[i].label}`} className="flex gap-1.5">
-        {steps.map((s, n) => (
-          <li key={s.id} className="flex-1" aria-current={n === i ? "step" : undefined}>
-            <span className={cn("block h-1 rounded-full transition-colors duration-300", n <= i ? "bg-text" : "bg-raised")} />
-            <span className="sr-only">{s.label}{n < i ? " (done)" : ""}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <p className={cn("text-[max(13px,0.875rem)] font-medium text-text-2", className)}>
+      {steps[i].label}
+      <span className="sr-only">. {i + 1 < steps.length ? `Next: ${steps[i + 1].label}.` : "The last step."}</span>
+    </p>
   );
 }

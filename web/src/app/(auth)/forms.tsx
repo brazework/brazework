@@ -95,7 +95,7 @@ export function LoginForm({ next, confirmed, resetExpired, linkExpired, provider
     <div className="rise-in flex flex-col gap-5">
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{joining ? "Log in to join the club" : "Welcome back"}</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Your record is where you left it."}</p>
+        <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">{joining ? "Your invite is waiting. Log in and you'll land in the club." : next && next !== "/feed" ? "Log in to pick up where you left off." : "Your record is where you left it."}</p>
       </div>
       {confirmed && <Notice tone="ok"><MailCheck className="size-4 shrink-0" /> Your email is confirmed. Log in to continue.</Notice>}
       {linkExpired && <Notice tone="danger">That link was already used or has expired. Log in below, or have a new code emailed to you.</Notice>}
@@ -211,14 +211,14 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build, car
       <SignupSteps at="account" path={hiring ? "hiring" : "build"} />
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{card ? "Keep your card" : hiring ? "Set up your company" : "Create your account"}</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">{card ? "Make a free account and it will be there, ready to send to the next company." : hiring ? "Start with your own account. Then name your company and send your first candidate a link." : "Free, and it takes a minute. Then add the first thing you built."}</p>
+        <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">{card ? "Make a free account and it will be there, ready to send to the next company." : hiring ? "Start with your own account. Then name your company and send your first candidate a link." : "Free, and it takes a minute. Then add the first thing you built."}</p>
       </div>
       {invite && <input type="hidden" name="invite" value={invite} />}
       {clubName && <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">You&apos;re joining <strong className="font-medium">{clubName}</strong>. Create your account and you&apos;ll land in the club once you&apos;re set up.</p>}
       {card && (
         <p className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">
           <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-          <span><strong className="font-medium">{card.title}</strong><span className="block text-[13px] text-muted">Explained to Torch{card.company ? ` for ${card.company}` : ""}</span></span>
+          <span><strong className="font-medium">{card.title}</strong><span className="block text-[max(12px,0.8125rem)] text-muted">Explained to Torch{card.company ? ` for ${card.company}` : ""}</span></span>
         </p>
       )}
       {build && (
@@ -271,7 +271,7 @@ export function VerifyPanel({ email }: { email: string }) {
       </div>
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Check your inbox</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">
+        <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">
           We sent a confirmation email to <span className="text-text">{email || "your email"}</span>. Open its link, on this device or any other, and you&apos;ll carry on from there.
         </p>
       </div>
@@ -316,7 +316,7 @@ export function ForgotForm() {
         <div className="grid size-14 place-items-center rounded-2xl bg-accent/10"><MailCheck className="size-7 text-accent" /></div>
         <div>
           <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Check your inbox</h1>
-          <p className="mt-2.5 text-[15px] leading-relaxed text-muted">If an account uses that address, a reset link is on its way. Open it in this browser.</p>
+          <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">If an account uses that address, a reset link is on its way. Open it in this browser.</p>
         </div>
         <Link href="/login" className="text-sm text-accent hover:underline">Back to log in</Link>
       </div>
@@ -326,7 +326,7 @@ export function ForgotForm() {
       <div className="grid size-14 place-items-center rounded-2xl bg-accent/10"><KeyRound className="size-7 text-accent" /></div>
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Forgot your password?</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">Enter your email and we&apos;ll send you a link to choose a new one.</p>
+        <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">Enter your email and we&apos;ll send you a link to choose a new one.</p>
       </div>
       <Field label="Email"><input name="email" type="email" autoComplete="email" className={inputCls} autoFocus /></Field>
       <ErrorLine message={state.message} />
@@ -350,7 +350,7 @@ export function ResetForm({ signedIn }: { signedIn: boolean }) {
     <form onSubmit={submitWithoutReset(action)} className="rise-in flex flex-col gap-5">
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">Choose a new password</h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-muted">At least 8 characters. You&apos;ll stay signed in.</p>
+        <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">At least 8 characters. You&apos;ll stay signed in.</p>
       </div>
       <Field label="New password"><PasswordInput name="password" autoComplete="new-password" autoFocus /></Field>
       <Field label="Confirm new password"><PasswordInput name="confirm" autoComplete="new-password" /></Field>

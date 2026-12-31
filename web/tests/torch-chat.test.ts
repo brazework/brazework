@@ -1,31 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Proposal } from "@/lib/copilot-agent";
-import { canRedo, chatOverview, chatTitle, findChats, forHandoff, giveChat, takeChat, type TorchMsg } from "@/lib/torch-chat";
+import { canRedo, chatTitle, findChats, type TorchMsg } from "@/lib/torch-chat";
 
 const card = (id: string) => ({ id, kind: "milestone", title: "Cable guard", summary: "Held for 500 cycles" }) as unknown as Proposal;
 const chat = (...ids: string[]): TorchMsg[] => [{ role: "user", content: "It held for 500 cycles" }, { role: "assistant", content: "Here it is.", proposals: ids.map(card), segments: [{ type: "text", text: "Here it is." }, ...ids.map((id) => ({ type: "card" as const, proposal: card(id) }))] as TorchMsg["segments"] }];
 const yes = { kind: "milestone", state: "confirmed", label: "Cable guard" } as const;
-
-test("a confirmed card moves to Torch's page as a record, never as a live card", () => {
-  const [, a] = forHandoff(chat("a", "b"), { a: yes });
-  assert.deepEqual(a.proposals?.map((p) => p.id), ["b"]);
-  assert.equal(a.segments?.filter((s) => s.type !== "text").length, 1);
-  assert.equal(a.outcomes?.length, 1);
-  assert.equal(a.outcomes?.[0].state, "confirmed");
-  assert.equal(a.cards?.length, 1);
-});
-
-test("an unanswered card moves live, untouched", () => {
-  const msgs = chat("a");
-  assert.deepEqual(forHandoff(msgs, {}), msgs);
-});
-
-test("a conversation is handed over once", () => {
-  giveChat({ msgs: chat("a"), done: {}, chatId: null });
-  assert.equal(takeChat()?.msgs.length, 2);
-  assert.equal(takeChat(), null);
-});
 
 test("the last question can be asked again until something it led to is confirmed", () => {
   assert.equal(canRedo(chat("a"), {}), true);
@@ -49,10 +29,15 @@ test("a chat is named by its first question, cut at a word", () => {
   assert.equal(chatTitle("a".repeat(80)).length, 61);
 });
 
-test("the overview lists each card and each page Torch opened, once", () => {
-  const read = { host: "hackaday.io", title: "Arm", url: "https://hackaday.io/1" } as never;
-  const o = chatOverview([...chat("a"), { role: "assistant", content: "", reads: [read, read] }], { a: yes });
-  assert.equal(o.cards.length, 1);
-  assert.equal(o.cards[0].state, "confirmed");
-  assert.equal(o.opened.length, 1);
+test("a draft still waiting is kept whole, an answered one only as what happened, and a redraft takes the old one's place", async () => {
+  const { savedCardsOf, fromSaved, replacedCards } = await import("@/lib/torch-chat");
+  const card = (id: string, title: string) => ({ id, kind: "signature", project_id: "p", project_title: "Mushrooms", title, evidence: "", detail: "" }) as unknown as import("@/lib/copilot-agent").Proposal;
+  const a = card("a", "Two of six molded"), b = card("b", "Two of six molded: raw jars only"), c = card("c", "Another result");
+  assert.deepEqual([...replacedCards([[a, c], [b]], {})], ["a"]);
+  const yes = { a: { kind: "signature" as const, label: "Two of six molded", state: "confirmed" as const } };
+  assert.equal(replacedCards([[a], [b]], yes).size, 0, "a confirmed card stays as what happened");
+  const saved = savedCardsOf([a, c], yes);
+  assert.deepEqual(saved.open?.map((p) => p.id), ["c"]);
+  assert.equal(saved.outcomes?.[0].state, "confirmed");
+  assert.deepEqual(fromSaved({ role: "assistant", content: "x", ...saved }).proposals?.map((p) => p.id), ["c"]);
 });

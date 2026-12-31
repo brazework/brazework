@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { billing, plusOnSale, plusPriceEnv } from "@/lib/billing";
+import { billing, plusOnSale, plusPriceEnv, portalUrl } from "@/lib/billing";
 import { dbFeatures } from "@/lib/db-features";
 import { env } from "@/lib/env";
 import { friendlyError } from "@/lib/forge";
@@ -33,9 +33,10 @@ export async function startPlus(yearly = false): Promise<MoneyState> {
   // Plus is open to anyone, a student included, at the one price (Josh, 2026-12-30). Nothing you need is behind it.
   if (plusOnSale()) {
     const priceEnv = plusPriceEnv({ student: false, yearly: yearly === true });
+    const { data: had } = await supabase.from("member_plans").select("customer_ref").eq("user_id", user.id).maybeSingle();
     const pay = await billing().checkout({
-      plan: "plus", userId: user.id, reference: user.id, email: user.email, priceEnv,
-      successUrl: `${env.siteUrl}/plus?welcome=1`, cancelUrl: `${env.siteUrl}/plus`,
+      plan: "plus", userId: user.id, reference: user.id, email: user.email, priceEnv, site: env.siteUrl, customer: (had as { customer_ref?: string } | null)?.customer_ref || undefined,
+      successUrl: `${env.siteUrl}/plus?welcome=1&session={CHECKOUT_SESSION_ID}`, cancelUrl: `${env.siteUrl}/plus`,
     });
     if (pay.ok) redirect(pay.url);
     if (pay.reason === "error") return { ok: false, message: pay.message };
@@ -43,6 +44,16 @@ export async function startPlus(yearly = false): Promise<MoneyState> {
   const { data, error } = await supabase.rpc("request_sales", { p_kind: "plus", p_org: "", p_club: "", p_note: "" });
   if (error) return { ok: false, message: reason(error) };
   return { ok: true, message: data === "already" ? "You're already on the Plus waitlist. We'll email you when it opens." : `You're on the Plus waitlist. We'll email ${user.email ?? "you"} when it opens, at the launch price.` };
+}
+
+/** Stripe's own page for your plan: card, receipts, cancel. */
+export async function managePlan(): Promise<MoneyState> {
+  const { supabase, user } = await getViewer();
+  if (!user) redirect("/login?next=/settings%23plan");
+  const { data } = await supabase.from("member_plans").select("customer_ref").eq("user_id", user.id).maybeSingle();
+  const url = await portalUrl((data as { customer_ref?: string } | null)?.customer_ref ?? "", `${env.siteUrl}/settings#plan`);
+  if (!url) return { ok: false, message: "Your plan page didn't open. Try again in a minute, or write to us and we'll do it for you." };
+  redirect(url);
 }
 
 const ask = z.object({

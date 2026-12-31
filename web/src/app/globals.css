@@ -17,7 +17,7 @@
   --dur-3: 320ms;
 
   color-scheme: light;
-  --bg: #f7f7f5;
+  --bg: #f6f0ea;
   --surface: #ffffff;
   --surface-2: #f1f1ee;
   --raised: #eaeae6;
@@ -46,19 +46,19 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0b0c0e;
-    --surface: #131418;
-    --surface-2: #16171b;
-    --raised: #1e1f24;
-    --hover: #1b1c21;
-    --border: #25262c;
-    --border-strong: #35363e;
+    --bg: #0b0705;
+    --surface: #17120f;
+    --surface-2: #1b1613;
+    --raised: #241e1a;
+    --hover: #211b17;
+    --border: #2c2521;
+    --border-strong: #463d37;
     --text: #ededef;
     --text-2: #cbccd1;
     --muted: #a2a3aa;
     --faint: #8f9098;
     --accent: #f4f4f5;
-    --on-accent: #0b0c0e;
+    --on-accent: #0b0705;
     --brand: #e8946a;
     --brand-soft: #2a1a12;
     --ok: #4ade80;
@@ -75,19 +75,19 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0c0e;
-  --surface: #131418;
-  --surface-2: #16171b;
-  --raised: #1e1f24;
-  --hover: #1b1c21;
-  --border: #25262c;
-  --border-strong: #35363e;
+  --bg: #0b0705;
+  --surface: #17120f;
+  --surface-2: #1b1613;
+  --raised: #241e1a;
+  --hover: #211b17;
+  --border: #2c2521;
+  --border-strong: #463d37;
   --text: #ededef;
   --text-2: #cbccd1;
   --muted: #a2a3aa;
   --faint: #8f9098;
   --accent: #f4f4f5;
-  --on-accent: #0b0c0e;
+  --on-accent: #0b0705;
   --brand: #e8946a;
   --brand-soft: #2a1a12;
   --ok: #4ade80;
@@ -242,6 +242,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 :root[data-theme="dark"] .dark-only { display: block; }
 :root[data-theme="dark"] .light-only { display: none; }
 
+/* The app's one look (2026-12-31, Josh: "more professional and sleek, all good together"). Every signed-in page uses these:
+   one title size, one card (white, a hairline, almost no shadow), one dark ground for 3D parts and work with no picture,
+   and no coloured light behind anything. Colour is left to proof and to people's own work. */
+:root { --h1: clamp(1.625rem, 2.1vw, 1.875rem); --r: 1rem; --r-s: 0.625rem; --page: 70rem;
+  --card: 0 0 0 1px var(--border), 0 1px 2px rgb(15 16 18 / 0.04); --card-up: 0 0 0 1px var(--border-strong), 0 10px 28px -16px rgb(15 16 18 / 0.22);
+  --float: 0 0 0 1px var(--border), 0 2px 6px rgb(15 16 18 / 0.05), 0 18px 44px -20px rgb(15 16 18 / 0.28);
+  --stage: radial-gradient(95% 85% at 50% 18%, #3a3c43, #1e1f24 56%, #121316); --on-stage: #f4f4f6; --on-stage-2: #b9bac2; --mine: #1b1c20; --on-mine: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --card: 0 0 0 1px var(--border); --card-up: 0 0 0 1px var(--border-strong); --float: 0 0 0 1px var(--border-strong), 0 24px 60px -20px #000; --mine: #2c2d34; } }
+:root[data-theme="dark"] { --card: 0 0 0 1px var(--border); --card-up: 0 0 0 1px var(--border-strong); --float: 0 0 0 1px var(--border-strong), 0 24px 60px -20px #000; --mine: #2c2d34; }
+
 /* No colour skins (redesign 2026-11): the gradient helpers resolve to the ink accent. */
 :root { --accent-grad: linear-gradient(135deg, var(--accent), var(--accent)); --text-grad: linear-gradient(90deg, var(--text), var(--faint)); }
 
@@ -258,6 +268,12 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
    orange"): the theme's own page colour with one soft, neutral light from the top, fixed while content
    scrolls. No coloured lights: inside the app, colour means proof (the verified green) and Torch. The
    glass sidebar and cards still have something to catch: the light, and their own bright top edge. */
+/* The one backdrop, for the landing page and the whole app (Josh, 2026-12-31: "use what I have from my landing page, that clean"):
+   plain paper with two very soft glows. home.css (.bw) and components/app/ground.css (.app-backdrop) only read these. */
+:root { --site-paper: #f6f0ea; --site-drift: 7%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --site-paper: #0b0705; --site-drift: 11%; } }
+:root[data-theme="dark"] { --site-paper: #0b0705; --site-drift: 11%; }
+:root { --site-glow: radial-gradient(44rem 30rem at 4% 22%, color-mix(in oklab, #e8803f var(--site-drift), transparent), transparent 70%), radial-gradient(48rem 34rem at 98% 70%, color-mix(in oklab, #d2622a var(--site-drift), transparent), transparent 70%); }
 :root { --ground-light: rgba(255, 255, 255, 0.85); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground-light: rgba(255, 255, 255, 0.05); } }
 :root[data-theme="dark"] { --ground-light: rgba(255, 255, 255, 0.05); }
@@ -377,25 +393,37 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 /* The feed's two columns (posts, then the rail), widening with the screen. The search row above the
    page takes the same frame on the feed, so the search bar lines up with the posts. */
-/* One box on Home: where Torch is off, the first-build box is it, so the bar above the page steps aside. */
-main:has(#first-build) .search-row { display: none; }
+/* Home is one reading-width column, centred: the chat box, the tabs and what's for you (feed/home.css). */
+main:has(.home) .place-row { max-width: 44rem; }
 
-/* Torch's page fills the window beside the sidebar, edge to edge, with its own box: no bar above it. */
-main:has(.torch-room) { padding: var(--m-top) 0 var(--m-bottom); }
-main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
-@media (width >= 48rem) { main:has(.torch-room) { padding: 0; } }
 /* Home redesign (2026-12-01): the frame stops growing at a reading width. Before, it widened with the
    screen up to 1840px, so on a big monitor a post was 1,300px wide, a video filled the screen and the
    page read as empty space. Now the posts stay at about 700px and the rail at 320-340px, centred. */
-.feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row {
+.feed-frame {
   display: grid;
   gap: 2rem;
   margin-inline: auto;
   max-width: 42rem;
 }
-/* Phones show the row too: the Ask Torch bar is on every page (components/ember/ask-bar.tsx). */
-@media (width >= 80rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 66rem; gap: 2.5rem; grid-template-columns: minmax(0, 1fr) 320px; } }
-@media (width >= 96rem) { .feed-frame, main:has(.feed-frame) .search-row, main:has(.feed-frame) .place-row { max-width: 71rem; gap: 3rem; grid-template-columns: minmax(0, 1fr) 340px; } }
+/* Torch's box at the foot of every page (components/ember/ask-bar.tsx): small until you're in it, then what it's looking
+   at, a few things to ask and its answers open upward, over the page and never instead of it. */
+.app-main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); } .app-page { min-width: 0; }
+.dock { position: sticky; bottom: 1.1rem; z-index: 30; width: min(100%, 25rem); margin: 2.5rem auto 0; transition: width 0.45s var(--ease); } .dock[data-at] { width: min(100%, 43rem); } /* Folded, it keeps to the right edge, off the middle of what's being read (review, 2026-12-31). */ .dock[data-small] { width: max-content; margin-inline: auto 0; } .dock[data-small] .dock-field { width: 3.25rem; padding: 0; justify-content: center; } /* Folded, only the mark shows; the field stays in the page so / and a click still reach it (m-layout.cjs). */ .dock[data-small] .dock-field > :not(:first-child) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dock::before { content: ""; position: absolute; z-index: -1; inset: -1.6rem -4rem -1.1rem; pointer-events: none; backdrop-filter: blur(9px); -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent); }
+.dock-field { height: 3.1rem; padding: 0 0.4rem 0 1rem; border-radius: 99px; background: var(--surface); box-shadow: var(--float); }
+.dock-field:focus-within { box-shadow: 0 0 0 1.5px var(--text), 0 18px 44px -24px rgb(15 16 18 / 0.3); }
+.dock-send { display: grid; place-items: center; flex: none; width: 2.35rem; height: 2.35rem; border-radius: 99px; color: var(--on-accent); background: var(--accent); transition: opacity 0.16s, transform 0.16s; } .dock-send:hover { transform: scale(1.05); } .dock-send:disabled { opacity: 0.4; transform: none; }
+.dock-here { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; padding: 0.7rem; border-radius: 1.6rem; background: color-mix(in oklab, var(--surface) 82%, transparent); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), 0 26px 50px -22px rgb(0 0 0 / 0.5); animation: dock-up 0.4s var(--ease) both; } .dock-here p { flex: 1 0 100%; padding-inline: 0.5rem; margin-bottom: 0.15rem; font-size: max(12px, 0.8438rem); color: var(--text-2); } .dock-here b { font-weight: 600; color: var(--text); }
+.dock-here button { min-height: 2.4rem; padding: 0.35rem 1rem; border-radius: 99px; font-size: max(13px, 0.875rem); text-align: left; background: var(--surface); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), 0 12px 26px -16px rgb(0 0 0 / 0.5); transition: transform 0.2s var(--ease), box-shadow 0.2s; } .dock-here button:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--border-strong), 0 16px 30px -16px rgb(190 84 28 / 0.6); }
+/* Conversations from before (components/ember/earlier.tsx). */
+.earlier ul { overflow: hidden; border-radius: 1.1rem; background: var(--surface); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); } .earlier li + li { border-top: 1px solid var(--border); }
+.earlier button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.1rem; padding: 0.5rem 1rem; text-align: left; font-size: max(13px, 0.9062rem); transition: background 0.15s; } .earlier button:hover { background: var(--hover); } .earlier svg { flex: none; width: 1rem; height: 1rem; color: var(--muted); } .earlier b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } .earlier time { font-size: max(12px, 0.8125rem); color: var(--muted); }
+@keyframes dock-up { from { opacity: 0; translate: 0 10px; } }
+@media (width < 48rem) { .dock::before { display: none; } .dock { position: fixed; inset: auto 1rem calc(env(safe-area-inset-bottom) + 5.2rem); width: auto !important; margin: 0; } .dock:not([data-at]) { visibility: hidden; opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .dock, .dock-send, .dock-here button { transition: none; } .dock-here { animation: none; } }
+@media print { .dock { display: none; } }
+@media (width >= 80rem) { .feed-frame { max-width: 66rem; gap: 2.5rem; grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (width >= 96rem) { .feed-frame { max-width: 71rem; gap: 3rem; grid-template-columns: minmax(0, 1fr) 340px; } }
 
 /* Cards in the same glass as the sidebar: translucent, a bright top edge, a slightly firmer edge on hover. */
 /* (2026-11-26) Real glass: the app's soft lights show through, a bright top edge catches them, and a
@@ -470,19 +498,13 @@ main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
    a little stronger. No grid and no line drawings anywhere on a banner (the founders' call): a photo, or
    this light. */
 .cover-blueprint {
-  /* BRA-84: the banked forge of every page's top (page-hero.tsx): dark, a low ember glow along the
-     foot. A club's own colour is the light from the top right; with none, a warm one. */
-  --cover-tint: #ffb27a;
-  --cover-strength: 10%;
+  /* A plain dark top (2026-12-31). A club's own colour is the light from the top right; with none, there is no light. */
+  --cover-tint: #f0a060; --cover-strength: 34%;
   color: #ededef;
-  background:
-    radial-gradient(70% 170% at 88% -15%, color-mix(in oklab, var(--cover-tint) var(--cover-strength), transparent), transparent 60%),
-    radial-gradient(55% 110% at 84% 150%, rgb(255 132 44 / 0.5), transparent 70%),
-    radial-gradient(45% 100% at 16% 155%, rgb(214 72 22 / 0.4), transparent 70%),
-    linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #2a140a 100%);
+  background: radial-gradient(70% 170% at 88% -15%, color-mix(in oklab, var(--cover-tint) var(--cover-strength), transparent), transparent 60%), linear-gradient(180deg, #2a1d16, #1c1512);
 }
 .cover-blueprint[style*="--cover-tint"] { --cover-strength: 30%; }
-/* A profile with no cover yet: the same banked forge. */
+/* A profile with no cover yet: a quiet ground. */
 .cover-empty { background: linear-gradient(180deg, var(--surface-2), var(--raised)); }
 /* How bright a glass edge catches the light: strong on light pages, a hint on dark ones. */
 :root { --glass-hi: rgba(255, 255, 255, 0.75); }
@@ -541,21 +563,12 @@ main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
   place-items: center;
   flex-shrink: 0;
   color: var(--gem);
-  background:
-    radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--gem) 30%, transparent), transparent 72%),
-    linear-gradient(180deg, color-mix(in oklab, var(--gem) 15%, var(--surface)), color-mix(in oklab, var(--gem) 5%, var(--surface)));
-  border: 1px solid color-mix(in oklab, var(--gem) 28%, var(--border));
-  box-shadow:
-    inset 0 1px 0 var(--glass-hi),
-    inset 0 -1px 0 rgb(0 0 0 / 0.1),
-    0 1px 2px rgb(0 0 0 / 0.12),
-    0 6px 14px -8px color-mix(in oklab, var(--gem) 55%, transparent);
+  /* (2026-12-31) No tile: the mark stands on its own, like the icons in the sidebar (components/app/icons.tsx). */
 }
 .gem svg { stroke-width: 1.9; }
-.gem[data-dashed] { border-style: dashed; border-color: color-mix(in oklab, var(--gem) 60%, transparent); }
 .gem-ok { --gem: var(--ok); }
 .gem-wait { --gem: var(--wait); }
-.gem-brand { --gem: var(--brand); }
+.gem-brand { --gem: var(--text); }
 .gem-info { --gem: var(--info); }
 .gem-tag { --gem: var(--tag); }
 }
@@ -568,7 +581,7 @@ main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
 
 :root {
   --raised-top: rgb(255 255 255 / 0.9);
-  --raised-shadow: 0 1px 2px rgb(15 16 18 / 0.05), 0 12px 32px -18px rgb(15 16 18 / 0.25);
+  --raised-shadow: 0 1px 2px rgb(15 16 18 / 0.04), 0 4px 14px -8px rgb(15 16 18 / 0.1);
   --well: inset 0 1px 2px rgb(15 16 18 / 0.06);
 }
 @media (prefers-color-scheme: dark) {
@@ -599,11 +612,7 @@ main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
   &:focus, &:focus-within { border-color: var(--border-strong); box-shadow: var(--well), 0 0 0 3px color-mix(in oklab, var(--text) 8%, transparent); }
 }
 /* This week's eight blocks (streak.tsx): copper lit from the top when you showed work, a recessed well when you didn't. */
-.week-on {
-  background: linear-gradient(180deg, var(--brand), color-mix(in oklab, var(--brand) 72%, black));
-  border: 1px solid color-mix(in oklab, var(--brand) 60%, black);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 10px -6px color-mix(in oklab, var(--brand) 70%, transparent);
-}
+.week-on { background: var(--text); }
 .week-off { background: var(--surface-2); border: 1px solid var(--border); box-shadow: var(--well); }
 /* Initials where there's no photo (ui.tsx Avatar, BRA-44): a lit disc, not a flat grey circle. */
 .avatar-initials {
@@ -621,11 +630,6 @@ main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
   background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 18%, var(--surface)), color-mix(in oklab, var(--brand) 8%, var(--surface)));
   border: 1px solid color-mix(in oklab, var(--brand) 35%, var(--border));
   box-shadow: inset 0 1px 0 var(--glass-hi), 0 4px 12px -8px color-mix(in oklab, var(--brand) 60%, transparent);
-}
-/* The first five minutes' progress ring sits in a lit disc (start-checklist.tsx). */
-.checklist-ring {
-  background: radial-gradient(100% 100% at 30% 0%, color-mix(in oklab, var(--text) 7%, var(--surface)), var(--surface) 70%);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 2px rgb(0 0 0 / 0.12), 0 6px 14px -8px color-mix(in oklab, var(--brand) 45%, transparent);
 }
 @utility btn-ink {
   color: var(--on-accent);
@@ -665,12 +669,12 @@ main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px -8px rgb(0 0 0 / 0.5);
 }
 /* The current page's row (BRA-81, as Mercury's): a raised sheet of paper on the sidebar's tint, with a
-   lit top edge and a soft two-step shadow; its icon is brazed copper. */
+   lit top edge and a soft two-step shadow; its icon is full ink. */
 .nav-pill {
   background: var(--surface);
   box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 85%, transparent), 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px -6px rgb(0 0 0 / 0.14);
 }
-.nav-icon-on { color: var(--brand); }
+.nav-icon-on { color: var(--text); }
 
 /* ---------- Your projects (projects/bench-card.tsx, BRA-82) ----------
    Each project as an account card: a lit top edge and a soft two-step shadow; the log box in a soft
@@ -738,7 +742,7 @@ main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
 /* Touch screens: iOS Safari zooms into any field under 16px when it's tapped, and fingers need
    about 44px to hit a target. (Unlayered, so these win over the utility classes.) */
 @media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select { font-size: 1rem; }
   .tap { min-height: 44px; min-width: 44px; justify-content: center; }
 }
 /* Installed to the Home Screen (standalone): no rubber-band behind the app, no tap flash. */
@@ -831,19 +835,19 @@ select option { background-color: var(--surface); color: var(--text); }
    so everything inside it (cards, text, buttons) just works. */
 .theme-dark {
   color-scheme: dark;
-  --bg: #0b0c0e;
-  --surface: #131418;
-  --surface-2: #16171b;
-  --raised: #1e1f24;
-  --hover: #1b1c21;
-  --border: #25262c;
-  --border-strong: #35363e;
+  --bg: #0b0705;
+  --surface: #17120f;
+  --surface-2: #1b1613;
+  --raised: #241e1a;
+  --hover: #211b17;
+  --border: #2c2521;
+  --border-strong: #463d37;
   --text: #ededef;
   --text-2: #cbccd1;
   --muted: #a2a3aa;
   --faint: #8f9098;
   --accent: #f4f4f5;
-  --on-accent: #0b0c0e;
+  --on-accent: #0b0705;
   --brand: #e8946a;
   --brand-soft: #2a1a12;
   --ok: #4ade80;
@@ -1430,36 +1434,16 @@ select option { background-color: var(--surface); color: var(--text); }
 @keyframes point-in { from { opacity: 0; translate: -16px 0; } }
 
 /* ── /plus as a journey (plus/page.tsx) ─────────────────────────────────────────────────────────────
-   The buy card carries the copper glow of a featured plan. What Plus shows you locks (the scenes
-   above, --scene): in each example the Free side dims as the Plus side lights up, then the second
-   example slides over the first, which settles back. The promise below welds in as it arrives. At
-   rest (no scroll timelines, shorter than 700 px, reduced motion) everything shows finished. */
+   The buy card carries the copper glow of a featured plan. The promise below welds in as it
+   arrives. The rest of the page is app/plus/plus.css. */
 .plus-buy {
   border-color: color-mix(in oklab, var(--brand) 45%, var(--border));
   box-shadow: inset 0 1px 0 var(--raised-top), 0 30px 60px -34px color-mix(in oklab, var(--brand) 65%, transparent), var(--raised-shadow);
 }
-.plus-lit {
-  background: color-mix(in oklab, var(--brand) 7%, var(--surface-2));
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 40%, transparent), 0 18px 40px -24px color-mix(in oklab, var(--brand) 70%, transparent);
-}
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-height: 700px) {
-    .scene-plus { --scene-len: 280svh; }
-    .scene-plus :is(.plus-card, .plus-free, .plus-lit) { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene; }
-    .scene-plus .scene-seam .seam-fill { animation-name: seam-run; animation-range: contain 4% contain 86%; }
-    .scene-plus .scene-seam .seam-head { animation-name: seam-head-run; animation-range: contain 4% contain 86%; }
-    .scene-plus .plus-deck { gap: 0; }
-    .scene-plus .plus-card { grid-area: 1 / 1; z-index: var(--i); transform-origin: 50% 0; }
-    .scene-plus .plus-card:first-child { animation-name: deck-back; animation-range: contain 46% contain 62%; }
-    .scene-plus .plus-card:last-child { animation-name: deck-in; animation-range: contain 40% contain 56%; }
-    .scene-plus :is(.plus-free, .plus-lit) { animation-range: contain calc(8% + var(--i) * 50%) contain calc(30% + var(--i) * 50%); }
-    .scene-plus .plus-free { animation-name: plus-dim; }
-    .scene-plus .plus-lit { animation-name: plus-light; }
-    .scene-plus .scene-rise { animation-range: contain 84% contain 96%; }
   }
 }
-@keyframes plus-dim { to { opacity: 0.6; } }
-@keyframes plus-light { from { opacity: 0.2; translate: 0 18px; box-shadow: 0 0 0 1px transparent; background: var(--surface-2); } }
 
 /* A signature (BRA-79): Caveat, the landing page's plain pen hand, only where someone signs, always
    over or beside their printed name, in the page's ink. */
@@ -1557,9 +1541,11 @@ select option { background-color: var(--surface); color: var(--text); }
   font-family: var(--font-bw);
 }
 @media (prefers-reduced-motion: reduce) { .forge-heat, .forge-spark { animation: none; } .forge-spark { display: none; } }
-/* The way in (components/auth/way-panel.tsx): dark in both themes, so the brain is what glows. The warmth under it is
-   the end of the homepage's forge. */
-.way-panel { background: radial-gradient(70% 38% at 50% 112%, rgb(226 104 42 / 0.42), transparent 72%), linear-gradient(180deg, #0b0909 0%, #100c0b 60%, #1b110c 100%); }
+/* The way in (components/auth/way-panel.tsx): a real photo, dark enough at the foot to read the promise on. */
+.way-panel { background: #14100d; }
+.way-shade { background: linear-gradient(180deg, rgb(11 7 5 / 0.5), rgb(11 7 5 / 0.04) 26%, rgb(11 7 5 / 0.34) 48%, rgb(11 7 5 / 0.72) 68%, rgb(11 7 5 / 0.94) 88%); }
+.way-credit { margin-top: 2rem; font-size: max(12px, 0.8125rem); color: #d9c9bd; }
+@media (max-width: 63.99rem) { .way-shade { background: linear-gradient(90deg, rgb(11 7 5 / 0.92) 34%, rgb(11 7 5 / 0.72) 58%, rgb(11 7 5 / 0.2)); } }
 /* The words are the page's largest paint, so they never start invisible (LCP): they settle up from 40%. */
 @keyframes auth-settle { from { opacity: 0.4; translate: 0 10px; } }
 .auth-words { animation: auth-settle 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -1595,3 +1581,13 @@ select option { background-color: var(--surface); color: var(--text); }
 }
 /* The one thing to do on the desk, in brazed copper. White on it is 4.8:1 at its lightest. */
 .desk-add { color: #fff !important; background: linear-gradient(180deg, #bf4f1a, #9c3a10) !important; box-shadow: inset 0 1px 0 rgb(255 214 178 / 0.5), 0 1px 2px rgb(90 30 6 / 0.35), 0 10px 20px -10px rgb(176 72 26 / 0.75); }
+
+/* A profile's opening (u/[id]/page.tsx, 2026-12-30): the person, large, and what stands behind them. */
+.pf-top { display: flex; align-items: center; gap: clamp(1.5rem, 3.5vw, 3rem); margin-top: clamp(1rem, 3.5svh, 2.5rem); }
+.pf-name { font-size: clamp(2.6rem, 6vw, 5rem); font-weight: 600; line-height: 0.98; letter-spacing: -0.055em; overflow-wrap: anywhere; text-wrap: balance; } .pf-line { margin-top: 0.7rem; font-size: clamp(1.15rem, 1.7vw, 1.45rem); line-height: 1.3; letter-spacing: -0.02em; color: var(--text-2); }
+.pf-count { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.5rem; margin-top: 1.35rem; font-size: 0.9688rem; color: var(--muted); } .pf-count b { font-size: 1.15em; }
+/* Under the work: the projects two by two, then who they are as one open row. */
+.pf-low { display: flex; flex-direction: column; gap: 3rem; margin-top: 3rem; } .pf-main { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.pf-side { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2rem 3rem; } .pf-side :is(.panel-raised, #open-to > *) { border: 0; background: none; box-shadow: none; } .pf-side .panel-raised { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1.75rem 2.5rem; } .pf-side .panel-raised > * { border: 0; } .pf-side section { padding: 0; } .pf-side #open-to > * { padding: 0; } .pf-side h2 { font-size: 1.05rem; font-weight: 600; letter-spacing: -0.015em; color: var(--text); } .pf-side :is(li a, li span, section a) { font-size: max(13px, 0.9062rem); } .pf-side:not(:has(#open-to)) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 60rem) { .pf-side { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .pf-top { flex-direction: column; align-items: flex-start; } }

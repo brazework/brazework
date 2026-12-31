@@ -1,3 +1,4 @@
+import "@/components/app/ground.css";
 import { ThemeChrome } from "@/components/theme-chrome";
 import { ReportDialog } from "@/components/report/report-dialog";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
@@ -8,14 +9,17 @@ import { LiveRefresh } from "@/components/app/live-refresh";
 import { PlaceTabs } from "@/components/app/place-tabs";
 import { PlaceTabsCounted } from "@/components/app/place-tabs-counted";
 import { loadBadges } from "@/lib/badges";
+import { loadParts } from "@/lib/place-parts";
 import type { Badges } from "@/lib/places";
 import { QueryProvider } from "@/components/app/query-provider";
 import { AskBar } from "@/components/ember/ask-bar";
+import { TorchProvider } from "@/components/torch/chat/provider";
 import { TourMount } from "@/components/tour/tour-mount";
 import { PresenceMount } from "@/components/presence/presence";
 import { avatarSrc } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
 import { CommandPalette } from "@/components/palette/command-palette";
+import { LogAnywhere } from "@/components/work/log-anywhere";
 import { dbFeatures } from "@/lib/db-features";
 import { MobileBar, SIDEBAR_COOKIE, Sidebar, SidebarSkeleton } from "./sidebar";
 
@@ -24,23 +28,24 @@ import { MobileBar, SIDEBAR_COOKIE, Sidebar, SidebarSkeleton } from "./sidebar";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-type app-backdrop min-h-dvh overflow-x-clip">
-    <div className="flex min-h-dvh">
+    <a href="#page" className="sr-only z-[90] rounded-full bg-accent px-5 py-3 text-[0.9375rem] font-medium text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to the page</a>
+    <TorchProvider><div className="flex min-h-dvh">
       <Suspense fallback={<SidebarSkeleton />}>
         <SignedInShell />
       </Suspense>
-      <main className="min-w-0 flex-1 px-5 pt-[calc(var(--m-top)+0.25rem)] pb-[calc(var(--m-bottom)+1.5rem)] sm:px-6 md:py-6 lg:px-8 2xl:px-12">
-        {/* The Ask Torch bar, above every page, phones too (components/ember/ask-bar.tsx): search people and
-            clubs, ask Torch, or tell it what you did; its cards open right under it. On the feed it lines up
-            with the posts column (globals.css). The placeholder is the bar's own size, so nothing jumps. */}
-        <div className="search-row mx-auto mb-5 max-w-3xl md:mb-6 xl:max-w-4xl"><Suspense fallback={<div className="h-10 rounded-lg border border-line bg-surface" aria-hidden="true" />}><AskBar /></Suspense></div>
-        {/* The pages inside the place you're in (lib/places.ts), on phones too. Lines up with the search row. */}
-        <div className="place-row mx-auto mb-2 max-w-3xl md:mb-0 xl:max-w-4xl">{/* Two boundaries: the tabs read the path, which on a page with an id in its address isn't known when
+      <main className="app-main min-w-0 flex-1 px-5 pt-[calc(var(--m-top)+0.25rem)] pb-[calc(var(--m-bottom)+1.5rem)] sm:px-6 md:pt-9 md:pb-5 lg:px-8 2xl:px-12">
+        <div id="page" tabIndex={-1} className="app-page outline-none">
+        {/* The pages inside the place you're in (lib/places.ts), on phones: a wide screen has them in the sidebar. */}
+        <div className="place-row mx-auto mb-2 max-w-3xl md:hidden">{/* Two boundaries: the tabs read the path, which on a page with an id in its address isn't known when
             the shell is prerendered, so they wait in the outer one; inside it, the plain tabs show at once
             and the same tabs with their counts take over when the counts arrive. */}
           <Suspense fallback={null}><Suspense fallback={<PlaceTabs />}><PlaceTabsCounted /></Suspense></Suspense></div>
         <QueryProvider>{children}</QueryProvider>
+        </div>
+        {/* Torch, at the foot of every page (components/ember/ask-bar.tsx): it knows what you're looking at. */}
+        <Suspense fallback={null}><AskBar /></Suspense>
       </main>
-    </div>
+    </div></TorchProvider>
     </div>
   );
 }
@@ -51,9 +56,11 @@ async function SignedInShell() {
   if (!profile?.onboarded) redirect("/onboarding");
 
   // What's waiting for you, shown as badges across the app (supabase/activity.sql, messages.sql).
-  const { clubProfile, media, milestones, torchInterviews, torchFlow } = await dbFeatures();
+  const { clubProfile, media, torchInterviews, torchFlow, projectFiles } = await dbFeatures();
   const torch = torchInterviews && torchFlow;
-  const [counts, cl, og, sg, pr] = await Promise.all([
+  const [parts, counts, cl, og] = await Promise.all([
+    // Which optional pages (chats, events, cards) have anything in them for you.
+    loadParts(),
     // Shared with the place tabs above the page (lib/badges.ts): one set of queries per render.
     loadBadges(),
     // Your clubs, as shortcuts in the sidebar.
@@ -61,10 +68,6 @@ async function SignedInShell() {
     supabase.from("community_members").select(`communities!inner(id, name${clubProfile ? ", logo_path" : ""}${media ? ", cover_path" : ""})`).eq("uid", user.id).neq("communities.type", "class").order("joined_at", { ascending: false }).limit(5),
     // The company you run for Brazework (BRA-125): the sidebar has one door to its own menu.
     supabase.from("organization_admins").select("organizations!inner(name, type, verification_status)").eq("uid", user.id).eq("organizations.type", "company").limit(1),
-    // Your signed results, for the record at the foot of the sidebar.
-    milestones ? supabase.from("milestones").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("status", "verified") : null,
-    // Your projects, the ones you touched last.
-    supabase.from("projects").select("id, title").eq("owner_id", user.id).order("updated_at", { ascending: false }).limit(4),
   ]);
   type OrgRef = { name: string; verification_status: string };
   const orgRow = ((og.data ?? []) as unknown as { organizations: OrgRef | OrgRef[] | null }[])[0]?.organizations;
@@ -75,21 +78,21 @@ async function SignedInShell() {
   const myClubs = ((cl.data ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])
     .flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []))
     .map((c) => ({ id: c.id, name: c.name, image: c.logo_path ?? c.cover_path ?? null }));
-  const myBuilds = ((pr.data ?? []) as { id: string; title: string }[]).map((p) => ({ id: p.id, name: p.title }));
-  const badges: Badges = counts ?? { notifications: 0, messages: 0, invites: 0, signing: 0 };
+  const badges: Badges = counts ?? { notifications: 0, messages: 0, invites: 0, signing: 0, asks: 0 };
   const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
 
   return (
     <>
       {/* Badges stay current as things arrive; row-level security limits these to your own rows. */}
-      <LiveRefresh tables={["notifications", "conversations", "connections", "chats"]} delay={800} quietOn={["/feed", "/communities/feed"]} />
+      <LiveRefresh tables={["notifications", "conversations", "connections", "chats"]} delay={800} quietOn={["/feed"]} />
       {/* Online status: who has Brazework open right now. */}
       <PresenceMount userId={user.id} />
-      <Sidebar signed={sg?.count ?? null} first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} builds={myBuilds} company={company} />
+      <Sidebar parts={parts} first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} company={company} />
       <CommandPalette />
+      <LogAnywhere files={projectFiles} torch={torch} />
       <ReportDialog />
       <ConfirmDialog />
-      <MobileBar first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} company={company} />
+      <MobileBar parts={parts} first={profile.first_name} last={profile.last_name} badges={badges} avatar={avatarSrc(profile)} company={company} />
       <ThemeChrome />
       <TourMount />
     </>

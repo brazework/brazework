@@ -2,7 +2,7 @@
 // starts a project from the club page. Josh, added as a teammate, gets it on his profile marked "with
 // Rocketry Club" and can post on it. Cara, outside the club, sees it on the club page but can't run it.
 const { execSync } = require("child_process");
-const { step, browser, as, go, summary } = require("./lib.cjs");
+const { step, browser, as, go, openEdit, summary } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const TITLE = `Club rocket ${Date.now() % 100000}`;
@@ -33,12 +33,14 @@ const TITLE = `Club rocket ${Date.now() % 100000}`;
     await step("a teammate gets it on their profile, marked with the club, and can post on it", async () => {
       psql(`insert into public.project_members (project_id, uid, role) values ('${id}', '${josh}', 'member')`);
       await go(jp, `/u/${josh}`);
-      const card = jp.locator("#projects article", { hasText: TITLE }).first();
-      await card.waitFor({ timeout: 15000 });
+      const tile = jp.getByRole("button", { name: `Open ${TITLE}` });
+      await tile.waitFor({ timeout: 15000 });
+      await openEdit(jp);
+      const card = jp.locator(".sa-edit article", { hasText: TITLE }).first();
       await card.getByRole("link", { name: "Rocketry Club" }).waitFor();
       if (await card.getByRole("button", { name: "Delete" }).count()) throw new Error("a teammate gets the project's delete control");
       await go(jp, `/projects/${id}`);
-      await jp.getByRole("link", { name: "Post update" }).waitFor({ timeout: 15000 });
+      await jp.getByRole("link", { name: "Add what you did" }).waitFor({ timeout: 15000 });
       await jp.getByText("Rocketry Club").first().waitFor();
     }, jp);
 

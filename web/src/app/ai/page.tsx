@@ -52,9 +52,9 @@ export default function AiGuidePage() {
                   <li key={f.title} className="panel-raised flex gap-4 rounded-2xl p-4 sm:p-5">
                     <Gem tone={i === 2 ? "ok" : i === 0 ? "brand" : "neutral"} size="lg"><Icon /></Gem>
                     <div className="min-w-0">
-                      <p className="text-[13px] text-muted">Step {i + 1}</p>
-                      <h2 className="text-[17px] font-semibold tracking-tight">{f.title}</h2>
-                      <p className="mt-1 text-[14px] leading-relaxed text-muted">{f.body}</p>
+                      <p className="text-[max(12px,0.8125rem)] text-muted">Step {i + 1}</p>
+                      <h2 className="text-[1.0625rem] font-semibold tracking-tight">{f.title}</h2>
+                      <p className="mt-1 text-[max(13px,0.875rem)] leading-relaxed text-muted">{f.body}</p>
                     </div>
                   </li>
                 );
@@ -67,12 +67,12 @@ export default function AiGuidePage() {
           <section id="setup" aria-labelledby="setup-h" className="reveal grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
             <div>
               <h2 id="setup-h" className={H2}>Connect your assistant</h2>
-              <p className="mt-4 text-[16px] leading-relaxed text-muted">Brazework is an MCP server, the open standard AI assistants use to connect to apps. It works with {ASSISTANTS.slice(0, -1).join(", ")} and {ASSISTANTS.at(-1)}, and with Claude on the web and desktop.</p>
+              <p className="mt-4 text-[1rem] leading-relaxed text-muted">Brazework is an MCP server, the open standard AI assistants use to connect to apps. It works with {ASSISTANTS.slice(0, -1).join(", ")} and {ASSISTANTS.at(-1)}, and with Claude on the web and desktop.</p>
               <div className="panel-raised mt-6 flex gap-3.5 rounded-2xl p-4">
                 <Gem size="md"><Terminal /></Gem>
                 <div className="min-w-0">
                   <h3 className="font-semibold">Connect with a token</h3>
-                  <p className="mt-1 text-[14px] leading-relaxed text-muted">In Brazework, open Settings → Your tools and pick your assistant: you get the exact command or link, filled in. Choose whether it can post for you or only leave drafts, and revoke it any time.</p>
+                  <p className="mt-1 text-[max(13px,0.875rem)] leading-relaxed text-muted">In Brazework, open Settings → Your tools and pick your assistant: you get the exact command or link, filled in. Choose whether it can post for you or only leave drafts, and revoke it any time.</p>
                 </div>
               </div>
             </div>
@@ -82,15 +82,15 @@ export default function AiGuidePage() {
           {/* What to ask: the slash commands as raised tiles; every tool folds away beneath them. */}
           <section aria-labelledby="commands" className="reveal">
             <h2 id="commands" className={H2}>What to ask</h2>
-            <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">Plain words work. These commands run the common ones step by step; in Claude, type <kbd className="rounded bg-surface-2 px-1.5 py-0.5 font-sans text-sm">/</kbd> to see them.</p>
+            <p className="mt-4 max-w-2xl text-[1rem] leading-relaxed text-muted">Plain words work. These commands run the common ones step by step; in Claude, type <kbd className="rounded bg-surface-2 px-1.5 py-0.5 font-sans text-sm">/</kbd> to see them.</p>
             <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {COMMANDS.map((c) => (
                 <li key={c.name} className="panel-raised flex flex-col rounded-2xl p-4">
                   <span className="flex items-center justify-between gap-3">
                     <span className="font-semibold tracking-tight">{c.title}</span>
-                    <code className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-brand">/{c.name}</code>
+                    <code className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[max(12px,0.75rem)] text-brand">/{c.name}</code>
                   </span>
-                  <span className="mt-1.5 text-[14px] leading-relaxed text-muted">{c.body}</span>
+                  <span className="mt-1.5 text-[max(13px,0.875rem)] leading-relaxed text-muted">{c.body}</span>
                 </li>
               ))}
             </ul>
@@ -105,7 +105,7 @@ export default function AiGuidePage() {
                     <h3 className="text-sm font-semibold">{g.title}</h3>
                     <ul className="mt-2 divide-y divide-line">
                       {g.tools.map((t) => (
-                        <li key={t.name} className="py-2 text-[14px]">
+                        <li key={t.name} className="py-2 text-[max(13px,0.875rem)]">
                           <span className="font-medium">{t.title}</span> <code className="text-xs text-faint">{t.name}</code>
                           <span className="block leading-relaxed text-muted">{t.body}</span>
                         </li>
@@ -124,7 +124,7 @@ export default function AiGuidePage() {
               {RULES.map((r) => (
                 <li key={r} className="panel-raised flex items-start gap-3.5 rounded-2xl p-4">
                   <Gem tone="ok" size="md"><ShieldCheck /></Gem>
-                  <span className="pt-1 text-[15px] leading-relaxed text-text-2">{r}</span>
+                  <span className="pt-1 text-[0.9375rem] leading-relaxed text-text-2">{r}</span>
                 </li>
               ))}
             </ul>
@@ -133,7 +133,7 @@ export default function AiGuidePage() {
           {/* Your field: a chip for each, and a raised card each that opens to the tools and moments. */}
           <section aria-labelledby="fields">
             <h2 id="fields" className={H2}>Examples by field</h2>
-            <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">Pick your field to see what’s worth recording, which evidence to attach, and who could sign it.</p>
+            <p className="mt-4 max-w-2xl text-[1rem] leading-relaxed text-muted">Pick your field to see what’s worth recording, which evidence to attach, and who could sign it.</p>
             <nav aria-label="Fields" className="mt-6 flex flex-wrap gap-2">
               {FIELDS.map((f) => <a key={f.id} href={`#${f.id}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm text-text-2 transition hover:border-line-strong hover:text-text">{f.field}</a>)}
             </nav>
@@ -141,29 +141,29 @@ export default function AiGuidePage() {
               {FIELDS.map((f) => (
                 <section key={f.id} id={f.id} aria-labelledby={`${f.id}-h`} className="panel-raised scroll-mt-28 rounded-2xl">
                   <div className="px-4 pt-4">
-                    <h3 id={`${f.id}-h`} className="text-[17px] font-semibold tracking-tight">{f.field}</h3>
-                    <p className="mt-1 text-[13px] leading-snug text-muted">Signed by {f.signers}</p>
+                    <h3 id={`${f.id}-h`} className="text-[1.0625rem] font-semibold tracking-tight">{f.field}</h3>
+                    <p className="mt-1 text-[max(12px,0.8125rem)] leading-snug text-muted">Signed by {f.signers}</p>
                   </div>
                   <details className="group mt-2">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 pt-1 pb-3.5 text-[13px] font-medium text-text-2 [&::-webkit-details-marker]:hidden">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 pt-1 pb-3.5 text-[max(12px,0.8125rem)] font-medium text-text-2 [&::-webkit-details-marker]:hidden">
                       {f.tools.length} tools and {f.moments.length} moments to record
                       <ChevronDown className="size-4 shrink-0 text-faint transition group-open:rotate-180" aria-hidden="true" />
                     </summary>
                     <div className="border-t border-line px-4 pt-3 pb-4">
                       <h4 className="font-mono text-[11px] text-faint">Tools your assistant can reach</h4>
-                      <ul className="mt-1.5 flex flex-col gap-1.5 text-[14px]">
-                        {f.tools.map((t) => <li key={t.name}><span className="font-medium">{t.name}</span> <span className="text-xs text-faint">{t.how}</span><span className="block text-[13px] text-muted">{t.reads}</span></li>)}
+                      <ul className="mt-1.5 flex flex-col gap-1.5 text-[max(13px,0.875rem)]">
+                        {f.tools.map((t) => <li key={t.name}><span className="font-medium">{t.name}</span> <span className="text-xs text-faint">{t.how}</span><span className="block text-[max(12px,0.8125rem)] text-muted">{t.reads}</span></li>)}
                       </ul>
                       <h4 className="mt-4 font-mono text-[11px] text-faint">Worth recording</h4>
-                      <ul className="mt-1.5 flex flex-col gap-2 text-[14px]">
-                        {f.moments.map((m) => <li key={m.when}><span className="text-muted">{m.when}:</span> <span className="font-medium">&ldquo;{m.example}&rdquo;</span><span className="block text-[12px] text-faint">Proof: {m.evidence}</span></li>)}
+                      <ul className="mt-1.5 flex flex-col gap-2 text-[max(13px,0.875rem)]">
+                        {f.moments.map((m) => <li key={m.when}><span className="text-muted">{m.when}:</span> <span className="font-medium">&ldquo;{m.example}&rdquo;</span><span className="block text-[max(12px,0.75rem)] text-faint">Proof: {m.evidence}</span></li>)}
                       </ul>
                     </div>
                   </details>
                 </section>
               ))}
             </div>
-            <p className="mt-6 max-w-3xl text-[14px] leading-relaxed text-muted">In every field: {FOR_EVERYONE.map((t) => `${t.name} (${t.how.toLowerCase()})`).join(", ")}. Each tool is marked by who runs its server: the vendor (official), someone else (community: read it before you install it), or none, where your assistant reads the files you point it to.</p>
+            <p className="mt-6 max-w-3xl text-[max(13px,0.875rem)] leading-relaxed text-muted">In every field: {FOR_EVERYONE.map((t) => `${t.name} (${t.how.toLowerCase()})`).join(", ")}. Each tool is marked by who runs its server: the vendor (official), someone else (community: read it before you install it), or none, where your assistant reads the files you point it to.</p>
           </section>
         </div>
         <Cta title="Start your record." body="It’s free. Make an account, connect your assistant in Settings under Your tools, and ask it to get you started.">

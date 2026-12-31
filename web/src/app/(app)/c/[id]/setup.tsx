@@ -45,14 +45,12 @@ export function ClubSetup({ cid, name, steps, origin, invite }: { cid: string; n
     <section aria-label="Set up your club" className="mt-4 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] first:mt-0 sm:p-5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Set up your club</h2>
-          <p className="mt-0.5 text-sm text-muted">{done} of {total} done. Most clubs finish in about five minutes.</p>
+          <h2 className="text-[max(13px,0.875rem)] font-semibold tracking-[-0.01em]">Set up your club</h2>
+          <p className="mt-0.5 text-sm text-muted">{total - done === 1 ? "One thing left." : "A few things left."} Most clubs finish in about five minutes.</p>
         </div>
         <DismissButton id={`club-setup-${cid}`} label="Hide setup for this club" />
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Setup progress">
-        <div className="h-full rounded-full bg-[var(--ok)] transition-[width] duration-500" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
-      </div>
+      {/* No progress bar (Josh, 2026-12-31: no step trackers); the list below says what is done. */}
 
       <ol className="mt-4 flex flex-col gap-1">
         {steps.map((s) => {

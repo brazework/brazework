@@ -14,7 +14,7 @@ export function NextStrip({ icon, toward, action, aside, label = "Next", id, cla
   return (
     <section id={id} aria-label={label} className={cn("panel-raised flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-2xl px-4 py-3.5", className)}>
       <Gem tone="brand">{icon}</Gem>
-      <p className="min-w-0 flex-1 basis-56 text-[15px] leading-snug text-text-2">
+      <p className="min-w-0 flex-1 basis-56 text-[0.9375rem] leading-snug text-text-2">
         {toward && <span className="font-medium text-text">Toward {toward}: </span>}
         {children}
       </p>

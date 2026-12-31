@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   // A whole job, not a question (lib/torch-jobs.ts): what to do from start to finish.
   const job = r.task === "ask" ? jobBrief([...(r.history ?? []).filter((m) => m.role === "user").map((m) => m.content), r.input]) : "";
   // The rules first, cached; then what's particular to this member and this request.
-  const system = emberSystem(ctx.rules, `${ctx.about}\n\n${instructions}${r.preset ? `\n\n${presetInstruction(r.preset)}` : ""}${job ? `\n\n${job}` : ""}${here ? `\n\n${here}` : ""}${today ? `\n\nToday is ${today} for the member.` : ""}${media.length ? `\n\n${attachedLine(media, photos.length)}` : ""}`);
+  const system = emberSystem(ctx.rules, `${ctx.about}\n\n${instructions}${r.preset ? `\n\n${presetInstruction(r.preset)}` : ""}${job ? `\n\n${job}` : ""}${here ? `\n\n${here}\nThey asked from a small box over that page, so be brief: lead with the answer, at most about 90 words or four short bullets, about this page and nothing else. Skip what they can already see on it. If there is more worth saying, offer it as a next step.` : ""}${r.talk ? `\n\nThis is a conversation, not a report: answer in two or three plain sentences, reacting to the one thing in what they said that matters most, then at most one question. No headings, no bullet lists, and don't repeat their words back. Go longer only when they ask for a plan, a review or a write-up.` : ""}${today ? `\n\nToday is ${today} for the member.` : ""}${media.length ? `\n\n${attachedLine(media, photos.length)}` : ""}`);
   const abort = new AbortController();
   // Torch's numbers (supabase/ember-card-counts.sql): how many cards and sets of answer buttons this answer
   // prepared, counted once it ends. Numbers only; best-effort.

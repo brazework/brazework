@@ -14,8 +14,8 @@ import { FeedbackForm } from "./feedback-form";
 type Run = { steps: TourStep[]; keys: string[] };
 type Box = TourBox;
 
-// The guided tour (public/js/tour.js): runs once for new members, then "What's new" walkthroughs
-// for updates shipped since. A card follows each step to its page and spotlights [data-tour] targets.
+// The guided tour (public/js/tour.js): runs when someone asks for it; "What's new" walkthroughs
+// for updates shipped since they joined start by themselves. A card follows each step to its page and spotlights [data-tour] targets.
 export function TourMount() {
   const router = useRouter();
   const pathname = usePathname();
@@ -47,7 +47,8 @@ export function TourMount() {
       if (!s) return decided("none");
       nameRef.current = s.firstName;
       const seen = new Set(s.seen);
-      if (!seen.has(WELCOME)) return later({ steps: welcomeSteps(s.firstName), keys: [WELCOME, ...UPDATES.map((u) => u.id)] });
+      // Someone new sees the app, not a tour over it (2026-12-31): Home offers one, and it runs when they ask.
+      if (!seen.has(WELCOME)) { void markToursSeen([WELCOME, ...UPDATES.map((u) => u.id)]); return decided("none"); }
       const fresh = freshUpdates(seen, s.joinedAt);
       if (fresh.length) return later({ steps: whatsNewSteps(fresh), keys: fresh.map((u) => u.id) });
       decided("none");

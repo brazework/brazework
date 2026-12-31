@@ -13,7 +13,7 @@ export async function PlaceTabsCounted() {
 }
 
 // The bar of a page that adds its own buttons to it (Chats, Progress): the same tabs, counts and parts.
-export async function PlaceBarCounted({ place, label, active, actions, className }: { place: PlaceId; label: string; active: string; actions?: React.ReactNode; className?: string }) {
+export async function PlaceBarCounted({ place, label, active, actions, className }: { place: PlaceId | "chats"; label: string; active: string; actions?: React.ReactNode; className?: string }) {
   const [badges, parts] = await Promise.all([loadBadges(), loadParts()]);
-  return <PlaceBar place={place} label={label} active={active} tabs={barTabs(place, active, parts, badges ?? undefined)} actions={actions} className={className} />;
+  return <PlaceBar place={place} label={label} active={active} tabs={barTabs(place === "chats" ? "opportunities" : place, active, parts, badges ?? undefined)} actions={actions} className={className} />;
 }

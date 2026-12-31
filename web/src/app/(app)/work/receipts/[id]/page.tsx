@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
@@ -21,7 +23,7 @@ export const metadata: Metadata = { title: "Your card", robots: { index: false, 
 export const maxDuration = 180; // making the card is up to two calls to Claude, each tried twice
 
 export default function Page({ params, searchParams }: PageProps<"/work/receipts/[id]">) {
-  return <div className="max-w-3xl"><Suspense fallback={<Skeleton className="h-96" />}><Body params={params} searchParams={searchParams} /></Suspense></div>;
+  return <Suspense fallback={<Skeleton className="h-96 max-w-3xl" />}><Body params={params} searchParams={searchParams} /></Suspense>;
 }
 
 type Share = { id: string; company_email: string; created_at: string; first_viewed_at: string | null; view_count: number; revoked_at: string | null };
@@ -41,7 +43,7 @@ async function Body({ params, searchParams }: Pick<PageProps<"/work/receipts/[id
   if (m.state !== "reported" || !m.receipt) {
     const v = await torchOpen({ id });
     if (!v) notFound();
-    return <><PageHeader title={m.title} back={{ href: "/work/receipts", label: "Cards" }} /><div className="mt-5"><Interview who={{ id }} initial={v} /></div></>;
+    return <><Link href="/feed" className="mb-4 inline-flex min-h-11 items-center gap-2 text-[max(13px,0.9062rem)] text-muted transition hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" /> Home. Everything you write is saved.</Link><Interview who={{ id }} initial={v} /></>;
   }
   const card = cardState(m.result);
   // my_interview() said it's theirs. What was and wasn't clear, by name, isn't in it, so the server looks that up.
@@ -51,13 +53,13 @@ async function Body({ params, searchParams }: Pick<PageProps<"/work/receipts/[id
   const { data: proof } = card === "ready" && !invited ? await supabase.rpc("proof_choices", { p_id: id }) : { data: null };
   const live = m.shares.filter((s) => !s.revoked_at);
   return (
-    <>
+    <div className="max-w-3xl">
       <PageHeader title={card === "none" ? "No card this time" : sp.kept === "1" ? "It's yours to keep." : "Your card"} back={{ href: "/work/receipts", label: "Cards" }} />
-      {invited && card !== "none" && <p className="mt-1.5 text-[15px] text-muted">{sp.kept === "1" ? "Send it to the next company, or add the work to your record." : `You explained this for ${m.company ?? "a company"}.`}</p>}
+      {invited && card !== "none" && <p className="mt-1.5 text-[0.9375rem] text-muted">{sp.kept === "1" ? "Send it to the next company, or add the work to your record." : `You explained this for ${m.company ?? "a company"}.`}</p>}
       {card === "none" ? (
         <Panel className="mt-5 p-5">
           <h2 className="font-semibold break-words">{m.title}</h2>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-text-2">Torch couldn&apos;t get a clear enough answer to put on a card. That&apos;s about one conversation, not about you.</p>
+          <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-text-2">Torch couldn&apos;t get a clear enough answer to put on a card. That&apos;s about one conversation, not about you.</p>
           <Button href="/work/receipts" className="mt-4">Try other work</Button>
         </Panel>
       ) : <div className="mt-5"><ReceiptCard receipt={m.receipt} result={m.result} /></div>}
@@ -72,8 +74,8 @@ async function Body({ params, searchParams }: Pick<PageProps<"/work/receipts/[id
             {m.shares.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
                 <span className="min-w-0 flex-1 truncate font-medium">{s.company_email}</span>
-                <span className="text-[13px] text-muted">Shared {day(s.created_at)}</span>
-                <span className="text-[13px] text-muted tabular-nums">{s.view_count ? `Opened ${s.view_count}×` : "Not opened yet"}</span>
+                <span className="text-[max(12px,0.8125rem)] text-muted">Shared {day(s.created_at)}</span>
+                <span className="text-[max(12px,0.8125rem)] text-muted tabular-nums">{s.view_count ? `Opened ${s.view_count}×` : "Not opened yet"}</span>
                 {s.revoked_at ? <span className="text-xs text-faint">Turned off</span> : <RevokeShare shareId={s.id} email={s.company_email} />}
               </li>
             ))}
@@ -86,6 +88,6 @@ async function Body({ params, searchParams }: Pick<PageProps<"/work/receipts/[id
           ? <>{card === "none" ? <span /> : <LogIt text={[m.receipt.headline, inYourWords(m.receipt.confirmed?.[0])].filter(Boolean).join(". ")} />}<LeaveCard id={m.id} company={m.company ?? "The company"} /></>
           : <>{m.result === "not_judged" ? <span /> : <AppealButton id={m.id} />}<DeleteInterview id={m.id} /></>}
       </div>
-    </>
+    </div>
   );
 }

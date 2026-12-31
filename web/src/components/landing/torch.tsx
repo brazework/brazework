@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, Check, ImageIcon, Link2, MessageSquareText } from "lucide-react";
+import { ArrowRight, Check, FileText, Link2, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Ember, type EmberMood } from "@/components/ember/ember";
@@ -7,30 +7,28 @@ import { Act } from "@/components/film/film";
 import { FILM_PLAYS, usePlay } from "@/components/film/play";
 import { SignSheet } from "@/components/film/sign-sheet";
 import { ramp } from "@/lib/film";
-import { JOBS, type JobId } from "@/lib/torch-jobs";
 import { createOrb, type OrbLook } from "./torch-orb";
 
-// Torch, the agent, as a scroll film (2026-12-29): a link, a photo and a sentence fall into the orb; it heats up as it
-// finds the proof in them; what comes out is the result, signed by the person who saw it; then it goes after an opportunity.
-// Everything it does here it does in the app today (lib/copilot.ts). The words are ordinary HTML (film.tsx Act);
+// Torch, the agent, as a scroll film (2026-12-29): a repo, its README and a sentence fall into the orb; it heats up as it
+// finds the proof in them; what comes out is the result, signed by the person who saw it; then what else it can do.
+// Everything it does here it does in the app today. The words are ordinary HTML (film.tsx Act);
 // the light behind them is torch-orb.ts, which follows the same scroll.
 
 const GIVEN = [
-  { icon: Link2, kind: "A link", what: "github.com/mrivera/arm-planner" },
-  { icon: ImageIcon, kind: "A photo", what: "test-bench.jpg" },
+  { icon: Link2, kind: "A public repo", what: "github.com/mrivera/arm-planner" },
+  { icon: FileText, kind: "Its README", what: "Cycle test, 500 runs" },
   { icon: MessageSquareText, kind: "Or one sentence", what: "“The arm is way faster now”" },
 ];
-const FOUND = ["Robot arm planner, ME 482", "2.3 seconds faster per part", "Timed over 500 test runs", "Prof. Ruiz ran the timing"];
-// The app's own jobs (lib/torch-jobs.ts), with what each step did.
-const DONE: Record<JobId, { a: string; steps: string[]; yes?: string }> = {
-  openings: { a: "Robotics test engineer at Acme Robotics fits best. Your signed work shows two of the three things they need. Your note is ready.", steps: ["Read your signed work", "Checked the openings", "Wrote your note"], yes: "Your yes sends it" },
-  research: { a: "Acme is building a cell that welds and inspects in one pass. Your 2.3 second cut is the result to lead with. A machine shop signature is what’s missing.", steps: ["Read your signed work", "Searched the web", "Wrote your brief"] },
-  signed: { a: "Your test rig is finished and nobody has signed it. A sponsor engineer used it in October, so I wrote the ask with your photos on it.", steps: ["Read your record", "Wrote the ask"], yes: "Your yes sends it" },
-  resume: { a: "Cut robot arm cycle time by 2.3 seconds per part, timed over 500 test runs. Signed by Prof. Dana Ruiz.", steps: ["Read your signed work", "Wrote your lines"] },
-};
+const FOUND = ["Robot arm planner, ME 482", "2.3 seconds faster per part", "Timed over 500 test runs", "Last commit, Dec 9"];
+// Things Torch does in the app today (lib/copilot-tools.ts), with what each step did.
+const JOBS = [
+  { title: "Ask someone to sign", steps: ["Found what isn’t signed", "Wrote the email"], yes: "Your yes sends it", a: "Your test rig is finished and nobody has signed it. I wrote the ask for the sponsor engineer who used it in October." },
+  { title: "Write up a project", steps: ["Read the repo", "Wrote the page"], yes: "Your yes adds it", a: "Robot arm planner. Made the arm 2.3 seconds faster per part, timed over 500 test runs." },
+  { title: "Find a club", steps: ["Searched clubs", "Checked events"], yes: "Your yes joins it", a: "The Robotics Society builds arms like yours and has an open build night on Thursday." },
+];
 
 /** Where the scroll asks each job. */
-const ASKED = [0.77, 0.83, 0.89, 0.95];
+const ASKED = [0.77, 0.85, 0.93];
 const STAGES: EmberMood[] = ["idle", "thinking", "happy", "idle"];
 
 function lookAt(p: number, small: boolean): OrbLook {
@@ -70,9 +68,9 @@ export function Torch() {
     return () => { narrow.removeEventListener("change", turn); stop?.(); };
   }, []);
 
-  const now = DONE[JOBS[ask].id];
+  const now = JOBS[ask];
   return (
-    <section id="torch" ref={track} aria-label="Torch" className="film tf" style={{ "--screens": 6.4 } as React.CSSProperties}>
+    <section id="torch" ref={track} aria-label="Torch" className="film tf" style={{ "--screens": 4.4 } as React.CSSProperties}>
       <div className="film-stage">
         <canvas ref={canvas} aria-hidden="true" className="tf-canvas" />
         <div ref={heart} aria-hidden="true" className="tf-heart">
@@ -83,33 +81,33 @@ export function Torch() {
           {FOUND.map((f, i) => <span key={f} data-in={0.27 + i * 0.03} data-out={0.445} data-rise="14" className="tf-found" data-n={i}>{f}</span>)}
         </div>
 
-        <Act from={0} to={0.17}>
+        <Act from={0} to={0.19}>
           <div className="film-in"><div className="film-col">
-            <h2 id="torch-h" className="film-h">Meet Torch, your agent.</h2>
-            <p className="film-p">You build. Torch gets it proven, then takes it to the opportunities looking for it.</p>
+            <h2 id="torch-h" className="film-h">Meet Torch, your career engine.</h2>
+            <p className="film-p">You build. Torch does the writing and the asking, and stops for your yes.</p>
           </div></div>
         </Act>
-        <Act from={0.22} to={0.445}>
+        <Act from={0.19} to={0.465}>
           <div className="film-in"><div className="film-col">
             <h3 className="film-h">It finds the proof.</h3>
-            <p className="film-p">Drop in a repo, a page or a photo. Torch goes through it and pulls out what you did, the numbers behind it and who was there.</p>
+            <p className="film-p">Give it a public GitHub link or one sentence. Torch pulls out what you did and the numbers behind it.</p>
           </div></div>
         </Act>
-        <Act from={0.49} to={0.7}>
+        <Act from={0.465} to={0.735}>
           <div className="film-in tf-sign">
             <div className="film-col">
               <h3 className="film-h">It gets it signed.</h3>
-              <p className="film-p">Torch writes up the result and asks the person who saw it. They sign their own name, so nobody has to take your word for it.</p>
+              <p className="film-p">Torch writes up the result and the email to the person who saw it. You send it, and they sign their own name.</p>
             </div>
             <SignSheet at={[0.56, 0.63]} where="ME 482 Robotics, Fall 2026" work="Made our robot arm 2.3 seconds faster per part" signer="Prof. Dana Ruiz" role="Robotics professor" date="Dec 11, 2026" />
           </div>
         </Act>
-        <Act from={0.745} to={1.2}>
+        <Act from={0.735} to={1.2}>
           <div className="film-in"><div className="film-col">
-            <h3 className="film-h">It goes after the opportunity.</h3>
-            <p className="film-p">Give Torch a job. It works through the steps by itself and stops for your yes.</p>
-            <div className="ff-ask" role="group" aria-label="Give Torch a job (example)">
-              {JOBS.map((j, i) => <button key={j.id} type="button" aria-pressed={i === ask} onClick={() => setAsk(i)}>{j.title}</button>)}
+            <h3 className="film-h">It keeps things moving.</h3>
+            <p className="film-p">Ask for what you need next. Torch looks it up, prepares it, and nothing happens until you say yes.</p>
+            <div className="ff-ask" role="group" aria-label="Ask Torch (example)">
+              {JOBS.map((j, i) => <button key={j.title} type="button" aria-pressed={i === ask} onClick={() => setAsk(i)}>{j.title}</button>)}
             </div>
             <div aria-live="polite" className="ff-answer"><div key={ask}>
               <ol className="tf-steps">

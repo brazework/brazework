@@ -1,4 +1,5 @@
-// Adding a project in steps (lib/project-steps.ts, 2026-11-26): Next won't move on without a title and a
+// Adding a club's project in steps (lib/project-steps.ts, 2026-11-26; your own projects start in the box on Projects since
+// 2026-12-31, e2e/zz-cards.cjs): Next won't move on without a title and a
 // summary, Enter moves to the next step instead of saving, a topic is one tap, Back keeps what was typed,
 // and the project saves with everything from every step. "Tell Torch" swaps the fields for one sentence.
 const { execSync } = require("child_process");
@@ -8,15 +9,14 @@ const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h 
 const TITLE = `Stepped rig ${Date.now() % 100000}`;
 
 (async () => {
-  const josh = psql("select id from auth.users where email = 'josh@forge.test'");
   const b = await browser();
-  const page = await as(b, "josh@forge.test");
+  const page = await as(b, "maya@forge.test");
   const dialog = page.locator("dialog[open]");
   const current = () => dialog.locator('[aria-current="step"]').innerText();
   try {
     await step("the first step asks only for a title and a summary", async () => {
-      await go(page, `/u/${josh}`);
-      await page.getByRole("button", { name: "Add project" }).first().click();
+      await go(page, "/c/rkt");
+      await page.locator("#projects").getByRole("button", { name: "New project" }).click();
       await dialog.getByText("What is it?").first().waitFor();
       await dialog.getByRole("button", { name: "Next" }).click();
       if (!(await current()).includes("What is it?")) throw new Error("Next moved on with no title");

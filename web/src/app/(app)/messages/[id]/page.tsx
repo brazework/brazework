@@ -1,3 +1,4 @@
+import { picturesOfResults } from "@/lib/pictures";
 import { avatarSrc } from "@/lib/media";
 import type { Reaction } from "@/components/chat/message-tools";
 import { dbFeatures } from "@/lib/db-features";
@@ -11,6 +12,9 @@ import { btnCls } from "@/components/app/workspace";
 import { cn } from "@/lib/forge";
 import { Avatar } from "@/components/ui";
 import { OnlineLabel, WithPresence } from "@/components/presence/presence";
+import { IntroCard } from "@/components/intros/intro-card";
+import { requestTime } from "@/lib/forge";
+import { moveFor, type Intro } from "@/lib/intros";
 import { getViewer } from "@/lib/supabase/server";
 import { Composer, DeleteChat, MarkRead, RequestBar, ThreadScroll, type Msg } from "./thread-client";
 
@@ -53,6 +57,8 @@ async function Thread({ params }: { params: PageProps<"/messages/[id]">["params"
   const { data } = await q.order("created_at", { ascending: false }).limit(300);
   const msgs = ((data ?? []) as unknown as Msg[]).reverse();
   const { data: rxRows } = extras && msgs.length ? await supabase.from("message_reactions").select("message_id, user_id, emoji").in("message_id", msgs.map((m) => m.id)) : { data: [] };
+  // The introduction that opened this chat, while it still has somewhere to go.
+  const intro = (await dbFeatures()).intros ? ((await supabase.rpc("my_intros")).data as Intro[] | null)?.find((i) => i.conversation_id === id && i.state === "yes") : undefined;
   const iSent = msgs.some((m) => m.sender_id === me);
 
   return (
@@ -72,6 +78,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[id]">["params"
         <Link href={`/u/${otherId}`} className={cn(btnCls, "hidden sm:ml-auto sm:inline-flex")}><BadgeCheck /> Record</Link>
         <DeleteChat cid={id} name={name} />
       </header>
+      {intro && <IntroCard i={intro} move={moveFor(intro, requestTime())} inChat pic={(await picturesOfResults(supabase, [intro.results[0]?.id]))[intro.results[0]?.id ?? ""]?.[0]} />}
       {requestToMe && <RequestBar cid={id} firstName={other.firstName ?? ""} />}
       <ThreadScroll msgs={msgs} me={me} cid={id} otherName={other.firstName ?? ""} reactions={(rxRows ?? []) as Reaction[]} extras={extras && !requestToMe} myName={profile?.first_name || "You"} />
       {requestToMe ? (

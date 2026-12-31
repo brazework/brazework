@@ -18,7 +18,7 @@ export function TalkForm({ token, team }: { token: string; team: string }) {
     setMsg({ ok: r.ok, text: r.message });
     if (r.ok) { setBody(""); router.refresh(); }
   });
-  const field = "mt-1 block w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-text outline-none focus-visible:border-line-strong focus-visible:ring-2 focus-visible:ring-line-strong/40";
+  const field = "mt-1 block w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem] text-text outline-none focus-visible:border-line-strong focus-visible:ring-2 focus-visible:ring-line-strong/40";
   return (
     <form onSubmit={(e) => { e.preventDefault(); send(); }} className="mt-3 space-y-3" aria-label="Write to the team">
       <label className="block text-xs text-muted">Your name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" className={`${field} h-10`} /></label>

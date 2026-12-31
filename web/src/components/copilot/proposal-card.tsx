@@ -125,7 +125,7 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
     let r: { ok: boolean; message: string };
     let heldNote = "";
     // Work on something new: its project comes first, and is kept if the next step needs another try.
-    let projectId = "project_id" in p ? p.project_id : "";
+    let projectId: string = ("project_id" in p && p.project_id) || "";
     if ((p.kind === "milestone" || p.kind === "signature") && p.new_project && !projectId) {
       const made = await startProject(p.project_title);
       if (made.ok && made.id) { projectId = made.id; set({ project_id: made.id }); }
@@ -133,12 +133,14 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
     }
     if (p.kind === "post") {
       const f = new FormData();
-      f.set("body", p.body); f.set("kind", p.postKind); p.tags.forEach((t) => f.append("tags", t)); f.set("media", "[]");
+      f.set("body", p.body); f.set("kind", p.postKind); p.tags.forEach((t) => f.append("tags", t)); f.set("media", "[]"); f.set("via", "Torch");
+      if (p.project_id) f.set("project_id", p.project_id);
       r = await createPost({ ok: false, message: "", nonce: 0 }, f);
     } else if (p.kind === "milestone" || (p.kind === "signature" && later)) {
       const f = new FormData();
       f.set("evidenceMedia", JSON.stringify(media));
       if (later) f.set("verifyBy", "later");
+      f.set("via", "Torch");
       f.set("projectId", projectId); f.set("communityId", p.kind === "milestone" ? p.club_id : ""); f.set("title", p.title); f.set("detail", p.detail); f.set("evidence", p.evidence); f.set("achievedOn", p.achieved_on); f.set("showOnProfile", "on");
       r = await addMilestone({ ok: false, message: "" }, f);
     } else if (p.kind === "signature") {
@@ -193,7 +195,9 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
       r = await saveEvent({ ok: false, message: "" }, f);
     }
     if (r.ok) {
-      const done = outcomeOf(p, "confirmed", heldNote ? "held for a moderator to review before it shows" : how);
+      // A new project reports its id, so Torch can put the next step (its first update) on it.
+      const made = p.kind === "project" && (r as { id?: string }).id ? `project id ${(r as { id?: string }).id}` : "";
+      const done = outcomeOf(p, "confirmed", heldNote ? "held for a moderator to review before it shows" : made || how);
       onOutcome?.(initial.id, done, true);
       counted(done);
       if (fromTool) await settleDraft(fromTool.draftId);
@@ -278,6 +282,7 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
           {p.kind === "post" && (
             <>
               <textarea aria-label="Post text" value={p.body} onChange={(e) => set({ body: e.target.value })} maxLength={3000} rows={Math.min(8, 2 + Math.ceil(p.body.length / 70))} className={cn(field, "resize-y leading-relaxed")} />
+              {p.project_id && <p className="text-xs text-muted">Goes on the project&apos;s build log, marked as drafted with Torch.</p>}
               <div className="flex flex-wrap gap-1.5 text-xs text-muted"><span className="rounded-full bg-surface-2 px-2 py-0.5 capitalize">{p.postKind}</span>{p.tags.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2 py-0.5">#{t}</span>)}</div>
             </>
           )}
@@ -419,7 +424,7 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
           {p.kind === "teammate" && <p className="text-text-2">Add <b className="font-medium">{p.name}</b>{p.headline && <span className="text-muted"> · {p.headline}</span>} to <b className="font-medium">{p.project_title}</b> as {p.role === "viewer" ? "a viewer (sees it, changes nothing)" : "a teammate (posts updates, logs milestones)"}.</p>}
           {p.kind === "apply" && (
             <>
-              <p className="text-[15px] font-medium text-text">{p.title}<span className="block text-[13px] font-normal text-muted">{p.company}{p.needs.length ? ` needs ${p.needs.join(" and ")}` : ""}</span></p>
+              <p className="text-[0.9375rem] font-medium text-text">{p.title}<span className="block text-[max(12px,0.8125rem)] font-normal text-muted">{p.company}{p.needs.length ? ` needs ${p.needs.join(" and ")}` : ""}</span></p>
               <textarea aria-label={`Your note to ${p.company}`} value={p.note} onChange={(e) => set({ note: e.target.value })} maxLength={600} rows={4} className={cn(field, "resize-y leading-relaxed")} />
               <ul aria-label="Signed results that go with it" className="flex flex-col gap-1.5">
                 {p.results.map((x) => (

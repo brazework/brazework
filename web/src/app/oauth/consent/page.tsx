@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
 import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
+import { EMBER_DAILY_LIMIT } from "@/lib/pricing";
 import { CONSENT_MODES } from "./modes";
 import { decide } from "./actions";
 
@@ -53,7 +54,7 @@ async function Consent({ searchParams }: { searchParams: PageProps<"/oauth/conse
       <span className="grid size-11 place-items-center rounded-2xl bg-text text-surface"><ShieldCheck className="size-5" /></span>
       <h1 className="mt-5 text-2xl font-semibold tracking-tight">Connect {app} to your Brazework?</h1>
       <p className="mt-2 text-sm text-muted">Signed in as <span className="text-text">{data.user.email}</span>{host ? <> · it returns to <span className="text-text">{host}</span></> : null}.</p>
-      <p className="mt-6 flex gap-3 text-[15px] text-text-2"><FileText className="mt-0.5 size-4 shrink-0 text-accent" />It can read your Brazework: your profile, projects, clubs, events and notifications.</p>
+      <p className="mt-6 flex gap-3 text-[0.9375rem] text-text-2"><FileText className="mt-0.5 size-4 shrink-0 text-accent" />It can read your Brazework: your profile, projects, clubs, events and notifications.</p>
       <form action={decide} className="mt-6">
         <input type="hidden" name="authorization_id" value={id} />
         {choose ? (
@@ -64,7 +65,7 @@ async function Consent({ searchParams }: { searchParams: PageProps<"/oauth/conse
                 <label key={m.value} className="flex cursor-pointer gap-3 rounded-2xl border border-line p-4 transition hover:bg-hover has-[:checked]:border-accent has-[:checked]:bg-surface-2">
                   <input type="radio" name="mode" value={m.value} defaultChecked={i === 0} className="mt-1 size-4 shrink-0 accent-accent" />
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-medium text-text">{m.label}{i === 0 && <span className="ml-2 text-xs font-normal text-muted">Recommended</span>}</span>
+                    <span className="block text-[0.9375rem] font-medium text-text">{m.label}{i === 0 && <span className="ml-2 text-xs font-normal text-muted">Recommended</span>}</span>
                     <span className="mt-0.5 block text-sm text-muted">{m.detail}</span>
                   </span>
                 </label>
@@ -72,12 +73,12 @@ async function Consent({ searchParams }: { searchParams: PageProps<"/oauth/conse
             </div>
           </fieldset>
         ) : (
-          <p className="text-[15px] text-text-2">It can leave drafts of posts and milestones that wait for you to approve in Brazework.</p>
+          <p className="text-[0.9375rem] text-text-2">It can leave drafts of posts and milestones that wait for you to approve in Brazework.</p>
         )}
-        <p className="mt-4 text-sm text-muted">It can&apos;t sign or verify anything as you. Change this, or disconnect it, any time in Settings → Your tools.</p>
+        <p className="mt-4 text-sm text-muted">Each thing it adds takes one of your {EMBER_DAILY_LIMIT.free} Torch a day ({EMBER_DAILY_LIMIT.plus} on Plus); reading is free. It can&apos;t sign or verify anything as you. Change this, or disconnect it, any time in Settings → Your tools.</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <button name="decision" value="approve" className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent-grad px-5 text-[15px] font-medium text-on-accent hover:opacity-90"><Check className="size-4" /> Connect</button>
-          <button name="decision" value="deny" className="inline-flex h-11 items-center gap-2 rounded-lg border border-line px-5 text-[15px] hover:bg-hover"><X className="size-4" /> Not now</button>
+          <button name="decision" value="approve" className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent-grad px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90"><Check className="size-4" /> Connect</button>
+          <button name="decision" value="deny" className="inline-flex h-11 items-center gap-2 rounded-lg border border-line px-5 text-[0.9375rem] hover:bg-hover"><X className="size-4" /> Not now</button>
         </div>
       </form>
     </section>

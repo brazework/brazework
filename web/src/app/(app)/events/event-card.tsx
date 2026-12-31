@@ -30,7 +30,7 @@ export function EventCard({ event: e, going, saved, now, match = "", friends = [
           {mine && <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-px text-[11px] text-text-2"><UsersRound className="size-3" /> Your club</span>}
           {match && !mine && <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-px text-[11px] text-text-2"><Sparkles className="size-3" /> Matches {match}</span>}
         </div>
-        <Link href={`/events/${e.id}`} className="mt-0.5 block truncate font-semibold hover:underline">{e.title}</Link>
+        <Link href={`/events/${e.id}`} className="mt-0.5 line-clamp-2 font-semibold hover:underline sm:line-clamp-1">{e.title}</Link>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
           <LocalTime kind="range" value={e} />
           <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" /> {whereLabel(e)}</span>

@@ -20,10 +20,10 @@ export function Pilot() {
         <div className="bw-pilot grid grid-cols-1 gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 lg:p-14">
           <div>
             <h2 id="pilot-h" className="bw-h2">Bring your club or team.</h2>
-            <ul className="mt-7 flex flex-col gap-3 text-[15.5px]">
+            <ul className="mt-7 flex flex-col gap-3 text-[0.9688rem]">
               {POINTS.map((x) => <li key={x} className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-[var(--accent-bw)]" aria-hidden="true" />{x}</li>)}
             </ul>
-            <p className="mt-7 text-[14px] text-[var(--bw-muted)]">Run a club? Pick Club and we&apos;ll set it up with you. Hiring? Pick Company.</p>
+            <p className="mt-7 text-[max(13px,0.875rem)] text-[var(--bw-muted)]">Run a club? Pick Club and we&apos;ll set it up with you. Hiring? Pick Company.</p>
           </div>
           {state.ok ? (
             <div role="status" className="flex min-h-[22rem] flex-col justify-center">

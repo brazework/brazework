@@ -7,7 +7,7 @@ import { PROVIDERS, type ProviderId } from "@/lib/oauth";
 // monochrome tokens; GitHub and LinkedIn marks take the text colour (light and dark). Google's "G"
 // keeps its four colours, which Google's sign-in branding rules require.
 // Plain links to /auth/oauth (not <Link>), so nothing prefetches the start of a sign-in.
-const btn = "relative inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-line bg-surface px-5 text-[15px] font-medium text-text transition-colors duration-150 hover:border-line-strong hover:bg-hover";
+const btn = "relative inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-line bg-surface px-5 text-[0.9375rem] font-medium text-text transition-colors duration-150 hover:border-line-strong hover:bg-hover";
 
 function Mark({ id }: { id: ProviderId }) {
   if (id === "google")

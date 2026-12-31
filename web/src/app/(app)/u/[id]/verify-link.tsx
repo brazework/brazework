@@ -60,21 +60,25 @@ function LinkedinKit({ id, title, signedAt }: { id: string; title: string; signe
   const site = typeof window === "undefined" ? "" : window.location.origin;
   const link = fromLinkedin(site, id);
   const row = "flex flex-col gap-2 rounded-xl border border-line p-3.5";
-  const small = "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-[13px] font-medium transition hover:border-line-strong hover:bg-hover";
+  const small = "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-[max(12px,0.8125rem)] font-medium transition hover:border-line-strong hover:bg-hover";
   return (
     <section aria-labelledby="li-kit-h" className="flex flex-col gap-2.5 border-t border-line pt-4">
       <div>
-        <h3 id="li-kit-h" className="text-[15px] font-semibold">Put it on LinkedIn</h3>
-        <p className="mt-0.5 text-[13px] leading-snug text-muted">Your profile says what you did. This link shows who saw it. Each one opens this page.</p>
+        <h3 id="li-kit-h" className="text-[0.9375rem] font-semibold">Put it on LinkedIn</h3>
+        <p className="mt-0.5 text-[max(12px,0.8125rem)] leading-snug text-muted">Your profile says what you did. This link shows who saw it. Each one opens this page.</p>
       </div>
       <div className={row}>
-        <p className="text-[13px]"><span className="font-medium">Licenses &amp; certifications</span><span className="text-muted">: filled in for you, issued by Brazework{signedAt ? ", dated when it was signed" : ""}, with Show credential linking here.</span></p>
-        <a href={linkedinAddUrl(site, id, title, { signedAt })} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent transition hover:opacity-90">Add to LinkedIn</a>
+        <p className="text-[max(12px,0.8125rem)]"><span className="font-medium">A post</span><span className="text-muted">: LinkedIn shows the photo, the result and who signed it, with this page one tap away.</span></p>
+        <a href={linkedinShareUrl(link)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent transition hover:opacity-90">Post it on LinkedIn</a>
       </div>
       <div className={row}>
-        <p className="text-[13px]"><span className="font-medium">Under the job, school or project</span><span className="text-muted">: shows the proof right where the work happened.</span></p>
+        <p className="text-[max(12px,0.8125rem)]"><span className="font-medium">Licenses &amp; certifications</span><span className="text-muted">: filled in for you, issued by Brazework{signedAt ? ", dated when it was signed" : ""}, with Show credential linking here.</span></p>
+        <a href={linkedinAddUrl(site, id, title, { signedAt })} target="_blank" rel="noopener noreferrer" className={small}>Add to LinkedIn</a>
+      </div>
+      <div className={row}>
+        <p className="text-[max(12px,0.8125rem)]"><span className="font-medium">Under the job, school or project</span><span className="text-muted">: shows the proof right where the work happened.</span></p>
         <button type="button" onClick={() => { navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => {}); }} className={small}>{copied ? "Link copied" : "Copy the link for LinkedIn"}</button>
-        <ol className="list-decimal space-y-0.5 pl-5 text-[12.5px] leading-snug text-muted">
+        <ol className="list-decimal space-y-0.5 pl-5 text-[max(12px,0.7812rem)] leading-snug text-muted">
           <li>On your LinkedIn profile, edit the job, school or project this belongs to.</li>
           <li>Choose Add media, then Add a link, and paste.</li>
           <li>Save. LinkedIn shows the result and who verified it.</li>

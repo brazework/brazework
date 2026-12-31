@@ -9,7 +9,7 @@
 // when it asks for "Signed or backed", labelled as not signed. And his last 90 days: his own merged
 // pull requests are offered on the project page and one tap adds them, the private repo's hidden.
 const crypto = require("crypto"), http = require("http"), { execSync } = require("child_process");
-const { step, browser, as, go, openLogs, summary } = require("./lib.cjs");
+const { step, browser, as, go, openLogs, summary, openEdit } = require("./lib.cjs");
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const BEN = "ben@forge.test", MAYA = "maya@forge.test", CARA = "cara@forge.test";
 const REPO = "bencho/flight-computer", INST = 9201;
@@ -71,6 +71,7 @@ function startGitHub() {
 
   const add = async (title, evidence) => {
     await go(page, `/u/${ben}`);
+    await openEdit(page);
     const card = page.locator("article, li, div").filter({ hasText: "Liquid engine test stand" }).filter({ has: page.getByRole("button", { name: /Add milestone/ }) }).last();
     await card.getByRole("button", { name: /Add milestone/ }).click();
     const dlg = page.locator("dialog[open]");
@@ -163,8 +164,7 @@ function startGitHub() {
   await step("another member sees Ben's backed work on his profile, labelled", async () => {
     const maya = await as(b, MAYA);
     await go(maya, `/u/${ben}`);
-    // p1 has several milestones by now, so its log is folded for a visitor (FIX-240).
-    await openLogs(maya);
+    await maya.getByRole("button", { name: "Open Liquid engine test stand" }).click(); // the piece opens in place
     await maya.locator("[data-backed]").filter({ hasText: "PR #12" }).first().waitFor({ timeout: 15000 });
     if (await maya.getByText("Someone else's parser").count()) throw new Error("refused work shows");
     // What he added from his last 90 days: the public one shows; the private repo's stays his own.

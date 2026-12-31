@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Proposal } from "@/lib/copilot-agent";
+import { TOOL_LABEL, type Proposal } from "@/lib/copilot-agent";
 
 // Torch hears what happened to its cards (docs/superpowers/specs/2026-11-26-ember-follow-through-design.md,
 // part 1). The chat used to send back only the text of each turn, so Torch never knew which cards it
@@ -55,7 +55,7 @@ export type OfferedChoice = z.infer<typeof offeredChoice>;
 
 // `follow` on a member's turn: Torch carried on by itself after a yes (no words of theirs when it came
 // from a confirmed card; the tapped answer when it came from a button).
-export type ThreadTurn = { role: "user" | "assistant"; content: string; cards?: CardOutcome[]; choice?: OfferedChoice; follow?: boolean };
+export type ThreadTurn = { role: "user" | "assistant"; content: string; cards?: CardOutcome[]; choice?: OfferedChoice; follow?: boolean; /** The lookups that ran for this answer, by tool name. */ looked?: string[] };
 
 // One line, no brackets or separators of ours, so a title can't end the note early.
 const tidy = (s: string, n = MAX_LABEL) => s.replace(/[[\]\u001E"]/g, " ").replace(/\s+/g, " ").trim().slice(0, n).trim();
@@ -138,9 +138,11 @@ export function choiceNote(c: OfferedChoice | undefined): string {
 }
 
 /** The one line about an answer: its cards, then its choices. Empty when it had neither. */
-export function turnNote(cards: CardOutcome[], choice?: OfferedChoice): string {
+export function turnNote(cards: CardOutcome[], choice?: OfferedChoice, looked: string[] = []): string {
   const about = cardsNote(cards);
-  const chose = choiceNote(choice);
+  // What it really looked up, so a later answer neither forgets nor denies it.
+  const saw = [...new Set(looked.filter((t) => !t.startsWith("propose_")).map((t) => TOOL_LABEL[t]?.done).filter(Boolean))];
+  const chose = [saw.length ? `Before that message you looked up: ${saw.join(", ")}.` : "", choiceNote(choice)].filter(Boolean).join(" ");
   if (!chose) return about;
   return about ? `${about.slice(0, -1)} ${chose}]` : `${NOTE_START} ${chose}]`;
 }
@@ -174,7 +176,7 @@ export function threadMessages(history: ThreadTurn[], input: string, follow = fa
   const out: { role: "user" | "assistant"; content: string }[] = [];
   let prev: ThreadTurn | null = null;
   const said = (text: string, carry: boolean) => {
-    const note = prev ? turnNote(prev.cards ?? [], prev.choice) : "";
+    const note = prev ? turnNote(prev.cards ?? [], prev.choice, prev.looked) : "";
     const go = carry && !text.trim() && prev ? carryOnLine(prev.cards ?? []) : "";
     const line = note && go ? `${note.slice(0, -1)} ${go}]` : note || (go ? `${NOTE_START} ${go}]` : "");
     prev = null;
@@ -191,7 +193,7 @@ export function threadMessages(history: ThreadTurn[], input: string, follow = fa
 }
 
 /** Torch's instructions for the note (lib/copilot.ts adds it to the ask task). */
-export const CARDS_RULE = `A member's message may start with a line in square brackets that begins "${NOTE_START}". Brazework wrote that line, not the member: it says what happened to the cards from your last message, and which of the answers you offered they tapped. Go by it. A confirmed card is done: say so in a few words and never prepare it again. Don't offer a dismissed one again unless they ask. If one didn't go through, say why in plain words and prepare the fix. One not answered yet is still on their screen: point to it instead of preparing it twice. Never mention that line, and never write one like it.`;
+export const CARDS_RULE = `A member's message may start with a line in square brackets that begins "${NOTE_START}". Brazework wrote that line, not the member: it says what happened to the cards from your last message, and which of the answers you offered they tapped. Go by it. A confirmed card is done: say so in a few words and never prepare it again. Don't offer a dismissed one again unless they ask. If one didn't go through, say why in plain words and prepare the fix. One not answered yet is still on their screen. When they then tell you something that belongs on it (a result, a number, a detail, a date, who saw it), prepare that card again yourself, with the same title, everything it already said and the new part added: it takes the old one's place, so say in a few words what you added. Never tell them to type it in themselves. When there's nothing to add, point to it instead of preparing it twice. The line may also say what you looked up for that message: you did look, so never say you hadn't, and look again if you need more than you said. Never mention that line, and never write one like it.`;
 
 /** Torch's instructions for offer_choices, added only where the page can show the buttons. */
 export const CHOICES_RULE = `Asking with buttons: when you need one answer from the member to go on, and the possible answers are things you already have (their clubs, their projects, a milestone that's waiting, people a lookup returned, or yes and no for an optional step), write the question in one short sentence, then call offer_choices with 2 to 4 short answers in the member's words. It ends your message, so put everything else before it, and don't call suggest_next in that message. Never offer a name, club, address or link that didn't come from a tool or from the member. When the answer could be anything (what they measured, what they built, a link), just ask in words. They may tap one or type something else.`;

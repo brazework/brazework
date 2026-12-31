@@ -1,9 +1,8 @@
 const { BASE, step, browser, as, go, closeTour, hydrated, summary, toSignup } = require("./lib.cjs");
 const { execSync } = require("child_process");
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
-// With no project yet, Home's one box is the first-project question; the log box is a tap away.
 async function openBox(pg) {
-  // What's new streams in: wait for the box to post in.
+  // Home streams in: wait for the box to post in.
   await pg.locator("#create-box").waitFor({ timeout: 15000 });
 }
 (async () => {
@@ -54,7 +53,7 @@ async function openBox(pg) {
   }, page);
   // The front door: what a visitor types on the landing page rides into sign-up in the link
   // (lib/front-door.ts), where it says it came along. It's waiting in the
-  // first-build box once they're in (below).
+  // box on Home once they're in (below).
   const BUILD = "A line-following robot for the fall expo";
   await step("landing: what you type in the hero goes into the sign-up link", async () => {
     await go(page, "/");
@@ -107,37 +106,34 @@ async function openBox(pg) {
     await page.waitForURL(/\/feed/, { timeout: 20000 });
   }, page);
   await closeTour(page);
-  await step("the build typed on the landing page is waiting in the first-build box on Home", async () => {
-    await page.waitForFunction((b) => document.querySelector("#first-build")?.value === b, BUILD, { timeout: 15000 });
+  await step("Home says what this place is to someone new, and the build typed on the landing page is waiting in the box", async () => {
+    await page.getByRole("heading", { name: "People show their work here. The people who saw it sign it." }).waitFor({ timeout: 15000 });
+    await page.waitForFunction((b) => document.querySelector("#create-box")?.value === b, BUILD, { timeout: 15000 });
   }, page);
-  // Home is only your own work; posts live under Clubs, in What's new, never empty for a new member.
-  await step("Home is the member's own work: no feed and no box to post in", async () => {
-    await page.getByRole("region", { name: "Your first build" }).waitFor({ timeout: 15000 });
-    if (await page.locator("#create-box").count()) throw new Error("Home still has the box to post an update");
-    if (await page.getByRole("region", { name: "Community" }).count()) throw new Error("Home still has the community feed");
-  }, page);
-  await step("What's new has the box to post an update, then the community feed, never empty for a new member", async () => {
-    await go(page, "/communities/feed");
-    await page.getByRole("heading", { name: "Post an update" }).waitFor({ timeout: 10000 });
+  await step("Home is the feed: the box to post, everyone's work, and the place a first post goes", async () => {
     for (const tab of ["For you", "Latest", "Following"]) await page.getByRole("link", { name: tab, exact: true }).first().waitFor({ timeout: 10000 });
-    await page.getByRole("region", { name: "Community" }).locator("article").first().waitFor({ timeout: 10000 });
+    const feed = page.getByRole("region", { name: "What people are building" });
+    await feed.locator("article").first().waitFor({ timeout: 10000 });
+    await page.getByRole("region", { name: "Your first post" }).waitFor({ timeout: 10000 });
+    if ((await page.locator("[data-next-move]:visible").count()) > 1) throw new Error("Home should have at most one next thing to do");
+    if (/\b0 (likes?|replies|comments?|people)\b/i.test(await page.locator("main:visible").innerText())) throw new Error("a 0 stands in for activity");
+  }, page);
+  await step("the old What's new address opens Home, with its tab kept", async () => {
+    await page.goto(`${BASE}/communities/feed?tab=latest`);
+    await page.waitForURL(/\/feed\?tab=latest$/, { timeout: 15000 });
   }, page);
   const body = `Hello Brazework! Thanks @Ben Cho for the static fire writeup ${Date.now() % 1000}`;
-  // The first session (Linear BRA-34): the shortest path, build → first milestone → who saw it, is the
-  // one next step; the first-five-minutes checklist waits until it's done or skipped.
-  await step("Home leads with the first session in three steps, and the checklist waits", async () => {
-    await go(page, "/feed");
-    const card = page.getByRole("region", { name: "Your first build" });
-    await card.waitFor({ timeout: 15000 });
-    const steps = await card.getByRole("list", { name: /Your first build, in three steps/ }).innerText();
-    for (const s of ["Your build", "First milestone", "Who saw it"]) if (!steps.includes(s)) throw new Error(`the steps don't include ${s}: ${steps}`);
-    if (await page.getByRole("region", { name: "Get started" }).count()) throw new Error("the checklist shows next to the first-session card");
+  await step("Torch's tab opens on one question, with the box to answer it", async () => {
+    await go(page, "/copilot");
+    const torch = page.getByRole("region", { name: "Torch", exact: true });
+    await torch.getByRole("heading", { name: /What did you make\?$/ }).waitFor({ timeout: 15000 });
+    await torch.getByRole("form", { name: "Talk to Torch" }).getByRole("textbox").waitFor();
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
-    await go(page, "/communities/feed");
+    await go(page, "/feed");
     await openBox(page);
     const box = page.locator("#create-box");
-    await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
+    await box.fill(""); await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
     await page.getByRole("option", { name: /Ben Cho/ }).waitFor({ timeout: 10000 });
     await box.press("Enter");
     await box.pressSequentially(`for the static fire writeup ${Date.now() % 1000}`, { delay: 5 });
@@ -146,30 +142,30 @@ async function openBox(pg) {
     await page.locator("article a", { hasText: "@Ben Cho" }).first().waitFor({ timeout: 15000 });
   }, page);
   // Your new post shows first in the community feed, so what you posted is right there.
-  const yours = (pg) => pg.getByRole("region", { name: "Community" }).locator("article");
+  const yours = (pg) => pg.getByRole("region", { name: "What people are building" }).locator("article");
   await step("your new post shows first in For you (desktop and phone)", async () => {
-    await go(page, "/communities/feed");
+    await go(page, "/feed");
     const first = await yours(page).first().innerText();
     if (!first.includes("Hello Brazework! Thanks")) throw new Error("first post is: " + first.slice(0, 80));
     const phone = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, storageState: await page.context().storageState() });
     const pp = await phone.newPage();
-    await go(pp, "/communities/feed");
+    await go(pp, "/feed");
     const firstPhone = await yours(pp).first().innerText();
     await phone.close();
     if (!firstPhone.includes("Hello Brazework! Thanks")) throw new Error("phone first post is: " + firstPhone.slice(0, 80));
   }, page);
   await step("the feed's Signed work filter shows only signed work, never plain posts", async () => {
-    await go(page, "/communities/feed");
+    await go(page, "/feed");
     await page.locator("summary[title=\"Filter the feed\"]").first().click();
     await page.getByRole("link", { name: "Signed work", exact: true }).click();
     await page.waitForURL(/[?&]kind=signed/, { timeout: 15000 });
     await page.getByText("Showing", { exact: false }).filter({ hasText: "signed work" }).first().waitFor();
     const cards = await page.locator("main article").allInnerTexts();
-    const plain = cards.filter((t) => !t.includes("Signed work"));
+    const plain = cards.filter((t) => !/saw it and signed|Signed/.test(t));
     if (plain.length) throw new Error(`a plain post shows under Signed work: ${plain[0].slice(0, 80)}`);
     if (cards.some((t) => t.includes("Hello Brazework! Thanks"))) throw new Error("the new post shows under Signed work");
     if (!cards.length) await page.getByText("No signed work here yet").waitFor();
-    await go(page, "/communities/feed"); // back to the whole feed for the steps that follow
+    await go(page, "/feed"); // back to the whole feed for the steps that follow
   }, page);
   await step("mention renders as a profile link", async () => {
     const href = await page.locator("article a", { hasText: "@Ben Cho" }).first().getAttribute("href");
@@ -207,7 +203,7 @@ async function openBox(pg) {
     await saved.first().waitFor({ timeout: 15000 }).catch(() => { throw new Error("answer missing after opening the post"); });
     if ((await saved.count()) !== 1) throw new Error(`answer shown ${await saved.count()} times after opening the post`);
     // A new load of the same page, after the one the save just rendered. The answer has to still be there.
-    await ben.reload({ waitUntil: "domcontentloaded" });
+    await ben.reload({ waitUntil: "networkidle" }); // while a page streams in, its parts are briefly there twice
     await saved.first().waitFor({ timeout: 15000 }).catch(() => { throw new Error("answer missing after reload"); });
     if ((await saved.count()) !== 1) throw new Error(`answer shown ${await saved.count()} times after reload`);
   }, ben);
@@ -222,7 +218,7 @@ async function openBox(pg) {
     const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
     const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
     require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
-    await go(page, "/communities/feed");
+    await go(page, "/feed");
     await openBox(page);
     await page.locator('input[type="file"][accept^="image"]:not([aria-label$="for Torch"])').first().setInputFiles(file);
     const prompt = page.getByRole("button", { name: "Add description" });
@@ -251,7 +247,7 @@ async function openBox(pg) {
     fs.writeFileSync(file, Buffer.concat([clip, pad]));
     const resumable = [];
     page.on("request", (r) => { if (r.url().includes("/storage/v1/upload/resumable")) resumable.push(r.method()); });
-    await go(page, "/communities/feed");
+    await go(page, "/feed");
     await openBox(page);
     // The page streams in, so wait for the composer itself to hydrate before
     // picking the file (go() only waits for the first input on the page, the Ask Torch bar).

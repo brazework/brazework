@@ -15,8 +15,8 @@ export function ListRow({ href, leading, title, meta, trailing }: { href?: strin
     <>
       {leading && <span className="shrink-0">{leading}</span>}
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 block text-[15px] font-medium break-words text-text sm:line-clamp-1 sm:text-sm">{title}</span>
-        {meta && <span className="mt-0.5 block truncate text-[13px] text-muted sm:text-xs">{meta}</span>}
+        <span className="line-clamp-2 block text-[0.9375rem] font-medium break-words text-text sm:line-clamp-1 sm:text-sm">{title}</span>
+        {meta && <span className="mt-0.5 block truncate text-[max(12px,0.8125rem)] text-muted sm:text-xs">{meta}</span>}
       </span>
     </>
   );

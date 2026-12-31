@@ -8,7 +8,7 @@ const app = process.env.LH_PAGES === "app";
 let cookie = "";
 if (app) cookie = fs.readFileSync(`${__dirname}/.results/lh-cookie.txt`, "utf8").trim();
 
-const pages = app ? ["/feed", "/communities/feed", "/copilot", "/c/rkt", "/projects", "/network"] : ["/", "/signup", "/login", "/privacy"];
+const pages = app ? ["/feed", "/copilot", "/c/rkt", "/projects", "/network"] : ["/", "/signup", "/login", "/privacy"];
 
 module.exports = {
   ci: {

@@ -1,0 +1,19 @@
+/* A page someone opens from a link: a signer's (top.tsx) or a candidate's (interview.tsx). 2026-12-31: the app's own look,
+   a plain ground with one sheet to work on. */
+.ts-who { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; font-size: max(13px, 0.9062rem); color: var(--muted); } .ts-who b { font-weight: 600; color: var(--text); }
+.ts-h { font-size: clamp(1.9rem, 3.2vw, 2.6rem); font-weight: 620; line-height: 1.1; letter-spacing: -0.038em; text-wrap: balance; overflow-wrap: anywhere; }
+.ts-p { margin-top: 1rem; max-width: 33rem; font-size: 1.0625rem; line-height: 1.55; color: var(--text-2); text-wrap: pretty; } .ts-p b { font-weight: 600; color: var(--text); }
+.ts-fine { margin-top: 0.85rem; font-size: max(13px, 0.875rem); line-height: 1.5; color: var(--muted); } .ts-foot { max-width: 44rem; }
+.ts-top-in { width: 100%; max-width: 40rem; padding-block: clamp(1.25rem, 4vh, 2.75rem) 2rem; }
+.ts-sheet { padding: clamp(1.25rem, 2.4vw, 2rem); border-radius: var(--r); background: var(--surface); box-shadow: var(--card-up); }
+/* A signer's link: what they saw, and their answer beside it. */
+.sign-grid { display: grid; gap: 1rem; } .sign-grid .ts-sheet { width: 100%; max-width: 36rem; }
+@media (min-width: 64rem) { .sign-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); align-items: center; column-gap: 3.5rem; min-height: calc(100svh - 9rem); } }
+
+/* The candidate's three steps: who's asking and how far along they are, beside the page they write on. */
+main:has(.ti-ask) .dock { display: none; }
+.ti-side-in { display: flex; flex-direction: column; height: 100%; } .ti-facts { display: grid; gap: 0.35rem; max-width: 27rem; margin-top: 1.1rem; font-size: max(13px, 0.9062rem); line-height: 1.5; color: var(--muted); }
+.ti-ask { margin-top: 0.7rem; font-size: clamp(1.35rem, 2.1vw, 1.7rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.026em; text-wrap: pretty; overflow-wrap: anywhere; }
+@container (min-width: 52rem) { .ti-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); column-gap: clamp(2rem, 5cqi, 5rem); min-height: min(46rem, calc(100svh - 9rem)); } .ti-side { display: grid; align-content: center; } .ti-side-in { height: auto; } .ti-side .mt-auto { margin-top: 2rem; } .ti-page { align-self: center; min-height: 32rem; } }
+@container (max-width: 51.99rem) { .ti-page { margin-top: 1.5rem; } .ti-side .mt-auto { margin-top: 1.25rem; } .ti-room[data-step="answer"] .ts-p { display: none; } }
+.ti-page :is(h1, h2, h3) { font-weight: 600; } .ti-room[data-step="done"] .ti-side { align-content: start; padding-top: 1rem; } .ti-room[data-step="done"] .ti-page { align-self: start; }

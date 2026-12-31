@@ -36,7 +36,7 @@ const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replac
 /** One line per question Torch asked, in order: the seam at the top of the brief. */
 export function answersOf(plan: Question[], judged: Judged[]): BriefAnswer[] {
   return plan.map((q, i) => {
-    const f = judged.find((j) => j.kept && j.question === i + 1);
+    const f = judged.find((j) => j.kept && !j.also && j.question === i + 1);
     return { topic: q.topic, clear: f ? f.kind === "finding" : null, line: f?.claim ?? "" };
   });
 }

@@ -9,6 +9,11 @@ import { MAX_OPTION, MAX_OPTIONS, MIN_OPTIONS, cleanOptions, cleanThen } from "@
 import { dbFeatures } from "@/lib/db-features";
 import { introLine } from "@/lib/career";
 import { readCareer } from "@/lib/career-load";
+import { loadCompanies } from "@/lib/come-to-you";
+import { loadGoal } from "@/lib/goal-load";
+import type { BrainFact } from "@/lib/record-brain";
+import { whatYouHave } from "@/lib/outside";
+import { waysFor } from "@/lib/ways";
 import { readOpportunities } from "@/lib/opportunities";
 import { MAX_NOTE, STATE_LINE, proofIds, shown } from "@/lib/role-match";
 import { newestFirst } from "@/lib/ember-record";
@@ -34,6 +39,13 @@ type MsRow = { id: string; project_id: string; title: string; status: string; co
  * my_profile's open_milestones: what is still waiting for proof, newest first by the day each
  * happened, with that date, so "my latest milestone" is the first one. Pure (tests/ember-record-tools.test.ts).
  */
+/** The same result in nearly the same words. */
+export function sameTitle(a: string, b: string): boolean {
+  const w = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9.]+/g) ?? []);
+  const x = w(a), y = w(b), both = [...x].filter((k) => y.has(k)).length;
+  return both > 0 && both / Math.max(x.size, y.size) >= 0.8;
+}
+
 export function openMilestones(rows: MsRow[]) {
   return newestFirst(rows.filter((m) => m.status === "draft" || m.status === "pending").map((m) => ({ ...m, on: m.achieved_on ?? "" })))
     .slice(0, 10)
@@ -79,7 +91,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "propose_post",
     description: "Prepare a feed post for the member to review and confirm. Use when they want to post something. It is NOT posted until they confirm.",
-    input_schema: { type: "object", properties: { body: { type: "string", description: "The post, at most 3000 characters" }, kind: { type: "string", enum: ["update", "question", "result", "project"] }, tags: { type: "array", items: { type: "string" }, maxItems: 3, description: "Up to 3 of the member's interests" } }, required: ["body", "kind"] },
+    input_schema: { type: "object", properties: { body: { type: "string", description: "The post, at most 3000 characters" }, kind: { type: "string", enum: ["update", "question", "result", "project"] }, project_id: { type: "string", description: "For a project update: the project's id (from my_projects, or the id a confirmed project card reports), so the post goes on its build log" }, tags: { type: "array", items: { type: "string" }, maxItems: 3, description: "Up to 3 of the member's interests" } }, required: ["body", "kind"] },
   },
   {
     name: "my_record",
@@ -114,7 +126,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "propose_signature",
     description: "Prepare an ask for a person who saw the member's work to sign a milestone, by email: a coworker, tech lead, professor, TA, lab PI, mentor or client who isn't on the project. Two uses. A new milestone: pass project_id (from my_profile) or new_project, title, and evidence if they gave a link. A milestone already waiting: pass milestone_id from my_profile's open_milestones and nothing else about the milestone. Pass the person's email only if the member gave it; never guess one. Without it the card still shows, and the member types the address there. It is NOT sent until they confirm the card.",
-    input_schema: { type: "object", properties: { milestone_id: { type: "string", description: "Only for a milestone already waiting: its id from open_milestones" }, project_id: { type: "string" }, new_project: { type: "string", description: "Instead of project_id, when the work is on something not in their projects: a short name for it, in their words. Confirming the card starts the project too." }, title: { type: "string", description: "What happened, at most 120 characters, with the number if the member gave one" }, evidence: { type: "string", description: "For a new milestone, an https link to a pull request, commit, doc, photo, video or file, only if the member gave one; never invent one. Without it, prepare the card anyway: the card asks for a photo, video or link." }, detail: { type: "string", description: "Numbers, method, what it was measured against (optional)" }, achieved_on: { type: "string", description: "YYYY-MM-DD, the day it happened (default today)" }, email: { type: "string", description: "The signer's email, exactly as the member gave it" }, relationship: { type: "string", enum: ["professor", "ta", "pi", "manager", "mentor", "other"], description: "How the signer knows the work. Use the API value 'manager' for a coworker, including a tech lead. Use 'other' for a client." } } },
+    input_schema: { type: "object", properties: { milestone_id: { type: "string", description: "Only for a milestone already waiting: its id from open_milestones" }, project_id: { type: "string" }, new_project: { type: "string", description: "Instead of project_id, when the work is on something not in their projects: a short name for it, in their words. Confirming the card starts the project too." }, title: { type: "string", description: "What happened, at most 120 characters, with the number if the member gave one" }, evidence: { type: "string", description: "For a new milestone, an https link to a pull request, commit, doc, photo, video or file, only if the member gave one; never invent one. Without it, prepare the card anyway: the card asks for a photo, video or link." }, detail: { type: "string", description: "Numbers, method, what it was measured against (optional)" }, achieved_on: { type: "string", description: "YYYY-MM-DD, the day it happened. Use the day the member gave, or the one their record already has for it. Leave it out when nobody said: never guess" }, email: { type: "string", description: "The signer's email, exactly as the member gave it" }, relationship: { type: "string", enum: ["professor", "ta", "pi", "manager", "mentor", "other"], description: "How the signer knows the work. Use the API value 'manager' for a coworker, including a tech lead. In words to the member, 'other' is \"someone who saw the work\", never \"other\". Use 'other' for a client." } } },
   },
   {
     name: "propose_join_club",
@@ -133,7 +145,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "find_opportunities",
-    description: "The open roles companies list on Brazework, read against the member's signed work: for each need, the signed result that shows it, or a gap. Best fit first. Use it for any question about jobs, internships, companies, openings, or what to do next to get one. The only openings that exist here are these.",
+    description: "The open roles companies list on Brazework, read against the member's signed work: for each need, the signed result that shows it, or a gap. Best fit first. Also: companies asking to talk with the member, what companies on Brazework are working on that their signed work fits, and real ways forward outside it (research, competitions, funding, open source, mentors) with links and due dates. Use it for any question about jobs, internships, companies, research, competitions, grants, openings, or what to do next to get one. The only openings that exist here are these.",
     input_schema: { type: "object", properties: {} },
   },
   {
@@ -229,6 +241,18 @@ export const SUGGEST_NEXT: Anthropic.Tool = {
 export const WEB_SEARCH: Anthropic.WebSearchTool20250305 = { type: "web_search_20250305", name: "web_search", max_uses: 4 };
 
 // What Copilot hears back after a proposal: it's on screen, and the member decides.
+/** What comes to the member: companies asking, companies their signed work fits, and dated ways forward elsewhere. */
+async function comeToYou(db: Awaited<ReturnType<typeof createClient>>, uid: string, facts: BrainFact[]) {
+  const [c, goal, { data: me }] = await Promise.all([loadCompanies(db, uid, facts), loadGoal(db, uid), db.from("profiles").select("account_type").eq("id", uid).maybeSingle()]);
+  const have = whatYouHave(facts, []);
+  return {
+    companies_asking_to_talk: c?.asks.filter((a) => a.state === "asked").map((a) => ({ company: a.company, working_on: snip(a.working_on, 240), note: snip(a.note, 300) })) ?? [],
+    companies_their_work_fits: c?.fits.map((f) => ({ company: f.company, working_on: snip(f.working_on, 240), shown_by: f.shows, missing: f.missing })) ?? [],
+    companies_can_find_them: c?.findable ?? false,
+    ways_forward: waysFor(goal?.status === "active" ? goal : null, (me as { account_type: "student" | "professional" } | null)?.account_type, have, new Date().toISOString().slice(0, 10)).slice(0, 8).map((w) => ({ title: w.title, by: w.company, kind: w.way, due: w.closes ?? "no date found, check the page", about: w.note, link: w.url })),
+  };
+}
+
 const SHOWN = { shown_to_member: true, note: "The member sees this as a card and will confirm, edit or dismiss it. Don't say it's done; tell them to check the card." };
 // Work with no photo, video or link yet: the card still shows and asks for it there (lib/ember-bar.ts
 // cardNeedsProof holds the ask, and the server refuses one without proof), so Torch says it once.
@@ -345,7 +369,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         return {
           name: `${me.data?.first_name ?? ""} ${me.data?.last_name ?? ""}`.trim(), headline: me.data?.headline, field: me.data?.field, interests: me.data?.interests, bio: snip(me.data?.bio, 300),
           clubs: ((clubs.data ?? []) as unknown as { role: string; communities: C | C[] | null }[]).flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []).map((c) => ({ id: c.id, name: c.name, role: r.role, link: `/c/${c.id}` }))),
-          projects: (projects.data ?? []).map((p) => ({ id: p.id, title: p.title, status: p.status, verified_milestones: msRows.filter((m) => m.project_id === p.id && m.status === "verified").length, pending_milestones: msRows.filter((m) => m.project_id === p.id && m.status === "pending").length })),
+          projects: (projects.data ?? []).map((p) => ({ id: p.id, link: `/projects/${p.id}`, title: p.title, status: p.status, verified_milestones: msRows.filter((m) => m.project_id === p.id && m.status === "verified").length, pending_milestones: msRows.filter((m) => m.project_id === p.id && m.status === "pending").length })),
           // Still waiting for proof: propose_signature takes one of these ids to ask a person about it.
           open_milestones: openMilestones(msRows),
           steps_left: (guide?.member ?? []).filter((s) => !s.done).map((s) => ({ step: s.label, where: s.href })),
@@ -384,7 +408,8 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if (!body) return { error: "The post is empty." };
         const kind = (["update", "question", "result", "project"] as const).find((k) => k === a.kind) ?? "update";
         const tags = (Array.isArray(a.tags) ? a.tags : []).filter((t): t is string => typeof t === "string" && ALL_TOPICS.includes(t)).slice(0, 3);
-        propose({ id: pid(), kind: "post", body, postKind: kind, tags });
+        const projectId = typeof a.project_id === "string" && /^[A-Za-z0-9-]{1,64}$/.test(a.project_id) ? a.project_id : "";
+        propose({ id: pid(), kind: "post", body, postKind: kind, tags, ...(projectId && { project_id: projectId }) });
         return SHOWN;
       }
       case "propose_milestone": {
@@ -496,10 +521,19 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
         if ("error" in on) return on;
         const title = noBlanks(a.title).slice(0, 120);
         if (!title) return { error: "Say what happened." };
+        // The same result is never asked about twice, and a new one says what's new in its own title.
+        if ("project_id" in on && on.project_id) {
+          const { data: had } = await db.from("milestones").select("id, title, status, achieved_on").eq("project_id", on.project_id).eq("owner_id", userId).limit(50);
+          const twin = ((had ?? []) as { id: string; title: string; status: string; achieved_on: string | null }[]).find((m) => m?.title && sameTitle(m.title, title));
+          if (twin) return { error: twin.status === "draft" || twin.status === "pending"
+            ? `They already have this one waiting: ${JSON.stringify(twin.title)}. Prepare it with milestone_id ${twin.id} instead.`
+            : `This is already on their record: ${JSON.stringify(twin.title)}, ${twin.achieved_on ?? "no date"}, status ${twin.status}. If there's a further result to sign, prepare it with a title that says what's new. If it happened on that same day, pass achieved_on ${twin.achieved_on ?? "from the member"}. If nothing is new, tell the member it's already done.` };
+        }
         const evidence = linkOf(a.evidence);
-        const day = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on) ? a.achieved_on : today;
+        const said = typeof a.achieved_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.achieved_on), day = said ? String(a.achieved_on) : today;
         propose({ id: pid(), kind: "signature", milestone_id: "", ...on, title, evidence, detail: noBlanks(a.detail).slice(0, 600), achieved_on: day, email, relationship, ...attached });
-        return evidence || media.length ? SHOWN : SHOWN_NO_PROOF;
+        const shown = evidence || media.length ? SHOWN : SHOWN_NO_PROOF;
+        return said ? shown : { ...shown, note: `${shown.note} Nobody said when it happened, so the card has today's date: ask them to check it.` };
       }
       case "propose_join_club": {
         const clubId = String(a.club_id ?? "");
@@ -547,8 +581,9 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
             needs: match.needs.map((n) => ({ need: n.need, shown_by: n.results.map((id) => ({ id, title: by.get(id) })) })),
             shown: `${shown(match)} of ${match.needs.length}`, to_fill_the_gap: match.next || undefined, already: role.my_state ? STATE_LINE[role.my_state] : undefined,
           })),
+          ...(await comeToYou(db, userId, o.facts)),
           link: "/opportunities",
-          note: o.list.length ? "Name the signed result behind each need. A need with nothing in shown_by is a gap: offer to help them get it signed, never call it covered. Don't say how likely they are to get it." : "No company has listed an opening yet. Say so, and offer to get the next result signed so they're ready.",
+          note: o.list.length ? "Name the signed result behind each need. A need with nothing in shown_by is a gap: offer to help them get it signed, never call it covered. Don't say how likely they are to get it." : "Lead with a company asking to talk, then one that fits, then the way forward that adds most. Give each its link and due date as they are here. Only the member can answer a company, from /opportunities. A need in missing is a gap: offer to help them get it signed.",
         };
       }
       case "record_questions": {

@@ -64,7 +64,7 @@ export function FieldRecipes({ initialField }: { initialField: string }) {
       <div className="mt-5 border-t border-line pt-4">
         <p className="text-xs font-medium text-muted">In your assistant</p>
         <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
-          {COMMANDS.map((c) => <li key={c.cmd} className="text-text-2"><code className="font-mono text-[13px] text-text">{c.cmd}</code> {c.what}</li>)}
+          {COMMANDS.map((c) => <li key={c.cmd} className="text-text-2"><code className="font-mono text-[max(12px,0.8125rem)] text-text">{c.cmd}</code> {c.what}</li>)}
         </ul>
         <p className="mt-3 text-xs text-muted">In Claude Code they&apos;re <code className="font-mono">/mcp__brazework__shipped</code> and so on; other assistants list them under Brazework. Community servers are written by other people: read one before you install it.</p>
       </div>

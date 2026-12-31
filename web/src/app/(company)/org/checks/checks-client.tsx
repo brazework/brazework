@@ -19,10 +19,10 @@ export function SendCheckForm() {
   return (
     <div>
       <form ref={form} onSubmit={submitWithoutReset(action)} aria-label="Send a work check" className="panel-raised flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-end sm:gap-3.5 sm:p-5">
-        <label className="flex min-w-0 flex-[1.3] flex-col gap-1.5 text-[13px] font-medium text-text-2">Applicant&apos;s email
+        <label className="flex min-w-0 flex-[1.3] flex-col gap-1.5 text-[max(12px,0.8125rem)] font-medium text-text-2">Applicant&apos;s email
           <input name="email" type="email" required maxLength={254} autoComplete="off" placeholder="name@example.com" className={inputCls} />
         </label>
-        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] font-medium text-text-2">Role
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[max(12px,0.8125rem)] font-medium text-text-2">Role
           <input name="role" type="text" required minLength={2} maxLength={120} placeholder="Embedded Software Engineer" className={inputCls} />
         </label>
         <Button type="submit" disabled={pending} className="shrink-0 sm:h-10">{pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Send work check</Button>

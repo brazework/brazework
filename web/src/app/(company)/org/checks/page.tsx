@@ -40,7 +40,7 @@ function Count({ n, label }: { n: number; label: string }) {
   return (
     <div className="panel-raised min-w-[7.5rem] rounded-xl px-4 py-3">
       <div className="text-2xl font-semibold tabular-nums">{n}</div>
-      <div className="text-[13px] text-muted">{label}</div>
+      <div className="text-[max(12px,0.8125rem)] text-muted">{label}</div>
     </div>
   );
 }
@@ -82,7 +82,7 @@ async function Checks() {
               <li key={r.id} aria-label={`Work check: ${r.email}`} data-status={r.status} className="grid grid-cols-2 items-center gap-x-3 gap-y-1.5 border-b border-line/70 px-5 py-3.5 text-sm last:border-b-0 md:grid-cols-[2.2fr_1.8fr_1.3fr_1.7fr_0.8fr] md:py-0 md:min-h-14">
                 <div className="col-span-2 min-w-0 truncate font-medium md:col-span-1">{r.email}</div>
                 <div className="col-span-2 min-w-0 truncate text-muted md:col-span-1">{r.role_title}</div>
-                <div><span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[13px] font-medium", CHIP[s.tone])}>{s.chip}</span></div>
+                <div><span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[max(12px,0.8125rem)] font-medium", CHIP[s.tone])}>{s.chip}</span></div>
                 <div className="min-w-0">
                   {res && r.result ? (
                     <Link href={`/org/checks/${r.id}`} className="inline-flex items-center gap-2 font-medium hover:underline underline-offset-2">
@@ -95,14 +95,14 @@ async function Checks() {
                     </span>
                   )}
                 </div>
-                <div className="col-span-2 font-mono text-[13px] text-muted md:col-span-1 md:text-right">{shortDate(r.created_at, false)}</div>
+                <div className="col-span-2 font-mono text-[max(12px,0.8125rem)] text-muted md:col-span-1 md:text-right">{shortDate(r.created_at, false)}</div>
               </li>
             );
           })}
         </ul>
       </section>
 
-      <p className="mt-4 text-[13px] text-muted">Proof the applicant chose to share, not a background check. Torch explains; your team decides.</p>
+      <p className="mt-4 text-[max(12px,0.8125rem)] text-muted">Proof the applicant chose to share, not a background check. Torch explains; your team decides.</p>
     </>
   );
 }

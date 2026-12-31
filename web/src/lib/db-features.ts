@@ -27,7 +27,7 @@ export const dbFeatures = cache(async (): Promise<Features> => {
 
 async function probe() {
   const supabase = await createClient();
-  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, stg, bkd, pcd, mwf, wtc, mny, moa, tac, dtr, rdp, mop, act, apb, lkr, emm, fdm, psf, gcc, clp, pgr, tal, csp, fsf, vli, pvs, evs, uss, wck, tiv, tif, tbr, tkp, opp, car] = await Promise.all([
+  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, stg, bkd, pcd, mwf, wtc, mny, moa, tac, dtr, rdp, mop, act, apb, lkr, emm, fdm, psf, gcc, clp, pgr, tal, csp, fsf, vli, pvs, evs, uss, wck, tiv, tif, tbr, tkp, opp, car, lnp, pfl, mtc, twk, itr, wcd, tck] = await Promise.all([
     supabase.from("events").select("community_id").limit(1),
     supabase.from("posts").select("media").limit(1),
     supabase.from("community_invites").select("code").limit(1),
@@ -99,8 +99,22 @@ async function probe() {
     supabase.rpc("opportunities_ready"),
     // career.sql (step 133): Torch's weekly plan and introductions.
     supabase.rpc("career_ready"),
+    // lineup.sql (step 134): openings lined up to go for together.
+    supabase.rpc("lineup_ready"),
+    // portfolio.sql (step 135): your own arrangement of your profile, and its public address.
+    supabase.rpc("portfolio_ready"),
+    // matches.sql (step 136): a company says what it's working on, and people who asked to be found.
+    supabase.rpc("matches_ready"),
+    // torch-work.sql (step 137): what Torch gets done on its own after an upload.
+    supabase.rpc("torch_work_ready"),
+    // torch-introductions.sql (step 138): Torch introduces a person and a company once both say yes.
+    supabase.rpc("intros_ready"),
+    // work-cards.sql (step 140): one piece of work on a card its owner can send to anybody.
+    supabase.rpc("work_cards_ready"),
+    // torch-checks.sql (step 146): Torch checks the work against its evidence before anyone signs.
+    supabase.rpc("torch_checks_ready"),
   ]);
-  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error), mcpWorkflows: !missing(mwf.error), waitingCards: !missing(wtc.error), money: !missing(mny.error), mcpOauth: !missing(moa.error), toolActions: !missing(tac.error), dailyTriage: !missing(dtr.error), redactedProof: !missing(rdp.error), mcpOauthPost: !missing(mop.error), accountType: !missing(act.error), approvedBy: !missing(apb.error), linkedinRequired: !missing(lkr.error), emberMemory: !missing(emm.error), foundingMembers: !missing(fdm.error), postFiles: !missing(psf.error), groupChatControls: gcc.data === true, clubProjects: !missing(clp.error), proofGraph: !missing(pgr.error), talentAlerts: !missing(tal.error), capstoneSponsors: !missing(csp.error), firstSessionFunnel: !missing(fsf.error), vouchLinks: !missing(vli.error), profileViewSharing: !pvs.error, evidenceScoped: !missing(evs.error), unsignedShown: !missing(uss.error), workChecks: !missing(wck.error), torchInterviews: !missing(tiv.error), torchFlow: !missing(tif.error), torchBrief: !missing(tbr.error), torchKeep: !missing(tkp.error), opportunities: !missing(opp.error), career: !missing(car.error) };
+  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error), mcpWorkflows: !missing(mwf.error), waitingCards: !missing(wtc.error), money: !missing(mny.error), mcpOauth: !missing(moa.error), toolActions: !missing(tac.error), dailyTriage: !missing(dtr.error), redactedProof: !missing(rdp.error), mcpOauthPost: !missing(mop.error), accountType: !missing(act.error), approvedBy: !missing(apb.error), linkedinRequired: !missing(lkr.error), emberMemory: !missing(emm.error), foundingMembers: !missing(fdm.error), postFiles: !missing(psf.error), groupChatControls: gcc.data === true, clubProjects: !missing(clp.error), proofGraph: !missing(pgr.error), talentAlerts: !missing(tal.error), capstoneSponsors: !missing(csp.error), firstSessionFunnel: !missing(fsf.error), vouchLinks: !missing(vli.error), profileViewSharing: !pvs.error, evidenceScoped: !missing(evs.error), unsignedShown: !missing(uss.error), workChecks: !missing(wck.error), torchInterviews: !missing(tiv.error), torchFlow: !missing(tif.error), torchBrief: !missing(tbr.error), torchKeep: !missing(tkp.error), opportunities: !missing(opp.error), career: !missing(car.error), lineup: !missing(lnp.error), portfolio: !missing(pfl.error), matches: !missing(mtc.error), torchWork: !missing(twk.error), intros: !missing(itr.error), workCards: !missing(wcd.error), torchChecks: !missing(tck.error) };
 }
 
 export async function eventCols(): Promise<string> {
@@ -137,5 +151,7 @@ export async function milestoneCols(): Promise<string> {
   // redacted-proof.sql: the line a private milestone shows other members (only the owner reads it here).
   const withLine = f.redactedProof ? `${withShare}, public_line` : withShare;
   // unsigned-shown.sql (BRA-112): who logged it, and whether an unsigned one shows on their profile.
-  return f.unsignedShown ? `${withLine}, owner_id, show_unsigned` : withLine;
+  const withOwner = f.unsignedShown ? `${withLine}, owner_id, show_unsigned` : withLine;
+  // torch-checks.sql: what Torch saw in the evidence (lib/torch-check-words.ts).
+  return f.torchChecks ? `${withOwner}, torch_checks(state, found, checked_at)` : withOwner;
 }

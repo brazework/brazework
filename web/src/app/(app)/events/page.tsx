@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: "Events" };
 
 export default function EventsPage({ searchParams }: PageProps<"/events">) {
   return (
-    <div className="mx-auto max-w-3xl xl:max-w-4xl">
+    <div className="mx-auto max-w-[var(--page)]">
       <LiveRefresh tables={["events", "event_rsvps"]} />
       <Suspense fallback={<><PageTitle title="Events" /><Skeleton className="h-96" /></>}>
         <Events searchParams={searchParams} />
@@ -83,17 +83,17 @@ async function Events({ searchParams }: { searchParams: PageProps<"/events">["se
       <PageTitle
         title="Events"
         note="Career fairs, talks, build nights and hackathons from verified organizations and clubs."
-        actions={<span className="[&_button]:h-8 [&_button]:rounded-md [&_button]:px-3 [&_button]:text-[13px]"><HostMenu clubs={hostClubs} orgAdmin={isAdmin} /></span>}
+        actions={<span className="[&_button]:h-8 [&_button]:rounded-md [&_button]:px-3 [&_button]:text-[max(12px,0.8125rem)]"><HostMenu clubs={hostClubs} orgAdmin={isAdmin} /></span>}
       />
       {next && tab === "upcoming" && !topic && (
         <Link href={`/events/${next.id}`} className="group mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] transition hover:border-line-strong">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-text text-surface"><CalendarCheck className="size-4" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-medium text-muted">Up next for you{nextBadge ? ` · ${nextBadge.text}` : ""}</span>
-            <span className="mt-0.5 block truncate text-[15px] font-semibold">{next.title}</span>
-            <span className="block truncate text-[13px] text-muted"><LocalTime kind="full" value={next.starts_at} /> · {whereLabel(next)}</span>
+            <span className="mt-0.5 block truncate text-[0.9375rem] font-semibold">{next.title}</span>
+            <span className="block truncate text-[max(12px,0.8125rem)] text-muted"><LocalTime kind="full" value={next.starts_at} /> · {whereLabel(next)}</span>
           </span>
-          <span className="inline-flex items-center gap-1 text-[13px] font-medium">Details <ArrowRight className="size-4 transition group-hover:translate-x-0.5" /></span>
+          <span className="inline-flex items-center gap-1 text-[max(12px,0.8125rem)] font-medium">Details <ArrowRight className="size-4 transition group-hover:translate-x-0.5" /></span>
         </Link>
       )}
       {tab === "upcoming" && <WeekStrip now={now} events={all.filter((e) => !isOver(e, now) && (!fromClubs || (e.community_id && myClubs.has(e.community_id)))).map((e) => ({ id: e.id, starts_at: e.starts_at, going: going.has(e.id) }))} />}
@@ -106,10 +106,10 @@ async function Events({ searchParams }: { searchParams: PageProps<"/events">["se
       </div>
       {(topics.length > 1 || myClubs.size > 0) && (
         <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto">
-          <Link href={q("")} className={`inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-[12.5px] transition ${!topic && !fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>All</Link>
-          {myClubs.size > 0 && <Link href={q(topic, !fromClubs)} aria-current={fromClubs ? "true" : undefined} className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] whitespace-nowrap transition ${fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}><UsersRound className="size-3" /> From your clubs</Link>}
+          <Link href={q("")} className={`inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-[max(12px,0.7812rem)] transition ${!topic && !fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>All</Link>
+          {myClubs.size > 0 && <Link href={q(topic, !fromClubs)} aria-current={fromClubs ? "true" : undefined} className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[max(12px,0.7812rem)] whitespace-nowrap transition ${fromClubs ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}><UsersRound className="size-3" /> From your clubs</Link>}
           {topics.map((t) => (
-            <Link key={t} href={q(t, fromClubs)} className={`inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-[12.5px] whitespace-nowrap transition ${topic === t ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>
+            <Link key={t} href={q(t, fromClubs)} className={`inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-[max(12px,0.7812rem)] whitespace-nowrap transition ${topic === t ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text"}`}>
               {interests.has(t) ? "★ " : ""}{t}
             </Link>
           ))}
@@ -118,7 +118,7 @@ async function Events({ searchParams }: { searchParams: PageProps<"/events">["se
       <div className="mt-5 flex flex-col gap-3">
         {groups.map((g) => (
           <section key={g.k} aria-label={g.label || undefined} className="flex flex-col gap-3">
-            {g.label && <h2 className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-text">{g.k === "now" && <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />}{g.label} <span className="font-normal">· {g.items.length}</span></h2>}
+            {g.label && <h2 className="mt-2 flex items-center gap-2 text-[max(12px,0.8125rem)] font-semibold text-text">{g.k === "now" && <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />}{g.label} <span className="font-normal">· {g.items.length}</span></h2>}
             {g.items.map(card)}
           </section>
         ))}

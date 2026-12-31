@@ -21,8 +21,10 @@ const settled = (v) => v.evaluate((el) => new Promise((ok) => { const t = setInt
     await ben.getByRole("list", { name: "Attached" }).getByText("cube.stl").waitFor();
     await ben.getByRole("button", { name: /^Post/ }).last().click();
     await ben.getByText(NOTE).first().waitFor({ timeout: 30000 });
-    // The update's model is in the viewer straight away, with no click (like the landing page).
-    const v = ben.locator('div[aria-label="Attachments"]', { has: ben.getByRole("button", { name: /cube.stl/ }) }).first().locator("[data-model-viewer]");
+    // The model turns only once it's asked for (Josh, 2026-12-31: no 3D by default): its button opens the viewer.
+    const box = ben.locator('div[aria-label="Attachments"]', { has: ben.getByRole("button", { name: /cube.stl/ }) }).first();
+    await box.getByRole("button", { name: /cube.stl/ }).first().click();
+    const v = box.locator("[data-model-viewer]");
     await v.waitFor({ timeout: 20000 });
     await v.scrollIntoViewIfNeeded();
     const state = await settled(v);
@@ -34,19 +36,7 @@ const settled = (v) => v.evaluate((el) => new Promise((ok) => { const t = setInt
     if (state === "ready" && await v.getByRole("button", { name: "Explode" }).count()) throw new Error("a single-part model offers Explode");
   }, ben);
 
-  await step("its Build card opens the same model, and closes back to the card", async () => {
-    await go(ben, "/projects");
-    const card = ben.locator("li", { has: ben.getByRole("link", { name: "Liquid engine test stand", exact: true }) }).first();
-    if (await card.locator("[data-model-viewer]").count()) throw new Error("the model was opened before anyone asked");
-    await card.getByRole("button", { name: "View in 3D" }).click();
-    const v = card.locator("[data-model-viewer]");
-    if ((await settled(v)) === "error") throw new Error("the model couldn't be previewed on the card");
-    const size = (await v.locator("[data-model-size]").innerText()).replace(/\s+/g, " ").trim();
-    if (size !== "20 × 20 × 20 file units") throw new Error(`size reads "${size}"`);
-    await card.getByRole("button", { name: "Close 3D" }).click();
-    await card.getByRole("button", { name: "View in 3D" }).waitFor();
-  }, ben);
-
+  // Projects cards show a picture; the model itself opens on the project's page and in the Portfolio.
   await step("a build with no 3D file has no button", async () => {
     psql(`delete from public.project_files where name = 'cube.stl';`);
     await go(ben, "/projects");

@@ -8,7 +8,7 @@ export function Section({ id, hid, tone, title, lead, children }: { id?: string;
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
         <div className="mx-auto max-w-[44rem] text-center">
           <h2 id={hid} className="bw-h2">{title}</h2>
-          {lead && <p className="mx-auto mt-4 max-w-[38rem] text-[17px] leading-relaxed text-pretty text-[var(--bw-muted)]">{lead}</p>}
+          {lead && <p className="mx-auto mt-4 max-w-[38rem] text-[1.0625rem] leading-relaxed text-pretty text-[var(--bw-muted)]">{lead}</p>}
         </div>
         <div className="mt-10 md:mt-14">{children}</div>
       </div>

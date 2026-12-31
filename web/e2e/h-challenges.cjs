@@ -120,7 +120,8 @@ const { step, browser, as, go, summary } = require("./lib.cjs");
   await step("reports: Josh reports Ben's project; a Brazework admin sees it and resolves it", async () => {
     const detail = `Photos are from another team ${Date.now() % 10000}`;
     await go(josh, "/projects/p1");
-    await josh.getByRole("button", { name: "Report", exact: true }).click(); // the project's, not a post's "Report post"
+    await josh.locator("summary[aria-label='More']").click(); // small tools sit behind "…"
+    await josh.getByRole("button", { name: /^Report( this project)?$/ }).click(); // the project's, not a post's "Report post"
     const dlg = josh.getByRole("dialog", { name: "Report" });
     await dlg.getByLabel(/Fake or misleading/).check();
     await dlg.locator("#report-detail").fill(detail);

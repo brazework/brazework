@@ -41,7 +41,7 @@ export function lookAt(shots: readonly Shot[], p: number): Look {
 }
 
 /** How visible something shown from `a` to `b` is at `p`, and how far through its entrance and exit it is. */
-export function seen(p: number, a: number, b: number, soft = 0.035): { opacity: number; shift: number } {
+export function seen(p: number, a: number, b: number, soft = 0.022): { opacity: number; shift: number } {
   const i = a <= 0 ? 1 : ramp(p, a, a + soft), o = b >= 1 ? 0 : ramp(p, b - soft, b);
   return { opacity: i * (1 - o), shift: 1 - i - o };
 }

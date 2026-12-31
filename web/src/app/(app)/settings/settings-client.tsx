@@ -3,7 +3,7 @@ import { forgetMemory, type Memory } from "@/lib/ember-memory";
 import { Check, ChevronRight, Loader2, Monitor, Moon, Plug, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useState, useSyncExternalStore, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Button, Field, inputCls } from "@/components/ui";
 import { startTour } from "@/components/tour/tour-mount";
 import { ALL_TOPICS, FIELDS, TOPICS, cn, type Profile } from "@/lib/forge";
@@ -11,6 +11,8 @@ import { LINKEDIN_PLACEHOLDER, LINKEDIN_PRIVATE, LINKEDIN_WHY } from "@/lib/link
 import { gradYearOptions } from "@/lib/profile-meta";
 import { deleteAllChats } from "@/lib/copilot-chats";
 import { changePassword, deleteAccount, saveDraftReminder, saveUnsignedReminder, saveEmailAlerts, saveEmailPrefs, saveMessageSettings, saveProfileSettings, type SettingsState, unblockPerson } from "@/lib/settings";
+import { saidSaved } from "@/lib/saved-note";
+import { setFindable } from "@/lib/matching-actions";
 import { submitWithoutReset } from "@/lib/submit";
 
 const init: SettingsState = { ok: false, message: "" };
@@ -25,14 +27,46 @@ function Status({ state }: { state: SettingsState }) {
 // linkedin: the member's own LinkedIn link; undefined until supabase/linkedin-required.sql has run
 // (the field stays hidden). A working account needs one to ask someone to sign; the link is private.
 export function ProfileSettings({ profile, gradYear, canSwitch = false, linkedin, linkedinPublic }: { profile: Profile; gradYear?: number | null; canSwitch?: boolean; linkedin?: string; linkedinPublic?: boolean }) {
-  const [state, action, pending] = useActionState(saveProfileSettings, init);
+  const [state, setState] = useState<SettingsState>(init), [pending, start] = useTransition();
+  const form = useRef<HTMLFormElement>(null), kept = useRef<FormData | null>(null), late = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => { kept.current = form.current && new FormData(form.current); return () => clearTimeout(late.current); }, []);
+  const same = (a: FormData, b: FormData) => JSON.stringify([...a.entries()]) === JSON.stringify([...b.entries()]);
+  // Kept as you go: typing waits for a pause, a choice doesn't. What was there before comes back with Undo.
+  const keep = (undoing = false) => {
+    clearTimeout(late.current);
+    const f = form.current, was = kept.current;
+    if (!f || !was) return;
+    const now = new FormData(f);
+    if (same(now, was)) return;
+    if (now.getAll("interests").length < 3) return setState({ ok: false, message: "Pick at least 3 interests. Nothing is saved until you do." });
+    start(async () => {
+      const r = await saveProfileSettings(init, now);
+      setState(r.ok ? init : r);
+      if (!r.ok) return;
+      // What's stored now is what the next change is compared with.
+      for (const [to, from] of [["account_type_was", "account_type"], ["linkedin_was", "linkedin"], ["linkedin_public_was", "linkedin_public"]]) { const el = f.elements.namedItem(to); if (el instanceof HTMLInputElement) el.value = String(now.get(from) ?? ""); }
+      kept.current = new FormData(f);
+      saidSaved(undoing ? "Put back" : "Saved", undoing ? undefined : () => back(was));
+    });
+  };
+  const back = (was: FormData) => {
+    const f = form.current;
+    if (!f) return;
+    for (const el of Array.from(f.elements)) {
+      if (el instanceof HTMLInputElement && el.type === "radio") el.checked = was.get(el.name) === el.value;
+      else if (el instanceof HTMLInputElement && el.type === "checkbox") el.checked = was.get(el.name) === "on";
+      else if ((el instanceof HTMLInputElement && el.type !== "hidden") || el instanceof HTMLSelectElement) { if (el.name) el.value = String(was.get(el.name) ?? ""); }
+    }
+    setPicked(was.getAll("interests").map(String));
+    setTimeout(() => keep(true), 0);
+  };
   // Only current topics count (renamed or retired ones would be invisible yet still submitted).
   const [picked, setPicked] = useState<string[]>((profile.interests ?? []).filter((t) => ALL_TOPICS.includes(t)));
   const fieldKnown = FIELDS.includes(profile.field);
   const [group, setGroup] = useState<string>(TOPICS.find((t) => t.name === profile.field)?.name ?? TOPICS[0].name);
   const topics = TOPICS.find((t) => t.name === group)?.topics ?? [];
   return (
-    <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-5">
+    <form ref={form} onSubmit={(e) => { e.preventDefault(); keep(); }} onBlur={() => keep()} onChange={(e) => { clearTimeout(late.current); const quick = e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && ["radio", "checkbox"].includes(e.target.type)); late.current = setTimeout(() => keep(), quick ? 0 : 1200); }} aria-busy={pending || undefined} className="flex flex-col gap-5">
       {picked.map((t) => <input key={t} type="hidden" name="interests" value={t} />)}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="First name"><input name="first_name" defaultValue={profile.first_name} maxLength={80} className={inputCls} /></Field>
@@ -87,7 +121,7 @@ export function ProfileSettings({ profile, gradYear, canSwitch = false, linkedin
           {topics.map((t) => {
             const on = picked.includes(t);
             return (
-              <button key={t} type="button" aria-pressed={on} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== t) : [...p, t]))} className={cn("inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-sm transition", on ? "border-text text-text" : "border-line text-muted hover:text-text")}>
+              <button key={t} type="button" aria-pressed={on} onClick={() => { setPicked((p) => (on ? p.filter((x) => x !== t) : [...p, t])); clearTimeout(late.current); late.current = setTimeout(() => keep(), 900); }} className={cn("inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-sm transition", on ? "border-text text-text" : "border-line text-muted hover:text-text")}>
                 {on && <Check className="size-3.5" />} {t}
               </button>
             );
@@ -95,7 +129,6 @@ export function ProfileSettings({ profile, gradYear, canSwitch = false, linkedin
         </div>
       </div>
       <Status state={state} />
-      <Button type="submit" disabled={pending} className="self-start">{pending && <Loader2 className="size-4 animate-spin" />} Save profile</Button>
     </form>
   );
 }
@@ -161,20 +194,20 @@ export function MessagingSettings({ requestsOn, who }: { requestsOn: boolean; wh
   const [w, setW] = useState(who);
   const [msg, setMsg] = useState<SettingsState>(init);
   const [pending, start] = useTransition();
-  const save = (nextOn: boolean, nextWho: typeof w) => start(async () => setMsg(await saveMessageSettings(nextOn, nextWho)));
+  const save = (nextOn: boolean, nextWho: typeof w, undoing = false) => { const was = { on, w }; setOn(nextOn); setW(nextWho); start(async () => { const r = await saveMessageSettings(nextOn, nextWho); setMsg(r.ok ? init : r); if (r.ok) saidSaved(undoing ? "Put back" : "Saved", undoing ? undefined : () => save(was.on, was.w, true)); else { setOn(was.on); setW(was.w); } }); };
   const whoOpts: [typeof w, string][] = [["everyone", "Anyone on Brazework"], ["communities", "Connections and people in your clubs"], ["connections", "Connections only"]];
   return (
     <div className="flex flex-col gap-5">
-      <label className="flex items-start justify-between gap-4">
-        <span><span className="text-sm font-medium">Message requests</span><span className="block text-sm text-faint">Messages from people you&apos;re not connected with wait in a separate Requests tab.</span></span>
-        <input type="checkbox" role="switch" checked={on} disabled={pending} onChange={(e) => { setOn(e.target.checked); save(e.target.checked, w); }} className="mt-1 size-5 shrink-0 accent-[var(--text)]" />
+      <label className="st-row">
+        <span><b>Message requests</b><span>Messages from people you&apos;re not connected with wait in a separate Requests tab.</span></span>
+        <input type="checkbox" role="switch" checked={on} disabled={pending} onChange={(e) => save(e.target.checked, w)} />
       </label>
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Who can send you a request</legend>
         <div className="flex flex-col gap-2">
           {whoOpts.map(([id, label]) => (
             <label key={id} className="flex items-center gap-3 rounded-2xl border border-line px-4 py-3 text-sm has-checked:border-text">
-              <input type="radio" name="who" checked={w === id} disabled={pending} onChange={() => { setW(id); save(on, id); }} className="accent-[var(--text)]" /> {label}
+              <input type="radio" name="who" checked={w === id} disabled={pending} onChange={() => save(on, id)} className="accent-[var(--text)]" /> {label}
             </label>
           ))}
         </div>
@@ -266,21 +299,19 @@ export function AiToolsSettings({ connected, total }: { connected: number; total
 }
 
 
-// Your data: download it all, or delete your account.
-export function YourDataSettings() {
+// Your data: download it all. Deleting your account sits apart, last.
+export function DownloadData() {
+  return <><a href="/api/export" download className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm font-medium transition hover:bg-hover">Download my data</a>
+    <p className="mt-2 text-sm text-muted">A JSON file with your profile, posts, replies, projects, milestones, messages you sent, clubs, follows and saved posts, plus links to your files. Brazework never pulls records from your school. <Link href="/privacy" className="underline hover:text-text">How Brazework handles your data</Link></p></>;
+}
+export function DeleteAccount() {
   const router = useRouter();
   const [confirm, setConfirm] = useState("");
   const [state, setState] = useState<SettingsState>({ ok: false, message: "" });
   const [pending, start] = useTransition();
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <a href="/api/export" download className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm font-medium transition hover:bg-hover">Download my data</a>
-        <p className="mt-2 text-xs text-muted">A JSON file with your profile, posts, replies, projects, milestones, messages you sent, clubs, follows and saved posts, plus links to your files. Brazework never pulls records from your school. <Link href="/privacy" className="underline hover:text-text">How Brazework handles your data</Link></p>
-      </div>
-      <form className="border-t border-line pt-6" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await deleteAccount(confirm); setState(r); if (r.ok) { router.replace("/"); router.refresh(); } }); }}>
-        <div className="text-sm font-medium text-danger">Delete my account</div>
-        <p className="mt-1 text-xs text-muted">Deletes your profile, posts, replies, projects, milestones and messages, and your uploaded files. Verification records keep only an anonymous entry. Clubs you run with other members need a new owner first (Hand off). This can&apos;t be undone.</p>
+      <form onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await deleteAccount(confirm); setState(r); if (r.ok) { router.replace("/"); router.refresh(); } }); }}>
+        <p className="text-sm text-muted">Deletes your profile, posts, replies, projects, milestones and messages, and your uploaded files. Verification records keep only an anonymous entry. Clubs you run with other members need a new owner first (Hand off). This can&apos;t be undone.</p>
         <label className="mt-3 block text-xs text-muted" htmlFor="delete-confirm">Type DELETE to confirm</label>
         <div className="mt-1 flex flex-wrap gap-2">
           <input id="delete-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className="h-10 w-40 rounded-lg border border-line bg-surface-2 px-3 text-sm" />
@@ -288,7 +319,6 @@ export function YourDataSettings() {
         </div>
         {state.message && <p role="status" className={state.ok ? "mt-2 text-sm text-ok" : "mt-2 text-sm text-danger"}>{state.message}</p>}
       </form>
-    </div>
   );
 }
 
@@ -301,50 +331,28 @@ const ALERT_KINDS: { key: keyof EmailAlerts; title: string; desc: string }[] = [
 ];
 
 export function EmailSettings({ weekly, alerts, dailyDrafts, unsignedWeekly }: { weekly: boolean; alerts?: EmailAlerts; dailyDrafts?: boolean; unsignedWeekly?: boolean }) {
-  const [on, setOn] = useState(weekly);
-  const [unsigned, setUnsigned] = useState(unsignedWeekly);
-  const [daily, setDaily] = useState(dailyDrafts);
   const [kinds, setKinds] = useState<EmailAlerts | undefined>(alerts);
-  const [msg, setMsg] = useState<SettingsState>(init);
-  const [pending, start] = useTransition();
-  const toggle = (key: keyof EmailAlerts, v: boolean) => {
-    if (!kinds) return;
-    const next = { ...kinds, [key]: v };
-    setKinds(next);
-    start(async () => setMsg(await saveEmailAlerts(next)));
-  };
+  const alert = (key: keyof EmailAlerts) => async (v: boolean) => { const next = { ...kinds!, [key]: v }; setKinds(next); return saveEmailAlerts(next); };
   return (
-    <div className="flex flex-col gap-3">
-      <label className="flex items-start justify-between gap-4">
-        <span><span className="text-sm font-medium">Your week, by email</span><span className="block text-sm text-faint">Once a week: what&apos;s waiting on you and what happened in your clubs. Never sent when there&apos;s nothing to say.</span></span>
-        <input id="email-weekly" type="checkbox" role="switch" checked={on} disabled={pending} onChange={(e) => { const v = e.target.checked; setOn(v); start(async () => setMsg(await saveEmailPrefs(v))); }} className="mt-1 size-5 shrink-0 accent-[var(--text)]" />
-      </label>
-      {unsigned !== undefined && (
-        <label className="flex items-start justify-between gap-4">
-          <span><span className="text-sm font-medium">Not signed yet, weekly</span><span className="block text-sm text-faint">Once a week, when a result you logged a few days ago still has no one asked to sign it. Never sent when there&apos;s nothing waiting.</span></span>
-          <input id="email-unsigned-weekly" type="checkbox" role="switch" checked={unsigned} disabled={pending} onChange={(e) => { const v = e.target.checked; setUnsigned(v); start(async () => setMsg(await saveUnsignedReminder(v))); }} className="mt-1 size-5 shrink-0 accent-[var(--text)]" />
-        </label>
-      )}
-      {kinds && (
-        <>
-          <p className="mt-2 text-sm text-faint">When you&apos;re away: one email at most every hour, only for what you haven&apos;t seen in the app.</p>
-          {ALERT_KINDS.map((k) => (
-            <label key={k.key} className="flex items-start justify-between gap-4">
-              <span><span className="text-sm font-medium">{k.title}</span><span className="block text-sm text-faint">{k.desc}</span></span>
-              <input id={`email-alert-${k.key}`} type="checkbox" role="switch" checked={kinds[k.key]} disabled={pending} onChange={(e) => toggle(k.key, e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--text)]" />
-            </label>
-          ))}
-        </>
-      )}
-      {daily !== undefined && (
-        <label className="mt-2 flex items-start justify-between gap-4">
-          <span><span className="text-sm font-medium">Drafts from your tools, daily</span><span className="block text-sm text-faint">Once a day, when your connected tools left something new for your record. Only counts and tool names, never what a draft says. Off unless you turn it on.</span></span>
-          <input id="email-daily-drafts" type="checkbox" role="switch" checked={daily} disabled={pending} onChange={(e) => { const v = e.target.checked; setDaily(v); start(async () => setMsg(await saveDraftReminder(v))); }} className="mt-1 size-5 shrink-0 accent-[var(--text)]" />
-        </label>
-      )}
-      <Status state={msg} />
+    <div>
+      <SwitchRow id="email-weekly" on={weekly} save={saveEmailPrefs} title="Your week, by email" desc="Once a week: what's waiting on you and what happened in your clubs. Never sent when there's nothing to say." />
+      {unsignedWeekly !== undefined && <SwitchRow id="email-unsigned-weekly" on={unsignedWeekly} save={saveUnsignedReminder} title="Not signed yet, weekly" desc="Once a week, when a result you logged a few days ago still has no one asked to sign it. Never sent when there's nothing waiting." />}
+      {kinds && ALERT_KINDS.map((k) => <SwitchRow key={k.key} id={`email-alert-${k.key}`} on={kinds[k.key]} save={alert(k.key)} title={k.title} desc={`${k.desc} At most one email an hour.`} />)}
+      {dailyDrafts !== undefined && <SwitchRow id="email-daily-drafts" on={dailyDrafts} save={saveDraftReminder} title="Drafts from your tools, daily" desc="Once a day, when your connected tools left something new for your record. Only counts and tool names, never what a draft says. Off unless you turn it on." />}
     </div>
   );
+}
+
+/** One switch: kept the moment it's flipped, back again if it couldn't be, and undone from the note. */
+function SwitchRow({ id, on: start_, save, title, desc, big }: { id: string; on: boolean; save: (v: boolean) => Promise<{ ok: boolean; message: string }>; title: string; desc: string; big?: boolean }) {
+  const [on, setOn] = useState(start_), [bad, setBad] = useState(""), [pending, start] = useTransition();
+  const flip = (v: boolean, undoing = false) => { setOn(v); setBad(""); start(async () => { const r = await save(v).catch(() => ({ ok: false, message: "That didn't save. Check your connection." })); if (!r.ok) { setOn(!v); setBad(r.message); } else saidSaved(undoing ? "Put back" : r.message || "Saved", undoing ? undefined : () => flip(!v, true)); }); };
+  return <label className="st-row" htmlFor={id}><span><b className={big ? "st-big" : undefined}>{title}</b><span>{desc}</span>{bad && <span role="alert" className="text-danger!">{bad}</span>}</span><input id={id} type="checkbox" role="switch" checked={on} disabled={pending} onChange={(e) => flip(e.target.checked)} /></label>;
+}
+
+/** The one switch for companies finding you (supabase/matches.sql). */
+export function FindableSetting({ on, address }: { on: boolean; address: string }) {
+  return <><SwitchRow id="findable" big on={on} save={setFindable} title="Companies can find you" desc="Verified companies see your name, headline and signed public results when your work fits what they need. Never your email, and nobody can write to you until you say yes." /><Link href={address} className="st-sees">See what a company sees</Link></>;
 }
 
 // What Torch remembers (supabase/ember-memory.sql): every item, in the member's words, each with Forget.

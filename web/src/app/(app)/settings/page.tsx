@@ -1,41 +1,30 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ProfileViewSharingSetting } from "./profile-view-sharing";
 import { PersonalEmailForm } from "./personal-email-form";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
+import { Skeleton } from "@/components/app/page-ui";
 import { dbFeatures } from "@/lib/db-features";
 import { listApiTokens } from "@/lib/api-tokens";
 import { isConnected } from "@/lib/tool-setup";
 import { getViewer } from "@/lib/supabase/server";
-import { AiToolsSettings, AppearanceSettings, BlockedList, EmailSettings, EmberSettings, HelpSettings, MessagingSettings, PasswordForm, ProfileSettings, YourDataSettings } from "./settings-client";
-import { OnlineStatusSetting, SettingsNav } from "./settings-nav";
+import { AiToolsSettings, AppearanceSettings, BlockedList, EmailSettings, EmberSettings, HelpSettings, FindableSetting, DeleteAccount, DownloadData, MessagingSettings, PasswordForm, ProfileSettings } from "./settings-client";
+import { OnlineStatusSetting } from "./online-setting";
+import { PlanSettings } from "./plan";
+import { plusOnSale } from "@/lib/billing";
+import { planLine, type MyPlan } from "@/lib/subscription";
+import { SettingsShell, type Group } from "./settings-shell";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <div className="mx-auto max-w-2xl lg:max-w-5xl">
-      <PageHeader title="Settings" subtitle="Your profile, how Brazework looks, who can reach you, and your account." />
+    <div className="mx-auto max-w-[var(--page)]">
+      <h1 className="sr-only">Settings</h1>
       <Suspense fallback={<Skeleton className="mt-6 h-[600px]" />}>
         <Settings />
       </Suspense>
     </div>
-  );
-}
-
-function Section({ id, title, desc, children }: { id: string; title: string; desc?: string; children: React.ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-[calc(var(--m-top)+6.5rem)] md:scroll-mt-28 lg:scroll-mt-8">
-      <Panel className="p-4 sm:p-6">
-        <header className="mb-5">
-          <h2 id={`${id}-heading`} className="text-lg font-semibold tracking-tight">{title}</h2>
-          {desc && <p className="mt-1 text-sm text-muted">{desc}</p>}
-        </header>
-        {children}
-      </Panel>
-    </section>
   );
 }
 
@@ -81,31 +70,43 @@ async function Settings() {
     return { id, name: p ? `${p.first_name} ${p.last_name}`.trim() : "Former member" };
   });
 
-  return (
-    <div className="mt-6 grid gap-5 lg:grid-cols-[218px_minmax(0,1fr)] lg:gap-7">
-      <SettingsNav email={emailOn} tools={mcpOn} />
-      <div className="min-w-0 space-y-4">
-        <Section id="profile" title="Profile" desc="What people see on your profile and posts.">
-          <div className="mb-5"><Link href="/profile" className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 text-sm font-medium transition hover:bg-hover">View your profile</Link></div>
-          <ProfileSettings profile={profile} gradYear={gradYear} canSwitch={canSwitch} linkedin={linkedin} linkedinPublic={linkedinPublic} />
-        </Section>
-        <Section id="appearance" title="Appearance" desc="Light or dark, and the colour theme."><AppearanceSettings /></Section>
-        {emailOn && <Section id="email" title="Email" desc="What Brazework sends to your inbox. Sign-in emails always come."><EmailSettings weekly={ep.data ? Boolean(ep.data.weekly_digest) : true} alerts={alerts} dailyDrafts={dailyDrafts} unsignedWeekly={unsignedWeekly} /></Section>}
-        <Section id="messaging" title="Messaging and privacy" desc="Who can contact you and what others can see."><OnlineStatusSetting />{!viewSharing.error && <div className="mt-6 border-t border-line pt-6"><ProfileViewSharingSetting enabled={viewSharing.data === true} /></div>}<div className="my-6 border-t border-line" /><MessagingSettings requestsOn={ms.data ? Boolean(ms.data.requests_on) : true} who={(ms.data?.who_can_message as "everyone" | "communities" | "connections") ?? "everyone"} /></Section>
-        <Section id="blocked" title="Blocked people" desc="People who can't message you or see your activity."><BlockedList people={blocked} /></Section>
-        <Section id="ember" title="Torch and your data" desc="What your AI agent can see, what it can do, and your chats with it."><EmberSettings saving={saving} chats={chatCount.count ?? 0} memories={memories} /></Section>
-        {mcpOn && <Section id="ai-tools" title="Your tools" desc="Use your Brazework from Claude Code, Cursor, Codex and other AI tools."><AiToolsSettings connected={tokens.filter((t) => !t.revoked_at && isConnected(t)).length} total={tokens.filter((t) => !t.revoked_at).length} /></Section>}
-        <Section id="account" title="Account" desc="Your sign-in email, password and session.">
-          <p className="text-sm text-muted">Signed in as <span className="text-text">{user.email}</span></p>
-          {(await supabase.rpc("is_school_email", { p_email: user.email ?? "" })).data === true && <PersonalEmailForm student={profile.account_type === "student"} />}
-          <PasswordForm />
-          <form action="/auth/signout" method="post" className="mt-6 border-t border-line pt-6">
-            <button className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm transition hover:bg-hover">Log out</button>
-          </form>
-        </Section>
-        <Section id="data" title="Your data" desc="Download everything you've put on Brazework, or delete your account."><YourDataSettings /></Section>
-        <Section id="help" title="Help" desc="Tours, what's new, and how to reach us."><HelpSettings /></Section>
-      </div>
-    </div>
-  );
+  const f = await dbFeatures();
+  const [{ data: findable }, { data: runs }] = await Promise.all([
+    f.matches ? supabase.from("match_settings").select("findable").eq("uid", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("organization_admins").select("organizations!inner(name)").eq("uid", user.id).limit(1),
+  ]);
+  const [{ data: plan }, { data: plus }] = f.money ? await Promise.all([supabase.from("member_plans").select("*").eq("user_id", user.id).maybeSingle(), supabase.rpc("has_plus")]) : [{ data: null }, { data: false }];
+  const planRow = plan as (MyPlan & { customer_ref?: string }) | null, said = planLine(planRow, plus === true);
+  const org = (runs?.[0] as unknown as { organizations: { name: string } | { name: string }[] } | undefined)?.organizations, company = (Array.isArray(org) ? org[0] : org)?.name ?? null;
+  const school = (await supabase.rpc("is_school_email", { p_email: user.email ?? "" })).data === true;
+  const groups: Group[] = [
+    { id: "you", parts: [
+      { id: "profile", title: "Profile", desc: "What people see on your portfolio and posts.", words: "name headline studying working linkedin field graduation year interests topics", node: <ProfileSettings profile={profile} gradYear={gradYear} canSwitch={canSwitch} linkedin={linkedin} linkedinPublic={linkedinPublic} /> },
+      { id: "appearance", title: "Light or dark", words: "appearance theme colour color mode", node: <AppearanceSettings /> },
+      { id: "help", title: "Help", words: "tour support contact", node: <HelpSettings /> },
+    ] },
+    { id: "found", parts: [
+      ...(f.matches ? [{ id: "companies", title: "Companies", words: "findable matches hiring recruiters jobs visible", node: <FindableSetting on={!!(findable as { findable: boolean } | null)?.findable} address="/opportunities" /> }] : []),
+      { id: "privacy", title: "What others see", words: "online status dot profile views viewers private", node: <><OnlineStatusSetting />{!viewSharing.error && <ProfileViewSharingSetting enabled={viewSharing.data === true} />}</> },
+      { id: "messaging", title: "Who can write to you", words: "messaging messages requests chats privacy", node: <MessagingSettings requestsOn={ms.data ? Boolean(ms.data.requests_on) : true} who={ms.data?.who_can_message ?? "everyone"} /> },
+      { id: "blocked", title: "Blocked people", desc: "They can't message you or see your activity.", words: "block unblock", node: <BlockedList people={blocked} /> },
+    ] },
+    { id: "tools", parts: [
+      ...(mcpOn ? [{ id: "ai-tools", title: "Your tools", desc: "Claude Code, Cursor, Codex and GitHub leave drafts for your record. You approve each one.", words: "ai mcp claude cursor codex github connect integrations api token", node: <AiToolsSettings connected={tokens.filter((t) => !t.revoked_at && isConnected(t)).length} total={tokens.filter((t) => !t.revoked_at).length} /> }] : []),
+      { id: "ember", title: "Torch", desc: "What it can see, what it can do, and your chats with it.", words: "ai agent memory remembers chats delete data", node: <EmberSettings saving={saving} chats={chatCount.count ?? 0} memories={memories} /> },
+    ] },
+    ...(f.money ? [{ id: "plan" as const, parts: [{ id: "plus", title: said.title, words: "plan plus billing pay payment card receipt invoice cancel refund upgrade subscription", node: <PlanSettings line={said.line} alert={said.alert} plus={said.title === "Plus"} canManage={!!planRow?.customer_ref} onSale={plusOnSale()} /> }] }] : []),
+    ...(emailOn ? [{ id: "notifications" as const, parts: [{ id: "email", title: "Email", words: "notifications alerts digest weekly daily inbox", node: <EmailSettings weekly={ep.data ? Boolean(ep.data.weekly_digest) : true} alerts={alerts} dailyDrafts={dailyDrafts} unsignedWeekly={unsignedWeekly} /> }] }] : []),
+    { id: "security", parts: [
+      { id: "account", title: "Sign-in", words: "account email password log out session", node: <>
+        <p className="text-sm text-muted">Signed in as <span className="text-text">{user.email}</span></p>
+        {school && <PersonalEmailForm student={profile.account_type === "student"} />}
+        <PasswordForm />
+        <form action="/auth/signout" method="post" className="mt-6 border-t border-line pt-6"><button className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm transition hover:bg-hover">Log out</button></form>
+      </> },
+      { id: "data", title: "Your data", words: "download export copy privacy", node: <DownloadData /> },
+      { id: "delete", title: "Delete my account", words: "close remove leave", apart: true, node: <DeleteAccount /> },
+    ] },
+  ];
+  return <SettingsShell groups={groups} company={company} />;
 }

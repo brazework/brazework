@@ -42,7 +42,11 @@ insert into allowed values
   ('class_plan_preview'), ('answer_class_plan'),
   -- An introduction a member sent to a company (career.sql, step 133): read and answered with no account. The
   -- link's own secret is the only key, and it gives back a company name, a first name and whether it was answered.
-  ('career_intro_for'), ('open_career_intro'), ('answer_career_intro');
+  ('career_intro_for'), ('open_career_intro'), ('answer_career_intro'),
+  -- A portfolio its owner made public, and the files they chose to lead with (portfolio.sql, step 135).
+  ('public_portfolio'), ('portfolio_file'),
+  -- A card's link (work-cards.sql): only a card that's on, by its unguessable id, and only what's public already.
+  ('work_card'), ('card_file'), ('saw_card');
 
 select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as extra from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype

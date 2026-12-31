@@ -38,7 +38,7 @@ async function Proof({ params }: { params: PageProps<"/p/[id]">["params"] }) {
       <section className="mt-16 flex flex-1 flex-col items-start">
         <h1 className="text-3xl font-semibold tracking-tight">This proof isn&apos;t shared</h1>
         <p className="mt-3 max-w-md text-muted">Its owner stopped sharing it, or the link is wrong.</p>
-        <Link href="/" prefetch={false} className="mt-8 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90">See what Brazework is</Link>
+        <Link href="/" prefetch={false} className="mt-8 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">See what Brazework is</Link>
       </section>
     );
   }
@@ -52,7 +52,7 @@ async function Proof({ params }: { params: PageProps<"/p/[id]">["params"] }) {
         <div className="p-6 sm:p-8">
           <p className="text-sm text-muted">{p.project}</p>
           <h1 className="mt-2 text-[clamp(1.75rem,5vw,2.5rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance">{p.title}</h1>
-          {p.detail && <p className="mt-3 text-[15px] leading-relaxed text-text-2">{p.detail}</p>}
+          {p.detail && <p className="mt-3 text-[0.9375rem] leading-relaxed text-text-2">{p.detail}</p>}
           <p className={`mt-6 inline-flex max-w-full items-start gap-2 rounded-xl px-3 py-2 text-sm font-medium ${signed ? "bg-[color-mix(in_oklab,var(--ok)_13%,transparent)] text-ok" : waiting ? "bg-surface-2 text-text-2" : "bg-[color-mix(in_oklab,var(--info)_13%,transparent)] text-info"}`}>
             {signed ? <BadgeCheck className="mt-0.5 size-4 shrink-0" /> : waiting ? <Clock className="mt-0.5 size-4 shrink-0" /> : <GitMerge className="mt-0.5 size-4 shrink-0" />}
             <span>{proofBadge(p)}</span>
@@ -78,7 +78,7 @@ async function Proof({ params }: { params: PageProps<"/p/[id]">["params"] }) {
       <section className="mt-auto pt-12">
         <h2 className="text-xl font-semibold tracking-tight">Built something? Put it on the record.</h2>
         <p className="mt-2 text-muted">Brazework is the record of your work, signed by the people who saw it. Free for everyone who builds.</p>
-        <Link href="/signup" prefetch={false} className="mt-5 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90">Start your record</Link>
+        <Link href="/signup" prefetch={false} className="mt-5 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">Start your record</Link>
       </section>
     </>
   );

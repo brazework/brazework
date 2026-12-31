@@ -18,7 +18,7 @@ function PlaceTabsRow({ place, active, badges, parts }: { place: PlaceId; active
         const count = t.badge ? badges?.[t.badge] ?? 0 : 0;
         return (
           <Link key={t.id} href={t.href} data-tour={t.tour} aria-current={on ? "page" : undefined}
-            className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] whitespace-nowrap transition", on ? "bg-raised font-medium text-text" : "text-muted hover:bg-hover hover:text-text")}>
+            className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[max(12px,0.8125rem)] whitespace-nowrap transition", on ? "bg-raised font-medium text-text" : "text-muted hover:bg-hover hover:text-text")}>
             {t.label}
             {count > 0 && <span className="rounded bg-accent px-1 font-mono text-[10px] leading-4 text-on-accent tabular-nums">{count > 99 ? "99+" : count}</span>}
           </Link>
@@ -32,5 +32,6 @@ function PlaceTabsRow({ place, active, badges, parts }: { place: PlaceId; active
 // pages. Your profile, Progress and Chats draw their own bar, with the same tabs in it.
 export function PlaceTabs({ badges, parts }: { badges?: Partial<Badges>; parts?: Partial<Parts> }) {
   const at = placeTabsFor(usePathname());
-  return at ? <PlaceTabsRow place={at.place.id} active={at.active} badges={badges} parts={parts} /> : null;
+  // Home and Torch are both in the bar at the foot of a phone, and Notifications is the bell: no second row for them.
+  return at && at.place.id !== "home" ? <PlaceTabsRow place={at.place.id} active={at.active} badges={badges} parts={parts} /> : null;
 }

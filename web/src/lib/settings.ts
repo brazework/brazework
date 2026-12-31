@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { cancelNow } from "@/lib/subscription-sync";
 import { z } from "zod";
 import { ALL_TOPICS, EMAIL_RE, FIELDS, friendlyError } from "@/lib/forge";
 import { env } from "@/lib/env";
@@ -148,8 +149,15 @@ export async function deleteAccount(confirm: string): Promise<SettingsState> {
   // projects you own, and teammates' uploads in them, are deleted with the account.
   const admin = createAdminClient();
   const gathered = admin ? await gatherAccountFiles(admin, user.id) : null;
+  const { data: plan } = await supabase.from("member_plans").select("provider_ref, status").eq("user_id", user.id).maybeSingle();
   const { error } = await supabase.rpc("delete_my_account", { p_confirm: confirm });
   if (error) return { ok: false, message: error.code === "P0001" ? error.message : friendlyError(error) };
+  // Nobody keeps paying for an account that's gone. If Stripe can't be reached now, the next event about it ends it (lib/subscription-sync.ts).
+  const sub = plan as { provider_ref: string; status: string } | null;
+  if (sub && sub.status !== "canceled" && !(await cancelNow(sub.provider_ref))) {
+    console.error(`deleteAccount: a subscription is still running after the account was deleted (${sub.provider_ref})`);
+    await admin?.from("admin_queue").insert({ kind: "sales", subject_id: sub.provider_ref, detail: `An account was deleted but its Plus subscription couldn't be ended. End ${sub.provider_ref} in Stripe today.` });
+  }
   if (!admin || !gathered) console.error(`deleteAccount ${user.id}: no service key, so the account's files were left in Storage`);
   else {
     const failed = await removeAccountFiles(admin, gathered.files);

@@ -60,8 +60,17 @@ async function go(page, path) {
   await page.goto(BASE + path, { waitUntil: "networkidle" });
   await page.waitForFunction(() => { const el = document.querySelector("main input, main textarea, main button"); return !el || Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 15000 }).catch(() => {});
 }
+// On your own Portfolio the wall leads, and the tools for each project and result are under it, folded.
+async function openEdit(page) {
+  // The Portfolio folds (edit-fold.tsx): the editing one is #edit-work; the signed results fold comes first on the page now.
+  const fold = (await page.locator("#edit-work").count()) ? page.locator("#edit-work") : page.locator(".sa-edit").first();
+  if (!(await fold.count()) || (await fold.evaluate((d) => d.open))) return;
+  await hydrated(fold.locator("> summary"));
+  await fold.locator("> summary").click();
+}
 // Open every folded milestone log on a profile (FIX-240), for steps that check what's inside one.
 async function openLogs(page) {
+  await openEdit(page);
   const shut = page.locator("[data-milestone-log] > button[aria-expanded='false']");
   for (let n = await shut.count(); n > 0; n--) { await shut.first().click(); }
 }
@@ -92,4 +101,11 @@ async function toSignup(page) {
   await page.getByRole("heading", { name: "Create your account" }).waitFor({ timeout: 20000 });
   await hydrated(page.locator('input[name="email"]'));
 }
-module.exports = { toSignup, openTools, BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };
+// Settings save by themselves: a note says so, with Undo.
+async function saved(page) { await page.locator(".st-note").getByText(/saved|on|off/i).first().waitFor({ timeout: 15000 }); await page.waitForTimeout(700); }
+// A 3D part turns only once it's asked for (Josh, 2026-12-31): its file button opens the viewer. Nothing to click = already open.
+async function openModel(scope) {
+  const b = scope.getByRole("button", { name: /\.(stl|step|stp|glb|gltf|3mf|obj)\b/i }).first();
+  if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); }
+}
+module.exports = { openModel, saved, toSignup, openTools, openEdit, BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };

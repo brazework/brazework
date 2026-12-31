@@ -3,7 +3,7 @@ import { proofSource } from "@/lib/proof-source";
 import { localDay } from "@/lib/local-day";
 import { ProofPicker } from "@/components/projects/proof-picker";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Check, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Plus, QrCode, Scale, Send, Share2, Trash2, UserRound, Users, X, XCircle } from "lucide-react";
+import { BadgeCheck, Check, ChevronDown, Clock, ExternalLink, Eye, EyeOff, Flag, GitMerge, Loader2, Pencil, Plus, QrCode, Scale, Send, Share2, Trash2, UserRound, Users, X, XCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
@@ -17,12 +17,13 @@ import { mediaUrl } from "@/lib/media";
 import { anchoredMilestone, latestSigned, logFolds, logSummary, milestoneAnchor } from "@/lib/milestone-log";
 import { signerNote } from "@/lib/signers";
 import { LINKEDIN_PLACEHOLDER, LINKEDIN_PRIVATE, LINKEDIN_WHY } from "@/lib/linkedin";
-import { addMilestone, addMilestoneEvidence, disputeMilestone, removeMilestone, setMilestoneVisible, setUnsignedShown, shareMilestone, type EvidenceItem, type MilestoneState } from "@/lib/milestones";
-import { approvedLine } from "@/lib/backing";
+import { addMilestone, addMilestoneEvidence, disputeMilestone, editMilestone, removeMilestone, setMilestoneVisible, setUnsignedShown, shareMilestone, type EvidenceItem, type MilestoneState } from "@/lib/milestones";
+import { approvedLine, backedWhat } from "@/lib/backing";
 import { proofPostText, proofUrl, shareLinks } from "@/lib/proof-card";
 import { PublicLine } from "./public-line";
 import { VerifyLinkDialog } from "./verify-link";
 import { WelcomeNext } from "./welcome-next";
+import { TorchCheck, type CheckRow } from "@/components/torch/check/torch-check";
 import { submitWithoutReset } from "@/lib/submit";
 import { RELATIONSHIPS } from "@/lib/vouch-email";
 
@@ -35,6 +36,8 @@ export type Milestone = {
   vouched_by?: string;
   // With supabase/backed.sql: what GitHub backs (one row, or none).
   milestone_backings?: Backing | Backing[] | null;
+  // With supabase/torch-checks.sql: what Torch saw in the evidence (one row, or none).
+  torch_checks?: CheckRow | CheckRow[] | null;
   // With supabase/proof-cards.sql: when the member shared it as a public link (/p/<id>), or null.
   shared_at?: string | null;
   // With supabase/redacted-proof.sql: the one line other members see for private signed work (owner only).
@@ -51,7 +54,6 @@ export type Backing = { kind: "commit" | "pull_request" | "release"; repo_full_n
 const hasProof = (m: Milestone) => !!m.evidence || !!m.evidence_items?.some((e) => e.url || e.path);
 const backingOf = (m: Milestone): Backing | null => (Array.isArray(m.milestone_backings) ? m.milestone_backings[0] ?? null : m.milestone_backings ?? null);
 // "PR #12 in bencho/test-stand": what was checked, in a few words.
-const backedWhat = (b: Backing) => `${b.kind === "commit" ? `Commit ${b.ref.slice(0, 7)}` : b.kind === "pull_request" ? `PR #${b.ref}` : `Release ${b.ref}`} in ${b.repo_full_name}`;
 // `signers`: the officers who could sign your work there (lib/signers.ts); undefined when not loaded.
 export type Club = { id: string; name: string; signers?: string[] };
 
@@ -67,6 +69,8 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
   const [disputing, setDisputing] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [linking, setLinking] = useState<string | null>(null);
+  // Editing one that isn't signed yet (edit-milestone.sql): its words, detail and day, in place.
+  const [editing, setEditing] = useState<{ id: string; title: string; detail: string; on: string } | null>(null);
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const [adding, setAdding] = useState<string | null>(null);
@@ -74,7 +78,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
   const [askedHere, setAskedHere] = useState<Set<string>>(new Set());
   const [evidenceDraft, setEvidenceDraft] = useState("");
   const [addPending, startAdd] = useTransition();
-  const [, start] = useTransition();
+  const [pending, start] = useTransition();
   const shown = items.filter((m) => !gone.has(m.id)).map((m) => ({ ...m, ...patch[m.id] }));
   // Logged by whoever's looking: only they can ask about it, add to it, show or hide it, or remove it.
   const mine = (m: Milestone) => (viewer && m.owner_id ? m.owner_id === viewer : own);
@@ -92,7 +96,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
   // One result, one status line, one thing to do. The proof is under it, and every other tool is behind "⋯".
   return (
     <ol className="mt-5 flex flex-col divide-y divide-line border-y border-line">
-      {msg && <li className="py-3 text-[14px] text-muted" role="status">{msg}</li>}
+      {msg && <li className="py-3 text-[max(13px,0.875rem)] text-muted" role="status">{msg}</li>}
       <AnimatePresence initial={false}>
         {shown.map((m) => {
           const b = m.status !== "revoked" ? backingOf(m) : null;
@@ -101,7 +105,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
           const photos = (m.evidence_items ?? []).filter((e) => e.path && e.type === "image");
           const videos = (m.evidence_items ?? []).filter((e) => e.path && e.type === "video");
           const links = (m.evidence_items ?? []).filter((e) => e.url && e.url !== m.evidence);
-          const chip = "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] text-text-2 transition hover:border-line-strong hover:text-text";
+          const chip = "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[max(12px,0.8125rem)] text-text-2 transition hover:border-line-strong hover:text-text";
           return (
           <motion.li key={m.id} id={milestoneAnchor(m.id)} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="relative flex scroll-mt-24 items-start gap-3.5 py-5 has-[[data-tools-open]]:z-20">
             {/* Colour is only ever proof: the green seal is signed, blue is GitHub, a dashed ring waits. */}
@@ -114,9 +118,18 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                 : <XCircle className="size-6 text-danger" />}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[17px] leading-snug font-medium tracking-[-0.012em] text-pretty">{m.title}</div>
-              {m.detail && <p className="mt-1 max-w-[62ch] text-[15px] leading-relaxed text-text-2">{m.detail}</p>}
-              <p className="mt-1.5 text-[14px] leading-relaxed">
+              {editing?.id === m.id ? (
+                <form className="flex max-w-[62ch] flex-col gap-2" onSubmit={(e) => { e.preventDefault(); const d = editing; start(async () => { const r = await editMilestone(d.id, { title: d.title, detail: d.detail, achievedOn: d.on }); setMsg(r.message); if (r.ok) setEditing(null); }); }}>
+                  <input value={editing.title} maxLength={140} required aria-label="What was done" className={inputCls} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+                  <textarea value={editing.detail} maxLength={600} rows={2} aria-label="Detail" placeholder="A line of detail, if it helps" className={inputCls} onChange={(e) => setEditing({ ...editing, detail: e.target.value })} />
+                  <div className="flex flex-wrap items-center gap-2"><input type="date" value={editing.on} max={localDay()} required aria-label="The day it happened" className={cn(inputCls, "w-auto")} onChange={(e) => setEditing({ ...editing, on: e.target.value })} />
+                    <Button type="submit" disabled={pending}>Save</Button><Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></div>
+                </form>
+              ) : <>
+              <div className="text-[1.0625rem] leading-snug font-medium tracking-[-0.012em] text-pretty">{m.title}</div>
+              {m.detail && <p className="mt-1 max-w-[62ch] text-[0.9375rem] leading-relaxed text-text-2">{m.detail}</p>}
+              </>}
+              <p className="mt-1.5 text-[max(13px,0.875rem)] leading-relaxed">
                 {m.status === "verified" && m.vouched_by && <span className="font-medium text-ok">Signed by {m.vouched_by}{m.reviewed_at ? `, ${date(m.reviewed_at)}` : ""}</span>}
                 {m.status === "verified" && !m.vouched_by && <span className="font-medium text-ok">Verified{m.reviewer_name ? ` by ${m.reviewer_name}` : ""}{m.reviewer_role ? ` (${m.reviewer_role})` : ""}{m.community_name && <>, {m.community_id ? <Link href={`/c/${m.community_id}`} className="hover:underline">{m.community_name}</Link> : m.community_name}</>}{m.reviewed_at ? `, ${date(m.reviewed_at)}` : ""}</span>}
                 {m.status === "pending" && <span data-waiting className="font-medium text-wait">{m.community_id ? `Waiting for ${m.community_name}` : "Waiting for a signature"}</span>}
@@ -127,22 +140,24 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                 {m.status === "revoked" && <span className="text-danger">Revoked by {m.community_name}</span>}
                 {m.status === "disputed" && <span className="text-muted">Disputed, {m.escalated ? "with Brazework admins" : "with the club's owner"}</span>}
                 {/* The day it was signed is the date that counts; anything else shows the day it happened. */}
-                {!(m.status === "verified" && m.reviewed_at) && <span className="text-muted">, {day(m.achieved_on)}</span>}
+                {!(m.status === "verified" && m.reviewed_at) && <span className="text-muted">{m.status === "logged" && b ? "" : ", "}{day(m.achieved_on)}</span>}
                 {canShow && m.private && <span className="text-muted">. Only you can see this.</span>}
               </p>
               {/* Backed by data, never "verified": a different colour, the word "Backed", and what was checked. */}
               {b && (
                 <a href={b.url} target="_blank" rel="noopener noreferrer" data-backed title={`Checked with GitHub on ${date(b.checked_at)}: made by this member's own GitHub account.${approvedLine(b) ? " A reviewer approved this pull request on GitHub; that isn't a signature given to Brazework." : ""}`}
-                  className="mt-1 inline-block max-w-full text-[14px] font-medium text-info hover:underline">
+                  className="mt-1 inline-block max-w-full text-[max(13px,0.875rem)] font-medium text-info hover:underline">
                   <GitMerge className="mr-1.5 inline size-4 align-[-3px]" />Backed by GitHub · {backedWhat(b)}{approvedLine(b) && <span data-approved> · {approvedLine(b)}</span>}
                 </a>
               )}
-              {refused(m.status) && m.review_note && <p className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-text-2">&ldquo;{m.review_note}&rdquo;</p>}
-              {m.status === "revoked" && m.revoked_reason && <p className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-text-2">&ldquo;{m.revoked_reason}&rdquo;</p>}
+              {/* Torch reads the evidence and says what it saw (torch-checks.sql). It checks; a person signs. */}
+              {m.torch_checks !== undefined && m.status !== "revoked" && m.status !== "disputed" && <TorchCheck id={m.id} row={m.torch_checks} own={mine(m)} hasProof={hasProof(m)} waiting={m.status === "pending"} shots={[...photos.slice(0, 3).map((e, i) => ({ src: mediaUrl(e.path!), label: `Photo ${i + 1}` })), ...[m.evidence, ...links.map((e) => e.url!)].filter(Boolean).slice(0, 3).map((u) => ({ src: "", label: proofSource(u!)?.label ?? "Link", href: u! }))]} />}
+              {refused(m.status) && m.review_note && <p className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[max(13px,0.875rem)] text-text-2">&ldquo;{m.review_note}&rdquo;</p>}
+              {m.status === "revoked" && m.revoked_reason && <p className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[max(13px,0.875rem)] text-text-2">&ldquo;{m.revoked_reason}&rdquo;</p>}
 
               {/* The proof: photos as photos, everything else as a link that says what it is. */}
               {photos.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div data-proof-media className="mt-3 flex flex-wrap gap-2">
                   {photos.slice(0, 4).map((e, i) => (
                     <a key={e.path} href={mediaUrl(e.path!)} target="_blank" rel="noopener noreferrer" aria-label={`Photo ${i + 1} of ${m.title}`} className="block overflow-hidden rounded-xl border border-line bg-surface-2">
                       <Image src={mediaUrl(e.path!)} alt="" width={288} height={224} sizes="144px" className="h-28 w-36 object-cover" />
@@ -166,7 +181,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                 </div>
               )}
               {/* Proof without revealing (redacted-proof.sql): one public line for private signed work. */}
-              {mine(m) && m.status === "verified" && (m.private || projectPrivate) && m.public_line !== undefined && <div className="mt-3 text-[14px]"><PublicLine id={m.id} line={m.public_line} /></div>}
+              {mine(m) && m.status === "verified" && (m.private || projectPrivate) && m.public_line !== undefined && <div className="mt-3 text-[max(13px,0.875rem)]"><PublicLine id={m.id} line={m.public_line} /></div>}
               {adding === m.id && (
                 <form className="mt-3 flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); addEvidence(m); }}>
                   <div className="flex flex-wrap gap-2">
@@ -175,7 +190,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
                     <Button type="submit" disabled={addPending || !evidenceDraft.trim()}>{addPending && <Loader2 className="size-4 animate-spin" />} Add</Button>
                     <Button type="button" variant="ghost" onClick={() => setAdding(null)}>Cancel</Button>
                   </div>
-                  {m.status === "verified" && <p className="text-[13px] text-muted">It&apos;s already signed: the signature stays, and this shows as added after signing.</p>}
+                  {m.status === "verified" && <p className="text-[max(12px,0.8125rem)] text-muted">It&apos;s already signed: the signature stays, and this shows as added after signing.</p>}
                 </form>
               )}
               {/* Whoever logged it asks, even a teammate on a project they don't own (BRA-110). */}
@@ -196,6 +211,7 @@ export function MilestoneTimeline({ items, own, projectPrivate = false, professi
               ))}
             </div>
             <ToolMenu label={`More for ${m.title}`} className="-mt-1.5 -mr-1.5" tools={[
+              mine(m) && ["draft", "logged", "pending"].includes(m.status) && { label: "Edit", icon: <Pencil />, run: () => setEditing({ id: m.id, title: m.title, detail: m.detail ?? "", on: m.achieved_on.slice(0, 10) }) },
               canAddEvidence(m) && { label: "Add evidence", icon: <Plus />, run: () => { setAdding(m.id); setEvidenceDraft(""); } },
               // Résumé verify link (verify-links.sql): a public page and QR code for a signed, public milestone.
               mine(m) && m.status === "verified" && m.private === false && { label: "LinkedIn & verify link", icon: <QrCode />, run: () => setLinking(m.id) },
@@ -249,13 +265,13 @@ export function MilestoneLog({ items, own, projectPrivate = false, professional 
         <div data-log-latest className="flex items-start gap-3.5 border-t border-line pt-5 pb-1 print:hidden">
           <Seal size={24} className="mt-px shrink-0" />
           <div className="min-w-0">
-            <p className="text-[17px] leading-snug font-medium tracking-[-0.012em] text-pretty">{top.title}</p>
-            <p className="mt-1.5 text-[14px] font-medium text-ok">{top.vouched_by ? `Signed by ${top.vouched_by.split(",")[0]}` : `Verified by ${top.reviewer_name ? `${top.reviewer_name}, ` : ""}${top.community_name}`}</p>
+            <p className="text-[1.0625rem] leading-snug font-medium tracking-[-0.012em] text-pretty">{top.title}</p>
+            <p className="mt-1.5 text-[max(13px,0.875rem)] font-medium text-ok">{top.vouched_by ? `Signed by ${top.vouched_by.split(",")[0]}` : `Verified by ${top.reviewer_name ? `${top.reviewer_name}, ` : ""}${top.community_name}`}</p>
           </div>
         </div>
       )}
       <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}
-        className="-ml-2.5 mt-2 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full px-2.5 text-left text-[14px] text-text-2 transition hover:bg-hover hover:text-text print:hidden">
+        className="-ml-2.5 mt-2 inline-flex min-h-9 max-w-full items-center gap-2 rounded-full px-2.5 text-left text-[max(13px,0.875rem)] text-text-2 transition hover:bg-hover hover:text-text print:hidden">
         <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} />
         <span suppressHydrationWarning>{logSummary(items, undefined, own)}</span>
         <span className="sr-only">{open ? ", hide the log" : ", show the log"}</span>
@@ -297,7 +313,7 @@ function ShareProof({ m, onClose, onChange }: { m: Milestone; onClose: () => voi
         {!m.shared_at ? (
           <>
             <p className="text-sm leading-relaxed text-text-2">Anyone with the link sees this result, your name and headline, and {m.status === "verified" ? "who signed it" : m.status === "pending" ? "that it's waiting for a signature (once it's signed, the same link shows who signed it)" : "what GitHub checked"}. It also shows on your profile. You can stop sharing at any time.</p>
-            <button type="button" disabled={pending} onClick={() => set(true)} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{pending ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />} Create link</button>
+            <button type="button" disabled={pending} onClick={() => set(true)} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90 disabled:opacity-60">{pending ? <Loader2 className="size-4 animate-spin" /> : <Share2 className="size-4" />} Create link</button>
           </>
         ) : (
           <>
@@ -335,7 +351,7 @@ const initial: MilestoneState = { ok: false, message: "" };
 // `startOpen`: the
 // form opens on arrival, from Home's "Ask for a signature" (/ask, BRA-103).
 const noStore = () => () => {};
-export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, startOpen = false, showUnsigned = false }: { projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; startOpen?: boolean; showUnsigned?: boolean }) {
+export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, startOpen = false, showUnsigned = false, startWith = "", startDetail = "", saw = "" }: { /** Their own words for a result, already in the title: "Get it signed". */ startWith?: string; startDetail?: string; /** Who they wrote saw it: the form starts on asking them. */ saw?: string; projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; startOpen?: boolean; showUnsigned?: boolean }) {
   // Opened after the page mounts, not on the server: the form's date is the member's own day, which the
   // server (in UTC) doesn't know (BRA-106).
   const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
@@ -345,11 +361,11 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
   const [sent, setSent] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-[14px] font-medium transition hover:bg-hover">
+      <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-[max(13px,0.875rem)] font-medium transition hover:bg-hover">
         {sent && <Celebrate pieces={16} />}
-        <Flag className="size-4" /> Add milestone
+        <Flag className="size-4" /> {startWith ? "Get it signed" : "Add milestone"}
       </button>
-      {shown && <MilestoneDialog projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} showUnsigned={showUnsigned} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
+      {shown && <MilestoneDialog startWith={startWith} startDetail={startDetail} saw={saw} projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} showUnsigned={showUnsigned} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
     </>
   );
 }
@@ -360,24 +376,24 @@ type By = "club" | "vouch" | "data" | "later";
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
 
 // `showUnsigned`: unsigned-shown.sql has run, so "Just log it" can show it now, as not signed (BRA-112).
-function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, showUnsigned, onClose, onSent }: { projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; showUnsigned: boolean; onClose: () => void; onSent: () => void }) {
+function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, field, professional, showUnsigned, startWith = "", startDetail = "", saw = "", onClose, onSent }: { startWith?: string; startDetail?: string; saw?: string; projectId: string; projectTitle: string; clubs: Club[]; vouches: boolean; backing: boolean; field?: string | null; professional: boolean; showUnsigned: boolean; onClose: () => void; onSent: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState(addMilestone, initial);
   // Asking stays the default: it signs best while the work is fresh. With nobody to ask, just log it.
-  const [by, setBy] = useState<By>(clubs.length ? "club" : vouches ? "vouch" : "later");
+  const [by, setBy] = useState<By>(saw && vouches ? "vouch" : clubs.length ? "club" : vouches ? "vouch" : "later");
   // Who can sign in the chosen club, said before you ask (not as an error after).
   const [clubId, setClubId] = useState(clubs[0]?.id ?? "");
   const club = clubs.find((c) => c.id === clubId);
   const note = club?.signers ? signerNote(club.name, club.signers) : null;
   const today = localDay();
   // What the preview draws, as it's typed. The inputs themselves stay uncontrolled: the form posts them.
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(startWith);
   const [when, setWhen] = useState(today);
   const [links, setLinks] = useState<string[]>([]);
   const [mediaCount, setMediaCount] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [email, setEmail] = useState("");
-  const [rel, setRel] = useState<keyof typeof RELATIONSHIPS>(professional ? "manager" : "professor");
+  const [rel, setRel] = useState<keyof typeof RELATIONSHIPS>(saw ? "other" : professional ? "manager" : "professor");
   useEffect(() => { ref.current?.showModal(); }, []);
   // Sent: say who was asked, then close on its own (or on Done).
   useEffect(() => {
@@ -392,7 +408,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
   const done = state.ok;
 
   const later = by === "later";
-  const who = by === "club" ? club?.name ?? "your club" : by === "vouch" ? (email.trim() || "someone who saw it") : later ? "you" : "GitHub";
+  const who = by === "club" ? club?.name ?? "your club" : by === "vouch" ? (email.trim() || saw || "someone who saw it") : later ? "you" : "GitHub";
   // Just logging it: the proof can come later, so that part counts as done.
   const steps = [title.trim().length > 0, later || links.length + mediaCount > 0, later ? true : by === "club" ? !!club : by === "vouch" ? /\S+@\S+\.\S+/.test(email) : links.some((l) => /github\.com\//.test(l))];
   const ready = steps.filter(Boolean).length;
@@ -421,22 +437,18 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
         <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 id="ms-h" className="text-[1.375rem] leading-tight font-[420] tracking-[-0.03em]">Add a milestone</h2>
+              <h2 id="ms-h" className="text-[1.375rem] leading-tight font-[420] tracking-[-0.03em]">{startWith ? "Get it signed" : "Add a milestone"}</h2>
               <p className="mt-1 text-sm text-muted">On <span className="font-medium text-text-2">{projectTitle}</span>. Three short parts. Someone who saw it signs, now or later.</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
           </div>
-          {/* How far along: one segment per part. */}
-          <div aria-hidden="true" className="-mt-2 grid grid-cols-3 gap-1.5">
-            {steps.map((_, i) => <span key={i} className={cn("h-1 rounded-full transition-colors duration-300", i < ready ? "bg-ok" : "bg-line")} />)}
-          </div>
           <input type="hidden" name="projectId" value={projectId} />
 
           <Part n={1} done={steps[0]} title="What happened">
-            <Field label="What happened?"><input name="title" maxLength={120} required autoFocus onChange={(e) => setTitle(e.target.value)} placeholder={professional ? "e.g. Cut checkout latency 38% in the March release" : "e.g. Passed load test at 3.2 g"} className={cn(inputCls, "h-12 text-[15.5px]")} /></Field>
+            <Field label="What happened?"><input name="title" defaultValue={startWith} maxLength={120} required autoFocus onChange={(e) => setTitle(e.target.value)} placeholder={professional ? "e.g. Cut checkout latency 38% in the March release" : "e.g. Passed load test at 3.2 g"} className={cn(inputCls, "h-12 text-[0.9688rem]")} /></Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
               <Field label="When"><input name="achievedOn" type="date" max={today} defaultValue={today} onChange={(e) => setWhen(e.target.value)} required className={inputCls} /></Field>
-              <Field label="Details" hint="Numbers, conditions, who was there."><textarea name="detail" maxLength={600} rows={2} className={cn(inputCls, "h-auto resize-none py-3")} /></Field>
+              <Field label="Details" hint="Numbers, conditions, who was there."><textarea name="detail" defaultValue={startDetail} maxLength={600} rows={2} className={cn(inputCls, "h-auto resize-none py-3")} /></Field>
             </div>
           </Part>
 
@@ -476,7 +488,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
               </Field>
             )) : by === "vouch" ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
-                <Field label="Their email" hint={`${professional ? "A work address" : "A university or work address"} carries the most weight; a personal one (like Gmail) works too. We email them a link; they don't need an account.`}>
+                <Field label={saw ? `Email for ${saw}` : "Their email"} hint={`${professional ? "A work address" : "A university or work address"} carries the most weight; a personal one (like Gmail) works too. We email them a link; they don't need an account.`}>
                   <input name="vouchEmail" type="email" required maxLength={254} autoComplete="off" onChange={(e) => setEmail(e.target.value)} placeholder={professional ? "name@company.com" : "name@university.edu"} className={inputCls} />
                 </Field>
                 <Field label="They're">
@@ -506,7 +518,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
           {/* On a phone the preview sits here, just above the button. */}
           <div className="md:hidden"><Preview title={title} when={when} links={links} mediaCount={mediaCount} by={by} who={who} rel={RELATIONSHIPS[rel]} projectTitle={projectTitle} ready={ready === 3} /></div>
 
-          <div className="flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 border-t border-line/70 bg-surface pt-4 pb-6 -mb-6 sticky bottom-0 z-10 sm:flex-row sm:items-center">
             <label className="flex items-center gap-2 text-sm text-text-2">
               <input type="checkbox" name="showOnProfile" defaultChecked className="size-4 accent-[var(--accent)]" />
               {later && showUnsigned ? "Show it on my profile now, as not signed" : <>Show it on my profile once it&apos;s {by === "data" ? "backed" : by === "club" ? "verified" : "signed"}</>}
@@ -538,7 +550,7 @@ function Part({ n, done, title, children }: { n: number; done: boolean; title: s
         <span aria-hidden="true" className={cn("grid size-6 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-300", done ? "bg-ok text-white" : "border border-line-strong text-muted")}>
           {done ? <Check className="size-3.5" strokeWidth={3} /> : n}
         </span>
-        <h3 className="text-[15px] font-medium tracking-[-0.01em]">{title}</h3>
+        <h3 className="text-[0.9375rem] font-medium tracking-[-0.01em]">{title}</h3>
       </div>
       <div className="flex flex-col gap-4 sm:pl-[34px]">{children}</div>
     </section>
@@ -550,10 +562,10 @@ function Part({ n, done, title, children }: { n: number; done: boolean; title: s
 function Preview({ title, when, links, mediaCount, by, who, rel, projectTitle, ready }: { title: string; when: string; links: string[]; mediaCount: number; by: By; who: string; rel: string; projectTitle: string; ready: boolean }) {
   return (
     <div>
-      <p className="mb-3 text-[12.5px] text-muted">{by === "later" ? "What you'll ask someone to sign" : "What they'll sign"}</p>
+      <p className="mb-3 text-[max(12px,0.7812rem)] text-muted">{by === "later" ? "What you'll ask someone to sign" : "What they'll sign"}</p>
       <div className={cn("ms-card rounded-2xl border border-line bg-surface p-5 transition-shadow duration-500", ready && "ms-card-ready")}>
-        <p className={cn("text-[17px] leading-snug font-medium tracking-[-0.015em] text-balance", !title.trim() && "text-faint")}>{title.trim() || "What happened, in one line"}</p>
-        <p className="mt-1 text-[12.5px] text-muted">{projectTitle} · {day(when || localDay())}</p>
+        <p className={cn("text-[1.0625rem] leading-snug font-medium tracking-[-0.015em] text-balance", !title.trim() && "text-faint")}>{title.trim() || "What happened, in one line"}</p>
+        <p className="mt-1 text-[max(12px,0.7812rem)] text-muted">{projectTitle} · {day(when || localDay())}</p>
         {links.length + mediaCount > 0 ? (
           <ul aria-label="Proof in the preview" className="mt-3 flex flex-wrap gap-1.5">
             {mediaCount > 0 && <li className="inline-flex items-center rounded-full bg-surface-2 px-2.5 py-1 text-[11.5px] text-text-2">{mediaCount === 1 ? "1 photo or video" : `${mediaCount} photos or videos`}</li>}
@@ -563,11 +575,11 @@ function Preview({ title, when, links, mediaCount, by, who, rel, projectTitle, r
         <div className="mt-4 flex items-center gap-2.5 border-t border-line/70 pt-3.5">
           {by === "data" ? <GitMerge className="size-5 text-muted" aria-hidden="true" /> : <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-2 border-dashed border-wait" />}
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-medium">{by === "data" ? "Checked with GitHub" : by === "later" ? "Not signed yet" : `Waiting for ${who}`}</span>
+            <span className="block truncate text-[max(12px,0.8125rem)] font-medium">{by === "data" ? "Checked with GitHub" : by === "later" ? "Not signed yet" : `Waiting for ${who}`}</span>
             <span className="block text-[11.5px] text-muted">{by === "club" ? "An officer signs it" : by === "vouch" ? `As ${rel}` : by === "later" ? "It reads Not signed until someone signs" : "Your own commit, pull request or release"}</span>
           </span>
         </div>
-        {by !== "data" && <p aria-hidden="true" className="sig mt-3 text-[22px] leading-none text-faint/60">their signature</p>}
+        {by !== "data" && <p aria-hidden="true" className="sig mt-3 text-[1.375rem] leading-none text-faint/60">their signature</p>}
       </div>
       <p className="mt-3 text-[11.5px] leading-relaxed text-faint">{by === "later" ? "Ask anyone who saw it, whenever you're ready: a professor, PI, mentor or your club." : by === "club" ? "Officers see it on Home and sign what they saw." : by === "vouch" ? "They get an email with this card and sign with one click. No account needed." : "Backed work reads as backed, never as signed."}</p>
     </div>

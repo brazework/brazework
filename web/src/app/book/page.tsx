@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: "Book a pilot", description: "Talk to
 // What a company can expect after it asks, in the pilot's own terms (/pricing).
 const NEXT = [
   { title: "We pick one open role", body: "You tell us who you're hiring, and we set up the interviews with you." },
-  { title: "You use it for 90 days", body: "Send links to real candidates. They never pay." },
-  { title: "Then we agree a price", body: "You decide whether to carry on, knowing what it did for you." },
+  { title: "Your first three briefs are free", body: "Send links to real candidates for one role. They never pay." },
+  { title: "Then $250 a role", body: "That covers every candidate for the role. $1,000 a role when Brazework finds the people and introduces you." },
 ];
 
 // /book?kind=talent|chapter|challenge|plus[&club=<id>]: a request for the founders, from the

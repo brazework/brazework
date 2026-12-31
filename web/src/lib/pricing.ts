@@ -23,7 +23,7 @@ export const EMBER_RESET = "Torch refills at midnight UTC.";
 export const TALENT = { plan: 15000, planSeats: 2, starter: 4800 };
 // What Plus will add but doesn't yet. Every page that lists Plus marks these "coming soon", so nobody
 // pays for something that isn't built. Move an item out of this list when it ships.
-export const PLUS_SOON = ["Your own profile link", "A PDF portfolio of your signed work", "More AI drafts from your tools"];
+export const PLUS_SOON = ["A PDF portfolio of your signed work", "More AI drafts from your tools"];
 
 export type Audience = "builders" | "companies";
 export type Tier = {
@@ -35,12 +35,12 @@ export type Tier = {
 // Companies first, then the people who do the work (founders, 2026-12-18): the record, clubs and
 // signing are free. Anyone can add Plus.
 export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
-  { id: "companies", label: "Companies", line: "Interview and hire on real work. Start with a pilot." },
+  { id: "companies", label: "Companies", line: "Interview and hire on real work. Three briefs free, then $250 a role." },
   { id: "builders", label: "People", line: "Your record is free, always. Plus is optional, for anyone who wants more." },
 ];
 
-// Companies show no figures on the site (founders, 2026-12-18): a pilot first, then the price is set
-// with each company. TALENT and SPONSORSHIP keep the numbers for sales calls.
+// Company prices (settled 2026-12-31, reversible): three briefs free, then $250 for the rest of that role; $1,000 a role
+// when Brazework finds the people. TALENT and SPONSORSHIP keep the older numbers for sales calls.
 // Each audience has one primary call to action (featured); the other cards' are quieter.
 export const TIERS: Tier[] = [
   {
@@ -67,12 +67,12 @@ export const TIERS: Tier[] = [
     cta: { label: "Bring your club", href: "/#pilot" },
   },
   {
-    id: "interviews", audience: "companies", name: "Torch interviews", short: "Interviews", price: "Pilot first", note: "90 days with the founders, around one role you're hiring for. Then we set the price with you.", featured: true,
+    id: "interviews", audience: "companies", name: "Briefs", short: "Briefs", price: "3 free, then $250 a role", note: "Three briefs on us for your first role. After that, $250 covers every candidate for a role.", featured: true,
     points: ["Send a candidate a link: Torch asks about one real project of theirs", "Read one page on what held up, and what to ask next", "Candidates never pay, and they keep their own card", "Only your company's admins can open its interviews"],
     cta: { label: "Set up your company", href: "/signup?as=hiring" },
   },
   {
-    id: "talent", audience: "companies", name: "Hiring", price: "Add-on", note: "Find people by signed work, on top of interviews or on its own.",
+    id: "talent", audience: "companies", name: "We find them", short: "Find", price: "$1,000 a role", note: "Say what you're working on. Brazework finds the people whose signed work fits and introduces you; the briefs are included.",
     points: ["Search members by signed work and field", "Message them in their Requests", "They can see you looked, so your message isn't a surprise", "Chapter sponsorships and challenges are separate"],
     cta: { label: "Book a pilot", href: "/book?kind=talent" },
   },
@@ -93,7 +93,7 @@ export const tiersFor = (a: Audience) => TIERS.filter((t) => t.audience === a);
 export const SALES_KINDS = ["talent", "chapter", "challenge", "plus"] as const;
 export type SalesKind = (typeof SALES_KINDS)[number];
 export const SALES: Record<SalesKind, { label: string; ask: string; org: string | null }> = {
-  talent: { label: "A pilot for my company", ask: "Torch interviews for one role you're hiring for, and search across signed work.", org: "Company" },
+  talent: { label: "Hire through Brazework", ask: "Three briefs free, then $250 a role; $1,000 when we find the people.", org: "Company" },
   chapter: { label: "Sponsor a chapter", ask: "Your name on a chapter, with reporting on what its members build.", org: "Company" },
   challenge: { label: "Sponsor a build challenge", ask: "A challenge clubs opt into, and the members who win it.", org: "Company" },
   plus: { label: "Join the Plus waitlist", ask: "We'll email you when Plus opens, at the launch price.", org: null },

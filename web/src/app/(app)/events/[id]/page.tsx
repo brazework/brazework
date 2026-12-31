@@ -109,7 +109,7 @@ async function EventView({ params }: { params: PageProps<"/events/[id]">["params
         {e.description && (
           <Panel className="p-6">
             <h2 className="text-xs font-medium text-muted">About this event</h2>
-            <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">{e.description}</p>
+            <p className="mt-3 text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-text-2">{e.description}</p>
           </Panel>
         )}
 

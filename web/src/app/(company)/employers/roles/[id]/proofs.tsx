@@ -28,7 +28,7 @@ export function ListRole({ role, title, now }: { role: string; title: string; no
   if (!open && !(state.message && !state.ok)) return (
     <section aria-label="Show this role to builders" className="lift mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 sm:px-6">
       <div className="min-w-0 flex-1 basis-64">
-        <h2 className="flex items-center gap-2 text-[16px] font-medium">{now.listed ? <><Eye className="size-4 text-ok" aria-hidden="true" /> Builders can see this role</> : "Let builders come to you"}</h2>
+        <h2 className="flex items-center gap-2 text-[1rem] font-medium">{now.listed ? <><Eye className="size-4 text-ok" aria-hidden="true" /> Builders can see this role</> : "Let builders come to you"}</h2>
         <p className="mt-0.5 text-sm text-muted">{now.listed ? "They answer with work someone has signed. It shows up below." : "List it, and people answer with work someone has signed, matched to what you need."}</p>
       </div>
       <button type="button" onClick={() => setOpen(true)} className={cn(btn, now.listed ? "border border-line hover:bg-hover" : "btn-ink")}>{now.listed ? "Edit listing" : "List this role"}</button>
@@ -37,10 +37,10 @@ export function ListRole({ role, title, now }: { role: string; title: string; no
   return (
     <form onSubmit={submitWithoutReset(action)} aria-label="List this role" className="lift mt-5 grid gap-4 px-5 py-5 sm:px-6">
       <input type="hidden" name="role" value={role} />
-      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text-2">What they&apos;d work on<textarea name="about" defaultValue={now.about} rows={3} maxLength={1200} placeholder={`What a ${title} here would build in the first few months`} className={cn(inputCls, "h-auto resize-y py-2.5 leading-relaxed")} /></label>
+      <label className="flex flex-col gap-1.5 text-[max(12px,0.8125rem)] font-medium text-text-2">What they&apos;d work on<textarea name="about" defaultValue={now.about} rows={3} maxLength={1200} placeholder={`What a ${title} here would build in the first few months`} className={cn(inputCls, "h-auto resize-y py-2.5 leading-relaxed")} /></label>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text-2">Where<input name="place" defaultValue={now.place} maxLength={80} placeholder="Austin, or remote" className={inputCls} /></label>
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text-2">Kind of work<select name="kind" defaultValue={now.kind} className={inputCls}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="flex flex-col gap-1.5 text-[max(12px,0.8125rem)] font-medium text-text-2">Where<input name="place" defaultValue={now.place} maxLength={80} placeholder="Austin, or remote" className={inputCls} /></label>
+        <label className="flex flex-col gap-1.5 text-[max(12px,0.8125rem)] font-medium text-text-2">Kind of work<select name="kind" defaultValue={now.kind} className={inputCls}>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button name="listed" value="on" disabled={pending} className={cn(btn, "btn-ink")}>{pending && <Loader2 className="size-4 animate-spin" />}{now.listed ? "Save" : "Show it to builders"}</button>
@@ -70,18 +70,18 @@ function Person({ r, role, skills }: { r: Sent; role: string; skills: string[] }
       <div className="flex items-start gap-3.5">
         <Avatar first={r.first_name} last={r.last_name} size={46} src={avatarSrc(r)} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[18px] font-medium tracking-[-0.015em]">{name}</h3>
+          <h3 className="text-[1.125rem] font-medium tracking-[-0.015em]">{name}</h3>
           {r.headline && <p className="text-sm text-muted">{r.headline}</p>}
         </div>
         {r.state === "talking" && <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ok"><Check className="size-4" /> Talking</span>}
       </div>
-      {r.note && <p className="mt-4 max-w-[68ch] text-[15.5px] leading-relaxed">{r.note}</p>}
+      {r.note && <p className="mt-4 max-w-[68ch] text-[0.9688rem] leading-relaxed">{r.note}</p>}
       <ul aria-label={`Signed work from ${name}`} className="mt-4 flex flex-col divide-y divide-line border-y border-line">
         {r.results.map((m) => (
           <li key={m.id}>
             <Link href={`/v/${encodeURIComponent(m.id)}`} prefetch={false} className="group flex items-start gap-3 py-3">
               <Seal size={20} className="mt-0.5 shrink-0" />
-              <span className="min-w-0 flex-1"><span className="block text-[15px] leading-snug font-medium underline-offset-4 group-hover:underline">{m.title}</span><span className="mt-0.5 block text-[13.5px] text-muted">Signed by {m.signer || m.club}{m.achieved_on ? `, ${signedOn(m.achieved_on)}` : ""}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] leading-snug font-medium underline-offset-4 group-hover:underline">{m.title}</span><span className="mt-0.5 block text-[max(12px,0.8438rem)] text-muted">Signed by {m.signer || m.club}{m.achieved_on ? `, ${signedOn(m.achieved_on)}` : ""}</span></span>
               <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-faint" aria-hidden="true" />
             </Link>
           </li>

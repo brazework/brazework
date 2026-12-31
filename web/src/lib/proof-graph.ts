@@ -78,6 +78,10 @@ export function parseVouch(label: string): { name: string; title: string; domain
   return { name: (comma >= 0 ? who.slice(0, comma) : who).trim(), title: comma >= 0 ? who.slice(comma + 2).trim() : "", domain };
 }
 
+/** What goes beside a signer's name: their title, and the note about their address ("utexas.edu", "northwind.io (company not
+ *  verified)"). The note always travels with the name. */
+export const vouchRole = (v: { title: string; domain: string }) => [v.title, v.domain].filter(Boolean).join(", ");
+
 /** Everyone who stands behind one milestone, with where they're from. */
 export function signaturesOf(m: GraphMilestone): Signature[] {
   const out: Signature[] = [];

@@ -61,18 +61,18 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
             the longer "by the week of…" reading pushed the buttons onto a new line and back as you
             moved along the line. */}
         <div className="min-w-0 flex-1 basis-[15rem]">
-          <h2 id={`${id}-h`} className="text-[13px] text-muted">{label}</h2>
+          <h2 id={`${id}-h`} className="text-[max(12px,0.8125rem)] text-muted">{label}</h2>
           <p className="mt-2 flex min-w-0 items-baseline gap-3">
             <span style={{ minWidth: `${String(Math.max(hi, total)).length * 0.6}em` }} className="shrink-0 text-[2.75rem] leading-none font-semibold tracking-[-0.035em] text-text tabular-nums sm:text-[3.25rem]">
               {at === null ? <CountUp to={points[n - 1] ?? total} /> : points[at]}
             </span>
-            <span aria-live="polite" className="min-w-0 truncate text-[13px] whitespace-nowrap text-muted">
+            <span aria-live="polite" className="min-w-0 truncate text-[max(12px,0.8125rem)] whitespace-nowrap text-muted">
               {empty ? null : at === null
                 ? gained > 0 ? <><b className="font-medium text-ok">+{gained}</b> in {n} weeks</> : `Nothing new in ${n} weeks`
                 : <>by the week of {fmt(week.start)}{week.signed ? <>, <b className="font-medium text-ok">+{week.signed}</b> that week</> : ""}</>}
             </span>
           </p>
-          <p className="mt-2 text-[13px] text-faint">{note ?? (waiting ? `${waiting} waiting to be signed` : "Nothing waiting to be signed")}</p>
+          <p className="mt-2 text-[max(12px,0.8125rem)] text-faint">{note ?? (waiting ? `${waiting} waiting to be signed` : "Nothing waiting to be signed")}</p>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -92,9 +92,9 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
               </defs>
               <path d={GHOST} fill="none" stroke={`url(#${id}-ghost)`} strokeWidth="1.75" strokeDasharray="5 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
-            <p className="pointer-events-none absolute top-[12%] left-6 max-w-[80%] text-[13px] whitespace-nowrap text-muted sm:left-8">Your first signature starts the line</p>
+            <p className="pointer-events-none absolute top-[12%] left-6 max-w-[80%] text-[max(12px,0.8125rem)] whitespace-nowrap text-muted sm:left-8">Your first signature starts the line</p>
           </div>
-          <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 text-[12px] tabular-nums text-faint sm:px-8">
+          <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 text-[max(12px,0.75rem)] tabular-nums text-faint sm:px-8">
             <span>{weeks[0] ? fmt(weeks[0].start) : "12 weeks ago"}</span>
             <span>This week</span>
           </div>
@@ -132,7 +132,7 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
           <span aria-hidden="true" className="curve-dot pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ok shadow-[0_0_0_4px_color-mix(in_oklab,var(--ok)_18%,transparent)] transition-[left,top] duration-150 ease-out"
             style={{ left: `${(x(shown) / W) * 100}%`, top: `${(y(points[shown] ?? 0) / H) * 100}%` }} />
         </div>
-        <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 text-[12px] tabular-nums text-faint sm:px-8">
+        <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 text-[max(12px,0.75rem)] tabular-nums text-faint sm:px-8">
           <span>{weeks[0] ? fmt(weeks[0].start) : ""}</span>
           <span>{weeks[Math.floor(n / 2)] ? fmt(weeks[Math.floor(n / 2)].start) : ""}</span>
           <span>This week</span>

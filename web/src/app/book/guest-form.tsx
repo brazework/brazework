@@ -12,7 +12,7 @@ import { submitWithoutReset } from "@/lib/submit";
 export function GuestBookForm({ kind }: { kind: Exclude<SalesKind, "plus"> }) {
   const [state, action, pending] = useActionState<OrgInterestState, FormData>(registerOrgInterest, { ok: false, message: "" });
   if (state.ok) return (
-    <p role="status" className="flex items-start gap-2 rounded-2xl border border-line bg-surface-2 p-4 text-[15px]">
+    <p role="status" className="flex items-start gap-2 rounded-2xl border border-line bg-surface-2 p-4 text-[0.9375rem]">
       <Check className="mt-0.5 size-4 shrink-0 text-ok" /> Thanks, {state.contact}. A founder will email you within a day about {state.name}.
     </p>
   );
@@ -32,7 +32,7 @@ export function GuestBookForm({ kind }: { kind: Exclude<SalesKind, "plus"> }) {
         <Field label="Work email"><input name="email" type="email" required maxLength={120} autoComplete="email" className={inputCls} /></Field>
       </div>
       {state.message && <p role="alert" className="text-sm text-danger">{state.message}</p>}
-      <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 self-start rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 self-start rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90 disabled:opacity-60">
         {pending && <Loader2 className="size-4 animate-spin" />} {pending ? "Sending…" : "Send request"}
       </button>
     </form>

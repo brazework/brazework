@@ -55,7 +55,7 @@ export type Proposal = { id: string; then?: string } & (
   | { kind: "goal"; goal_kind: GoalKind; target: string; title: string; why: string }
   // Something to carry over to the next chat (supabase/ember-memory.sql). Saved only when confirmed.
   | { kind: "memory"; body: string }
-  | { kind: "post"; body: string; postKind: "update" | "question" | "result" | "project"; tags: string[] }
+  | { kind: "post"; body: string; postKind: "update" | "question" | "result" | "project"; tags: string[]; project_id?: string }
   | { kind: "milestone"; project_id: string; project_title: string; club_id: string; club_name: string; title: string; evidence: string; detail: string; achieved_on: string } & OnCard
   // A person who saw the work signs it (supabase/vouches.sql). milestone_id is "" for a new milestone,
   // or the member's own milestone that is still waiting. email may be "": the member types it on the card.

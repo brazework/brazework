@@ -24,7 +24,7 @@ export function ProSetup({ employer, groups }: { employer: string; groups: { nam
         <div className="flex items-center gap-3"><Seal size={34} tone="pro" /><div><p className="text-xs text-faint">Your employer, from your email</p><p className="text-lg font-semibold">{employer}</p></div></div>
         <label htmlFor="pro-title" className="mt-6 block text-xs font-medium text-muted">Your role</label>
         <input id="pro-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Senior Mechanical Engineer"
-          className="mt-2 h-11 w-full rounded-2xl border border-line bg-surface px-4 text-[16px] outline-none focus:border-line-strong" />
+          className="mt-2 h-11 w-full rounded-2xl border border-line bg-surface px-4 text-[1rem] outline-none focus:border-line-strong" />
         <fieldset className="mt-6">
           <legend className="text-xs font-medium text-muted">Areas you can judge <span className="normal-case">({areas.length}/5)</span></legend>
           <div className="mt-2 flex flex-col gap-3">
@@ -77,7 +77,7 @@ export function ReviewCard({ m }: { m: QueueItem }) {
           <label htmlFor={`note-${m.id}`} className="text-xs font-medium text-faint">What did you check?</label>
           <textarea id={`note-${m.id}`} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1000}
             placeholder="Watched the test video and checked the load cell log against the stated peak."
-            className="mt-1.5 w-full resize-y rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-line-strong" />
+            className="mt-1.5 w-full resize-y rounded-2xl border border-line bg-surface px-4 py-3 text-[0.9375rem] outline-none focus:border-line-strong" />
           <div className="mt-2 flex items-center gap-3">
             <button type="submit" disabled={pending || left > 0} className="inline-flex h-10 items-center gap-2 rounded-lg bg-text px-4 text-sm font-semibold text-surface transition hover:opacity-90 disabled:opacity-40">
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Seal size={16} tone="pro" />} Pro-verify

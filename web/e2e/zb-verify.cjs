@@ -157,24 +157,11 @@ const rid = `vrev-${Date.now()}`;
 
   await step("Ben's proof graph: who signed, as a picture and a list; shared, it opens signed out; stopped, it's gone", async () => {
     await go(page, `/u/${ben}`);
-    const card = page.locator("[data-proof-graph]");
+    // On your own Portfolio the record answers questions and is shared from there; the picture of who signed is on the shared page.
+    const card = page.locator('[data-tour="proof"]');
     await card.waitFor({ timeout: 15000 });
-    const headline = await card.locator("[data-proof-graph-headline]").innerText();
-    if (!/^\d+ results? signed by \d+ (person|people) from \d+ organizations?, across \d+ projects?\./.test(headline)) throw new Error("headline: " + headline);
-    // Every signed, public result is a light in the brain, and everyone who signed is beside it, all inside the card.
-    const lights = card.locator('[data-node="result"]'), people = card.locator('[data-node="person"]');
-    if (!(await lights.first().isVisible()) || (await lights.count()) > 24) throw new Error(`lights in the brain: ${await lights.count()}`);
-    await card.getByRole("button", { name: /^Maya Patel signed \d+ results?$/ }).waitFor({ timeout: 5000 });
-    const cut = await card.evaluate((c) => { const o = c.getBoundingClientRect(); return [...c.querySelectorAll('[data-node="person"] > *')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < o.left || r.right > o.right || r.top < o.top || r.bottom > o.bottom; }).map((e) => e.textContent); });
-    if (cut.length) throw new Error(`names cut off at the edge: ${cut.join(", ")}`);
-    if (!(await people.count())) throw new Error("nobody who signed shows");
-    await card.getByText("Show as a list").click();
-    const list = card.locator("[data-proof-graph-list]");
-    await list.getByRole("link", { name: "Static fire at 1.2 kN" }).waitFor({ timeout: 5000 });
-    for (const t of ["Maya Patel", "Rocketry Club", "Robotics Society"]) await list.getByRole("link", { name: t }).first().waitFor({ timeout: 5000 });
     const text = await card.innerText();
-    for (const t of ["Private milestone", "Verify e2e: igniter timing"]) if (text.includes(t)) throw new Error(`the graph shows "${t}" (private or revoked)`);
-
+    for (const t of ["Private milestone", "Verify e2e: igniter timing"]) if (text.includes(t)) throw new Error(`it shows "${t}" (private or revoked)`);
     await card.getByRole("button", { name: "Share as a link" }).click();
     const li = card.getByRole("link", { name: "Post on LinkedIn" });
     await li.waitFor({ timeout: 15000 });
@@ -206,6 +193,17 @@ const rid = `vrev-${Date.now()}`;
     await anon.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
     await anon.getByRole("heading", { name: "No record at this link" }).waitFor({ timeout: 15000 });
   }, page);
+
+  // The page says "Checked live". It once kept a copy for a minute, so a project made private stayed readable.
+  await step("the page is live: a private project takes it down on the next visit, and it's back when the project is", async () => {
+    const show = (on) => psql(`update public.projects set private = ${!on} where id = (select project_id from public.milestones where id = 'm1')`);
+    const open = () => anon.goto(`${BASE}/v/m1`, { waitUntil: "networkidle" });
+    await open();
+    await anon.getByRole("heading", { level: 1, name: "Static fire at 1.2 kN" }).waitFor({ timeout: 15000 });
+    try { show(false); await open(); await anon.getByRole("heading", { name: "No public record at this link" }).waitFor({ timeout: 8000 }); } finally { show(true); }
+    await open();
+    await anon.getByRole("heading", { level: 1, name: "Static fire at 1.2 kN" }).waitFor({ timeout: 8000 });
+  });
 
   await step("hiding the milestone takes its page down at once", async () => {
     // From LinkedIn (BRA-10): the page says whose LinkedIn this is the record behind, and offers a recruiter a next step.

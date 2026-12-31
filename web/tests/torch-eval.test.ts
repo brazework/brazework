@@ -191,7 +191,7 @@ test("private info: code, links and keys block; part numbers warn", () => {
   assert.deepEqual(privateInfo("We sharded by customer because most queries stayed in one account."), []);
 });
 
-import { EVALUATOR, PLANNER, READER, json } from "../src/lib/torch/prompts";
+import { EVALUATOR, INTERVIEWER, PLANNER, READER, json } from "../src/lib/torch/prompts";
 import { buildInviteEmail, buildReceiptShareEmail } from "../src/lib/torch/copy";
 
 test("Claude's replies are checked: bad shapes and made-up evidence fall back to the rules", () => {
@@ -296,4 +296,28 @@ test("the card lists only what was explained, and nothing on it hints that more 
   assert.doesNotMatch(JSON.stringify(c), /Claim 3|partly|unclear|"of"|result|explained/i);
   assert.deepEqual((["holds_up", "partly_confirmed", "not_confirmed", "not_judged"] as const).map(cardState), ["ready", "ready", "none", "waiting"]);
   assert.equal(card([]).at, "2026-12-23T01:30:00.000Z", "the exact time, so each reader sees their own day");
+});
+
+test("Torch reacts without telling people what they left out", () => {
+  const said = (heard: string, ask: string) => INTERVIEWER.parse(JSON.stringify({ follow_up: true, heard, ask }));
+  assert.equal(said("2 mm down to 0.15. That still doesn't tell me why ribs.", "Why ribs?????")?.heard, "2 mm down to 0.15.");
+  assert.equal(said("", "That doesn't say how you ruled out the belt, though. What pointed at the plate?")?.ask, "What pointed at the plate?");
+  assert.equal(said("The belt didn't slip after that.", "What changed first?")?.heard, "The belt didn't slip after that.", "a fact about the work stays");
+});
+
+test("where Torch looked is kept only when it's a real place on the work", () => {
+  const one = (extra: object) => READER.parse(JSON.stringify({ evidence: [{ kind: "photo", location: "photo", summary: "A crack by the lower hole.", ...extra }] }), [])?.[0].spot;
+  assert.deepEqual(one({ box: [10, 20, 40, 60] }), { box: [0.1, 0.2, 0.4, 0.6] });
+  assert.deepEqual(one({ view: "side", box: [] }), { view: "side" });
+  assert.equal(one({ view: "", box: [50, 50, 40, 60] }), undefined);
+});
+
+test("Torch asks one thing at a time, and a card says only what they explained", async () => {
+  const { oneAsk, cardLine } = await import("@/lib/torch/prompts");
+  assert.equal(oneAsk("Was your yield fresh weight, and did you count one flush or several?"), "Was your yield fresh weight?");
+  assert.equal(oneAsk("Why 70 C, and not steam?"), "Why 70 C, and not steam?");
+  assert.equal(oneAsk("Which jars were raw and which were heated?"), "Which jars were raw and which were heated?");
+  assert.equal(cardLine("They chose 70 C because boiling turned the grounds to mush. This adds a specific reason, and it fits the setup, though it doesn't say why one hour."), "They chose 70 C because boiling turned the grounds to mush.");
+  assert.equal(cardLine("They chose 70 C, though it doesn't say why one hour."), "They chose 70 C.");
+  assert.equal(cardLine("They moved the ribs out, but the first print still cracked."), "They moved the ribs out, but the first print still cracked.");
 });

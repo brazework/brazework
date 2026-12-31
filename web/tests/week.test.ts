@@ -28,7 +28,7 @@ test("one next step: a project, then someone to sign it, then a quiet project", 
   assert.equal(buildWeek({ ...quiet, hasProject: false }).at(-1)?.id, "project");
   const q = buildWeek({ ...quiet, quietProject: { id: "p1", title: "Test stand", days: 9 } }).at(-1)!;
   assert.equal(q.text, "No update on Test stand in 9 days");
-  assert.equal(q.href, "/communities/feed?project=p1#composer");
+  assert.equal(q.href, "/feed?project=p1#composer");
   assert.deepEqual(buildWeek({ ...quiet, quietProject: { id: "p1", title: "Test stand", days: 3 } }), [], "a recent update isn't nagged");
 });
 
@@ -48,7 +48,7 @@ test("the week's goal: others first, then what makes your work verifiable, then 
   assert.equal(weekGoal({ ...base, hasMilestone: false }, false).id, "ask");
   assert.deepEqual(weekGoal(base, true), { id: "done", text: "You've shown your work this week", href: "/profile", action: "", done: true });
   assert.equal(weekGoal({ ...base, quietProject: { id: "p1", title: "Test stand", days: 9 } }, false).text, "Post an update on Test stand");
-  assert.equal(weekGoal(base, false).href, "/communities/feed#composer");
+  assert.equal(weekGoal(base, false).href, "/feed#composer");
 });
 
 test("the build loop: done, now and next from real state, with one action each", () => {

@@ -40,7 +40,7 @@ export function WeekChart({ weeks, label, waiting = true, height = 132, entries 
   }, [entries, waiting]);
   const total = weeks.reduce((n, w) => n + w.signed + (waiting ? w.waiting : 0), 0);
   if (!total) {
-    return <p className="flex items-center justify-center rounded-lg border border-dashed border-line px-4 text-center text-[13px] text-muted" style={{ height }}>Nothing signed in the last {weeks.length} weeks yet. Signed work shows up here week by week.</p>;
+    return <p className="flex items-center justify-center rounded-lg border border-dashed border-line px-4 text-center text-[max(12px,0.8125rem)] text-muted" style={{ height }}>Nothing signed in the last {weeks.length} weeks yet. Signed work shows up here week by week.</p>;
   }
   const max = Math.max(1, ...weeks.map((w) => w.signed + (waiting ? w.waiting : 0)));
   // An even top, so the middle line is a whole number (0, 2, 4 rather than 0, 2, 3).
@@ -106,7 +106,7 @@ export function WeekChart({ weeks, label, waiting = true, height = 132, entries 
             {chosen && (
               <div key={chosen.start} className="rounded-lg border border-line bg-surface-2/50 p-3">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[12.5px] font-medium text-text">
+                  <p className="text-[max(12px,0.7812rem)] font-medium text-text">
                     Week of {fmtWeek(chosen.start)}
                     <span className="ml-2 font-normal text-ok tabular-nums">{chosen.signed} signed</span>
                     {waiting && chosen.waiting > 0 && <span className="ml-2 font-normal text-wait tabular-nums">{chosen.waiting} waiting</span>}
@@ -120,8 +120,8 @@ export function WeekChart({ weeks, label, waiting = true, height = 132, entries 
                         <>
                           <span aria-hidden="true" className={cn("mt-[5px] size-2 shrink-0 rounded-full", e.waiting ? "border-[1.5px] border-dashed border-wait" : "bg-ok")} />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] text-text">{e.title}</span>
-                            {e.meta && <span className="block truncate text-[12px] text-muted">{e.waiting ? "Waiting · " : ""}{e.meta}</span>}
+                            <span className="block truncate text-[max(12px,0.8125rem)] text-text">{e.title}</span>
+                            {e.meta && <span className="block truncate text-[max(12px,0.75rem)] text-muted">{e.waiting ? "Waiting · " : ""}{e.meta}</span>}
                           </span>
                         </>
                       );
@@ -134,8 +134,8 @@ export function WeekChart({ weeks, label, waiting = true, height = 132, entries 
                       );
                     })}
                   </ul>
-                ) : <p className="mt-2 text-[12.5px] text-muted">Nothing to list for this week.</p>}
-                {list.length > SHOW && <p className="mt-1 text-[12px] text-faint">And {list.length - SHOW} more this week</p>}
+                ) : <p className="mt-2 text-[max(12px,0.7812rem)] text-muted">Nothing to list for this week.</p>}
+                {list.length > SHOW && <p className="mt-1 text-[max(12px,0.75rem)] text-faint">And {list.length - SHOW} more this week</p>}
               </div>
             )}
           </div>

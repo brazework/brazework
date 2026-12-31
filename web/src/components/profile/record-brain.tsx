@@ -64,7 +64,7 @@ export function RecordBrain({ member, facts, own, mode = "ask", initialQuestion 
       <div className="grid items-center gap-x-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
         <div className="order-2 min-w-0 px-5 pb-6 sm:px-8 sm:pb-8 lg:order-1 lg:py-9 lg:pr-0">
           <h2 id={title} className="text-[clamp(1.6rem,2.7vw,2.125rem)] leading-[1.12] font-semibold tracking-[-0.026em] text-balance">{own ? "Your record can answer for you" : `Ask ${first}'s record`}</h2>
-          <p className="mt-2.5 max-w-[46ch] text-[15px] leading-relaxed text-[var(--ink-2)]">
+          <p className="mt-2.5 max-w-[46ch] text-[0.9375rem] leading-relaxed text-[var(--ink-2)]">
             {own ? "Anyone looking at your work can ask it a question. Every answer comes from something a person signed, and says who." : "Every answer comes from work a real person signed, and shows you who signed it."}
           </p>
 
@@ -78,9 +78,9 @@ export function RecordBrain({ member, facts, own, mode = "ask", initialQuestion 
 
           <div aria-live="polite">
             {asking && (
-              <p role="status" className="mt-5 flex items-center gap-2.5 text-[15px] text-[var(--ink-2)]"><Ember size={22} mood="thinking" /> Torch is reading {facts.length} signed {facts.length === 1 ? "result" : "results"}</p>
+              <p role="status" className="mt-5 flex items-center gap-2.5 text-[0.9375rem] text-[var(--ink-2)]"><Ember size={22} mood="thinking" /> Torch is reading {facts.length} signed {facts.length === 1 ? "result" : "results"}</p>
             )}
-            {error && <p role="alert" className="mt-4 text-[14px] text-danger">{error}</p>}
+            {error && <p role="alert" className="mt-4 text-[max(13px,0.875rem)] text-danger">{error}</p>}
             {!asking && last && <Answer key={turns.length} turn={last} byId={byId} own={own} first={first} signedIn={mode === "ask"} onOpen={setOpen} />}
           </div>
 
@@ -90,7 +90,7 @@ export function RecordBrain({ member, facts, own, mode = "ask", initialQuestion 
               {last && <button type="button" onClick={() => { setTurns([]); setOpen(null); box.current?.focus(); }} className="brain-chip">Start over</button>}
             </div>
           )}
-          {mode === "read" && facts.length > 0 && <p className="mt-4 text-[13px] text-[var(--ink-3)]"><Link href="/login" className="underline underline-offset-4">Log in</Link> to ask Torch anything about this record.</p>}
+          {mode === "read" && facts.length > 0 && <p className="mt-4 text-[max(12px,0.8125rem)] text-[var(--ink-3)]"><Link href="/login" className="underline underline-offset-4">Log in</Link> to ask Torch anything about this record.</p>}
         </div>
 
         <div className="order-1 px-4 pt-5 lg:order-2 lg:py-7 lg:pr-7 lg:pl-0">
@@ -110,8 +110,8 @@ export function RecordBrain({ member, facts, own, mode = "ask", initialQuestion 
             ))}
             {tip && (
               <div className="brain-tip pointer-events-none" style={{ top: tip.y < 150 ? `calc(${pct(tip.y, BOX.height)} + 26px)` : undefined, bottom: tip.y < 150 ? undefined : `calc(${pct(BOX.height - tip.y, BOX.height)} + 26px)`, ...(tip.x < BOX.width / 2 ? { left: `max(0px, calc(${pct(tip.x, BOX.width)} - 70px))` } : { right: `max(0px, calc(${pct(BOX.width - tip.x, BOX.width)} - 70px))` }) }}>
-                {"title" in tip ? <><span className="block font-medium">{tip.title}</span><span className="mt-0.5 block text-[12px] opacity-70">{tip.project}</span></>
-                  : <><span className="block font-medium">{tip.name}</span><span className="mt-0.5 block text-[12px] opacity-70">Signed {tip.results.length} {tip.results.length === 1 ? "result" : "results"}{tip.from ? `, ${tip.from}` : ""}</span></>}
+                {"title" in tip ? <><span className="block font-medium">{tip.title}</span><span className="mt-0.5 block text-[max(12px,0.75rem)] opacity-70">{tip.project}</span></>
+                  : <><span className="block font-medium">{tip.name}</span><span className="mt-0.5 block text-[max(12px,0.75rem)] opacity-70">Signed {tip.results.length} {tip.results.length === 1 ? "result" : "results"}{tip.from ? `, ${tip.from}` : ""}</span></>}
               </div>
             )}
           </div>
@@ -120,12 +120,12 @@ export function RecordBrain({ member, facts, own, mode = "ask", initialQuestion 
 
       <div className="border-t border-[var(--hair)] px-5 py-4 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p data-proof-graph-headline className="text-[14px] text-[var(--ink-2)]">{headline}{recent > 0 && <span className="ml-2 text-[var(--lit)]">{recent} new in the last 90 days</span>}</p>
+          <p data-proof-graph-headline className="text-[max(13px,0.875rem)] text-[var(--ink-2)]">{headline}{recent > 0 && <span className="ml-2 text-[var(--lit)]">{recent} new in the last 90 days</span>}</p>
           {action}
         </div>
         {list && (
           <details className="group mt-1.5">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-[13px] text-[var(--ink-3)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">Show as a list <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-[max(12px,0.8125rem)] text-[var(--ink-3)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">Show as a list <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
             {list}
           </details>
         )}
@@ -139,11 +139,11 @@ function Answer({ turn: { q, a }, byId, own, first, signedIn, onOpen }: { turn: 
   const none = a.found === "no";
   return (
     <div data-brain-answer={a.found} className="mt-5">
-      <p className="text-[13px] text-[var(--ink-3)]">{q}</p>
+      <p className="text-[max(12px,0.8125rem)] text-[var(--ink-3)]">{q}</p>
       <div className={cn("mt-1.5", none && "brain-none")}>
-        <p className="text-[17px] leading-[1.5] text-[var(--ink)]">{a.answer}</p>
-        {none && a.missing && <p className="mt-1.5 text-[14px] text-[var(--ink-2)]">What would answer it: {a.missing}.</p>}
-        {none && !own && signedIn && <p className="mt-1.5 text-[13px] text-[var(--ink-3)]">{first} can see this was asked, not who asked it.</p>}
+        <p className="text-[1.0625rem] leading-[1.5] text-[var(--ink)]">{a.answer}</p>
+        {none && a.missing && <p className="mt-1.5 text-[max(13px,0.875rem)] text-[var(--ink-2)]">What would answer it: {a.missing}.</p>}
+        {none && !own && signedIn && <p className="mt-1.5 text-[max(12px,0.8125rem)] text-[var(--ink-3)]">{first} can see this was asked, not who asked it.</p>}
         {(none || a.found === "partly") && own && a.missing && <GetSigned missing={a.missing} />}
       </div>
       {used.length > 0 && (
@@ -153,8 +153,8 @@ function Answer({ turn: { q, a }, byId, own, first, signedIn, onOpen }: { turn: 
               <Link href={`/v/${encodeURIComponent(f.id)}`} prefetch={false} className="brain-proof">
                 <span className="mt-0.5 shrink-0"><Seal size={20} /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[14.5px] leading-snug font-medium text-[var(--ink)]">{f.title}</span>
-                  <span className="mt-0.5 block text-[13px] text-[var(--ink-2)]">Signed by {f.signers[0] ? signerLine(f.signers[0]) : "someone who saw it"}{f.on ? `, ${signedOn(f.on)}` : ""}</span>
+                  <span className="block text-[max(13px,0.9062rem)] leading-snug font-medium text-[var(--ink)]">{f.title}</span>
+                  <span className="mt-0.5 block text-[max(12px,0.8125rem)] text-[var(--ink-2)]">Signed by {f.signers[0] ? signerLine(f.signers[0]) : "someone who saw it"}{f.on ? `, ${signedOn(f.on)}` : ""}</span>
                 </span>
                 <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-[var(--ink-3)]" aria-hidden="true" /><span className="sr-only">Check the signature</span>
               </Link>
@@ -162,11 +162,11 @@ function Answer({ turn: { q, a }, byId, own, first, signedIn, onOpen }: { turn: 
           ))}
         </ul>
       )}
-      {a.found === "partly" && a.missing && <p className="mt-3 text-[14px] text-[var(--ink-2)]">Not signed yet: {a.missing}.</p>}
+      {a.found === "partly" && a.missing && <p className="mt-3 text-[max(13px,0.875rem)] text-[var(--ink-2)]">Not signed yet: {a.missing}.</p>}
     </div>
   );
 }
 
 function GetSigned({ missing }: { missing: string }) {
-  return <Link href={`/copilot?q=${encodeURIComponent(`Someone could ask my record about ${missing}. Help me get that signed.`)}`} className="brain-plain mt-3 inline-flex min-h-9 items-center gap-2 rounded-full bg-[#fff8f1] px-4 text-[14px] font-medium text-[#1b120d]"><Ember size={18} /> Get this signed</Link>;
+  return <Link href={`/copilot?q=${encodeURIComponent(`Someone could ask my record about ${missing}. Help me get that signed.`)}`} className="brain-plain mt-3 inline-flex min-h-9 items-center gap-2 rounded-full bg-[#fff8f1] px-4 text-[max(13px,0.875rem)] font-medium text-[#1b120d]"><Ember size={18} /> Get this signed</Link>;
 }

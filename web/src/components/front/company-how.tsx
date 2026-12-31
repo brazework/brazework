@@ -16,7 +16,7 @@ const STEPS = [
       <span className="bw-btn bw-btn-sm mt-6 inline-flex">Copy link</span>
     </>
   ) },
-  { who: "Your candidate", takes: "About 10 minutes", title: "They show Torch something they built", body: "Torch, our AI agent, asks three questions about their own decisions. You see nothing they share or write until they press Send.", view: (
+  { who: "Your candidate", takes: "About 10 minutes", title: "They show Torch something they built", body: "Torch, our career engine, asks three questions about their own decisions. You see nothing they share or write until they press Send.", view: (
     <>
       <p className="bw-said ml-auto">{JORDAN.said}</p>
       <p className="mt-3 flex justify-end"><span className="bw-file"><Paperclip className="size-3.5" aria-hidden="true" />{JORDAN.files[1]}</span></p>

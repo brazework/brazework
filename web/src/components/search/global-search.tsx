@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarDays, Check, FolderGit2, Hash, Loader2, MessageSquare, Search, Sparkles, UserPlus, Users, X } from "lucide-react";
+import { ArrowUp, CalendarDays, Check, FolderGit2, Hash, Loader2, MessageSquare, Search, Sparkles, UserPlus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -21,7 +21,7 @@ import { searchForge, type CommunityHit, type PersonHit, type SearchResults } fr
 // Press "/" anywhere to jump to it. Inside the Ask Torch bar (components/ember/ask-bar.tsx) it gets
 // `onAsk`: then Enter, and the "Ask Torch" row, ask Torch right here instead of opening a page.
 // `joined`: Torch's answer hangs from the bar (ask-bar.tsx), so the bar's lower corners square off.
-export function GlobalSearch({ onAsk, asking = false, joined = false, attach, uploading = false, big = false, carried = "", answering = false }: { onAsk?: (text: string) => void; asking?: boolean; joined?: boolean; attach?: React.ReactNode; uploading?: boolean; answering?: boolean; big?: boolean; carried?: string } = {}) {
+export function GlobalSearch({ onAsk, onType, asking = false, joined = false, attach, uploading = false, big = false, carried = "", answering = false, hint = "", spare = "", go = "Send", dock = false }: { /** Torch's box at the foot of a page: what it finds opens upward. */ dock?: boolean; onType?: (text: string) => void; /** A promise says whether it was taken: the words stay in the box when it wasn't. */ onAsk?: (text: string) => void | Promise<boolean>; /** Home's placeholder. */ hint?: string; /** What to send when there are files and no words. */ spare?: string; go?: string; asking?: boolean; joined?: boolean; attach?: React.ReactNode; uploading?: boolean; answering?: boolean; big?: boolean; carried?: string } = {}) {
   const router = useRouter();
   const path = usePathname();
   const listId = useId();
@@ -77,7 +77,8 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
   };
 
   const query = q.trim();
-  const showPanel = open && query.length >= 2;
+  // On Home the box is for writing: names show up only while it still looks like a name.
+  const showPanel = open && !answering && query.length >= 2 && (!big || (query.split(/\s+/).length <= 2 && !!res && res.query === query && res.people.length + res.communities.length + res.projects.length + res.events.length > 0));
   // Only show answers for what is typed now; anything older reads as still searching.
   const link = onAsk && onlyLink(query) ? hostOf(linkIn(query)) : "";
   const cur = res && res.query === query ? res : null;
@@ -90,7 +91,12 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
     </>
   );
   const rowCls = "flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left text-sm transition hover:bg-hover focus:bg-hover focus:outline-none";
-  const askHere = () => { if (!onAsk || !query || uploading) return; onAsk(query); setQ(""); setOpen(false); };
+  const askHere = () => {
+    if (!onAsk || !(query || spare) || uploading || asking) return;
+    const taken = onAsk(query || spare);
+    setOpen(false);
+    if (taken instanceof Promise) void taken.then((ok) => { if (ok) setQ(""); }); else setQ("");
+  };
   const askRow = onAsk
     ? <button type="button" data-result onClick={askHere} className={rowCls}>{askInside}</button>
     : cur && <Link data-result href={`/copilot?q=${encodeURIComponent(query)}`} className={rowCls}>{askInside}</Link>;
@@ -100,8 +106,8 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
       <form
         role="search"
         aria-label={onAsk ? "Ask Torch or search Brazework" : "Search Brazework"}
-        onSubmit={(e) => { e.preventDefault(); if (!query) return; if (onAsk) askHere(); else { setOpen(false); router.push(`/search?q=${encodeURIComponent(query)}`); } }}
-        className={cn("flex items-center gap-2.5 border border-line bg-surface", big ? "h-14 rounded-2xl pr-2 pl-4" : "h-10 rounded-lg px-3", "transition hover:border-line-strong focus-within:border-line-strong focus-within:ring-[3px] focus-within:ring-text/8", joined && "rounded-b-none")}
+        onSubmit={(e) => { e.preventDefault(); if (onAsk) return askHere(); if (!query) return; { setOpen(false); router.push(`/search?q=${encodeURIComponent(query)}`); } }}
+        className={cn("flex items-center gap-2.5 border border-line bg-surface", big ? "home-field rounded-2xl" : dock ? "dock-field" : "h-10 rounded-lg px-3", "transition hover:border-line-strong focus-within:border-line-strong focus-within:ring-[3px] focus-within:ring-text/8", joined && !dock && "rounded-b-none")}
       >
         {/* The Torch bar (redesign stage 1): one bar to search, jump anywhere or ask Torch. Typing searches
             right here; the button at the end (or ⌘K) opens the palette, the way into Torch. */}
@@ -113,17 +119,19 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
           data-tour="search"
           type="search"
           value={q}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); onType?.(e.target.value); }}
           onFocus={() => setOpen(true)}
-          placeholder={answering ? "Answer Torch here…" : big ? HOME_PLACEHOLDER : onAsk ? ASK_PLACEHOLDER : "Ask Torch, search, or jump anywhere"}
+          placeholder={answering ? hint && !hint.startsWith("Ask") ? hint : "Answer Torch here…" : dock ? hint || ASK_PLACEHOLDER : big ? hint || HOME_PLACEHOLDER : onAsk ? ASK_PLACEHOLDER : "Ask Torch, search, or jump anywhere"}
           autoComplete="off"
           aria-controls={showPanel ? listId : undefined}
-          className={cn("min-w-0 flex-1 bg-transparent outline-none", big ? "text-[16px]" : "text-[15px]", " placeholder:text-faint [&::-webkit-search-cancel-button]:hidden")}
+          className={cn("min-w-0 flex-1 bg-transparent outline-none", big ? "h-10 text-[1rem]" : "text-[0.9375rem]", " placeholder:text-faint [&::-webkit-search-cancel-button]:hidden")}
         />
         {/* Hand Torch a photo or video of the work with what you did. */}
         {attach}
-        {big && q ? (
-          <button type="submit" disabled={uploading || asking} aria-label="Give it to Torch" className="btn-ink inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium">Write it up</button>
+        {big ? (
+          <button type="submit" disabled={uploading || asking || !(query || spare)} className="home-send">{asking ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <ArrowUp className="size-4" aria-hidden="true" />} {go}</button>
+        ) : dock ? (
+          <button type="submit" aria-label="Ask Torch" disabled={uploading || asking || !query} className="dock-send"><ArrowUp className="size-4" aria-hidden="true" /></button>
         ) : q ? (
           <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} aria-label="Clear search" className="grid size-7 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
         ) : (
@@ -142,7 +150,7 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
-            className="absolute inset-x-0 top-[calc(100%+6px)] z-50 max-h-[70dvh] overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow-float)]"
+            className={cn("absolute inset-x-0 z-50", dock ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+6px)]", " max-h-[70dvh] overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow-float)]")}
           >
             <p className="sr-only" aria-live="polite">
               {cur ? `${cur.people.length} people, ${cur.communities.length} communities, ${cur.projects.length} projects, ${cur.events.length} events, ${cur.posts.length} posts` : "Searching"}
@@ -151,7 +159,7 @@ export function GlobalSearch({ onAsk, asking = false, joined = false, attach, up
             {(onAsk || cur?.question) && askRow}
             {cur && cur.topics.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2 pb-1">
-                {cur.topics.map((t) => <Link key={t} data-result href={`/projects?topic=${encodeURIComponent(t)}`} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-text-2 transition hover:bg-hover"><Hash className="size-3" /> {t}</Link>)}
+                {cur.topics.map((t) => <Link key={t} data-result href={`/explore?q=${encodeURIComponent(t)}`} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-text-2 transition hover:bg-hover"><Hash className="size-3" /> {t}</Link>)}
               </div>
             )}
             {nothing && <p className="px-3 py-4 text-sm text-muted">Nothing on Brazework matches &ldquo;{query}&rdquo; yet. Try a name, a field, a club or a topic.</p>}

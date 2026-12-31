@@ -60,6 +60,7 @@ const ON_MAIN: [string, string][] = [
   ["e2e/zr-opportunities.cjs", "b3"],
   ["e2e/zt-career.cjs", "b4"],
   ["e2e/zt-progress.cjs", "b6"],
+  ["e2e/zu-matches.cjs", "b6"],
   ["e2e/zv-project-steps.cjs", "b2"],
   ["e2e/zs-sponsors.cjs", "b1"],
   ["e2e/zy-home-balance.cjs", "b1"],
@@ -68,13 +69,16 @@ const ON_MAIN: [string, string][] = [
   ["e2e/zz-work-checks.cjs", "b1"],
   ["e2e/g-account.cjs", "b7"],
   ["e2e/zj-milestone-log.cjs", "b3"],
+  ["e2e/zz-cards.cjs", "b5"],
+  ["e2e/zz-seal.cjs", "b1"],
+  ["e2e/zz-portfolio-wall.cjs", "b1"],
   ["e2e/zz-work-check.cjs", "b1"],
 ];
 
 test("browser journeys match main, each in exactly one shard", () => {
   check();
   assert.equal(browser.length, ON_MAIN.length);
-  assert.equal(ON_MAIN.length, 55); // 57 until the four school journeys went with schools (2026-12-28)
+  assert.equal(ON_MAIN.length, 59); // cards, the seal and the Portfolio wall made it 59 (2026-12-31); 57 until the four school journeys went with schools (2026-12-28)
   assert.deepEqual(
     browser.map((row) => [row.file, row.shard]),
     ON_MAIN,
@@ -88,11 +92,11 @@ test("browser journeys match main, each in exactly one shard", () => {
     assert.deepEqual(specsFor(shard), files);
     covered += files.length;
   }
-  assert.equal(covered, 55);
+  assert.equal(covered, 59);
   assert.deepEqual(shardIds(), ["sql", "b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
   assert.deepEqual(
     ["b1", "b2", "b3", "b4", "b5", "b6", "b7"].map((id) => specsFor(id).length),
-    [7, 9, 8, 8, 7, 7, 9], // b3 to b6 each lost a school journey, b3 gained opportunities (2026-12-28), b4 the career engine (2026-12-29)
+    [9, 9, 8, 8, 8, 8, 9], // b1 gained the seal and the Portfolio wall, b5 cards (2026-12-31); b3 to b6 each lost a school journey, b3 gained opportunities (2026-12-28), b4 the career engine (2026-12-29)
   );
 });
 
@@ -158,7 +162,7 @@ test("the sql shard is every database rule test on disk", () => {
     .sort();
   const listed = sqlTests().map((path) => path.split("/").pop());
   assert.deepEqual(listed, onDisk);
-  assert.equal(onDisk.length, 106); // Includes career (133), evidence-scoped (122), unsigned-shown (123), signing-rate (124), unsigned-reminder (125), work-checks (126) the four Torch interview steps (127 to 130) proof-page (131) and opportunities (132).
+  assert.equal(onDisk.length, 114); // Includes plus-plans (142), proof-seals (141), work-cards (140), torch-introductions (138), torch-work (137), matches (136), portfolio (135), lineup (134), career (133), evidence-scoped (122), unsigned-shown (123), signing-rate (124), unsigned-reminder (125), work-checks (126) the four Torch interview steps (127 to 130) proof-page (131) and opportunities (132).
   assert.equal(specsFor("sql").length, onDisk.length);
 });
 

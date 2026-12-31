@@ -69,7 +69,7 @@ export function buildWeek(w: WeekInput): WeekItem[] {
   if (!w.hasProject) items.push({ id: "project", tone: "nudge", text: "Add what you're building: a robot, a rig, a model, an app", href: "/projects", action: "Add" });
   else if (solo(w) && !w.hasMilestone) items.push({ id: "ask", tone: "nudge", text: "Ask someone who saw your work to sign it", href: "/ask", action: "Ask" });
   else if (w.quietProject && w.quietProject.days >= 7)
-    items.push({ id: "quiet", tone: "nudge", text: `No update on ${w.quietProject.title} in ${w.quietProject.days} days`, href: `/communities/feed?project=${w.quietProject.id}#composer`, action: "Post an update" });
+    items.push({ id: "quiet", tone: "nudge", text: `No update on ${w.quietProject.title} in ${w.quietProject.days} days`, href: `/feed?project=${w.quietProject.id}#composer`, action: "Post an update" });
   return items;
 }
 
@@ -84,8 +84,8 @@ export function weekGoal(w: WeekInput, shownThisWeek: boolean): WeekGoal {
   if (!w.hasProject) return { id: "project", text: "Add what you're building", href: "/projects", action: "Add", done: false };
   if (!w.hasMilestone) return { id: "ask", text: solo(w) ? "Ask someone who saw your work to sign it" : "Ask your club to verify your first milestone", href: "/ask", action: "Ask", done: false };
   if (shownThisWeek) return { id: "done", text: "You've shown your work this week", href: "/profile", action: "", done: true };
-  if (w.quietProject) return { id: "update", text: `Post an update on ${w.quietProject.title}`, href: `/communities/feed?project=${w.quietProject.id}#composer`, action: "Post", done: false };
-  return { id: "share", text: "Share what you built this week", href: "/communities/feed#composer", action: "Post", done: false };
+  if (w.quietProject) return { id: "update", text: `Post an update on ${w.quietProject.title}`, href: `/feed?project=${w.quietProject.id}#composer`, action: "Post", done: false };
+  return { id: "share", text: "Share what you built this week", href: "/feed#composer", action: "Post", done: false };
 }
 
 // The build loop on Home (Linear FIX-67): Brazework's core path as three steps (build what you're
@@ -99,7 +99,7 @@ export function buildLoopSteps(w: WeekInput, s: { shownThisWeek: boolean; verifi
     {
       id: "build", title: "Log your work",
       line: s.shownThisWeek ? "You shared your work this week" : !w.hasProject ? "Add what you're building: a robot, a rig, a model, an app" : quiet ? `Post an update on ${quiet.title}` : "Share what you built this week",
-      cta: s.shownThisWeek ? null : !w.hasProject ? { label: "Add a project", href: "/projects" } : quiet ? { label: "Post an update", href: `/communities/feed?project=${quiet.id}#composer` } : { label: "Post", href: "/communities/feed#composer" },
+      cta: s.shownThisWeek ? null : !w.hasProject ? { label: "Add a project", href: "/projects" } : quiet ? { label: "Post an update", href: `/feed?project=${quiet.id}#composer` } : { label: "Post", href: "/feed#composer" },
     },
     {
       id: "verify", title: solo(w) ? "Get it signed" : "Verify",

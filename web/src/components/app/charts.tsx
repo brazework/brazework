@@ -16,8 +16,8 @@ export function ChartCard({ title, aside, children, className, id }: { title: st
   return (
     <section id={id} aria-label={title} className={cn("panel-raised flex min-w-0 scroll-mt-24 flex-col rounded-xl p-4 sm:p-5", className)}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h3 className="min-w-0 text-[13px] font-medium text-text-2">{title}</h3>
-        {aside && <div className="text-[12px] text-muted">{aside}</div>}
+        <h3 className="min-w-0 text-[max(12px,0.8125rem)] font-medium text-text-2">{title}</h3>
+        {aside && <div className="text-[max(12px,0.75rem)] text-muted">{aside}</div>}
       </div>
       <DrawIn className="flex flex-1 flex-col">{children}</DrawIn>
     </section>
@@ -53,9 +53,9 @@ export function Ring({ part, whole, label, sub, size = 88 }: { part: number; who
         <text x="50" y="50" textAnchor="middle" dominantBaseline="central" transform="rotate(90 50 50)" className="fill-text font-semibold tabular-nums" style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{Math.round(share * 100)}%</text>
       </svg>
       <div className="min-w-0">
-        <p className="text-[13.5px] font-medium text-text">{label}</p>
-        <p className="mt-0.5 text-[12.5px] text-muted tabular-nums">{part} of {whole}</p>
-        {sub && <p className="mt-1 text-[12px] text-faint">{sub}</p>}
+        <p className="text-[max(12px,0.8438rem)] font-medium text-text">{label}</p>
+        <p className="mt-0.5 text-[max(12px,0.7812rem)] text-muted tabular-nums">{part} of {whole}</p>
+        {sub && <p className="mt-1 text-[max(12px,0.75rem)] text-faint">{sub}</p>}
       </div>
     </div>
   );
@@ -65,7 +65,7 @@ export type BarRow = { key: string; label: React.ReactNode; meta?: React.ReactNo
 
 /** One row per class, group or person: a bar of signed work, with what waits stacked after it. */
 export function BarList({ rows, label, empty }: { rows: BarRow[]; label: string; empty?: string }) {
-  if (!rows.length) return <p className="text-[13px] text-muted">{empty ?? "Nothing to show yet."}</p>;
+  if (!rows.length) return <p className="text-[max(12px,0.8125rem)] text-muted">{empty ?? "Nothing to show yet."}</p>;
   const max = Math.max(1, ...rows.map((r) => r.signed + (r.waiting ?? 0)));
   return (
     <ul aria-label={label} className="flex flex-col gap-3">
@@ -73,8 +73,8 @@ export function BarList({ rows, label, empty }: { rows: BarRow[]; label: string;
         const body = (
           <>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate text-[13px] font-medium text-text">{r.label}</span>
-              <span className="shrink-0 text-[12px] text-muted tabular-nums">
+              <span className="min-w-0 truncate text-[max(12px,0.8125rem)] font-medium text-text">{r.label}</span>
+              <span className="shrink-0 text-[max(12px,0.75rem)] text-muted tabular-nums">
                 <span className="text-ok">{r.signed} signed</span>{r.waiting ? <span className="text-wait"> · {r.waiting} waiting</span> : null}
               </span>
             </div>
@@ -82,7 +82,7 @@ export function BarList({ rows, label, empty }: { rows: BarRow[]; label: string;
               {r.signed > 0 && <div className="bar-ok draw-x h-full rounded-full" style={{ width: `${(r.signed / max) * 100}%`, "--i": i } as React.CSSProperties} />}
               {(r.waiting ?? 0) > 0 && <div className="draw-x ml-0.5 h-full rounded-full border-[1.5px] border-dashed border-wait" style={{ width: `${((r.waiting ?? 0) / max) * 100}%`, "--i": i + 0.5 } as React.CSSProperties} />}
             </div>
-            {r.meta && <p className="mt-1 truncate text-[12px] text-faint">{r.meta}</p>}
+            {r.meta && <p className="mt-1 truncate text-[max(12px,0.75rem)] text-faint">{r.meta}</p>}
           </>
         );
         return <li key={r.key}>{r.href ? <Link href={r.href} className="-mx-2 block rounded-lg px-2 py-1 transition hover:bg-hover/60">{body}</Link> : <div className="py-1">{body}</div>}</li>;
@@ -95,8 +95,8 @@ export function BarList({ rows, label, empty }: { rows: BarRow[]; label: string;
 export function Figure({ value, label, tone, hint }: { value: React.ReactNode; label: string; tone?: "ok" | "wait"; hint?: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className={cn("text-[22px] leading-none font-semibold tracking-[-0.02em] tabular-nums", tone === "ok" ? "text-ok" : tone === "wait" ? "text-wait" : "text-text")}>{typeof value === "number" ? <CountUp to={value} /> : value}</p>
-      <p className="mt-1.5 text-[12px] text-muted">{label}</p>
+      <p className={cn("text-[1.375rem] leading-none font-semibold tracking-[-0.02em] tabular-nums", tone === "ok" ? "text-ok" : tone === "wait" ? "text-wait" : "text-text")}>{typeof value === "number" ? <CountUp to={value} /> : value}</p>
+      <p className="mt-1.5 text-[max(12px,0.75rem)] text-muted">{label}</p>
       {hint && <p className="mt-0.5 text-[11.5px] text-faint">{hint}</p>}
     </div>
   );

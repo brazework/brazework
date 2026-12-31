@@ -6,7 +6,7 @@ import { readWayIn, type WayIn } from "@/lib/signup-path";
 // The promise beside the sign-in forms. It follows who is signing up: a company (?as=hiring) or a person.
 const SAY = {
   person: { h: "Your work, signed by the people who saw it.", p: "Log what you finished, with the proof. A professor, a client, a coworker or your club signs it, and it goes with you wherever you go next." },
-  goal: { h: "Start with where you want to go.", p: "Torch reads what teams there ask for, then helps you prove you can do it." },
+  goal: { h: "Start with where you want to go.", p: "Torch helps you show it with work someone signed, and tells you what to build next." },
   hiring: { h: "Know what to ask.", p: "Your candidate tells Torch about something they built. Your engineer gets one page with the two questions to ask." },
 };
 
@@ -15,7 +15,7 @@ export function AuthWords({ way }: { way?: keyof typeof SAY }) {
   return (
     <div key={s.h} className="auth-words relative max-w-[15.5rem] sm:max-w-[24rem] lg:max-w-[30rem]">
       <p className="text-[1.5rem] leading-[1.1] font-[380] tracking-[-0.035em] text-balance lg:text-[2.75rem] lg:leading-[1.04] xl:text-[3.25rem]">{s.h}</p>
-      <p className="mt-4 hidden max-w-[27rem] text-[16px] leading-relaxed text-[#e0c8b8] lg:block">{s.p}</p>
+      <p className="mt-4 hidden max-w-[27rem] text-[1rem] leading-relaxed text-[#e0c8b8] lg:block">{s.p}</p>
     </div>
   );
 }

@@ -75,7 +75,9 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   await step("dashboard: companies that looked this week, and an honest count of the older ones with Plus", async () => {
     // A throwaway verified company, run by Maya, looked at Ben 20 days ago: outside Free's 7 days, so
     // it's counted but not named. Removed afterwards so later journeys see the data they expect.
-    const seed = `insert into public.organizations (id, type, name, domain, verification_status) values ('e2e-teaser', 'company', 'Teaser Test Co', 'teaser-e2e.test', 'verified') on conflict do nothing;
+    // If she opened his page in an earlier journey today, her company would rightly be named, so that look goes first.
+    const seed = `delete from public.profile_views where viewer = (select id from auth.users where email = 'maya@forge.test') and profile_id = (select id from auth.users where email = 'ben@forge.test');
+      insert into public.organizations (id, type, name, domain, verification_status) values ('e2e-teaser', 'company', 'Teaser Test Co', 'teaser-e2e.test', 'verified') on conflict do nothing;
       insert into public.organization_admins (org_id, uid) select 'e2e-teaser', id from auth.users where email = 'maya@forge.test' on conflict do nothing;
       insert into public.profile_views (profile_id, viewer, day, viewed_at)
         select b.id, m.id, current_date - 20, now() - interval '20 days' from auth.users b, auth.users m

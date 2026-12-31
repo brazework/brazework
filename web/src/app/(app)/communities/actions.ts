@@ -214,7 +214,7 @@ export async function postInCommunity(cidRaw: string, body: string, kind: string
   const { error } = await supabase.from("posts").insert(row);
   if (error) return { ok: false, message: communityError(error) };
   revalidateCommunity(cid.data);
-  revalidatePath("/communities/feed");
+  revalidatePath("/feed");
   return { ok: true, message: verdict.note ?? "", held: verdict.status === "held" };
 }
 

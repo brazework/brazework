@@ -272,11 +272,11 @@ function DemandNumbers({ d }: { d: Demand }) {
         {demandRows(d).map((r) => (
           <li key={r.what} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-baseline gap-x-4 border-b border-line py-3">
             <span className="text-right text-[1.625rem] leading-none font-semibold tracking-[-0.03em] tabular-nums">{r.n}</span>
-            <span className="min-w-0 text-[15px]">{r.what}<span className="block text-[13.5px] text-muted">{r.means}</span></span>
+            <span className="min-w-0 text-[0.9375rem]">{r.what}<span className="block text-[max(12px,0.8438rem)] text-muted">{r.means}</span></span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-[15px]"><b className="font-medium">Next:</b> {demandNext(d)}</p>
+      <p className="mt-4 text-[0.9375rem]"><b className="font-medium">Next:</b> {demandNext(d)}</p>
     </Panel>
   );
 }

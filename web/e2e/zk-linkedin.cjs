@@ -1,7 +1,7 @@
 // LinkedIn on the profile (supabase/linkedin-public.sql): a member's LinkedIn stays private until they
 // tick "Show it on my profile" in Settings; then it shows as a link under the record row.
 const { execSync } = require("child_process");
-const { step, browser, as, go, summary } = require("./lib.cjs");
+const { step, browser, as, go, summary, saved } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const URL = "https://www.linkedin.com/in/ben-e2e-link";
@@ -26,8 +26,7 @@ const URL = "https://www.linkedin.com/in/ben-e2e-link";
       await box.waitFor({ timeout: 15000 });
       if (await box.isChecked()) throw new Error("the switch is on by default");
       await box.check();
-      await benPage.getByRole("button", { name: "Save profile" }).click();
-      await benPage.getByText("Profile saved.").waitFor({ timeout: 10000 });
+      await saved(benPage);
       if (psql(`select linkedin_public from public.profiles where id = '${ben}'`) !== "t") throw new Error("the switch wasn't saved");
       await go(josh, `/u/${ben}`);
       const link = josh.locator("a[data-linkedin]");

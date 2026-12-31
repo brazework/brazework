@@ -1,3 +1,5 @@
+import { picturesOfResults } from "@/lib/pictures";
+import { WorkPhoto } from "@/components/work/work-photo";
 import type { Metadata } from "next";
 import { SeatsLine } from "./seats-line";
 import { BadgeCheck, Building2, ChevronDown, GitMerge, Search, Send, SlidersHorizontal, Trophy, UsersRound } from "lucide-react";
@@ -19,12 +21,13 @@ import { evidenceHref } from "@/lib/signed-result";
 import { buildBuilders, classYears, rankBuilders, type Person, type VerifiedRow } from "@/lib/talent";
 import { GOAL_KINDS, goalTitle, isGoalKind, type GoalKind } from "@/lib/goals";
 import { photosOf } from "@/lib/photos";
+import "./builders.css";
 
 export const metadata: Metadata = { title: "Find builders" };
 
 export default function TalentPage({ searchParams }: PageProps<"/talent">) {
   return (
-    <div className="mx-auto max-w-3xl xl:max-w-5xl">
+    <div className="fb">
       <Suspense fallback={<><PageHeader title="Find builders" /><Skeleton className="mt-6 h-96" /></>}>
         <Talent searchParams={searchParams} />
       </Suspense>
@@ -39,7 +42,7 @@ const QUICK_OPEN = ["internships", "full_time"] as const;
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-3">
-      <span className="w-28 shrink-0 text-[12px] font-medium text-muted">{label}</span>
+      <span className="w-28 shrink-0 text-[max(12px,0.75rem)] font-medium text-muted">{label}</span>
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto pr-6 [mask-image:linear-gradient(90deg,#000_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]">{children}</div>
     </div>
   );
@@ -82,11 +85,11 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
 
   // Only verified work the member made public (the database enforces this for everyone).
   let mq = supabase.from("milestones")
-    .select(`id, owner_id, community_id, community_name, title, detail, reviewer_name, reviewed_at${f.verification ? ", reviewer_role" : ""}, projects(title, tags, tools)`)
+    .select(`id, owner_id, community_id, community_name, title, detail, reviewer_name, reviewed_at${f.verification ? ", reviewer_role" : ""}${f.vouches ? ", vouched_by" : ""}, projects(title, tags, tools)`)
     .eq("status", "verified").order("reviewed_at", { ascending: false }).limit(1000);
   if (f.verification) mq = mq.eq("private", false);
   const { data: rowsData } = await mq;
-  let rows = (rowsData ?? []) as unknown as VerifiedRow[];
+  let rows = ((rowsData ?? []) as unknown as (VerifiedRow & { vouched_by?: string })[]).map((r) => (r.vouched_by ? { ...r, reviewer_name: r.vouched_by, reviewer_role: null } : r)) as VerifiedRow[];
   if (backedOn) {
     // Readable only while the member shows it and the project can be seen (supabase/backed.sql).
     const { data: backedData } = await supabase.from("milestones")
@@ -115,6 +118,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
   // Challenge wins (public once announced) next to the verified work.
   const shownIds = list.slice(0, 60).map((b) => b.person.id);
   const pics = await photosOf(supabase, shownIds);
+  const shots = await picturesOfResults(supabase, list.slice(0, 60).flatMap((b) => b.latest.map((r) => r.id)));
   const { data: winRows } = f.challenges && shownIds.length
     ? await supabase.from("challenge_entries").select("uid, placement, challenges(status, organizations(name))").in("uid", shownIds).not("placement", "is", null).limit(300)
     : { data: [] };
@@ -148,19 +152,20 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
 
   return (
     <>
-      <PageHeader
-        title="Find builders"
-        subtitle={<>Searching as {org.name}. Every result was signed by someone who saw the work: a manager, professor, club officer or client, with their role and the date. Members choose what shows here.</>}
-      />
-      <form action="/talent" className="mt-6 flex items-center gap-2 rounded-full border border-line bg-surface px-4 focus-within:border-line-strong">
+      <header className="fb-top">
+        <h1>Find builders</h1>
+        <p>By the work itself. Every result here was signed by someone who saw it, with their role and the date.</p>
+        <p className="fb-as">Searching as {org.name}. Members choose what shows here.</p>
+      </header>
+      <form action="/talent" className="fb-search">
         <Search className="size-4 shrink-0 text-faint" />
-        <input name="q" defaultValue={q} placeholder="Skills or work: STM32, CAD, thermal model, PCB…" aria-label="Search verified work" className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint" />
+        <input name="q" defaultValue={q} placeholder="Skills or work: STM32, CAD, thermal model, PCB…" aria-label="Search verified work" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted" />
         {club && <input type="hidden" name="club" value={club} />}
         {openTo && <input type="hidden" name="open" value={openTo} />}
         {min > 1 && <input type="hidden" name="min" value={min} />}
         {!!year && <input type="hidden" name="year" value={year} />}
         {backedOn && <input type="hidden" name="level" value="backed" />}
-        <button className="h-8 rounded-lg bg-accent px-3 text-xs font-medium text-on-accent">Search</button>
+        <button>Search</button>
       </form>
       {f.money && <SeatsLine paid={sp.seats === "1"} />}
       {/* BRA-100: the search and the filters recruiters use most stay in view (what proof counts, and
@@ -212,20 +217,22 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
         <p className="text-xs text-faint" role="status">{list.length} {list.length === 1 ? "person" : "people"} with {backedOn ? "signed or backed" : "signed"} work{q ? ` matching "${q}"` : ""}</p>
         {current && <SaveSearch key={searchHref(current)} saved={isSaved} params={Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"))} name={searchName(current, clubName)} />}
       </div>
-      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <div className="fb-list">
         {list.slice(0, 60).map((b) => {
           const name = `${b.person.first_name} ${b.person.last_name}`.trim() || "Brazework member";
+          const seen = cardWork(b).find((r) => shots[r.id]);
           return (
-            <article key={b.person.id} aria-label={name} className="border border-line bg-surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:p-5">
-              <div className="flex items-start gap-3">
-                <Avatar first={b.person.first_name} last={b.person.last_name} src={pics[b.person.id]} size={44} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate font-semibold"><Link href={`/u/${b.person.id}`} className="hover:underline">{name}</Link></h2>
-                  <p className="truncate text-sm text-muted">{b.person.headline || b.person.field || "Builder"}{b.person.grad_year ? ` · ${classOf(b.person.grad_year)}` : ""}</p>
-                  {goals.get(b.person.id) ? <p className="mt-0.5 truncate text-xs text-text-2">Working toward {goalTitle(goals.get(b.person.id)!)}</p>
-                    : !!b.person.open_to?.length && <p className="mt-0.5 truncate text-xs text-text-2">Open to {b.person.open_to.map(openToLabel).join(", ").toLowerCase()}</p>}
+            <article key={b.person.id} aria-label={name} className="fb-one" data-pic={seen ? "" : undefined}>
+              {seen && <WorkPhoto pic={shots[seen.id][0]}><b>{seen.title}</b><span>Signed by {seen.reviewer_name?.split(",")[0] || "an officer"}</span></WorkPhoto>}
+              <div className="fb-who">
+                <Avatar first={b.person.first_name} last={b.person.last_name} src={pics[b.person.id]} size={76} />
+                <div className="min-w-0">
+                  <h2><Link href={`/u/${b.person.id}`} className="hover:underline">{name}</Link></h2>
+                  <p>{b.person.headline || b.person.field || "Builder"}{b.person.grad_year ? ` · ${classOf(b.person.grad_year)}` : ""}</p>
+                  {goals.get(b.person.id) ? <p className="fb-aim">Working toward {goalTitle(goals.get(b.person.id)!)}</p>
+                    : !!b.person.open_to?.length && <p className="fb-aim">Open to {b.person.open_to.map(openToLabel).join(", ").toLowerCase()}</p>}
                 </div>
-                <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className="fb-count">
                   {b.verified > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-ok/12 px-2.5 py-1 text-xs font-medium text-ok"><BadgeCheck className="size-3.5" aria-hidden="true" /> {b.verified}<span className="sr-only sm:not-sr-only"> signed</span></span>}
                   {backedOn && b.backed > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-info/12 px-2.5 py-1 text-xs font-medium text-info"><GitMerge className="size-3.5" aria-hidden="true" /> {b.backed}<span className="sr-only sm:not-sr-only"> backed</span></span>}
                 </span>
@@ -233,7 +240,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
               {/* The signed results themselves (BRA-100), drawn as the Record draws them. View
                   evidence opens that exact result's verify page, which shows only what the member made
                   public; GitHub-backed work is drawn apart and says it isn't signed. */}
-              <div className="flex flex-col gap-2">
+              <div className="fb-work">
                 {cardWork(b).slice(0, 2).map((r) => r.backed
                   ? <SignedResult key={r.id} kind="backed" title={r.title} outcome={r.detail} where={r.projects?.title}
                       backing={r.backing ? `${r.backing.kind === "commit" ? `commit ${r.backing.ref.slice(0, 7)}` : r.backing.kind === "pull_request" ? `PR #${r.backing.ref}` : `release ${r.backing.ref}`} in ${r.backing.repo_full_name}${approvedLine(r.backing) ? ` · ${approvedLine(r.backing)}` : ""}` : null} />
@@ -241,7 +248,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
               </div>
               {wins.has(b.person.id) && <div className="flex flex-wrap gap-1">{wins.get(b.person.id)!.slice(0, 2).map((w) => <span key={w} className="inline-flex items-center gap-1 rounded-full border border-line-strong px-2.5 py-0.5 text-xs font-medium"><Trophy className="size-3" aria-hidden="true" /> {w} challenge</span>)}</div>}
               {b.skills.length > 0 && <div className="flex flex-wrap gap-1">{b.skills.slice(0, 6).map((s) => <span key={s} className={chipCls}>{s}</span>)}</div>}
-              <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-faint">
+              <div className="fb-foot">
                 <span className="inline-flex min-w-0 flex-1 items-center gap-1 truncate"><UsersRound className="size-3.5 shrink-0" aria-hidden="true" /> <span className="truncate">{b.clubs.map((c) => c.name).join(", ")}</span></span>
                 <Link href={`/messages/new?to=${b.person.id}`} className="btn-ink inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium"><Send className="size-3.5" aria-hidden="true" /> Message<span className="sr-only"> {name}</span></Link>
               </div>

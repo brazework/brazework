@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answersOf, briefText, checkBrief, forCandidate, generalQuestions, KIND_IDS, KINDS, rulesBrief, type Brief, type BriefQuestion } from "@/lib/torch/brief";
-import { deskOrder, nextUp, stepOf, toldYou, type DeskRow } from "@/lib/torch/desk";
+import { deskOrder, stepOf, toldYou, type DeskRow } from "@/lib/torch/desk";
 import { REPORTER } from "@/lib/torch/prompts";
 import { BANNED, type Judged, type Question, type Turn } from "@/lib/torch/rules";
 
@@ -94,8 +94,6 @@ test("the desk says the one thing to do, and calls to mark come first", () => {
   // A brief that's ready is never buried under people who haven't answered, however soon their interview is.
   const waiting = Array.from({ length: 14 }, (_, i) => row(`w${i}`, { status: "started", has_brief: false, meets_at: hours(i + 1) }));
   assert.deepEqual(deskOrder([...waiting, row("ready")], NOW).slice(0, 3).map((r) => r.id), ["ready", "w0", "w1"]);
-  assert.equal(nextUp(rows, NOW)?.id, "soon");
-  assert.equal(nextUp([rows[0], rows[1]], NOW), null);
 });
 
 test("marks are counted in words, and a few are called a few", () => {

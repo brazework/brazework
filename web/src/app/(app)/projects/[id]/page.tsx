@@ -1,52 +1,64 @@
+import { looksOf } from "../../feed/look";
 import { ProjectSignoff } from "./signoff";
 import { SponsorPanel, type SponsorView } from "./sponsor-panel";
 import { SponsorThread } from "./sponsor-thread";
 import type { SponsorMessage } from "@/lib/sponsors";
 import type { Metadata } from "next";
 import { ReportLink } from "@/components/report/report-dialog";
-import { ArrowLeft, BadgeCheck, ChevronDown, ExternalLink, Images, Megaphone, Pencil, Play } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ChevronDown, Ellipsis, ExternalLink, Images, Megaphone, Play } from "lucide-react";
 import { MediaGrid } from "@/components/media/media-grid";
 import { signedUrls } from "@/lib/signed-urls";
 import { mediaUrl, type MediaItem } from "@/lib/media";
 import Link from "next/link";
+import { Earlier } from "@/components/ember/earlier";
+import { chatsAbout } from "@/lib/copilot-chats";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CopyLink } from "@/components/app/copy-link";
 import { EmptyState, Panel, Skeleton } from "@/components/app/page-ui";
 import { Ember } from "@/components/ember/ember";
 import { SendPost } from "@/components/share/send-post";
-import { Avatar, Kicker } from "@/components/ui";
+import { Kicker } from "@/components/ui";
 import { dbFeatures, postSelect, milestoneCols } from "@/lib/db-features";
 import { requestTime, type Post } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
 import { cardReplies } from "@/lib/card-replies";
 import { AddMilestone, MilestoneTimeline, type Milestone } from "../../u/[id]/milestones";
 import { PostUpdate } from "./post-update";
-import { buildLog, inThirtySeconds, lastActivity, liveStatus, weeklyActivity, type BuildEvent } from "@/lib/build-log";
-import { AboutBuild, ActivityStrip, BuildLogTimeline, ThirtySeconds } from "./build-log-view";
+import { resultIn } from "@/lib/add-work";
+import { buildLog, lastActivity, liveStatus, type BuildEvent } from "@/lib/build-log";
+import { AboutBuild, BuildLogTimeline } from "./build-log-view";
 import { MakePublic, TeamList } from "./team";
+import { EditProject } from "@/app/(app)/u/[id]/profile-client";
 import { photosOf } from "@/lib/photos";
 import { GitHubConnect } from "./github-connect";
 import { RecentWork } from "./recent-work";
 import { loadRecentWork } from "@/lib/recent-work-load";
-import { OrganizeWithEmber } from "./organize";
+import { ReadThis } from "@/components/torch/did/did";
+import { torchDid } from "@/lib/torch-work-actions";
 import { copilotEnabled } from "@/lib/copilot";
 import { ProjectFiles, type ProjectFileItem } from "@/components/projects/project-files";
 import { kindOfFile } from "@/lib/project-file-types";
 import { githubConfig } from "@/lib/github-app";
 import { loadGoal, loadRecord } from "@/lib/goal-load";
 import { nextStep } from "@/lib/next-step";
+import type { Found } from "@/lib/torch-work";
 import { signersFor, type MemberRow } from "@/lib/signers";
 import type { ToolDraft } from "@/lib/tool-drafts";
 import { ProjectNext } from "./project-next";
-import { ProjectCover } from "./project-cover";
+import { ProjectHero } from "./project-hero";
+import { takesOf } from "../../feed/takes";
+import { MadeWith } from "@/components/projects/made-with";
+import { madeWith } from "@/lib/made-with";
+import { viewUrl } from "@/lib/file-view";
+import type { Look } from "../../feed/look";
 import { ProjectDrafts, draftTitle } from "./project-drafts";
 
 export const metadata: Metadata = { title: "Project" };
 
 export default function ProjectPage({ params, searchParams }: PageProps<"/projects/[id]">) {
   return (
-    <div className="mx-auto max-w-3xl xl:max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl">
       <Link href="/projects" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> Projects</Link>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <ProjectView params={params} searchParams={searchParams} />
@@ -59,6 +71,8 @@ type Project = { tools?: string[]; id: string; title: string; summary: string; s
 
 // A project's home: what it is, the write-up, what its club has verified, its updates over time,
 // and who built it. The owner posts updates here; anyone can send it on or ask Torch about it.
+const TalkedAbout = async ({ id }: { id: string }) => <Earlier chats={await chatsAbout("project", id)} title="Talked about with Torch" />;
+
 async function ProjectView({ params, searchParams }: { params: PageProps<"/projects/[id]">["params"]; searchParams: PageProps<"/projects/[id]">["searchParams"] }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -151,9 +165,14 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const next = nextStep({ builder, milestones, drafts: drafts.map((d) => ({ id: d.id, title: draftTitle(d) })), signers, goal, record });
   const waitingOn = next?.kind === "ask_sign" ? milestones.find((m) => m.id === next.milestoneId)?.community_id : null;
   const asker = waitingOn ? officers.find((o) => o.community_id === waitingOn && o.uid !== user.id) : undefined;
+  // Nothing signed or waiting yet, and they already said a result with a number: ask who saw it, in their words.
+  // What Torch found when it read the project comes first (checked against their words, lib/torch-work.ts), with who they said saw it.
+  const { data: read } = next?.kind === "first_milestone" && p.owner_id === user.id && f.torchWork ? await supabase.from("torch_work").select("found").eq("project_id", id).maybeSingle() : { data: null };
+  const drafted = (read as { found: Partial<Found> } | null)?.found, saw = drafted?.saw?.name ?? "";
+  const found = next?.kind === "first_milestone" && p.owner_id === user.id ? drafted?.result?.title || resultIn(p.summary) : "";
   // Adding a milestone happens here, for the owner too (it used to send them to their profile).
   const addMilestone = builder && (myClubs.length > 0 || f.vouches)
-    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} showUnsigned={f.unsignedShown} professional={p.profiles?.account_type === "professional"} startOpen={askNow} />
+    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} showUnsigned={f.unsignedShown} professional={p.profiles?.account_type === "professional"} startOpen={askNow} startWith={found} startDetail={found === drafted?.result?.title ? drafted?.result?.detail ?? "" : ""} saw={saw} />
     : null;
   const posts = (ups.data ?? []) as unknown as Post[];
   const ids = posts.map((x) => x.id);
@@ -185,47 +204,47 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const verifiedAt = verified.map((m) => Date.parse(m.reviewed_at || m.achieved_on));
   const postAt = posts.map((x) => Date.parse(x.created_at));
   const githubAt = events.map((e) => Date.parse(e.occurred_at));
-  const weeks = weeklyActivity([...postAt, ...verifiedAt, ...githubAt], now, 12);
   const last = lastActivity([...postAt, ...verifiedAt, ...githubAt, Date.parse(p.updated_at)]);
   const live = liveStatus(p.status, last, now);
   const log = buildLog(posts, milestones, events);
-  const summary = inThirtySeconds({
-    owner: ownerName, title: p.title, summary: p.summary, status: p.status, teamSize: team.length + 1,
-    verified: verified.map((m) => ({ title: m.title, reviewer: m.reviewer_name, club: m.community_name })),
-    activeWeeks: weeks.filter((n) => n > 0).length, weeks: weeks.length, updates: posts.length, tools,
-  });
-  const about = <AboutBuild link={link} specs={specs} tools={tools} uses={uses} details={details.details} ember={emberOn ? <OrganizeWithEmber projectId={p.id} /> : undefined} />;
+  // What leads the page: a photo from its updates, then a picture in its files, then a video.
+  const shown = (kind: Look["kind"]) => { const x = fileRows.find((r) => r.path && kindOfFile(r.name) === kind); return x ? { kind, name: x.name, src: viewUrl(x.id) } : null; };
+  const look: Look | null = cover ? { kind: "image", name: cover.alt || "Photo", src: mediaUrl(cover.path) } : shown("image") ?? shown("video") ?? (await looksOf(supabase, [p.id]))[p.id] ?? null;
+  const takes = (await takesOf(supabase, [p.id]))[p.id] ?? [];
+  // Everything it was made with, from where it already lives (lib/made-with.ts): the linked repo, files, links, numbers, tools.
+  const made = madeWith({ repos: repos.map((r) => ({ ...r, events: repos.length === 1 ? events.length : 0 })), files: fileRows, link, specs, tools, photos: gallery.filter((m) => m.type === "image").length });
+  const about = <AboutBuild link="" specs={[]} tools={made.length ? [] : tools} uses={uses} details={details.details} />;
+  // Torch's read of the project sits in the main column at full width (the side column made it a tall, narrow strip, 2026-12-31).
+  const torchRead = emberOn ? <ReadThis project={p.id} start={(await torchDid(p.id))[0] ?? null} /> : null;
 
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <section aria-label="Project" className="glass-card overflow-hidden rounded-2xl">
-          {/* The drawing sheet: the work, the title, and the title block with where it stands. */}
-          <ProjectCover title={p.title} isPrivate={p.private} live={live} year={p.year} last={last}
-            cover={cover ? { src: mediaUrl(cover.path), alt: cover.alt || "" } : null}
-            facts={{ club: p.club?.name ?? milestones.find((m) => m.status === "verified" || m.status === "pending")?.community_name ?? myClubs[0]?.name ?? null, signed: verified.length, waiting: milestones.filter((m) => m.status === "pending").length, builders: team.length + 1, started: new Date(p.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) }} />
-          <div className="p-5 sm:p-7">
-            {p.club && <p className="mb-2 text-sm text-muted">A <Link href={`/c/${p.club.id}`} className="font-medium text-text-2 hover:underline">{p.club.name}</Link> project</p>}
-            {p.summary && <p className="text-lg leading-relaxed text-text-2">{p.summary}</p>}
-            {p.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">{p.tags.map((t) => <Link key={t} href={`/projects?topic=${encodeURIComponent(t)}`} className="text-muted transition hover:text-text">#{t}</Link>)}</div>}
-            <ActivityStrip weeks={weeks} />
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              {builder && <a href="#log" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-text px-4 text-sm font-semibold text-surface transition hover:opacity-90 active:scale-95"><Megaphone className="size-4" /> Post update</a>}
-              {/* The reel: this build as a short story, from its real photos, specs and proof. */}
-              {/* One primary action: for the owner it's Post update; for everyone else, the reel. */}
-              <Link href={`/projects/${p.id}/reel`} className={builder ? "inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm font-medium transition hover:bg-hover" : "bg-accent-grad inline-flex h-10 items-center gap-2 rounded-lg pr-4 pl-3 text-sm font-semibold text-on-accent transition active:scale-95"}>{builder ? <Play className="size-3.5 fill-current" /> : <span className="grid size-6 place-items-center rounded-full bg-white/20"><Play className="size-3 fill-current" /></span>} Play reel</Link>
-              {link && <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm font-medium transition hover:bg-hover"><ExternalLink className="size-4" /> {new URL(link).host.replace(/^www\./, "")}</a>}
-              <SendPost projectId={p.id} compact={false} />
-              <CopyLink path={`/projects/${p.id}`} label="Share" />
-              {editor && p.private && <MakePublic projectId={p.id} />}
-              {!role && <ReportLink kind="project" id={p.id} label="this project" className="ml-auto" />}
-              {editor && <Link href={p.club ? `/c/${p.club.id}#projects` : `/u/${user.id}#projects`} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:bg-hover"><Pencil className="size-4" /> Edit</Link>}
-            </div>
+    <div className="pj-page">
+      <ProjectHero title={p.title} summary={p.summary} look={look} takes={takes} adding={builder ? <a className="pj-add glass-over" href="#log">Add a photo or file</a> : null} live={live} last={last} isPrivate={p.private} club={p.club ?? null} people={team.length + 1}
+        owner={{ id: p.owner_id, first: owner?.first_name ?? "", last: owner?.last_name ?? "", name: ownerName, line: owner?.headline || owner?.field || "", photo: pics[p.owner_id] ?? null }}
+        signed={verified.map((m) => ({ id: m.id, open: !p.private && !(m as { private?: boolean }).private, title: m.title, by: m.vouched_by || m.reviewer_name || m.community_name || "someone who saw it" }))} waiting={builder ? milestones.filter((m) => m.status === "pending").map((m) => m.title) : []}>
+        {/* One main action: whoever builds it posts what changed; anyone else sees it made. */}
+        {builder ? <a href="#log" className="btn-ink pj-main"><Megaphone aria-hidden="true" /> Add what you did</a> : <Link href={`/projects/${p.id}/reel`} className="btn-ink pj-main"><Play aria-hidden="true" className="fill-current" /> Watch how it was built</Link>} {!builder && <Link href={`/copilot?q=${encodeURIComponent(`Help me build something like “${p.title}”${tools.length ? ` (built with ${tools.slice(0, 4).join(", ")})` : ""}, aimed at my own goal. Lay out the steps, the parts and tools, what each step would prove, and what to log and get signed along the way. Then offer to start it as a project on my record, with this plan as its first update and a note that the plan was drafted with Torch, so what I build and explain myself stays separate from what the AI wrote.`)}`} className="btn-ink pj-build">Build one like this</Link>}
+        {!own && <Link href={`/messages/new?to=${p.owner_id}`} className="inline-flex items-center px-4 text-sm font-medium">Message {owner?.first_name || "them"}</Link>}
+        <CopyLink path={`/projects/${p.id}`} label="Share" />
+        {editor && <EditProject stack={stackOn} specsOn={specsOn} copilot={own && (await copilotEnabled())} className="inline-flex items-center gap-1.5 px-3 text-sm font-medium" project={{ id: p.id, title: p.title, summary: p.summary, status: p.status, year: p.year, tags: p.tags ?? [], private: p.private, updated_at: p.updated_at, details: details.details, link: details.link, tools: p.tools ?? [], specs, club: p.club ?? null, canEdit: true }} />}
+        {editor && p.private && <MakePublic projectId={p.id} />}
+        <details className="pj-more">
+          <summary aria-label="More"><Ellipsis aria-hidden="true" /></summary>
+          <div>
+            {builder && <Link href={`/projects/${p.id}/reel`}><Play aria-hidden="true" /> Watch how it was built</Link>}
+            {link && <a href={link} target="_blank" rel="noopener noreferrer nofollow"><ExternalLink aria-hidden="true" /> {new URL(link).host.replace(/^www\./, "")}</a>}
+            <SendPost projectId={p.id} compact={false} />
+            {editor && <EditProject label="Edit the project" stack={stackOn} specsOn={specsOn} copilot={own && (await copilotEnabled())} project={{ id: p.id, title: p.title, summary: p.summary, status: p.status, year: p.year, tags: p.tags ?? [], private: p.private, updated_at: p.updated_at, details: details.details, link: details.link, tools: p.tools ?? [], specs, club: p.club ?? null, canEdit: true }} />}
+            {!role && <ReportLink kind="project" id={p.id} label="this project" />}
           </div>
-        </section>
-
+        </details>
+      </ProjectHero>
+      {made.length > 0 && <MadeWith made={made} />}
+    <div className="pj-rest">
+      <div className="flex min-w-0 flex-col gap-10">
+        {torchRead}
         {/* Next: the one most useful step for whoever builds it (lib/next-step.ts). */}
-        {next && <ProjectNext step={next} add={addMilestone} message={asker ? { id: asker.uid, name: `${asker.first_name} ${asker.last_name ? `${asker.last_name[0]}.` : ""}`.trim() } : null} shared={next.kind === "share_signed" && !!milestones.find((m) => m.id === next.milestoneId)?.shared_at} />}
+        {next && <ProjectNext step={next} add={addMilestone} found={found} message={asker ? { id: asker.uid, name: `${asker.first_name} ${asker.last_name ? `${asker.last_name[0]}.` : ""}`.trim() } : null} shared={next.kind === "share_signed" && !!milestones.find((m) => m.id === next.milestoneId)?.shared_at} />}
 
         {/* Their own merged pull requests from the last 90 days, one tap from the record (lib/recent-work-pick.ts). */}
         {recent.length > 0 && <RecentWork projectId={p.id} items={recent} />}
@@ -236,7 +255,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
 
 
         {/* Milestones: what was signed, by whom, and what's waiting; drafts for it right here. */}
-        {(milestones.length > 0 || builder) && (
+        {(milestones.length > 0 || drafts.length > 0 || (builder && next?.kind !== "first_milestone")) && (
           // #milestones: where the Projects page's cards and the Next strip point; #proof: older links.
           <div id="milestones" className="scroll-mt-24">
           <span id="proof" className="block scroll-mt-24" aria-hidden="true" />
@@ -255,6 +274,9 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
 
         {/* Talk to this team (BRA-32): the sponsor's messages and the team's replies, once there's a sponsor or a message. */}
         {thread && (sponsor || thread.length > 0) && <SponsorThread projectId={p.id} company={sponsor?.company ?? thread.find((m) => m.company)?.company ?? "Your sponsor"} messages={thread} canReply={!!sponsor?.contacts?.some((c) => !c.stopped) || (!!sponsor && sponsor.contacts === null)} />}
+
+        {/* What you and Torch said about this work: only you see it. */}
+        {builder && <Suspense fallback={null}><TalkedAbout id={p.id} /></Suspense>}
 
         {/* The build log: every update and every verified milestone, newest first, on one line. Posts
             made from a member's AI tool show "via Claude Code" etc. in their card. */}
@@ -277,7 +299,8 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
         </section>
 
         {/* Every photo and video from its updates, in one place. */}
-        {gallery.length > 0 && (
+        {/* The build log already shows each photo with what was said about it. The gallery is for a project with enough to look through. */}
+        {gallery.length > 3 && (
           <Panel className="p-6">
             <h2 className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight"><Images className="size-5 text-muted" /> Gallery</h2>
             <MediaGrid media={gallery} alt={`From ${p.title}`} />
@@ -289,19 +312,11 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
       </div>
 
       <aside className="flex flex-col gap-4">
-        <Panel>
-          <Kicker>{team.length ? "Built by the team" : "Built by"}</Kicker>
-          <Link href={`/u/${p.owner_id}`} className="mt-3 flex items-center gap-3">
-            <Avatar first={owner?.first_name ?? ""} last={owner?.last_name ?? ""} src={pics[p.owner_id]} size={44} />
-            <span className="min-w-0"><span className="block truncate font-medium hover:underline">{ownerName}</span><span className="block truncate text-xs text-muted">{owner?.headline || owner?.field || "Brazework member"}</span></span>
-          </Link>
-          {(team.length > 0 || canManage) && <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} me={user.id} />}
-          {!own && <Link href={`/messages/new?to=${p.owner_id}`} className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-lg border border-line text-sm font-medium transition hover:bg-hover">Message {owner?.first_name || "them"}</Link>}
-        </Panel>
+        {(team.length > 0 || canManage) && <Panel>
+          <Kicker>{team.length ? "The team" : "Building it with you"}</Kicker>
+          <TeamList projectId={p.id} people={canManage ? everyone : team} candidates={candidates} manage={canManage} isOwner={own} roles={accessOn} me={user.id} />
+        </Panel>}
         {(sponsor || canSponsor) && <SponsorPanel projectId={p.id} sponsor={sponsor} canEdit={canSponsor} />}
-        {/* For people reading someone else's build (less clutter, Nov 21): you know your own project, and
-            Torch is in the bar at the top of every page. */}
-        {!own && <ThirtySeconds lines={summary} ownerId={p.owner_id} />}
         {/* Rendered once (no hidden copy for phones): the side column follows the log on a phone. */}
         {about}
         {own && ghOn && githubConfig() && (
@@ -327,6 +342,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           </Panel>
         )}
       </aside>
+    </div>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PLACES } from "@/lib/places";
-import { COST, FIX, LINE, LOOP, PAIN, PLACE_NAMES, WHAT, WHERE, WHO } from "@/lib/product";
+import { BOTH, COST, FIX, HOME_LINE, LINE, LOOP, PAIN, PLACE_NAMES, WHAT, WHERE, WHO } from "@/lib/product";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const doc = read("docs/product.md");
@@ -20,20 +20,24 @@ test("the page, Torch and other AI tools say the same thing", () => {
 test("one line, one audience, one price and one name for Torch, everywhere a visitor reads", () => {
   for (const s of [LINE, WHO, COST]) assert.ok(doc.includes(s), s);
   // The homepage opens on the pain and the fix, and never promises a reply.
-  for (const s of [PAIN, FIX]) assert.ok(doc.includes(s), s);
+  for (const s of [PAIN, BOTH, FIX]) assert.ok(doc.includes(s), s);
   const film = read("web/src/components/home/forge-film.tsx");
   assert.equal(film.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1].replace(/<br \/>/g, ""), PAIN);
   for (const f of ["forge-film", "reply-scene", "what", "quiet", "closing-film"]) assert.doesNotMatch(read(`web/src/components/home/${f}.tsx`), /get (more|a) (replies|reply|interviews?)(?! me)|get hired|guarantee/i, `${f} promises a reply`);
   assert.ok(read("README.md").includes(LINE));
   assert.ok(read("ios/Forge/Features/Auth/SignInView.swift").includes(LINE), "the iPhone sign-in screen");
-  for (const f of ["app/layout.tsx", "components/home/forge-film.tsx"]) assert.match(read(`web/src/${f}`), /import \{ (FIX, )?LINE \} from "@\/lib\/product"/, f);
-  for (const f of ["app/engineers/page.tsx", "app/companies/page.tsx", "components/front/company-how.tsx", "components/home/what.tsx", "components/home/quiet.tsx", "app/(app)/copilot/copilot-client.tsx", "app/(app)/settings/page.tsx", "lib/tours.ts", "lib/copilot.ts"])
+  assert.match(read("web/src/app/layout.tsx"), /import \{ LINE \} from "@\/lib\/product"/);
+  // The homepage ships before the new app, so until then it says only what people get today.
+  assert.match(film, /import \{ BOTH \} from "@\/lib\/product"/);
+  assert.ok(HOME_LINE.startsWith(LINE.split(". ")[0]), "the same first sentence");
+  assert.doesNotMatch(HOME_LINE + read("web/src/components/landing/torch.tsx"), /opportunit/i, "opportunities aren't live yet");
+  for (const f of ["app/engineers/page.tsx", "app/companies/page.tsx", "components/front/company-how.tsx", "components/home/what.tsx", "components/home/quiet.tsx", "components/torch/chat/room.tsx", "components/torch/chat/thread.tsx", "app/(app)/settings/page.tsx", "lib/tours.ts", "lib/copilot.ts"])
     assert.doesNotMatch(read(`web/src/${f}`), /our AI[,.]|AI teammate|Brazework('s)? assistant/, `${f}: Torch is an agent`);
   assert.doesNotMatch(read("web/src/app/privacy/page.tsx"), /Members and student clubs never pay/, "anyone can buy Plus");
 });
 
 test("the places on the page are the places in the menu, tabs included", () => {
-  assert.equal(PLACE_NAMES, "Home, Record and Opportunities");
+  assert.equal(PLACE_NAMES, "Home, Portfolio and Openings");
   for (const p of PLACES) {
     const row = doc.split("\n").find((l) => l.startsWith(`| **${p.label}** |`));
     assert.ok(row, `${p.label} is on the page`);

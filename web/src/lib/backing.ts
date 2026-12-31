@@ -100,3 +100,7 @@ export function approvedLine(a: { approvals?: number | null; approvers?: string[
   if (n === 2 && names.length >= 2) return `approved by ${names[0]} and ${names[1]}`;
   return `approved by ${names[0]} and ${n - 1} ${n - 1 === 1 ? "other" : "others"}`;
 }
+
+/** What was checked, in a few words: "PR #12 in bencho/test-stand". */
+export const backedWhat = (b: { kind: BackingKind; ref: string; repo_full_name: string }) =>
+  `${b.kind === "commit" ? `Commit ${b.ref.slice(0, 7)}` : b.kind === "pull_request" ? `PR #${b.ref}` : `Release ${b.ref}`} in ${b.repo_full_name}`;

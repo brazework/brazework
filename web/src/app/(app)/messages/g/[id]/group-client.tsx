@@ -129,7 +129,7 @@ export function GroupThread({ msgs, pics = {}, me, myName, chatId, seen = {}, re
                   <div className="flex items-center gap-2 text-xs text-muted">
                     <Megaphone className="size-3.5 text-text" /> <span className="font-medium text-text">Announcement</span> · {m.sender_first} {m.sender_last} · {isPending ? "Sending…" : time(m.created_at, tz)}
                   </div>
-                  <p className="mt-1.5 text-[15px] leading-relaxed whitespace-pre-wrap">{m.body}</p>
+                  <p className="mt-1.5 text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{m.body}</p>
                   {s && <p className="mt-2 inline-flex items-center gap-1 text-xs text-faint"><Eye className="size-3.5" /> Seen by {s.seen} of {s.total}</p>}
                 </div>
               ) : (
@@ -260,7 +260,7 @@ export function GroupComposer({ chatId, canAnnounce = false, placeholder = "Writ
           maxLength={2000}
           placeholder={announce ? "Write the announcement" : placeholder}
           style={{ outline: "none" }}
-          className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[15px] text-text placeholder:text-faint"
+          className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[0.9375rem] text-text placeholder:text-faint"
         />
         <button type="submit" disabled={!body.trim()} aria-label="Send" className="bg-accent-grad grid size-10 shrink-0 place-items-center rounded-full text-on-accent transition active:scale-90 disabled:opacity-40">
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
@@ -302,7 +302,7 @@ export function TeamSwitcher({ communityId, current, chats, members, me }: { com
               <Users className="size-4 shrink-0 text-muted" /> <span className="flex-1 truncate">Main club chat</span>{main.id === current && <Check className="size-4" />}
             </button>
           )}
-          {teams.length > 0 && <div className="mx-2.5 mt-1.5 mb-1 text-[12px] font-medium text-faint">Team chats</div>}
+          {teams.length > 0 && <div className="mx-2.5 mt-1.5 mb-1 text-[max(12px,0.75rem)] font-medium text-faint">Team chats</div>}
           {teams.map((t) => (
             <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === current} onClick={() => go(t.id)} className={item}>
               <Hash className="size-4 shrink-0 text-muted" /> <span className="flex-1 truncate">{t.name}</span>{t.id === current && <Check className="size-4" />}

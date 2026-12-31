@@ -26,19 +26,18 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
   }, []);
 
   // Arriving on a link to a tab that wasn't on the page yet (/profile#proof): the browser had nothing to
-  // jump to, so go there once it shows. The first tab is what the page opens on, so it doesn't move.
+  // jump to, so go there once it shows.
   const root = useRef<HTMLDivElement>(null);
   const ids = items.map((i) => i.id).join(",");
   useEffect(() => {
-    if (ids.split(",").slice(1).includes(location.hash.slice(1))) root.current?.scrollIntoView({ block: "start" });
+    if (ids.split(",").includes(location.hash.slice(1))) root.current?.scrollIntoView({ block: "start" });
   }, [ids]);
 
   return (
     <div ref={root} className={cn("scroll-mt-24", className)}>
-      {/* Underline tabs on a hairline (Linear), sticky so the switch stays at hand on a long record.
-          `trailing`: the section's one action (Add project), on the same line. */}
-      <div className="sticky top-[var(--m-top)] z-20 -mx-1 flex items-center gap-3 border-b border-line bg-bg/85 px-1 backdrop-blur md:top-0">
-        <div role="tablist" aria-label={name} className="no-scrollbar flex min-w-0 flex-1 gap-5 overflow-x-auto">
+      {/* Pills on the page itself: no strip behind them. `trailing`: the section's one action, on the same line. */}
+      <div className="flex items-center gap-3">
+        <div role="tablist" aria-label={name} className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-1 overflow-x-auto p-1">
           {items.map((i) => (
             <button
               key={i.id}
@@ -47,10 +46,10 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
               aria-selected={i.id === active}
               aria-controls={`panel-${i.id}`}
               onClick={() => { history.replaceState(null, "", `#${i.id}`); rerender((n) => n + 1); }}
-              className={cn("relative -mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 text-[14px] transition", i.id === active ? "border-text font-medium text-text" : "border-transparent text-muted hover:text-text")}
+              className={cn("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4.5 text-[0.9688rem] transition", i.id === active ? "bg-surface font-semibold text-text shadow-[var(--card)]" : "text-text-2 hover:text-text")}
             >
               {i.label}
-              {i.count !== undefined && <span className="rounded-md bg-raised px-1.5 text-[11px] leading-5 text-text-2 tabular-nums">{i.count}</span>}
+              {i.count !== undefined && <span className="text-[max(12px,0.8438rem)] font-normal text-muted tabular-nums">{i.count}</span>}
             </button>
           ))}
         </div>
@@ -66,7 +65,7 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="mt-4"
+          className="mt-8"
         >
           {current.content}
         </motion.div>

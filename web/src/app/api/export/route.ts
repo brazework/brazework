@@ -27,6 +27,13 @@ export async function GET() {
   // it is read through my_linkedin(), which only ever returns your own; before that step, none.
   const li = await supabase.rpc("my_linkedin");
   const linkedin = li.error ? null : ((li.data as string | null) ?? null);
+  // How you arranged your portfolio, what you lined up, and the companies that asked to talk; none before those steps.
+  const [portfolio, lineup, matching, asks, drafts, cards, plan] = await Promise.all([
+    q("portfolios", (b) => b.select("*").eq("uid", me)), q("opening_lineup", (b) => b.select("*").eq("uid", me)), q("match_settings", (b) => b.select("*").eq("uid", me)), supabase.rpc("my_match_asks"),
+    q("torch_work", (b) => b.select("project_id, state, found, used, started_at").eq("uid", me)), q("work_cards", (b) => b.select("id, project_id, for_name, note, look, views, off_at, created_at").eq("owner_id", me)),
+    // Your Plus plan, if you've had one. Cards and receipts stay with Stripe: Settings, Your plan opens them.
+    q("member_plans", (b) => b.select("plan, status, every, price_cents, current_period_end, ends_at, updated_at").eq("user_id", me)),
+  ]);
   // Your files: post photos and videos, profile photo and cover.
   const paths = new Set<string>();
   for (const p of posts as { media?: { path?: string }[] }[]) for (const m of p.media ?? []) if (m?.path) paths.add(m.path);
@@ -39,10 +46,12 @@ export async function GET() {
     account: { id: me, email: user.email, linkedin_profile: linkedin },
     profile: (profile as unknown[])[0] ?? null, posts, comments, projects, milestones, messages_you_sent: messages,
     clubs: memberships, following: follows, saved, notifications, ember_remembers: emberMemories,
+    portfolio: (portfolio as unknown[])[0] ?? null, lined_up: lineup, companies_can_find_me: (matching as unknown[])[0] ?? null, companies_that_asked_to_talk: asks.data ?? [],
+    what_torch_drafted: drafts, cards_you_made: cards, your_plan: (plan as unknown[])[0] ?? null,
     files: [...paths].map((path) => ({ path, url: mediaUrl(path) })),
   };
   const day = new Date().toISOString().slice(0, 10);
   return new Response(JSON.stringify(body, null, 2), {
-    headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="forge-export-${day}.json"`, "cache-control": "no-store" },
+    headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="brazework-export-${day}.json"`, "cache-control": "no-store" },
   });
 }

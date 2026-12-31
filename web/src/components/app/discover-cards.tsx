@@ -25,7 +25,7 @@ export function SpotlightCard({ post }: { post: Post }) {
         <div className="px-4 pt-4"><span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-text-2"><k.icon className="size-3.5" /> {k.label}</span></div>
       )}
       <div className="flex flex-1 flex-col p-4">
-        <p className={photo ? "line-clamp-3 text-sm leading-relaxed text-text-2" : "line-clamp-6 text-[15px] leading-relaxed text-text"}>{post.body}</p>
+        <p className={photo ? "line-clamp-3 text-sm leading-relaxed text-text-2" : "line-clamp-6 text-[0.9375rem] leading-relaxed text-text"}>{post.body}</p>
         <div className="mt-auto flex items-center gap-2 pt-4">
           <Avatar first={post.author_first} last={post.author_last} size={24} src={avatarSrc(post.author)} />
           <span className="min-w-0 flex-1 truncate text-xs font-medium">{post.author_first} {post.author_last}</span>

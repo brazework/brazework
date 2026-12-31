@@ -1,4 +1,4 @@
-// What a project's files folder accepts and how each kind shows (supabase/project-files.sql keeps the
+// What a project's files folder accepts and how each kind shows (supabase/project-files-more.sql keeps the
 // same extension list; the database is the gate, this is for clear messages and the right preview).
 
 export const PROJECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
@@ -6,7 +6,7 @@ export const PROJECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
 export const PROJECT_VIDEO_MAX_BYTES = 250 * 1024 * 1024;
 export const PROJECT_FILES_MAX = 100;
 
-export type FileKind = "image" | "video" | "model" | "pdf" | "doc" | "sheet" | "slides" | "cad" | "code" | "archive" | "text";
+export type FileKind = "image" | "video" | "model" | "pdf" | "doc" | "sheet" | "slides" | "cad" | "code" | "archive" | "text" | "page" | "audio";
 
 const KINDS: Record<FileKind, string[]> = {
   image: ["jpg", "jpeg", "png", "webp", "gif", "heic"],
@@ -17,9 +17,12 @@ const KINDS: Record<FileKind, string[]> = {
   sheet: ["xls", "xlsx", "ods", "csv"],
   slides: ["ppt", "pptx", "odp"],
   cad: ["step", "stp", "iges", "igs", "f3d", "sldprt", "sldasm", "dxf", "dwg", "kicad_pcb", "kicad_sch", "brd", "sch", "gbr"],
-  code: ["ino", "py", "ipynb", "c", "cpp", "h", "hpp", "m", "rs", "js", "ts", "java", "json"],
+  code: ["ino", "py", "ipynb", "c", "cpp", "h", "hpp", "m", "rs", "js", "ts", "java", "json", "svg", "jsx", "tsx", "css", "go", "rb", "swift", "kt", "sql", "r", "jl", "yaml", "yml", "toml", "sh", "v", "sv", "vhd", "tex"],
   archive: ["zip"],
   text: ["txt", "md"],
+  // A page or small app, like the ones AI tools hand you. Shown in a sealed frame, never served as a page.
+  page: ["html", "htm"],
+  audio: ["mp3", "m4a", "wav"],
 };
 const BY_EXT = new Map(Object.entries(KINDS).flatMap(([k, exts]) => exts.map((e) => [e, k as FileKind])));
 export const ACCEPTED_EXTS = [...BY_EXT.keys()];
@@ -37,7 +40,7 @@ export function storedType(name: string): string {
   const ext = extOf(name);
   const known: Record<string, string> = {
     jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic",
-    mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", pdf: "application/pdf", txt: "text/plain", md: "text/plain", csv: "text/plain",
+    mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", pdf: "application/pdf", txt: "text/plain", md: "text/plain", csv: "text/plain",
   };
   return known[ext] ?? "application/octet-stream";
 }

@@ -47,10 +47,7 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
       if (!srcs.some((s) => s.includes("e2e-face.webp"))) throw new Error(`no photo on Cara's comment (${srcs.join(", ")})`);
     }, page);
 
-    await step("the projects list and a project's Built by show the owner's photo", async () => {
-      await go(page, "/projects");
-      const row = page.locator("article, li, div").filter({ has: page.getByRole("link", { name: "Liquid engine test stand" }) }).filter({ has: page.locator('img[src*="e2e-ben.webp"]') }).last();
-      await row.waitFor({ timeout: 15000 });
+    await step("a project's page shows the owner's photo", async () => {
       await go(page, "/projects/p1");
       const by = page.locator('a[href^="/u/"]').filter({ has: page.locator('img[src*="e2e-ben.webp"]') }).first();
       await by.waitFor({ timeout: 15000 });

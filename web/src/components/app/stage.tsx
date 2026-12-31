@@ -8,4 +8,4 @@ export function Stage({ as: Tag = "div", className, children, ...rest }: { as?: 
 }
 
 /** A place's title. */
-export const stageTitle = "text-[clamp(1.75rem,3vw,2.375rem)] leading-[1.1] font-semibold tracking-[-0.028em] text-balance text-text";
+export const stageTitle = "text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.15] font-semibold tracking-[-0.022em] text-balance text-text";

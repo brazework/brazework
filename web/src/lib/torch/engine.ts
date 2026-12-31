@@ -5,9 +5,10 @@ import { COPILOT_MODEL } from "@/lib/copilot";
 import { answersOf, checkBrief, rulesBrief, type Brief } from "./brief";
 import { fileName, looksReadable, pickFiles, withFiles } from "./files";
 import { EVALUATOR, INTERVIEWER, PLANNER, READER, REPORTER } from "./prompts";
+import { say as line } from "./say";
 import { settle, type Finding, reviewNote, fieldLabel,
   CLOSING, PROMPT_VERSION, blocks, buildReceipt, buildReport, evaluate, introLine, needsReview, nextTurn, planQuestions, readEvidence, leaksIn,
-  type Artifact, type Evidence, type Judged, type Question, type Receipt, type Result, type Turn, withoutCodes,
+  type Artifact, type Evidence, type Judged, type Question, type Receipt, type Result, type Spot, type Turn, withoutCodes,
 } from "./rules";
 
 // Torch interviews, run and saved (Linear BRA-161). The server calls these with the service-role client
@@ -89,17 +90,19 @@ async function openFiles(admin: Admin, row: InterviewRow, artifacts: Awaited<Ret
 }
 
 /** Evidence without anything that looks like a password or key: a file isn't checked for those before it's read. */
-const clean = (list: Evidence[] | null) => {
+const clean = (list: (Evidence & { spot?: Spot })[] | null) => {
   const kept = (list ?? []).filter((e) => !blocks(leaksIn(`${e.location} ${e.summary}`, false))).map((e, i) => ({ ...e, label: `E${i + 1}` }));
   return kept.length ? kept : null;
 };
 
-/** Read what they shared, plan three questions, and ask the first. Returns the turns so far. */
-export async function begin(admin: Admin, row: InterviewRow, company: string | null): Promise<Turn[]> {
-  const existing = await loadTurns(admin, row.id);
-  if (existing.length) return existing;
-  // Safe to run again after stopping halfway: a plan that was saved is used, and evidence that wasn't is redone.
-  if (row.state === "started" && planOf(row).length) return ask1(admin, row, planOf(row), company);
+type Seen = { reader: "torch" | "rules"; files: { read: string[]; missed: string[] }; /** Where on their first photo or model each piece of evidence is. */ spots?: Record<string, Spot> };
+const seenOf = (row: InterviewRow) => (row.report?.seen as Seen | undefined) ?? null;
+
+/** Read what they shared, and keep what Torch found. The page shows it while the questions are written, so the wait is
+ *  Torch's real reading and not a spinner. Reading twice is only done when nothing was kept. */
+export async function look(admin: Admin, row: InterviewRow): Promise<{ evidence: Evidence[]; seen: Seen }> {
+  const kept = seenOf(row);
+  if (kept) { const evidence = await loadEvidence(admin, row.id); if (evidence.length) return { evidence, seen: kept }; }
   const artifacts = await loadArtifacts(admin, row.id);
   const shared = artifacts.map((a) => ({ id: a.id, kind: a.kind, text: a.body || a.link_url || fileName(a.storage_path) }));
   const ids = artifacts.map((a) => a.id);
@@ -118,24 +121,49 @@ export async function begin(admin: Admin, row: InterviewRow, company: string | n
   const missed = fromTorch ? files.missed : [...files.open.map((f) => f.name), ...files.missed];
   if (!fromTorch && (words || !files.open.length)) fromTorch = await read(READER.user(shared));
   if (!fromTorch && !words) throw new Unreadable();
-  const evidence = fromTorch ?? readEvidence(artifacts);
-  const planRaw = evidence.length ? await ask(admin, row, PLANNER, PLANNER.user(evidence, row.skills, row.title, row.field && row.field !== "other" ? fieldLabel(row.field) : "")) : null;
-  const plan = (planRaw && PLANNER.parse(planRaw, evidence)) || planQuestions(evidence, row.skills, row.title, row.origin === "invited");
+  // Where to look is kept beside the evidence, only for the first picture they shared: that's the one on screen.
+  const found: (Evidence & { spot?: Spot })[] = fromTorch ?? readEvidence(artifacts);
+  const spots = Object.fromEntries(found.flatMap((e) => (e.spot && e.artifact_id === files.open[0]?.id ? [[e.label, e.spot]] : [])));
+  const evidence: Evidence[] = found.map(({ label, artifact_id, kind, location, summary }) => ({ label, artifact_id, kind, location, summary }));
   await admin.from("interview_evidence").delete().eq("interview_id", row.id);
   if (evidence.length) {
     const { error } = await admin.from("interview_evidence").insert(evidence.map((e) => ({ interview_id: row.id, ...e })));
     if (error) throw new Error(error.message);
   }
-  const reader = fromTorch && planRaw ? "torch" : "rules";
-  const { error } = await admin.from("interviews").update({ state: "started", started_at: new Date().toISOString(), report: { plan, reader, files: { read: looked, missed } } }).eq("id", row.id).in("state", ["sent"]);
+  const seen: Seen = { reader: fromTorch ? "torch" : "rules", files: { read: looked, missed }, spots };
+  await admin.from("interviews").update({ report: { ...row.report, seen } }).eq("id", row.id).eq("state", "sent");
+  return { evidence, seen };
+}
+
+/** Other work this person explained before, on their own account: what it was and what they could explain. Only for their
+ *  own talks: one a company asked for starts from what was shared for it, the same as everyone else's. */
+async function before(admin: Admin, row: InterviewRow): Promise<string[]> {
+  if (row.origin === "invited" || !row.owner_id) return [];
+  const { data } = await admin.from("interviews").select("title, described_only, report").eq("owner_id", row.owner_id).eq("state", "reported").neq("id", row.id).eq("described_only", false).order("submitted_at", { ascending: false }).limit(3);
+  return ((data ?? []) as { title: string; report: { answers?: { clear: boolean | null; line: string }[] } | null }[])
+    .map((i) => `${i.title}: ${(i.report?.answers ?? []).filter((a) => a.clear).map((a) => a.line).join(" ").slice(0, 400)}`);
+}
+
+/** Read what they shared, plan three questions, and ask the first. Returns the turns so far. */
+export async function begin(admin: Admin, row: InterviewRow, company: string | null): Promise<Turn[]> {
+  const existing = await loadTurns(admin, row.id);
+  if (existing.length) return existing;
+  // Safe to run again after stopping halfway: a plan that was saved is used, and evidence that wasn't is redone.
+  if (row.state === "started" && planOf(row).length) return ask1(admin, row, planOf(row), company);
+  const { evidence, seen } = await look(admin, row);
+  const planRaw = evidence.length ? await ask(admin, row, PLANNER, PLANNER.user(evidence, row.skills, row.title, row.field && row.field !== "other" ? fieldLabel(row.field) : "", await before(admin, row))) : null;
+  const plan = (planRaw && PLANNER.parse(planRaw, evidence)) || planQuestions(evidence, row.skills, row.title, row.origin === "invited");
+  const noticed = planRaw ? PLANNER.noticed(planRaw) : "";
+  const reader = seen.reader === "torch" && planRaw ? "torch" : "rules";
+  const { error } = await admin.from("interviews").update({ state: "started", started_at: new Date().toISOString(), report: { plan, reader, files: seen.files, noticed, spots: seen.spots ?? {} } }).eq("id", row.id).in("state", ["sent"]);
   if (error) throw new Error(error.message);
-  return ask1(admin, row, plan, company);
+  return ask1(admin, { ...row, report: { ...row.report, noticed } }, plan, company);
 }
 /** The hello and the first question, saved together: both or neither. */
 async function ask1(admin: Admin, row: InterviewRow, plan: Question[], company: string | null): Promise<Turn[]> {
   const { error } = await admin.from("interview_turns").insert([
     { interview_id: row.id, seq: 1, speaker: "torch", kind: "intro", evidence_labels: [], body: introLine(company) },
-    { interview_id: row.id, seq: 2, speaker: "torch", kind: "question", evidence_labels: plan[0].evidence, body: plan[0].q },
+    { interview_id: row.id, seq: 2, speaker: "torch", kind: "question", evidence_labels: plan[0].evidence, body: line(typeof row.report?.noticed === "string" ? row.report.noticed : "", plan[0].q) },
   ]);
   const turns = await loadTurns(admin, row.id);
   if (error && !turns.length) throw new Error(error.message); // a double press: the other one saved them
@@ -162,12 +190,16 @@ export async function answer(admin: Admin, row: InterviewRow, text: string): Pro
   const plan = planOf(row);
   const evidence = await loadEvidence(admin, row.id);
   let next = nextTurn(plan, now, evidence);
-  // The rules decide when a follow-up is allowed (once per question); Claude may ask a better one, or none.
-  if (last.kind === "question" && claudeRoute() !== "off") {
-    const raw = await ask(admin, row, INTERVIEWER, INTERVIEWER.user(last.body, text));
-    const said = raw ? INTERVIEWER.parse(raw) : null;
-    if (said?.follow_up && said.body) next = { kind: "follow_up", body: said.body, evidence: last.evidence_labels };
-    else if (said && !said.follow_up && next.kind === "follow_up") next = moveOn(plan, now);
+  // The rules decide when a follow-up is allowed (once per question). Claude hears the answer, asks the follow-up or
+  // carries on to the next planned question, which stays the one that's judged (the plan) however it's worded.
+  if (claudeRoute() !== "off") {
+    const on = moveOn(plan, now), first = last.kind === "question";
+    if (first || on.kind === "question") {
+      const raw = await ask(admin, row, INTERVIEWER, INTERVIEWER.user(last.body, text, on.kind === "question" ? on.body : "", row.title, !first), { timeout: 20_000, maxRetries: 1, max: 800 });
+      const said = raw ? INTERVIEWER.parse(raw) : null;
+      if (said && first && said.follow_up) next = { kind: "follow_up", body: line(said.heard, said.ask), evidence: last.evidence_labels };
+      else if (said) next = on.kind === "question" ? { ...on, body: line(said.heard, said.ask.length >= 10 && !said.follow_up ? said.ask : on.body) } : on;
+    }
   }
   await addTurn(admin, row.id, seq + 1, { speaker: "torch", kind: next.kind, evidence_labels: next.evidence, body: next.kind === "closing" ? CLOSING : next.body });
   return { turns: await loadTurns(admin, row.id), done: next.kind === "closing" };

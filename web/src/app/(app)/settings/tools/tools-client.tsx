@@ -69,7 +69,7 @@ export function ToolsHub({ tokens, endpoint, writes = false, drafts = false, pro
           </div>
         </div>
         {drafts ? (
-          <p className="mx-5 flex items-start gap-2.5 rounded-xl bg-surface-2 px-4 py-3 text-sm text-text-2 sm:mx-6"><PenLine className="mt-0.5 size-4 shrink-0 text-muted" /><span><strong className="font-medium text-text">It turns your work into your record.</strong> Start with <code className="font-mono text-[13px]">/start</code>, then <code className="font-mono text-[13px]">/shipped</code>, <code className="font-mono text-[13px]">/result</code> or <code className="font-mono text-[13px]">/week</code> in your assistant and it drafts the post or milestone from your own tools, with the proof. It waits in <Link href="/copilot#drafts" className="font-medium text-text underline-offset-4 hover:underline">Torch</Link> for you to approve, or, if you let a tool post, it shows you first and asks.</span></p>
+          <p className="mx-5 flex items-start gap-2.5 rounded-xl bg-surface-2 px-4 py-3 text-sm text-text-2 sm:mx-6"><PenLine className="mt-0.5 size-4 shrink-0 text-muted" /><span><strong className="font-medium text-text">It turns your work into your record.</strong> Start with <code className="font-mono text-[max(12px,0.8125rem)]">/start</code>, then <code className="font-mono text-[max(12px,0.8125rem)]">/shipped</code>, <code className="font-mono text-[max(12px,0.8125rem)]">/result</code> or <code className="font-mono text-[max(12px,0.8125rem)]">/week</code> in your assistant and it drafts the post or milestone from your own tools, with the proof. It waits in <Link href="/copilot#drafts" className="font-medium text-text underline-offset-4 hover:underline">Torch</Link> for you to approve, or, if you let a tool post, it shows you first and asks.</span></p>
         ) : writes && (
           <p className="mx-5 flex items-start gap-2.5 rounded-xl bg-surface-2 px-4 py-3 text-sm text-text-2 sm:mx-6"><PenLine className="mt-0.5 size-4 shrink-0 text-muted" /><span><strong className="font-medium text-text">If you let it,</strong> it can also post a build update for you, or log a milestone with its evidence for your club to verify. It asks you first, and the post or milestone says which tool made it.</span></p>
         )}
@@ -178,13 +178,13 @@ function SetupSheet({ tool, endpoint, tokens, writes, projects, clubs, onClose, 
                   : <>A private key that lets {tool.name} read your Brazework. It&apos;s shown once; you can revoke it any time.</>}</p>
                 {automation && (projects.length ? (<>
                   <label className="mt-3 block text-sm"><span className="font-medium">Which project its drafts go to</span>
-                    <select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project for drafts" className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[15px]">
+                    <select value={project} onChange={(e) => setProject(e.target.value)} aria-label="Project for drafts" className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem]">
                       {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
                     </select>
                   </label>
                   {clubs.length > 0 && (
                     <label className="mt-3 block text-sm"><span className="font-medium">Which club verifies them</span>
-                      <select value={club} onChange={(e) => setClub(e.target.value)} aria-label="Club to verify" className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[15px]">
+                      <select value={club} onChange={(e) => setClub(e.target.value)} aria-label="Club to verify" className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem]">
                         <option value="">None: I&apos;ll ask someone to sign</option>
                         {clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
@@ -253,8 +253,8 @@ function StepView({ step }: { step: Step }) {
         </button>
       </div>
       {/* The file to paste into, in full: it's the part people need to read exactly. */}
-      {step.kind === "file" && <p className="mt-1.5 font-mono text-[12px] break-all text-text-2">{step.path}</p>}
-      <pre className="mt-2 max-h-56 overflow-auto rounded-2xl border border-line bg-surface-2 p-3.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap break-all text-text-2"><code>{text}</code></pre>
+      {step.kind === "file" && <p className="mt-1.5 font-mono text-[max(12px,0.75rem)] break-all text-text-2">{step.path}</p>}
+      <pre className="mt-2 max-h-56 overflow-auto rounded-2xl border border-line bg-surface-2 p-3.5 font-mono text-[max(12px,0.75rem)] leading-relaxed whitespace-pre-wrap break-all text-text-2"><code>{text}</code></pre>
       {step.note && <p className="mt-2 text-xs text-muted">{step.note}</p>}
     </div>
   );

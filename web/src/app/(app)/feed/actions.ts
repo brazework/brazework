@@ -1,13 +1,15 @@
 "use server";
+import { after } from "next/server";
 import { z } from "zod";
 import { friendlyError } from "@/lib/forge";
 import { hashtagsIn } from "@/lib/hashtags";
 import { dbFeatures } from "@/lib/db-features";
 import { validMedia } from "@/lib/media";
+import { torchReads } from "@/lib/torch-work-run";
 import { keepMentioned, type Mention } from "@/lib/mention-text";
 import { getViewer } from "@/lib/supabase/server";
 
-export type ComposeState = { ok: boolean; message: string; nonce: number };
+export type ComposeState = { ok: boolean; message: string; nonce: number; /** The post, when files are still to be added to it. */ id?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,6 +34,8 @@ export async function createPost(prev: ComposeState, form: FormData): Promise<Co
   }
   // Its tags are the #tags written in it (lib/hashtags.ts): what the composer coloured.
   const row: Record<string, unknown> = { ...parsed.data, tags: hashtagsIn(parsed.data.body) };
+  // Drafted with Torch and confirmed by the member: marked after saving (supabase/torch-via.sql), as for a connected AI tool.
+  const withTorch = form.get("via") === "Torch";
   if (media && media.length) row.media = media;
   // @mentions (supabase/mentions.sql): the database re-checks each one and notifies them.
   const rawMentions = String(form.get("mentions") ?? "[]");
@@ -57,12 +61,15 @@ export async function createPost(prev: ComposeState, form: FormData): Promise<Co
     if (projectId && !(await dbFeatures()).projectPosts) return { ok: false, message: "Project updates can't go to a club yet. Post it to your feed, or leave the project out.", nonce: prev.nonce };
     row.community_id = clubId;
   }
-  const { error } = await supabase.from("posts").insert(row);
+  // With a 3D part or another file to add, the browser needs to know which post it goes on.
+  const { data: made, error } = form.get("files") || withTorch ? await supabase.from("posts").insert(row).select("id").single() : await supabase.from("posts").insert(row).then((r) => ({ data: null, error: r.error }));
   if (error) return { ok: false, message: friendlyError(error), nonce: prev.nonce };
+  if (withTorch && made) await supabase.rpc("mark_drafted_with_torch", { p_kind: "post", p_id: (made as { id: string }).id });
   // No revalidatePath here: it made this response carry the whole re-rendered feed (news rail
   // included), and the composer only showed "posted" once all of it arrived, so a slow feed made a
   // saved post look stuck (Linear FIX-45). The composer refreshes the page itself once it's saved.
-  return { ok: true, message: "", nonce: prev.nonce + 1 };
+  if (projectId) after(() => torchReads(projectId));
+  return { ok: true, message: "", nonce: prev.nonce + 1, id: (made as { id: string } | null)?.id };
 }
 
 export async function toggleLike(postId: string, like: boolean) {
@@ -75,5 +82,16 @@ export async function toggleLike(postId: string, like: boolean) {
   if (error && error.code !== "23505") return { ok: false, message: friendlyError(error) };
   // No feed re-render: the card holds your like (lib/card-marks.ts); re-rendering the whole feed for
   // one heart cost ~100 database requests (Linear FIX-77).
+  return { ok: true, message: "" };
+}
+
+/** Keep a post to come back to (the Saved list is in the feed's filter). Only you see it. */
+export async function toggleSaved(postId: string, save: boolean) {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again to save posts." };
+  const { error } = save
+    ? await supabase.from("saved").insert({ post_id: postId })
+    : await supabase.from("saved").delete().eq("post_id", postId).eq("user_id", user.id);
+  if (error && error.code !== "23505") return { ok: false, message: friendlyError(error) };
   return { ok: true, message: "" };
 }

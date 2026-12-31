@@ -54,7 +54,7 @@ async function Invite({ params }: { params: PageProps<"/join/[code]">["params"] 
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted"><Users className="size-4" /> {membersLabel(c.member_count)} · {c.field}</p>
         </div>
       </div>
-      {c.about && <p className="mt-5 text-[15px] leading-relaxed text-text-2">{c.about}</p>}
+      {c.about && <p className="mt-5 text-[0.9375rem] leading-relaxed text-text-2">{c.about}</p>}
       <div className="mt-8 flex flex-col gap-3">
         {user ? (
           <JoinButton code={code} name={c.name} />

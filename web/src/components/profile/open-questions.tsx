@@ -15,12 +15,12 @@ export async function OpenQuestions({ limit = 3 }: { limit?: number }) {
   if (!rows.length) return null;
   return (
     <section aria-labelledby="open-questions" className="mt-6">
-      <h2 id="open-questions" className="text-[17px] font-semibold tracking-[-0.015em]">Asked about your work, and not signed yet</h2>
+      <h2 id="open-questions" className="text-[1.0625rem] font-semibold tracking-[-0.015em]">Asked about your work, and not signed yet</h2>
       <ul className="mt-3 grid gap-3 md:grid-cols-2">
         {rows.map((r) => (
           <li key={r.id} data-open-question className="flex flex-col rounded-2xl border border-dashed border-[color-mix(in_oklab,var(--wait)_55%,var(--line))] bg-surface p-5">
-            <p className="text-[17px] leading-snug font-medium text-balance">{r.question}</p>
-            <p className="mt-1.5 text-[14px] text-muted">{r.times > 1 ? `Asked ${r.times} times. ` : ""}{r.missing ? `What would answer it: ${r.missing}.` : r.found === "partly" ? "Your signed work answers part of it." : "Nothing signed answers it yet."}</p>
+            <p className="text-[1.0625rem] leading-snug font-medium text-balance">{r.question}</p>
+            <p className="mt-1.5 text-[max(13px,0.875rem)] text-muted">{r.times > 1 ? `Asked ${r.times} times. ` : ""}{r.missing ? `What would answer it: ${r.missing}.` : r.found === "partly" ? "Your signed work answers part of it." : "Nothing signed answers it yet."}</p>
             <div className="mt-4 flex items-center gap-2">
               <Link href={`/copilot?q=${encodeURIComponent(`Someone asked my record: "${r.question}" Help me get work signed that answers it.`)}`} className="btn-ink inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium"><Ember size={16} /> Get this signed</Link>
               <form action={closeQuestion}><input type="hidden" name="id" value={r.id} /><button className="h-10 rounded-lg px-3 text-sm text-muted transition hover:bg-hover hover:text-text">Not for me</button></form>

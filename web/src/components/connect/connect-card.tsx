@@ -23,7 +23,7 @@ export function ConnectCard({ endpoint, on, className }: { endpoint: string; on:
       </div>
       {ready && <AskYourAi endpoint={endpoint} />}
       {ready && <p className="mt-5 text-sm text-muted">Or add it yourself:</p>}
-      <ol className="mt-4 flex flex-col gap-2.5 text-[15px] text-text-2">
+      <ol className="mt-4 flex flex-col gap-2.5 text-[0.9375rem] text-text-2">
         <Step n={1}>In Claude (the desktop app or claude.ai), open <b className="font-medium text-text">Settings → Connectors</b>.</Step>
         <Step n={2}>Choose <b className="font-medium text-text">Add custom connector</b>, name it Brazework, and paste this address:</Step>
       </ol>
@@ -31,7 +31,7 @@ export function ConnectCard({ endpoint, on, className }: { endpoint: string; on:
         <code className="min-w-0 flex-1 truncate font-mono text-sm text-text" title={endpoint}>{endpoint}</code>
         <CopyButton text={endpoint} label="Copy address" />
       </div>
-      <ol start={3} className="mt-3 text-[15px] text-text-2">
+      <ol start={3} className="mt-3 text-[0.9375rem] text-text-2">
         <Step n={3}>Choose <b className="font-medium text-text">Connect</b> and log in to Brazework. Then ask: &ldquo;put what I finished today on my record.&rdquo;</Step>
       </ol>
 
@@ -69,7 +69,7 @@ function AskYourAi({ endpoint }: { endpoint: string }) {
   };
   return (
     <section aria-label="Ask your AI to set it up" className="mt-4 rounded-xl border border-brand/25 bg-brand-soft/40 p-4">
-      <p className="text-[15px] font-medium text-text">Quickest: ask your AI to set it up</p>
+      <p className="text-[0.9375rem] font-medium text-text">Quickest: ask your AI to set it up</p>
       <p className="mt-0.5 text-sm text-muted">It walks you through connecting, shows you your record, and helps you add your first piece of work.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {ASSISTANTS.map((a, i) => (

@@ -1,117 +1,75 @@
-import { SIDE_COOKIE } from "@/lib/signup-path";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { cookies } from "next/headers";
 import { copilotEnabled } from "@/lib/copilot";
 import { dbFeatures } from "@/lib/db-features";
-import { DISMISS_PREFIX } from "@/lib/dismiss";
-import { firstSessionStep, type FirstSessionMilestone } from "@/lib/first-session";
-import { loadGuide } from "@/lib/guide";
-import { needsLinkedin } from "@/lib/linkedin-gate";
+import { avatarSrc } from "@/lib/media";
 import { getViewer } from "@/lib/supabase/server";
-import { FirstSession } from "./first-session";
-import { HomeBand } from "./home-band";
-import { NextMove } from "./next-move";
-import { YourResults } from "./your-results";
-import { StartChecklist } from "./start-checklist";
-import { HomeStream, StreamSkeleton } from "./stream";
+import { CommunityFeed } from "./community";
+import { Composer } from "./composer";
+import { FirstPost } from "./first-post";
+import { loadDay } from "./load";
+import { TourLink } from "@/components/tour/tour-link";
+import { OpenCard } from "@/components/open/open-card";
+import { OPEN_PROJECTS, openProjectsOn } from "@/lib/open-projects";
+import { NextStrip } from "./next-strip";
+import { aboutWork, nextWords } from "./next-words";
+import { openingCards } from "./opening-card";
+import { HomeStream } from "./stream";
+import "./home.css";
 
 export const metadata: Metadata = { title: "Home" };
 
-// Home is the box and your results. The Torch box above this page (components/ember/ask-bar.tsx) is where
-// work goes in: a link, a photo or a sentence. Under it, top to bottom: where your record stands
-// (home-band.tsx), what needs you (stream.tsx), your results with where each one's proof stands
-// (your-results.tsx), and the first-five-minutes list until it's done. What other people are building, and
-// the box to post an update to them, are in What's new (communities/feed).
-
-export default function FeedPage({ searchParams }: PageProps<"/feed">) {
+// Home (2026-12-31): the feed. What people built, large; what broke and how they fixed it; who signed it; who's stuck;
+// and what companies are asking for, marked as that. The box to post is at the top, your own next step is one line under
+// it. Someone new gets two sentences on what this place is and the spot where their first post goes. Only real things:
+// nothing is made up to fill it.
+export default function HomePage({ searchParams }: PageProps<"/feed">) {
   return (
-    <div className="mx-auto max-w-3xl xl:max-w-4xl">
-      <Suspense fallback={<HomeSkeleton />}>
-        <Home searchParams={searchParams} />
-      </Suspense>
+    <div className="hf">
+      <div className="hf-main"><Suspense fallback={<div aria-busy="true" className="flex flex-col gap-6"><div className="h-28 shimmer rounded-[1.5rem]" /><div className="h-[32rem] shimmer rounded-[1.5rem]" /></div>}><Home searchParams={searchParams} /></Suspense></div>
     </div>
   );
 }
-
-const FEED_PARAMS = ["tab", "kind", "tag", "sort", "project"];
 
 async function Home({ searchParams }: { searchParams: PageProps<"/feed">["searchParams"] }) {
   const sp = await searchParams;
-  // The feed's own links from before it moved (a tag, a tab, a project to post on) open it where it is now.
-  const old = new URLSearchParams(FEED_PARAMS.flatMap((k) => (typeof sp[k] === "string" ? [[k, sp[k]]] : [])));
-  if (old.size) redirect(`/communities/feed?${old}${old.has("project") ? "#composer" : ""}`);
-  const { supabase, user, profile } = await getViewer();
-  if (!user || !profile) redirect("/login");
-  const { chapters: chaptersOn, milestones: milestonesOn, verification: verificationOn, torchInterviews, torchFlow } = await dbFeatures();
-  const torchOn = torchInterviews && torchFlow;
-  const [copilotOn, guide, jar, { data: myProjects }, { data: clubRows }, chapterRow, { data: myMilestones }] = await Promise.all([
-    copilotEnabled(),
-    loadGuide(),
-    cookies(),
-    // For the first-session card: the build it goes on with, and the clubs that could sign.
+  const { supabase, user } = await getViewer();
+  if (!user) redirect("/login");
+  const [{ profile, move, work }, { media, mentions, videoCaptions, chapters }, copilot] = await Promise.all([loadDay(), dbFeatures(), copilotEnabled()]);
+  const [{ data: mine }, { data: clubRows }, chapterRow, { count: posted }] = await Promise.all([
+    // For the box: "Which project?" (latest first) and the clubs an update can also go to.
     supabase.from("projects").select("id, title").eq("owner_id", user.id).order("updated_at", { ascending: false }).limit(20),
     supabase.from("community_members").select("communities(id, name)").eq("uid", user.id).limit(50),
     // Your chapter (supabase/chapters.sql), the one you joined last: the box shares to it by default.
-    chaptersOn ? supabase.from("community_members").select("joined_at, communities!inner(id, name, network_id)").eq("uid", user.id).not("communities.network_id", "is", null).order("joined_at", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
-    // For the first-session card (lib/first-session.ts): has anything been asked yet, or is a draft waiting?
-    milestonesOn ? supabase.from("milestones").select(verificationOn ? "id, title, status, project_id, evidence, evidence_items" : "id, title, status, project_id, evidence").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+    chapters ? supabase.from("community_members").select("joined_at, communities!inner(id, name, network_id)").eq("uid", user.id).not("communities.network_id", "is", null).order("joined_at", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
+    supabase.from("posts").select("id", { count: "exact", head: true }).eq("author_id", user.id),
   ]);
-  type ClubRef = { id: string; name: string };
-  const chapterJoin = ((chapterRow.data ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])[0]?.communities;
-  const chapter: ClubRef | null = (Array.isArray(chapterJoin) ? chapterJoin[0] : chapterJoin) ?? null;
-  const clubs = ((clubRows ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])
-    .flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  // The first session (Linear BRA-34): until an ask has gone out, the log box's place holds one card that
-  // starts the build, logs its first milestone with proof, and asks someone who saw it to sign. With no
-  // milestones in this database, it only starts the build (Linear FIX-71).
-  const noProjects = !(myProjects ?? []).length;
-  // Someone here only to hire (a verified company, nothing of their own yet) opens on their interviews,
-  // unless they've picked "Your own side" in the company's menu (lib/signup-path.ts SIDE_COOKIE).
-  if (torchOn && noProjects && !clubs.length && jar.get(SIDE_COOKIE)?.value !== "person") {
-    const { data: runs } = await supabase.from("organization_admins").select("organizations!inner(type, verification_status)").eq("uid", user.id).eq("organizations.type", "company").eq("organizations.verification_status", "verified").limit(1);
-    if (runs?.length) redirect("/employers/roles");
-  }
-  const student = profile.account_type !== "professional";
-  type MsRow = { id: string; title: string; status: string; project_id: string; evidence: string | null; evidence_items?: unknown[] | null };
-  const firstSession = milestonesOn
-    ? firstSessionStep({
-        projects: (myProjects ?? []) as { id: string; title: string }[],
-        milestones: ((myMilestones ?? []) as unknown as MsRow[]).map((m): FirstSessionMilestone => ({ id: m.id, title: m.title, status: m.status, project_id: m.project_id, evidence: m.evidence ?? "", items: Array.isArray(m.evidence_items) ? m.evidence_items.length : 0 })),
-        dismissed: jar.has(`${DISMISS_PREFIX}first-session`),
-      })
-    : noProjects ? { step: "build" as const } : null;
-  // Starting the first build is the box's job where Torch is on: a link or a sentence there makes the
-  // project and its first result in one go. Without Torch, the first-build box stands in for it.
-  const session = firstSession?.step === "build" && copilotOn ? null : firstSession;
-  // A working account adds its LinkedIn link before asking a person to sign (Linear FIX-214).
-  const askLinkedin = !student && !!firstSession && firstSession.step !== "build" && (await needsLinkedin(supabase));
-  // New members get the first-five-minutes checklist until it's done or hidden, but not while the
-  // first-session card is up: one next step on the page (docs/design/app.md).
-  const startOpen = !firstSession && !jar.has(`${DISMISS_PREFIX}feed-start`) && (guide?.loop ?? []).some((s) => !s.done);
+  type Ref = { id: string; name: string };
+  const refs = (d: unknown) => ((d ?? []) as { communities: Ref | Ref[] | null }[]).flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []));
+  const clubs = refs(clubRows).sort((a, b) => a.name.localeCompare(b.name)), chapter = refs(chapterRow.data)[0];
+  const fresh = !work.length && !posted, silent = !posted;
+  // Posted, with nothing to sign yet: Torch turns it into a piece of work someone can put their name on.
+  const next = work.length ? nextWords(move) : posted ? { ask: "Did someone see it work?", body: "", href: "/copilot#log", go: "Get it signed" } : null, about = work.find((w) => w.id === aboutWork(move));
+  const photo = avatarSrc(profile);
+  const openings = await openingCards();
+  const spot = (alone: boolean) => <FirstPost first={profile.first_name} last={profile.last_name} avatar={photo} alone={alone} />;
+  // Real public projects sit between the posts, then openings and company problems, well apart. The place for a first post
+  // comes early, until there is one. A slot is the row a card goes after; -1 is the top,
+  // which someone who has posted gets back: their newest post comes first.
+  const slots: Record<number, React.ReactNode> = {};
+  if (openProjectsOn()) OPEN_PROJECTS.forEach((p, i) => { slots[silent ? i - 1 : i] = <OpenCard key={p.slug} p={p} />; });
+  if (silent) slots[1] = <>{spot(false)}{slots[1]}</>;
+  openings.slice(0, 3).forEach((n, i) => { const at = 3 + i * 4; slots[at] = slots[at] ? <>{slots[at]}{n}</> : n; });
   return (
-    <div className="flex flex-col gap-6 sm:gap-7">
-      {/* Where your record stands, in one sentence (the page's heading). */}
-      {/* The hero's own height while it loads (forge band + balance + line), so nothing below jumps. */}
-      <Suspense fallback={<div className="h-[33rem] shimmer rounded-3xl sm:h-[31rem]" aria-hidden="true" />}><HomeBand first={profile.first_name} quiet={noProjects} /></Suspense>
-      {/* Always mounted: once an ask is sent there is no next step, and the card still has to say it was sent. */}
-      <div id="first-session" className="scroll-mt-24 empty:hidden"><FirstSession state={session} first={profile.first_name} chapter={chapter?.name} student={student} field={profile.field} clubs={clubs} askLinkedin={askLinkedin} /></div>
-      {!session && <Suspense fallback={null}><NextMove /></Suspense>}
-      <Suspense fallback={<StreamSkeleton />}><HomeStream firstSession={!!firstSession} /></Suspense>
-      <Suspense fallback={null}><YourResults /></Suspense>
-      {/* While the first-session card is up it is the next step, so the checklist waits. */}
-      {startOpen && <StartChecklist steps={guide?.loop ?? []} />}
-    </div>
-  );
-}
-
-function HomeSkeleton() {
-  return (
-    <div aria-busy="true" className="flex flex-col gap-5">
-      <div className="h-64 shimmer rounded-2xl" />
-      {[0, 1].map((i) => <div key={i} className="h-40 shimmer rounded-3xl" />)}
-    </div>
+    <>
+      {fresh ? (
+        <header className="hf-hi"><h1>People show their work here. The people who saw it sign it.</h1><p>Look around, then show one thing you made. <TourLink /></p></header>
+      ) : <h1 className="sr-only">Home</h1>}
+      <div id="composer" className="scroll-mt-24"><Composer fresh={fresh} first={profile.first_name} last={profile.last_name} interests={profile.interests ?? []} userId={user.id} mediaEnabled={media} captionsEnabled={videoCaptions} avatarSrc={photo} copilot={copilot} mentionsEnabled={mentions} projects={(mine ?? []) as { id: string; title: string }[]} clubs={clubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
+      {next && <NextStrip next={next} title={about?.title ?? ""} />}
+      <Suspense fallback={null}><HomeStream firstSession /></Suspense>
+      <Suspense fallback={<div className="h-[32rem] shimmer rounded-[1.5rem]" aria-hidden="true" />}><CommunityFeed sp={sp} slots={slots} alone={spot(true)} /></Suspense>
+    </>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 import { Lock, Users } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/ui";
 import { CommunityBadge } from "@/app/(app)/communities/_components/badge";
 import { MessageBody } from "@/components/share/message-body";
-import { clubPreview, personPreview } from "@/lib/share";
+import { clubPreview, personPreview, projectPreview } from "@/lib/share";
 
 type ClubP = Awaited<ReturnType<typeof clubPreview>>;
 type PersonP = Awaited<ReturnType<typeof personPreview>>;
@@ -23,9 +24,29 @@ export function LinkCards({ paths }: { paths: string[] }) {
     <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
       {paths.map((p) => {
         const [, kind, id] = p.split("/");
-        return <div key={p} className="shrink-0">{kind === "c" || kind === "u" ? <Entity kind={kind} id={id} /> : <MessageBody body={p} />}</div>;
+        return <div key={p} className="shrink-0">{kind === "c" || kind === "u" ? <Entity kind={kind} id={id} /> : kind === "projects" ? <WorkTile id={id} /> : <MessageBody body={p} />}</div>;
       })}
     </div>
+  );
+}
+
+type WorkP = Awaited<ReturnType<typeof projectPreview>>;
+const works = new Map<string, Promise<WorkP>>();
+/** A project in an answer: its own photo, and who signed what. */
+function WorkTile({ id }: { id: string }) {
+  const [p, setP] = useState<WorkP | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    if (!works.has(id)) works.set(id, projectPreview(id).catch(() => null));
+    void works.get(id)!.then((r) => { if (live) setP(r); });
+    return () => { live = false; };
+  }, [id]);
+  if (p === null) return null;
+  return (
+    <Link href={`/projects/${id}`} className="lc-work" aria-busy={p === undefined || undefined}>
+      {p?.pic ? <Image src={p.pic} alt={`Photo of ${p.title}`} fill unoptimized sizes="18rem" /> : p && <i>{p.summary || p.title}</i>}
+      {p && <span className="glass-over"><b>{p.title}</b>{p.signed ? <em data-ok="">{p.signed.title}. Signed by {p.signed.by}</em> : p.owner && <em>{p.owner}</em>}</span>}
+    </Link>
   );
 }
 
@@ -36,6 +57,8 @@ function Entity({ kind, id }: { kind: "c" | "u"; id: string }) {
     void load(kind, id).then((r) => { if (live) setP(r); });
     return () => { live = false; };
   }, [kind, id]);
+  // Someone who shows their work: the work first, then who made it.
+  if (p && "first" in p && p.pic) return <Link href={`/u/${id}`} className="lc-work"><Image src={p.pic} alt={`Work by ${p.first} ${p.last}`} fill unoptimized sizes="18rem" /><span className="glass-over"><b>{p.first} {p.last}</b><em>{p.headline}</em></span></Link>;
   return (
     <Link href={`/${kind}/${id}`} className="flex w-64 max-w-full items-center gap-3 rounded-2xl border border-line bg-surface/80 p-3 text-left transition hover:border-line-strong">
       {p === undefined ? (

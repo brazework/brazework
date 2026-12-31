@@ -66,15 +66,16 @@ test("Plus leads with the review packet, says plainly it's free during launch, a
 });
 
 
-test("companies see no figures: a pilot first, then the price is set with them; sponsorships never cut club money", async () => {
-  // Founders, 2026-12-18: no company price on the site. The numbers stay in TALENT and SPONSORSHIP for sales calls.
+test("companies see the offer in figures: three briefs free, then $250 a role, $1,000 when Brazework finds the people; sponsorships never cut club money", async () => {
+  // Settled 2026-12-31 (reversible): company prices show on the site. TALENT and SPONSORSHIP keep the older numbers for sales calls.
   const { SPONSORSHIP, TALENT } = await import("@/lib/pricing");
-  for (const t of tiersFor("companies")) assert.doesNotMatch(`${t.price} ${t.note} ${t.points.join(" ")}`, /\$\s?\d/, t.id);
-  for (const a of AUDIENCES.filter((a) => a.id === "companies")) assert.doesNotMatch(a.line, /\$\s?\d/);
-  assert.equal(TIERS.find((t) => t.id === "interviews")!.price, "Pilot first");
-  assert.ok(tiersFor("companies")[0].featured, "Torch interviews lead");
+  const briefs = TIERS.find((t) => t.id === "interviews")!;
+  assert.equal(briefs.price, "3 free, then $250 a role");
+  assert.match(briefs.note, /\$250/);
+  assert.ok(tiersFor("companies")[0].featured, "briefs lead");
+  assert.match(AUDIENCES.find((a) => a.id === "companies")!.line, /\$250/);
   const talent = TIERS.find((t) => t.id === "talent")!;
-  assert.equal(talent.price, "Add-on");
+  assert.equal(talent.price, "$1,000 a role");
   assert.ok(talent.points.some((p) => /sponsorships.*separate/i.test(p)));
   assert.ok(TALENT.plan > 0 && TALENT.starter > 0 && SPONSORSHIP.serviceFee > 0, "the figures are still kept for sales calls");
   const sponsor = TIERS.find((t) => t.id === "sponsor")!;

@@ -1,39 +1,58 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, ArrowUp, AtSign, Check, FlaskConical, FolderGit2, Hash, HelpCircle, ImagePlus, Loader2, Megaphone, PenLine, Plus, Rocket, Square, Undo2, Upload, Users, Video, Wand2, X } from "lucide-react";
-import Link from "next/link";
+import { Paperclip, AtSign, Box, Check, FlaskConical, FolderGit2, Hash, HelpCircle, ImagePlus, Loader2, Megaphone, Plus, Rocket, Undo2, Upload, Users, Video, Wand2, X } from "lucide-react";
+import { LOG_OPEN } from "@/lib/log-box";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, Button, menuCls, menuItemCls } from "@/components/ui";
 import { POST_KINDS, cn } from "@/lib/forge";
+import { BUILD_KEY, cleanBuild } from "@/lib/front-door";
 import { createPost, type ComposeState } from "./actions";
 import { AttachmentTray, useAttachments } from "@/components/media/attach";
 import { useCopilot } from "@/components/copilot/use-copilot";
-import type { Preset } from "@/lib/copilot-presets";
-import { EmberAnswer, emberActions, useTypedPlaceholder, type EmberAction, type EmberAnswerState } from "@/components/copilot/feed-copilot";
-import { Ember } from "@/components/ember/ember";
+import { uploadAttachments, uploadPostAttachments, type PendingFile } from "@/lib/attach-upload";
+import { MODEL_ACCEPT_ATTR, kindOfFile, maxBytesFor } from "@/lib/project-file-types";
 import { useMentions } from "@/components/mentions/mention-menu";
 import { MAX_TAGS, hashtagFor, hashtagParts, hashtagsIn } from "@/lib/hashtags";
 import { mentionParts } from "@/lib/mention-text";
 
 const KIND_ICON = { update: Megaphone, question: HelpCircle, result: FlaskConical, project: Rocket } as const;
 const MAX = 3000;
-const NO_ANSWER: EmberAnswerState = { q: "", text: "", tools: [], proposals: [] };
+// Three ways in, for when "what did you build" is the wrong question today.
+const STARTS = [
+  { id: "broke", kind: "result", label: "Something broke", hint: "What broke, how did you find out, and what fixed it?" },
+  { id: "worked", kind: "result", label: "It worked", hint: "What works now, and how do you know? A number helps." },
+  { id: "help", kind: "question", label: "I'm stuck", hint: "What are you trying to do, and what have you tried?" },
+] as const;
 
-// Home's box (BRA-13: under what needs you): one box to post an update and to ask. "Post" is the composer (photos and video by
-// pick, drop or paste; Torch can polish the draft in place). "Ask Torch" sends the same box to
-// Copilot, with answers and confirm cards right underneath.
-export function Composer({ first, last, interests, userId, mediaEnabled = false, captionsEnabled = false, avatarSrc, copilot = false, club = null, next = null, mentionsEnabled = false, projects = [], clubs = [], initialProject, defaultShareTo }: { first: string; last: string; interests: string[]; userId: string; mediaEnabled?: boolean; captionsEnabled?: boolean; avatarSrc?: string | null; copilot?: boolean; club?: { id: string; name: string } | null; next?: { label: string; href: string } | null; projects?: { id: string; title: string }[]; clubs?: { id: string; name: string }[]; initialProject?: string; mentionsEnabled?: boolean; defaultShareTo?: string }) {
-  const [mode, setMode] = useState<"post" | "ask">("post");
+// Home's box: what you built, what broke, or what you're stuck on, with photos, video or a 3D part, by pick, drop or
+// paste. One line until you start. Torch can polish the draft in place; asking Torch is the box at the foot of the page.
+export function Composer({ first, last, interests, userId, mediaEnabled = false, captionsEnabled = false, avatarSrc, copilot = false, mentionsEnabled = false, projects = [], clubs = [], initialProject, defaultShareTo, fresh = false }: { /** Nothing of theirs here yet: what they typed on the landing page is waiting in the box. */ fresh?: boolean; first: string; last: string; interests: string[]; userId: string; mediaEnabled?: boolean; captionsEnabled?: boolean; avatarSrc?: string | null; copilot?: boolean; projects?: { id: string; title: string }[]; clubs?: { id: string; name: string }[]; initialProject?: string; mentionsEnabled?: boolean; defaultShareTo?: string }) {
   // Posting awaits the action itself rather than going through useActionState: that state only
   // lands when its transition commits, and a response that carries a re-rendered page (a session
   // cookie refreshed mid-action does that) held a saved post as "not posted" (Linear FIX-45).
   const [state, setState] = useState<ComposeState>({ ok: false, message: "", nonce: 0 });
   const [pending, setPending] = useState(false);
+  const [parts, setParts] = useState<PendingFile[]>([]);
+  const [partError, setPartError] = useState("");
+  const [step, setStep] = useState("");
+  const [start, setStart] = useState("");
+  const [woken, setWoken] = useState(false); // opened, and it stays open until it's posted
   const send = async (form: FormData) => {
     if (pending) return;
     setPending(true);
-    try { setState(await createPost(state, form)); }
+    try {
+      const r = await createPost(state, form);
+      // Its 3D parts go up once there's a post to put them on: a project's go in that project's files too.
+      if (r.ok && r.id && parts.length) {
+        const add = { postId: r.id, files: parts, links: [], onStep: setStep }, to = String(form.get("project_id") ?? "");
+        const failed = await (to ? uploadAttachments({ projectId: to, ...add }) : uploadPostAttachments(add)).catch(() => parts.map((f) => f.name));
+        setStep("");
+        setPartError(failed.length ? `Posted, but ${failed.join(", ")} didn't upload. Edit the post to add it again.` : "");
+      }
+      if (r.ok) try { localStorage.removeItem(BUILD_KEY); } catch { /* private window */ }
+      setState(r);
+    }
     catch { setState((s) => ({ ...s, ok: false, message: "Couldn't post. Check your connection and try again." })); }
     finally { setPending(false); }
   };
@@ -52,6 +71,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
   const mirrorRef = useRef<HTMLDivElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
+  const partRef = useRef<HTMLInputElement>(null);
   const att = useAttachments(userId);
   const ai = useCopilot();
   const at = useMentions({ text: body, setText: (v) => { setBody(v.slice(0, MAX)); setBefore(null); }, ref: textRef, enabled: mentionsEnabled, projects, onProject: (p) => setProjectId(p.id) });
@@ -59,24 +79,9 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
   // switched by typing @ and its name, or dropped with the chip's ×. No dropdown.
   const linked = projects.find((p) => p.id === projectId) ?? null;
 
-  // Ask Torch.
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<EmberAnswerState>(NO_ANSWER);
-  const [soon, setSoon] = useState(false);
   const [focused, setFocused] = useState(false);
-  const typed = useTypedPlaceholder(mode === "ask" && !question && !focused && !answer.q);
-  const ask = async (text: string, preset?: Preset) => {
-    const t = text.trim();
-    if (!t || ai.busy) return;
-    if (!copilot) { setSoon(true); return; }
-    setQuestion("");
-    setAnswer({ ...NO_ANSWER, q: t });
-    await ai.run({ task: "ask", input: t, preset }, (full, tools, proposals, segments) => setAnswer({ q: t, text: full, tools, proposals, segments }));
-  };
-  const pickAction = (a: EmberAction) => {
-    if (a.ask) void ask(a.ask, a.preset);
-    else if (a.prefill) { setQuestion(a.prefill); requestAnimationFrame(() => { textRef.current?.focus(); textRef.current?.setSelectionRange(a.prefill!.length, a.prefill!.length); }); }
-  };
+  const open = woken || focused || !!body || att.slots.length > 0 || parts.length > 0 || !!initialProject;
+  const begin = (id: string) => { const x = STARTS.find((s) => s.id === id)!; setStart(id); setKind(x.kind); setWoken(true); requestAnimationFrame(() => textRef.current?.focus()); };
 
   // Polish with Torch: rewrites the draft in place; Undo brings the original back.
   const [before, setBefore] = useState<string | null>(null);
@@ -88,11 +93,28 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
     if (out === null) { setBody(original); setBefore(null); }
   };
 
-  // Arriving from Create → Post (/communities/feed#composer): open the box, ready to type.
+  const pickFiles = (files: FileList | File[]) => {
+    if (!files.length) return;
+    const all = [...files], mine = all.filter((f) => kindOfFile(f.name) === "model"), rest = all.filter((f) => !mine.includes(f));
+    const big = mine.find((f) => f.size > maxBytesFor(f.name));
+    setPartError(big ? `${big.name} is over 50 MB.` : "");
+    setParts((l) => [...l, ...mine.filter((f) => f !== big).map((file) => ({ key: crypto.randomUUID(), file, name: file.name }))].slice(0, 4));
+    if (rest.length) void att.add(rest);
+    requestAnimationFrame(() => textRef.current?.focus());
+  };
+  // Files dropped on the feed's own "your first post" (first-post.tsx) land here too.
+  const add = useRef<(f: File[]) => void>(() => {});
+  useEffect(() => { add.current = pickFiles; });
+
+  // Arriving from Create → Post (/feed#composer): open the box, ready to type.
   // Also when you're already here: Next changes the hash with pushState, which fires no event, so
   // the Create sheet sends "forge:compose" instead.
   useEffect(() => {
-    const start = () => requestAnimationFrame(() => { setMode("post"); textRef.current?.focus(); textRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); });
+    const start = (e?: Event) => requestAnimationFrame(() => {
+      const d = (e as CustomEvent | undefined)?.detail as { files?: File[]; pick?: boolean } | undefined;
+      if (d?.files) add.current(d.files);
+      if (d?.pick) photoRef.current?.click();
+      setWoken(true); textRef.current?.focus(); textRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); });
     const raf = location.hash === "#composer" ? start() : 0;
     window.addEventListener("forge:compose", start);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("forge:compose", start); };
@@ -107,10 +129,19 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
     setSeenNonce(state.nonce);
     setBody("");
     setKind("update");
+    setParts([]);
+    setStart("");
+    setWoken(false);
     setBefore(null);
     att.clear();
     at.reset();
   }
+
+  useEffect(() => {
+    if (!fresh) return;
+    const t = setTimeout(() => { try { const said = cleanBuild(localStorage.getItem(BUILD_KEY) ?? ""); if (said) setBody((b) => b || said); } catch { /* private window */ } }, 0);
+    return () => clearTimeout(t);
+  }, [fresh]);
 
   // The box grows with what you write (up to max-h-80) and shrinks back once it's posted or cleared.
   // Empty and not focused, it's one line (FIX-92: a calmer Home); tapping in opens it to three.
@@ -119,7 +150,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  }, [body, question, mode, focused]);
+  }, [body, focused, open]);
 
   // Tags are the #tags written in the text (lib/hashtags.ts); more than three, and the rest are greyed.
   const tags = hashtagsIn(body);
@@ -134,140 +165,99 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
     setBefore(null);
     requestAnimationFrame(() => { if (!el) return; el.focus(); const c = start + add.length; el.setSelectionRange(c, c); at.track(el); });
   };
-  const pickFiles = (files: FileList | File[]) => {
-    if (!mediaEnabled || !files.length) return;
-    setMode("post");
-    void att.add(files);
-  };
   const remaining = MAX - body.length;
-  const asking = mode === "ask";
 
   return (
     <form
       ref={formRef}
-      onSubmit={(e) => { e.preventDefault(); if (asking) void ask(question); else void send(new FormData(e.currentTarget)); }}
+      onSubmit={(e) => { e.preventDefault(); void send(new FormData(e.currentTarget)); }}
       onDragOver={(e) => { if (mediaEnabled && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
       onDrop={(e) => { if (!mediaEnabled) return; e.preventDefault(); setDragging(false); pickFiles(e.dataTransfer.files); }}
       // While you type or a menu is open, the box sits above what's around it, so the @ list and the
-      // tool menus are never drawn under them (its glass makes it a layer of its own).
-      className={cn("relative rounded-2xl p-4 transition focus-within:z-30 focus-within:border-line-strong has-[[aria-expanded=true]]:z-30 has-[[role=listbox]]:z-30", asking ? "ai-border shadow-[var(--shadow)]" : "feed-card", dragging && "scale-[1.01]")}
+      // tool menus are never drawn under them.
+      className="cp feed-card focus-within:z-30 has-[[aria-expanded=true]]:z-30 has-[[role=listbox]]:z-30" data-open={open || undefined}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node) && document.hasFocus()) setWoken(false); }}
     >
-      {!asking && <input type="hidden" name="kind" value={kind} />}
-      {!asking && projectId && <input type="hidden" name="project_id" value={projectId} />}
-      {!asking && shareTo && <input type="hidden" name="community_id" value={shareTo} />}
-      {!asking && <input type="hidden" name="media" value={JSON.stringify(att.media)} />}
-      {!asking && at.mentions.length > 0 && <input type="hidden" name="mentions" value={JSON.stringify(at.mentions)} />}
+      <input type="hidden" name="kind" value={kind} />
+      {projectId && <input type="hidden" name="project_id" value={projectId} />}
+      {shareTo && <input type="hidden" name="community_id" value={shareTo} />}
+      {parts.length > 0 && <input type="hidden" name="files" value="1" />}
+      <input type="hidden" name="media" value={JSON.stringify(att.media)} />
+      {at.mentions.length > 0 && <input type="hidden" name="mentions" value={JSON.stringify(at.mentions)} />}
       <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(e) => { if (e.target.files) pickFiles(e.target.files); e.target.value = ""; }} />
       <input ref={videoRef} type="file" accept="video/mp4,video/webm,video/quicktime" hidden onChange={(e) => { if (e.target.files) pickFiles(e.target.files); e.target.value = ""; }} />
+      <input ref={partRef} type="file" accept={MODEL_ACCEPT_ATTR} multiple hidden onChange={(e) => { if (e.target.files) pickFiles(e.target.files); e.target.value = ""; }} />
 
-      {/* One row: you (or Torch), and the orb, which turns this same box into a question for Torch.
-          Everything else (media, @ people and projects, #, post type, audience) is a tool under the box. */}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
-        {asking
-          ? <Ember size={40} mood={ai.busy ? "thinking" : answer.text ? "happy" : "idle"} />
-          : <Avatar first={first} last={last} size={40} src={avatarSrc} />}
-        {asking
-          ? <p className="min-w-0 text-sm font-medium">Ask Torch</p>
-          : <p className="min-w-0"><span className="block truncate text-sm font-medium">{first} {last}</span><span className="block truncate text-xs text-faint">Share what you built</span></p>}
-        {/* The orb, on the first row's centre line: ask Torch in this same box, and back to writing. */}
-        <button type="button" onClick={() => { setMode(asking ? "post" : "ask"); requestAnimationFrame(() => textRef.current?.focus()); }} aria-pressed={asking}
-          aria-label={asking ? "Back to writing a post" : "Ask Torch"} title={asking ? "Back to writing a post" : "Ask Torch"}
-          className={cn("group grid size-10 place-items-center rounded-lg transition active:scale-95", asking ? "nav-tile-on" : "nav-tile")}>
-          {asking ? <PenLine className="size-4" /> : <span className="transition duration-300 group-hover:scale-110"><Ember size={26} mood={ai.busy ? "thinking" : "idle"} /></span>}
-        </button>
-      </div>
-
-      {/* The box itself: always open, three lines to start, growing with what you write. */}
-      <label htmlFor="create-box" className="sr-only">{asking ? "Ask Torch" : `What are you building, ${first}?`}</label>
-      <div className="relative mt-2">
-        {/* The words you type, drawn underneath the (transparent) text box so #tags and @mentions can
-            carry colour. Same font, padding and wrapping; only colours differ, so the caret lines up. */}
-        {!asking && (
-          <div ref={mirrorRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden px-0.5 py-2 text-[16px] leading-relaxed break-words whitespace-pre-wrap text-text">
+      <div className="cp-row">
+        <Avatar first={first} last={last} size={44} src={avatarSrc} />
+        <label htmlFor="create-box" className="sr-only">{`What are you building, ${first}?`}</label>
+        <div className="cp-field">
+          {/* The words you type, drawn underneath the (transparent) text box so #tags and @mentions can
+              carry colour. Same font, padding and wrapping; only colours differ, so the caret lines up. */}
+          <div ref={mirrorRef} aria-hidden="true" className="cp-words pointer-events-none absolute inset-0 overflow-hidden break-words whitespace-pre-wrap text-text">
             {mentionParts(body, linked ? [...at.mentions, { id: `project:${linked.id}`, name: linked.title }] : at.mentions).map((p, i) =>
               typeof p === "string"
                 ? hashtagParts(p).map((h, j) => typeof h === "string" ? h : <span key={`${i}-${j}`} className={tags.includes(h.tag) ? "text-[var(--tag)]" : "text-faint"}>{h.written}</span>)
                 : <span key={i} className="rounded-[3px] bg-[color-mix(in_oklab,var(--text)_9%,transparent)]">@{p.name}</span>)}
             {"\n "}
           </div>
-        )}
-        <textarea
-          id="create-box"
-          ref={textRef}
-          name={asking ? undefined : "body"}
-          value={asking ? question : body}
-          onChange={(e) => { if (asking) { setQuestion(e.target.value); setSoon(false); } else { setBody(e.target.value); setBefore(null); at.track(e.target); } }}
-          onSelect={(e) => { if (!asking) at.track(e.currentTarget); }}
-          {...(asking ? {} : at.inputProps)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => { setFocused(false); at.close(); }}
-          onPaste={(e) => { const files = [...e.clipboardData.files]; if (files.length && mediaEnabled) { e.preventDefault(); pickFiles(files); } }}
-          onKeyDown={(e) => {
-            if (!asking && at.onKeyDown(e)) return;
-            if (asking && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(question); }
-            if (!asking && (e.metaKey || e.ctrlKey) && e.key === "Enter") formRef.current?.requestSubmit();
-          }}
-          maxLength={asking ? 4000 : MAX}
-          rows={asking ? 2 : focused || body ? 3 : 1}
-          // Idle: one short line. Tapped in: the @ hint too.
-          placeholder={asking ? typed || "Ask Torch anything" : !focused ? `What did you build today, ${first}?` : `Share progress, a result or a question, ${first}.${mentionsEnabled ? " Type @ for people or a project." : projects.length ? " Type @ for a project." : ""}`}
-          onScroll={(e) => { if (mirrorRef.current) mirrorRef.current.scrollTop = e.currentTarget.scrollTop; }}
-          style={{ outline: "none" }}
-          className={cn("relative block max-h-80 w-full resize-none bg-transparent px-0.5 py-2 text-[16px] focus:outline-none leading-relaxed placeholder:text-faint", asking ? "min-h-[4.5rem] pr-14 text-text" : "no-scrollbar text-transparent caret-[var(--text)] selection:bg-[color-mix(in_oklab,var(--accent)_22%,transparent)]",
-            // Compact until you start (FIX-92): about one line on Home, full height once you tap in or type.
-            !asking && (focused || body ? "min-h-[6rem]" : "min-h-[2.75rem]"))}
-        />
-        {!asking && at.menu}
-        {asking && (
-          <div className="absolute right-2 bottom-2">
-            {ai.busy
-              ? <button type="button" onClick={ai.stop} aria-label="Stop" className="grid size-9 place-items-center rounded-xl border border-line bg-surface"><Square className="size-3.5 fill-current" /></button>
-              : <button type="submit" disabled={!question.trim()} aria-label="Ask Torch" className="bg-accent-grad grid size-9 place-items-center rounded-xl text-on-accent transition active:scale-90 disabled:opacity-40"><ArrowUp className="size-4" /></button>}
-          </div>
-        )}
+          <textarea
+            id="create-box"
+            ref={textRef}
+            name="body"
+            value={body}
+            onChange={(e) => { setBody(e.target.value); setBefore(null); at.track(e.target); }}
+            onSelect={(e) => at.track(e.currentTarget)}
+            {...at.inputProps}
+            onFocus={() => { setFocused(true); setWoken(true); }}
+            onBlur={() => { setFocused(false); at.close(); }}
+            onPaste={(e) => { const files = [...e.clipboardData.files]; if (files.length && mediaEnabled) { e.preventDefault(); pickFiles(files); } }}
+            onKeyDown={(e) => { if (at.onKeyDown(e)) return; if ((e.metaKey || e.ctrlKey) && e.key === "Enter") formRef.current?.requestSubmit(); }}
+            maxLength={MAX}
+            rows={open ? 3 : 1}
+            placeholder={(open && STARTS.find((x) => x.kind === kind && x.id === start)?.hint) || `What did you build today, ${first}?`}
+            onScroll={(e) => { if (mirrorRef.current) mirrorRef.current.scrollTop = e.currentTarget.scrollTop; }}
+            style={{ outline: "none" }}
+            className="cp-words no-scrollbar relative block max-h-80 w-full resize-none bg-transparent text-transparent caret-[var(--text)] selection:bg-[color-mix(in_oklab,var(--accent)_22%,transparent)] placeholder:text-faint focus:outline-none"
+          />
+          {at.menu}
+        </div>
       </div>
 
-      {/* Ask Torch: one-tap starts, then the answer. */}
-      {asking && (
-        <>
-          <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
-            {emberActions(club).map((a) => {
-              const cls = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface/80 px-3 py-1.5 text-xs font-medium text-text-2 transition hover:border-line-strong hover:text-text active:scale-95";
-              return copilot
-                ? <button key={a.label} type="button" onClick={() => pickAction(a)} className={cls}><a.icon className="size-3.5 text-accent" /> {a.label}</button>
-                : <Link key={a.label} href={a.href} className={cls}><a.icon className="size-3.5 text-accent" /> {a.label}</Link>;
-            })}
-          </div>
-          {soon && <p className="mt-2 text-xs text-muted">Torch is waking up soon. Until then, these shortcuts take you to the right place.</p>}
-          <EmberAnswer a={answer} busy={ai.busy} error={ai.error} remaining={ai.remaining} onClear={() => { ai.stop(); setAnswer(NO_ANSWER); }} />
-        </>
+      {/* Before you start: what you could show, one tap each. */}
+      {!open && (
+        <div className="cp-starts" role="group" aria-label="Start a post">
+          <button type="button" disabled={!mediaEnabled} onClick={() => photoRef.current?.click()}><ImagePlus aria-hidden="true" /> Photo</button>
+          <button type="button" disabled={!mediaEnabled} onClick={() => videoRef.current?.click()}><Video aria-hidden="true" /> Video</button>
+          <button type="button" onClick={() => partRef.current?.click()}><Box aria-hidden="true" /> 3D part</button>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(LOG_OPEN, { cancelable: true, detail: {} }))}><Paperclip aria-hidden="true" /> Any file</button>
+          <span aria-hidden="true" />
+          {STARTS.map((x) => <button key={x.id} type="button" data-plain="" onClick={() => begin(x.id)}>{x.label}</button>)}
+        </div>
       )}
 
       {/* Posting: what you've attached, then one toolbar (add media, polish with Torch, post). */}
-      {!asking && (
+      {open && (
         <>
           <div role="group" aria-label="Linked project" className="mt-2 flex min-w-0 items-center gap-1.5 px-1 text-xs">
-            {!projects.length ? (
-              <Link href="/profile#projects" className="text-muted transition hover:text-text">+ Add the project you&apos;re building</Link>
-            ) : linked ? (
-              <>
-                <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-2 py-1 pr-1 pl-2.5 text-text-2">
-                  <FolderGit2 className="size-3.5 shrink-0 text-faint" /><span className="truncate">{linked.title}</span>
-                  <button type="button" onClick={() => setProjectId("")} aria-label="Post without a project" title="Post without a project" className="grid size-5 shrink-0 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-text"><X className="size-3" /></button>
-                </span>
-                <span className="hidden shrink-0 text-faint sm:inline">Type @ to link another</span>
-              </>
+            {!projects.length ? null : linked ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-surface-2 py-1 pr-1 pl-2.5 text-text-2">
+                <FolderGit2 className="size-3.5 shrink-0 text-faint" /><span className="truncate">{linked.title}</span>
+                <button type="button" onClick={() => setProjectId("")} aria-label="Post without a project" title="Post without a project" className="grid size-6 shrink-0 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-text"><X className="size-3" /></button>
+              </span>
             ) : (
-              <span className="text-faint">General update · type @ to link a project</span>
+              <span className="text-muted">Type @ to say which project it&apos;s about</span>
             )}
           </div>
+          {parts.length > 0 && <ul className="cp-parts" aria-label="3D parts">{parts.map((f) => <li key={f.key}><p><Box aria-hidden="true" /><span className="truncate">{f.name}</span><button type="button" aria-label={`Remove ${f.name}`} onClick={() => setParts((l) => l.filter((x) => x !== f))}><X aria-hidden="true" /></button></p></li>)}</ul>}
           {extraTags > 0 && <p className="mt-1.5 px-1 text-[11px] text-faint">Only the first {MAX_TAGS} tags count; the grey ones won&apos;t be added.</p>}
           {mediaEnabled && <AttachmentTray slots={att.slots} onRemove={att.remove} onRetry={att.retry} onEdit={att.edit} compare={att.compare} onCompare={att.setCompare} captions={captionsEnabled} />}
           {/* The tools, in one row that fits a phone: icons there, names on wider screens. */}
           <div className="mt-2.5 flex items-center gap-0.5">
             <IconTool label="Add a photo" disabled={!mediaEnabled || att.full} onClick={() => photoRef.current?.click()}><ImagePlus className="size-[18px]" /></IconTool>
             <IconTool label="Add a video" disabled={!mediaEnabled || att.full} onClick={() => videoRef.current?.click()}><Video className="size-[18px]" /></IconTool>
+            <IconTool label="Add a 3D part" onClick={() => partRef.current?.click()}><Box className="size-[18px]" /></IconTool>
             {(mentionsEnabled || projects.length > 0) && <IconTool label={mentionsEnabled ? "Mention someone or link a project" : "Link a project"} onClick={() => insert("@")}><AtSign className="size-[18px]" /></IconTool>}
             <TagTool interests={interests} tags={tags} onPick={(t) => insert(`${t} `)} />
             <KindMenu kind={kind} setKind={setKind} />
@@ -280,21 +270,20 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
             <span className="ml-auto flex shrink-0 items-center gap-2.5">
               <span className="hidden sm:block"><CharRing used={body.length} max={MAX} /></span>
               {remaining <= 200 && <span className={cn("text-xs tabular-nums", remaining < 0 ? "text-danger" : "text-faint")}>{remaining}</span>}
-              {(body || att.slots.length > 0) && <button type="button" onClick={() => { setBody(""); setBefore(null); att.clear(); at.reset(); }} className="hidden text-sm text-muted transition hover:text-text sm:block">Clear</button>}
+              {(body || att.slots.length > 0 || parts.length > 0) && <button type="button" onClick={() => { setBody(""); setBefore(null); setParts([]); att.clear(); at.reset(); }} className="hidden text-sm text-muted transition hover:text-text sm:block">Clear</button>}
               <Button type="submit" disabled={pending || att.busy || ai.busy || !body.trim()}>
-                {pending && <Loader2 className="size-4 animate-spin" />} Post
+                {(pending || step) && <Loader2 className="size-4 animate-spin" />} {step || "Post"}
               </Button>
             </span>
           </div>
-          {(att.error || state.message || ai.error) && <p role="alert" className="mt-2 px-1 text-sm text-danger">{att.error || state.message || ai.error}</p>}
-          {next && !body && <Link href={next.href} className="mt-2 inline-flex items-center gap-1 rounded-full text-[11px] text-muted transition hover:text-text">Next: {next.label} <ArrowRight className="size-3" /></Link>}
+          {(att.error || partError || state.message || ai.error) && <p role="alert" className="mt-2 px-1 text-sm text-danger">{att.error || partError || state.message || ai.error}</p>}
         </>
       )}
 
       <AnimatePresence>
         {dragging && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none absolute inset-0 grid place-items-center rounded-3xl border-2 border-dashed border-accent bg-surface/90 backdrop-blur-sm">
-            <div className="flex flex-col items-center gap-2 text-sm font-medium"><Upload className="size-6 text-accent" /> Drop photos or a video</div>
+            <div className="flex flex-col items-center gap-2 text-sm font-medium"><Upload className="size-6 text-accent" /> Drop a photo, a video or a 3D part</div>
           </motion.div>
         )}
       </AnimatePresence>

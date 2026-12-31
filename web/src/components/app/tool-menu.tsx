@@ -31,7 +31,7 @@ export function ToolMenu({ label, tools, className }: { label: string; tools: (T
         <div role="group" aria-label={label} className="absolute right-0 z-30 mt-1 w-60 rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
           {list.map((t) => (
             <button key={t.label} type="button" disabled={t.off} {...(t.mark ? { [t.mark]: "" } : {})} onClick={() => { setOpen(false); t.run(); }}
-              className={cn("flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[14px] transition hover:bg-hover disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0", t.danger ? "text-danger" : "text-text-2 hover:text-text")}>
+              className={cn("flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[max(13px,0.875rem)] transition hover:bg-hover disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0", t.danger ? "text-danger" : "text-text-2 hover:text-text")}>
               {t.icon}{t.label}
             </button>
           ))}

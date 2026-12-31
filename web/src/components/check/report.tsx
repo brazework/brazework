@@ -44,13 +44,13 @@ export function WorkCheckReportView({ report: r, sample = false }: { report: Wor
         <p className="mt-1 text-sm text-text-2">{copy.line}</p>
         <ol className="mt-3 flex flex-col gap-2">
           {r.reasons.map((x, i) => (
-            <li key={i} className="flex gap-2.5 text-[15px] leading-snug"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface text-[11px] font-semibold text-muted tabular-nums">{i + 1}</span><span>{x}</span></li>
+            <li key={i} className="flex gap-2.5 text-[0.9375rem] leading-snug"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface text-[11px] font-semibold text-muted tabular-nums">{i + 1}</span><span>{x}</span></li>
           ))}
         </ol>
       </div>
 
       <Section icon={GitCommitHorizontal} title="Is the work theirs?">
-        <p className="text-[15px] font-medium">{r.project.name}</p>
+        <p className="text-[0.9375rem] font-medium">{r.project.name}</p>
         {r.project.summary && <p className="mt-0.5 text-sm text-muted">{r.project.summary}</p>}
         <p className="mt-0.5 text-xs text-faint">{r.project.where}</p>
         <div className="mt-3" aria-hidden="true">
@@ -63,7 +63,7 @@ export function WorkCheckReportView({ report: r, sample = false }: { report: Wor
       <Section icon={UserCheck} title="Who saw them do it">
         {r.vouch ? (
           <>
-            <p className="text-[15px]"><span className="font-medium">{r.vouch.name}</span>{(r.vouch.role || r.vouch.org) && <span className="text-muted"> · {[r.vouch.role, r.vouch.org].filter(Boolean).join(", ")}</span>}</p>
+            <p className="text-[0.9375rem]"><span className="font-medium">{r.vouch.name}</span>{(r.vouch.role || r.vouch.org) && <span className="text-muted"> · {[r.vouch.role, r.vouch.org].filter(Boolean).join(", ")}</span>}</p>
             {r.vouch.domain && <p className="text-xs text-faint">Confirmed from a {r.vouch.domain} email address</p>}
             {r.vouch.saw && <blockquote className="mt-2 border-l-2 border-line pl-3 text-sm leading-relaxed text-text-2">&ldquo;{r.vouch.saw}&rdquo;</blockquote>}
           </>

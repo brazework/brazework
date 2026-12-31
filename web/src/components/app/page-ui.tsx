@@ -10,7 +10,7 @@ import { Gem } from "@/components/app/gem";
 // A page's main heading, on the landing page's scale (app design pass, 2026-11-27). PageHeader uses
 // it; pages that draw their own top (Home, a club, an event) use it too, so every title matches.
 // Sleek pass (2026-11-30): a page title is a heading, not a poster. BRA-79: in the landing page's light display weight.
-export const pageTitleCls = "text-[1.625rem] leading-[1.1] font-[440] tracking-[-0.032em] text-balance break-words sm:text-[1.875rem]";
+export const pageTitleCls = "text-[length:var(--h1)] leading-[1.15] font-[620] tracking-[-0.03em] text-balance break-words";
 
 // The top of every page (docs/design/app.md): the title, a one-line subtitle, optional `back` link
 // above and `meta` line below (a status, a count), actions on the right.
@@ -22,7 +22,7 @@ export function PageHeader({ title, subtitle, actions, back, meta, tour }: { tit
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h1 className={cn(pageTitleCls, "text-text")}>{title}</h1>
-          {subtitle && <p className="mt-2.5 max-w-2xl text-[16px] leading-relaxed text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-1.5 max-w-2xl text-[0.9375rem] leading-relaxed text-muted">{subtitle}</p>}
           {meta && <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-2">{meta}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -55,21 +55,18 @@ export function EmptyState({ icon, title, body, action, mood = "idle" }: { icon?
 }
 
 // Link-based tabs: the active tab lives in the URL (?tab=), so it survives refresh and sharing.
-export function Tabs({ tabs, active }: { tabs: { id: string; label: string; href: string; count?: number }[]; active: string }) {
+export function Tabs({ tabs, active, label }: { /** What the row switches between, when a page has more than one. */ label?: string; tabs: { id: string; label: string; href: string; count?: number }[]; active: string }) {
   return (
-    // Redesign 2026-11: underline tabs (Linear/Vercel style): a hairline row, the current tab marked in ink.
+    // Soft pills (2026-12-31): the current one is a small sheet, the rest are plain words (ground.css).
     // overflow-y-hidden: the row scrolls sideways only. Left to "auto" it could scroll a pixel down, and a
     // mouse wheel over it then moved the row, not the page.
-    <TabRow active={active} className="no-scrollbar flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line">
+    <TabRow active={active} label={label} className="tabs no-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden">
       {tabs.map((t) => (
         <Link
           key={t.id}
           href={t.href}
           aria-current={t.id === active ? "page" : undefined}
-          className={cn(
-            "relative -mb-px inline-flex shrink-0 items-center gap-2 border-b-2 py-3 text-[15px] whitespace-nowrap transition-colors sm:py-2.5 sm:text-sm",
-            t.id === active ? "border-text font-medium text-text" : "border-transparent text-muted hover:text-text",
-          )}
+          className="tab"
         >
           {t.label}
           {t.count ? <span className="rounded-md bg-raised px-1.5 text-[11px] text-text-2 tabular-nums">{t.count}</span> : null}

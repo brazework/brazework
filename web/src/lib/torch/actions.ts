@@ -12,12 +12,12 @@ import { verifyTag } from "@/lib/verify-load";
 import { readRepo } from "@/lib/work-check-github";
 import { forCandidate } from "./brief";
 import { claudeRoute } from "@/lib/claude";
-import { Unreadable, answer, begin, finish, loadArtifacts, loadTurns, type InterviewRow } from "./engine";
+import { Unreadable, answer, begin, finish, loadArtifacts, loadTurns, type InterviewRow, look } from "./engine";
 import { fileName, looksReadable } from "./files";
 import { cleanGoal, goalAfter, type GoalView } from "./goal-load";
 import { forgetGoal, rememberCard, rememberGoal } from "./keep";
 import { ENOUGH, LINE_COLS, publicWords, repoFrom, repoWords, type MyLine } from "./member";
-import { CONSENT_VERSION, blocks, leaksIn, type ArtifactKind, type Receipt, type Report, type Turn } from "./rules";
+import { type Spot, CONSENT_VERSION, blocks, leaksIn, type ArtifactKind, type Receipt, type Report, type Turn } from "./rules";
 import { backBy } from "./start";
 import { buildReceiptShareEmail } from "./copy";
 
@@ -38,6 +38,7 @@ export type View = {
   id: string; origin: InterviewRow["origin"]; company: string | null; role_title: string | null; title: string; field: string | null; skills: string[];
   described_only: boolean; state: InterviewRow["state"]; consented: boolean; result: InterviewRow["result"]; artifacts: ViewArtifact[]; turns: Turn[];
   files: { read: string[]; missed: string[] }; // what Torch opened, and what it couldn't
+  spot: Spot | null; // where on their work Torch's question is about
   receipt: Partial<Receipt> | null; gaps: string[]; areas: string[]; // once there's a result: the card, and what wasn't clear (brief.ts forCandidate)
   mine: { id: string; title: string }[]; // signed in, adding work: lines on their own Brazework they could bring
   keep: "can" | "kept" | "taken" | null; // an invited candidate's card: can it go in an account, and is it in theirs
@@ -84,7 +85,8 @@ async function view(r: NonNullable<Awaited<ReturnType<typeof resolve>>>): Promis
     loadArtifacts(r.admin, r.row.id), loadTurns(r.admin, r.row.id), myLines(r.row), keepState(r.row), goalAfter(r.row),
     done ? r.admin.from("interview_receipts").select("body").eq("interview_id", r.row.id).maybeSingle() : null,
   ]);
-  const report = r.row.report as Partial<Report> & { reviewed?: unknown; files?: View["files"] };
+  const report = r.row.report as Partial<Report> & { reviewed?: unknown; files?: View["files"]; spots?: Record<string, Spot> };
+  const asking = turns.at(-1)?.speaker === "torch" ? turns.at(-1)! : null;
   return {
     mine: mine.map(({ id, title }) => ({ id, title })), keep, goal,
     receipt: (card?.data?.body as Partial<Receipt> | undefined) ?? null,
@@ -92,6 +94,7 @@ async function view(r: NonNullable<Awaited<ReturnType<typeof resolve>>>): Promis
     until: backBy(r.row.expires_at),
     id: r.row.id, origin: r.row.origin, company: r.company, role_title: r.role, title: r.row.title, field: r.row.field, skills: r.row.skills ?? [],
     described_only: r.row.described_only, state: r.row.state, consented: !!r.row.consented_at, result: r.row.result, turns,
+    spot: asking?.evidence_labels.map((l) => report?.spots?.[l]).find(Boolean) ?? null,
     files: { read: report?.files?.read ?? [], missed: report?.files?.missed ?? [] },
     artifacts: arts.map((a) => ({
       id: a.id, kind: a.kind, decision: a.leak_decision, leaks: (a.leak_flags ?? []) as ViewArtifact["leaks"],
@@ -292,6 +295,19 @@ export async function torchRemoveArtifact(who: Who, artifactId: string): Promise
   if (!r || r.row.state !== "sent") return GONE;
   await dropArtifact(r.admin, r.row.id, artifactId);
   return { ok: true, view: await view(r) };
+}
+
+/** Torch reads what they shared and says what caught its eye, while the questions are still to come. */
+export async function torchLook(who: Who): Promise<Ok<{ noticed: { text: string; spot: Spot | null }[] }> | Fail> {
+  const r = await resolve(who);
+  if (!r || !open(r) || r.row.state !== "sent" || !r.row.consented_at) return GONE;
+  const arts = await loadArtifacts(r.admin, r.row.id);
+  if (!arts.length || arts.some((a) => blocks((a.leak_flags ?? []) as never) && a.leak_decision === "none")) return GONE; // torchBegin says why
+  try {
+    const { evidence, seen } = await look(r.admin, r.row);
+    // What it saw in the work comes before what it was told. Only what Torch itself read: the plain rules quote the person's own words, which isn't noticing anything.
+    return { ok: true, noticed: seen.reader === "torch" ? evidence.map((e) => ({ text: e.summary, spot: seen.spots?.[e.label] ?? null })).sort((a, b) => Number(!!b.spot) - Number(!!a.spot)).slice(0, 4) : [] };
+  } catch { return GONE; }
 }
 
 /** Torch reads what they shared and asks the first question. */

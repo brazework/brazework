@@ -125,6 +125,9 @@ actions, by the same names (`supabase/tool-actions.sql`, `web/src/lib/tool-actio
 - **A draft from Claude is an Torch card.** What a tool drafts (a project, an edit, a teammate, …) shows on
   `/drafts` and under *Waiting from your tools* on Torch's page as the card Torch would have shown. Edit it,
   then **Confirm**: it runs the app's own action, exactly as when Torch proposed it, and the draft is done.
+- **One allowance.** Each thing a tool adds (a post, a milestone, a draft, an action card) takes one unit of
+  the member's daily Torch count (`supabase/mcp-allowance.sql`): 15 a day free, 50 on Plus, refilled at midnight
+  UTC. Reading is free. Settings → Your tools shows today's count; the sign-in screen says so before connecting.
 - **What Torch can prepare, a tool can draft.** Each action has one check in the database
   (`tool_check_<kind>`), run as you, under the same rules as the app; actions a posting token may do straight
   away also have `tool_do_<kind>`. `mcp_act` is the tool's way in.

@@ -33,7 +33,7 @@ export function GoalStep({ who, view, result, company, title, card = false, onSa
   const next = nextFor(now, view.topics, result);
   return (
     <section className="ti-goal" aria-label="Your next step" data-testid="torch-next">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[max(13px,0.875rem)] text-muted">
         <span>You want {wantWords(now)}.{now.visible ? "" : " Only you see this."}</span>
         <button type="button" onClick={() => setAsking(true)} className="py-1 text-text-2 underline underline-offset-4">Change</button>
       </p>
@@ -41,7 +41,7 @@ export function GoalStep({ who, view, result, company, title, card = false, onSa
       {card && (next.do === "send"
         ? <Button href="#share" className="mt-4">Send this card <ArrowRight className="size-4" aria-hidden="true" /></Button>
         : <Again title={title} />)}
-      {!view.member && <p className="mt-4 text-[13.5px] text-muted">For now, your goal stays in this browser.</p>}
+      {!view.member && <p className="mt-4 text-[max(12px,0.8438rem)] text-muted">For now, your goal stays in this browser.</p>}
       {later && <Switch now={now} later={later} who={who} onSaved={saved} onKept={() => setLater(null)} />}
     </section>
   );
@@ -77,30 +77,30 @@ function Ask({ who, member, company, now, first, onSaved, onClose }: { who: Who;
     <form onSubmit={(e) => { e.preventDefault(); if (kind) save({ kind, target, visible: member && visible }); }}>
       <fieldset>
         <legend className="flex items-center gap-2.5"><TorchMark size={26} live={pending} /> {ASK}</legend>
-        <p className="mt-1.5 text-[14.5px] text-muted">Optional.{visible ? "" : company ? ` ${company} won't see your answer.` : " Only you see your answer."}</p>
+        <p className="mt-1.5 text-[max(13px,0.9062rem)] text-muted">Optional.{visible ? "" : company ? ` ${company} won't see your answer.` : " Only you see your answer."}</p>
         <div className="ti-wants">
           {WANTS.map((w) => <label key={w.kind}><input type="radio" name={`${id}-want`} value={w.kind} checked={kind === w.kind} onChange={() => { setKind(w.kind); setTicked(null); }} className="sr-only" />{w.label}</label>)}
         </div>
       </fieldset>
       {kind && (
         <>
-          <label className="mt-4 block text-[14.5px] font-medium">In what? <span className="font-normal text-muted">(optional)</span>
+          <label className="mt-4 block text-[max(13px,0.9062rem)] font-medium">In what? <span className="font-normal text-muted">(optional)</span>
             <input value={target} onChange={(e) => setTarget(e.target.value)} maxLength={80} placeholder={`For example, ${WANTS.find((w) => w.kind === kind)!.example}`} className="ti-in mt-1.5 font-normal" />
           </label>
           {member && (
-            <label className="mt-3 flex cursor-pointer items-start gap-2.5 py-1 text-[14.5px] text-text-2">
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 py-1 text-[max(13px,0.9062rem)] text-text-2">
               <input type="checkbox" checked={visible} onChange={(e) => setTicked(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
-              <span>Let companies and other members see this goal{visible && open ? <span className="block text-[13px] text-muted">Your profile will also say you&apos;re open to {open}.</span> : null}</span>
+              <span>Let companies and other members see this goal{visible && open ? <span className="block text-[max(12px,0.8125rem)] text-muted">Your profile will also say you&apos;re open to {open}.</span> : null}</span>
             </label>
           )}
-          {now && now.kind !== kind && <p className="mt-2 text-[13.5px] text-muted">This replaces your goal now: {wantWords(now)}.</p>}
+          {now && now.kind !== kind && <p className="mt-2 text-[max(12px,0.8438rem)] text-muted">This replaces your goal now: {wantWords(now)}.</p>}
         </>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Button type="submit" disabled={!kind || pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} Show my next step</Button>
-        {onClose && <button type="button" onClick={onClose} className="py-1 text-[14.5px] text-text-2 underline underline-offset-4">{now ? "Cancel" : "Not now"}</button>}
-        {member && !visible && kind && <span className="inline-flex items-center gap-1.5 text-[13.5px] text-muted"><Lock className="size-3.5" aria-hidden="true" /> Private</span>}
+        {onClose && <button type="button" onClick={onClose} className="py-1 text-[max(13px,0.9062rem)] text-text-2 underline underline-offset-4">{now ? "Cancel" : "Not now"}</button>}
+        {member && !visible && kind && <span className="inline-flex items-center gap-1.5 text-[max(12px,0.8438rem)] text-muted"><Lock className="size-3.5" aria-hidden="true" /> Private</span>}
       </div>
     </form>
   );

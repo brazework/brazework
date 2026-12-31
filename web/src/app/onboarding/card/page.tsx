@@ -6,7 +6,7 @@ import { keepCards } from "@/lib/torch/keep";
 // Right after "About you": someone who already did a company's interview has shown their work, so their
 // card goes in and they land on it, instead of being asked what they built. Anyone else carries on.
 export default function Page() {
-  return <Suspense fallback={<p className="p-8 text-[15px] text-muted">One moment…</p>}><Card /></Suspense>;
+  return <Suspense fallback={<p className="p-8 text-[0.9375rem] text-muted">One moment…</p>}><Card /></Suspense>;
 }
 
 async function Card(): Promise<never> {

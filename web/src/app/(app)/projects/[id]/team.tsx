@@ -28,8 +28,8 @@ export function TeamList({ projectId, people, candidates, manage, isOwner, roles
   const canTouch = (t: Person) => manage && (isOwner || t.role !== "admin");
 
   const row = (t: Person) => (
-    <div key={t.id} className="flex items-center gap-3">
-      <Link href={`/u/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+    <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Link href={`/u/${t.id}`} className="flex min-w-0 flex-1 basis-[calc(100%-3rem)] items-center gap-3">
         <Avatar first={t.first} last={t.last} src={t.photo} size={32} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium hover:underline">{`${t.first} ${t.last}`.trim()}{t.id === me && <span className="font-normal text-faint"> (you)</span>}</span>
@@ -37,7 +37,7 @@ export function TeamList({ projectId, people, candidates, manage, isOwner, roles
         </span>
       </Link>
       {roles && canTouch(t) && (
-        <select value={t.role ?? "member"} disabled={pending} onChange={(e) => run(() => setTeamRole(projectId, t.id, e.target.value as TeamRole))} aria-label={`Role for ${t.first}`} className={cn(selectPillCls, "w-auto shrink-0 text-xs")}>
+        <select value={t.role ?? "member"} disabled={pending} onChange={(e) => run(() => setTeamRole(projectId, t.id, e.target.value as TeamRole))} aria-label={`Role for ${t.first}`} className={cn(selectPillCls, "order-last ml-11 w-auto text-xs")}>
           {isOwner && <option value="admin">Admin</option>}
           <option value="member">Teammate</option>
           <option value="viewer">Viewer</option>

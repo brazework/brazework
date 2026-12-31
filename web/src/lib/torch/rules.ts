@@ -13,7 +13,7 @@ import type { Brief, BriefAnswer } from "./brief";
 // and checks every answer against these same shapes; Enforcement and the result are always code.
 // Torch never scores, ranks, hires or rejects anyone: it says what the work and the answers show.
 
-export const PROMPT_VERSION = "torch-2026-12-28";
+export const PROMPT_VERSION = "torch-2026-12-30";
 export const CONSENT_VERSION = "consent-v1";
 
 export type Field = "biology" | "chemistry" | "physics" | "environment" | "medicine" | "lab_science" | "software" | "data" | "security"
@@ -35,10 +35,13 @@ export type ArtifactKind = "file" | "photo" | "link" | "description" | "mileston
 export type Artifact = { id: string; kind: ArtifactKind; body: string | null; link_url: string | null; storage_path: string | null; mime: string | null; name?: string };
 export type EvidenceKind = "decision" | "number" | "problem" | "file" | "photo" | "link" | "milestone" | "statement";
 export type Evidence = { label: string; artifact_id: string | null; kind: EvidenceKind; location: string; summary: string };
+/** Where on the work something is: the side of a 3D model, or a box on a photo (left, top, right, bottom, each 0 to 1).
+ *  The page turns or zooms the person's own work to it while Torch talks about it. */
+export type Spot = { view?: "angled" | "front" | "side" | "top"; box?: [number, number, number, number] };
 export type Question = { q: string; evidence: string[]; topic: string };
 export type TurnKind = "intro" | "question" | "follow_up" | "answer" | "closing";
 export type Turn = { seq: number; speaker: "torch" | "person"; kind: TurnKind; evidence_labels: string[]; body: string };
-export type Finding = { kind: "finding" | "doubt"; claim: string; evidence: string[]; turns: number[]; question?: number }; // question: 1 to 3, set when Claude judged it
+export type Finding = { kind: "finding" | "doubt"; claim: string; evidence: string[]; turns: number[]; question?: number; /** Explained along the way to a question they missed: on the card, never counted. */ also?: true }; // question: 1 to 3, set when Claude judged it
 export type Judged = Finding & { kept: boolean; drop_reason: string | null };
 // not_judged: Claude was off or failed when it was time to judge. The rules can hear how an answer sounds,
 // not whether it is true, so they never decide; a person at Brazework does (settle(), the review queue).
@@ -268,7 +271,7 @@ export function enforce(findings: Finding[], evidence: Evidence[], turns: Turn[]
 /** The result, from kept findings only. Set by code, never by the model. */
 export function decide(judged: Judged[]): Result {
   const kept = judged.filter((j) => j.kept);
-  const found = kept.filter((j) => j.kind === "finding").length;
+  const found = kept.filter((j) => j.kind === "finding" && !j.also).length;
   // A doubt counts even when its wording was dropped, and so does an answer whose finding was: dropping a
   // sentence must never lift a result.
   const open = judged.some((j) => j.kind === "doubt" || (j.question && !j.kept));
@@ -323,11 +326,11 @@ export function buildReport(p: { result: Result; judged: Judged[]; evidence: Evi
   const kept = p.judged.filter((j) => j.kept);
   const pick = (k: Finding["kind"]) => kept.filter((j) => j.kind === k).map((j) => ({ claim: j.claim, evidence: j.evidence, turns: j.turns }));
   const doubts = pick("doubt");
-  const asked = p.judged.filter((j) => j.question).length;
+  const asked = p.judged.filter((j) => j.question && !j.also).length;
   const topics = kept.filter((j) => j.kind === "doubt").map((j) => (j.question ? p.plan[j.question - 1] : p.plan.find((q) => j.claim.includes(q.topic)))?.topic).filter(Boolean) as string[];
   return {
     version: PROMPT_VERSION, reader: p.reader, result: p.result, described_only: p.described,
-    summary: `${RESULT_COPY[p.result].line}${p.result === "partly_confirmed" && asked ? ` They explained ${kept.filter((j) => j.kind === "finding").length} of the ${asked} things Torch asked about.` : ""}${p.described ? " The work was described, not uploaded, so Torch had only their words to go on." : ""}`,
+    summary: `${RESULT_COPY[p.result].line}${p.result === "partly_confirmed" && asked ? ` They explained ${kept.filter((j) => j.kind === "finding" && !j.also).length} of the ${asked} things Torch asked about.` : ""}${p.described ? " The work was described, not uploaded, so Torch had only their words to go on." : ""}`,
     confirmed: pick("finding"), doubts,
     ask_next: topics.map((t) => `Ask them to walk you through ${t} live, with the work in front of you.`).slice(0, 3),
     evidence_count: p.evidence.length, dropped: p.judged.length - kept.length,

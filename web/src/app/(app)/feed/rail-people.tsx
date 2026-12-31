@@ -1,6 +1,4 @@
-import { MessageSquare, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { RailCard } from "@/components/app/rail-card";
 import { Avatar } from "@/components/ui";
 import { avatarSrc } from "@/lib/media";
 import { requestTime, timeAgo } from "@/lib/forge";
@@ -15,7 +13,7 @@ import { FollowButton } from "./follow-button";
 // (BRA-14 cut a floating message dock and its rail card as a second inbox; this is a short list of
 // what's new, and Chats stays the inbox.)
 
-const SHOWN = 4;
+const SHOWN = 3;
 
 type Item = { id: string; href: string; name: string; first: string; last: string; avatar: string | null; body: string; at: string | null; unread: boolean; group: boolean };
 
@@ -32,15 +30,15 @@ export async function RailMessages() {
       avatar: null, body: g.lastBody ? `${g.lastFromMe ? "You" : g.lastSenderName}: ${g.lastBody}` : g.subtitle, at: g.lastAt, unread: g.unread, group: true,
     })),
   ].sort((a, b) => (Date.parse(b.at ?? "") || 0) - (Date.parse(a.at ?? "") || 0));
-  const unread = items.filter((i) => i.unread).length;
   const requests = convs.filter(isRequestToMe).length;
   const shown = items.slice(0, SHOWN);
+  if (!shown.length && !requests) return null;
 
   return (
-    <RailCard id="messages" title="Messages" icon={<MessageSquare />} href="/messages" linkLabel="Open Chats" badge={unread}
-      summary={unread ? `${unread} unread` : shown[0] ? `Latest: ${shown[0].name}` : "No messages yet"}>
+    <section aria-labelledby="rail-messages" className="rl">
+      <div className="rl-head"><h2 id="rail-messages">Messages</h2><Link href="/messages">Open Chats</Link></div>
       {shown.length > 0 ? (
-        <ul className="mt-3 flex flex-col">
+        <ul className="flex flex-col">
           {shown.map((m) => (
             <li key={`${m.group ? "g" : "c"}-${m.id}`}>
               <Link href={m.href} className="group flex items-center gap-3 rounded-xl px-1.5 py-2 transition hover:bg-hover">
@@ -50,7 +48,7 @@ export async function RailMessages() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
-                    <span className={m.unread ? "truncate text-[13px] font-semibold" : "truncate text-[13px] font-medium"}>{m.name}</span>
+                    <span className={m.unread ? "truncate text-[max(12px,0.8125rem)] font-semibold" : "truncate text-[max(12px,0.8125rem)] font-medium"}>{m.name}</span>
                     {m.at && <span suppressHydrationWarning className="ml-auto shrink-0 text-[11px] text-faint">{timeAgo(m.at)}</span>}
                   </span>
                   <span className={m.unread ? "block truncate text-xs text-text-2" : "block truncate text-xs text-muted"}>{m.body || "No messages yet"}</span>
@@ -68,7 +66,7 @@ export async function RailMessages() {
           <span>{requests} message request{requests === 1 ? "" : "s"}</span><span aria-hidden="true">→</span>
         </Link>
       )}
-    </RailCard>
+    </section>
   );
 }
 
@@ -104,19 +102,20 @@ export async function RailPeople() {
   if (!people.length) return null;
 
   return (
-    <RailCard id="people" title="People to know" icon={<UserPlus />} href="/network?tab=suggested" summary={`${people.length} in your field`}>
-      <ul className="mt-3 flex flex-col gap-1">
+    <section aria-labelledby="rail-people" className="rl">
+      <div className="rl-head"><h2 id="rail-people">People to follow</h2><Link href="/network?tab=suggested">See all</Link></div>
+      <ul>
         {people.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 rounded-xl px-1.5 py-1.5">
+          <li key={p.id} className="flex items-center gap-3 py-1.5">
             <Link href={`/u/${p.id}`} prefetch={false} className="shrink-0" tabIndex={-1} aria-hidden="true"><Avatar first={p.first_name} last={p.last_name} size={34} src={avatarSrc(p)} /></Link>
             <span className="min-w-0 flex-1">
-              <Link href={`/u/${p.id}`} prefetch={false} className="block truncate text-[13px] font-medium hover:underline">{`${p.first_name} ${p.last_name}`.trim()}</Link>
+              <Link href={`/u/${p.id}`} prefetch={false} className="block truncate text-[max(12px,0.8125rem)] font-medium hover:underline">{`${p.first_name} ${p.last_name}`.trim()}</Link>
               <span className="block truncate text-xs text-muted">{p.shared.length ? `Into ${p.shared[0]}${p.shared.length > 1 ? ` +${p.shared.length - 1}` : ""}` : p.headline || p.field}</span>
             </span>
             <FollowButton id={p.id} name={p.first_name} following={recent.has(p.id)} />
           </li>
         ))}
       </ul>
-    </RailCard>
+    </section>
   );
 }

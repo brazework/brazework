@@ -10,10 +10,10 @@ import { cn } from "@/lib/forge";
 // The landing page's bar and its chapter rail (redesign 2026-12). Every section stands on one
 // ground (2026-12-29), so the bar keeps the theme's colours all the way down, and a line fills under it as you read. The rail on wide screens marks each chapter of the page; the one you're in is lit.
 const LINKS = [
-  { href: "#build", label: "The work" },
-  { href: "#how", label: "How it works" },
-  { href: "#opportunities", label: "Opportunities" },
   { href: "/companies", label: "For companies" },
+  { href: "#kinds", label: "The work" },
+  { href: "#build", label: "How it works" },
+  { href: "#torch", label: "Torch" },
   { href: "/pricing", label: "Pricing" },
 ];
 
@@ -24,7 +24,6 @@ export const CHAPTERS = [
   { id: "what", label: "Try it" },
   { id: "kinds", label: "Any work" },
   { id: "torch", label: "Torch" },
-  { id: "opportunities", label: "Opportunities" },
   { id: "compare", label: "Who saw it" },
   { id: "for", label: "Who it's for" },
   { id: "faq", label: "Questions" },
@@ -81,13 +80,13 @@ export function HomeNav({ home = true }: { home?: boolean }) {
           <ul className="ml-2 hidden items-center gap-0.5 min-[840px]:flex lg:ml-5">
             {links.map((l) => (
               <li key={l.href}>
-                <a href={l.href} aria-current={current(l.href) ? (home ? "location" : "page") : undefined} className="bw-bar-link rounded-lg px-2 py-1.5 text-[14px] whitespace-nowrap lg:px-3">{l.label}</a>
+                <a href={l.href} aria-current={current(l.href) ? (home ? "location" : "page") : undefined} className="bw-bar-link rounded-lg px-2 py-1.5 text-[max(13px,0.875rem)] whitespace-nowrap lg:px-3">{l.label}</a>
               </li>
             ))}
           </ul>
           <div className="ml-auto flex items-center gap-1">
             <span className="hidden sm:contents"><ThemeToggle /></span>
-            <a href="/login" className="bw-bar-link hidden rounded-lg px-3 py-1.5 text-[14px] sm:inline-flex">Log in</a>
+            <a href="/login" className="bw-bar-link hidden rounded-lg px-3 py-1.5 text-[max(13px,0.875rem)] sm:inline-flex">Log in</a>
             <a href="/signup" className="bw-btn bw-btn-sm">Get started</a>
             <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="bw-menu" aria-label={open ? "Close menu" : "Open menu"} className="bw-bar-link grid size-10 place-items-center rounded-lg min-[840px]:hidden">
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -96,9 +95,9 @@ export function HomeNav({ home = true }: { home?: boolean }) {
           {open && (
             <ul id="bw-menu" className="bw-menu w-full pt-2 pb-1 min-[840px]:hidden">
               {[...links, { href: "/for/students", label: "For students" }, { href: "/for/professionals", label: "For professionals" }, { href: "/for/clubs", label: "For clubs" }, { href: "/login", label: "Log in" }].map((l) => (
-                <li key={l.href}><a href={l.href} onClick={() => setOpen(false)} className="bw-bar-link block rounded-xl px-2 py-3 text-[16px]">{l.label}</a></li>
+                <li key={l.href}><a href={l.href} onClick={() => setOpen(false)} className="bw-bar-link block rounded-xl px-2 py-3 text-[1rem]">{l.label}</a></li>
               ))}
-              <li className="flex items-center justify-between px-2 py-2 text-[16px]">Theme <ThemeToggle /></li>
+              <li className="flex items-center justify-between px-2 py-2 text-[1rem]">Theme <ThemeToggle /></li>
             </ul>
           )}
         </nav>
@@ -118,7 +117,7 @@ function Rail({ here }: { here: string }) {
           <li key={c.id}>
             <a href={`#${c.id}`} aria-current={i === at ? "location" : undefined} data-past={i < at || undefined} className={cn("bw-rail-mark group flex items-center gap-3")}>
               <span aria-hidden="true" className="bw-rail-dot" />
-              <span className="bw-rail-label text-[13px]">{c.label}</span>
+              <span className="bw-rail-label text-[max(12px,0.8125rem)]">{c.label}</span>
             </a>
           </li>
         ))}

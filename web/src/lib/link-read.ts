@@ -58,7 +58,7 @@ export function wordsUrl(url: string): { ask: string; kind: Glance["kind"]; oemb
 const SKIP = new Set(["script", "style", "noscript", "svg", "template", "iframe", "nav", "footer", "select", "button"]);
 const BLOCK = new Set(["p", "div", "section", "article", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "br", "tr", "table", "main", "header", "blockquote", "pre", "figure", "figcaption", "dt", "dd"]);
 
-export type PageWords = { title: string; description: string; author: string; published: string; text: string };
+export type PageWords = { title: string; description: string; author: string; published: string; text: string; /** The picture the page gives for itself. */ image: string };
 
 /**
  * A page as plain words. One left-to-right scan that never copies a "<", so nothing on the page comes
@@ -101,6 +101,7 @@ export function pageWords(html: string, max = 5000): PageWords {
     description: tidy(metas["og:description"] || metas.description || "", 300),
     author: tidy(metas.author || metas["article:author"] || "", 80),
     published: /^\d{4}-\d{2}-\d{2}/.exec(metas["article:published_time"] ?? metas.date ?? "")?.[0] ?? "",
+    image: decode(metas["og:image:secure_url"] || metas["og:image"] || metas["twitter:image"] || "").trim().slice(0, 1000),
     text,
   };
 }

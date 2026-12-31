@@ -37,7 +37,7 @@ export async function FirstMilestoneWelcome({ supabase, userId, milestone, stude
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-text text-surface"><Icon className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-semibold tracking-tight">You&apos;re on Brazework.</h2>
-          <p className="mt-1 text-[15px] text-text-2">{line}</p>
+          <p className="mt-1 text-[0.9375rem] text-text-2">{line}</p>
           {draft ? <>
             <WelcomeNext key={draft.id} id={draft.id} hasEvidence={hasEvidence} student={student} />
             <div className="mt-2 flex flex-wrap gap-x-5"><Link href="/opportunities" className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">{goal ? `See what teams ask for in ${goal}` : "See what teams ask for"}</Link><Link href="#projects" className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:text-text hover:underline">View your record</Link></div>

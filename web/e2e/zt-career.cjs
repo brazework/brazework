@@ -20,11 +20,10 @@ const ben = psql("select id from auth.users where email = 'ben@forge.test'");
   const b = await browser();
   try {
     const page = await as(b, "ben@forge.test", { width: 1440, height: 950 }, { permissions: ["clipboard-read", "clipboard-write"] });
-    await step("the plan shows one thing to do, and what teams ask for beside signed work", async () => {
+    await step("Openings are picked for the goal, and a message to a company sits beside the signed work it shows", async () => {
       await go(page, "/opportunities");
-      await page.getByRole("heading", { name: "Run a pack through ten cycles" }).waitFor({ timeout: 20000 });
-      await page.locator('[data-ask="shown"]').filter({ hasText: "Vibration testing" }).getByRole("link", { name: "Flight computer passed vibration test" }).waitFor();
-      await page.locator('[data-ask="gap"]').filter({ hasText: "Building packs" }).getByText("This week's work would show it").waitFor();
+      await page.getByText(/Picked for/).first().waitFor({ timeout: 20000 });
+      await page.locator("[data-intro]").filter({ hasText: "Career E2E Motors" }).getByText("Flight computer passed vibration test").waitFor();
     }, page);
     const letter = page.locator("[data-intro]").filter({ hasText: "Career E2E Motors" });
     await step("the member sends the message themselves, with a link to the signed work", async () => {
@@ -66,14 +65,9 @@ const ben = psql("select id from auth.users where email = 'ben@forge.test'");
       await letter.getByText("Robin Vale wants to talk").waitFor({ timeout: 20000 });
       await letter.getByText("Come see our shaker table.").waitFor(); await letter.getByRole("link", { name: "Write to robin@motors.example" }).waitFor();
       await go(page, "/feed");
-      await page.locator("[data-next-move]").getByText("Robin Vale wants to talk").waitFor({ timeout: 20000 });
+      await page.getByText("Robin Vale wants to talk").first().waitFor({ timeout: 20000 });
       await go(page, "/notifications");
       await page.getByText(/Career E2E Motors opened your work and wants to talk/).first().waitFor({ timeout: 20000 });
-    }, page);
-    await step("done is done, and it leads to getting it signed", async () => {
-      await go(page, "/opportunities");
-      const done = page.getByRole("button", { name: "I did it" }); await hydrated(done); await done.click();
-      await page.getByRole("link", { name: "Log it and get it signed" }).waitFor({ timeout: 20000 });
     }, page);
     if (page.errs.length) throw new Error(page.errs.join("; "));
   } finally { clean(); await b.close(); }

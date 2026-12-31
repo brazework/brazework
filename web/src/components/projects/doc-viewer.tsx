@@ -94,5 +94,5 @@ function TextPreview({ url }: { url: string }) {
   }, [url]);
   if (failed) return <Status>This file couldn&apos;t be shown.</Status>;
   if (text === null) return <Status><Loader2 className="size-5 animate-spin" /></Status>;
-  return <pre className="overflow-x-auto rounded-md bg-surface p-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-text-2">{text}</pre>;
+  return <pre className="overflow-x-auto rounded-md bg-surface p-4 font-mono text-[max(12px,0.8125rem)] leading-relaxed whitespace-pre-wrap text-text-2">{text}</pre>;
 }

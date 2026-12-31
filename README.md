@@ -1,6 +1,6 @@
 # Brazework
 
-**Build it. Prove it. Own it.** Your work, signed by the people who saw it. Torch, your agent, takes it to the opportunities looking for it.
+**Build it. Prove it. Own it.** Your work, signed by the people who saw it. Torch, your career engine, takes it to the opportunities looking for it.
 
 You put in what you built. Someone who saw it happen signs it: a professor, a coworker, a client, a club officer. Torch puts that signed work next to what an opportunity asks for, and you send it.
 

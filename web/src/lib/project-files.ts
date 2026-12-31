@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { dbFeatures } from "@/lib/db-features";
 import { friendlyError } from "@/lib/forge";
 import { cleanUrl, githubRepo, kindOfFile } from "@/lib/project-file-types";
+import { readLink, readPicture } from "@/lib/link-fetch";
+import { proofSource } from "@/lib/proof-source";
 import { getViewer } from "@/lib/supabase/server";
 
 // Files and links attached to project updates (supabase/project-files.sql, project-update-files.sql).
@@ -22,6 +24,9 @@ export async function recordProjectFile(projectId: string, path: string, name: s
   if (!user) return { ok: false, message: "Log in again." };
   const cleanName = name.trim().slice(0, 200) || "File";
   if (!kindOfFile(cleanName) || !path.startsWith(`${projectId}/`)) return { ok: false, message: "That file type can't be added." };
+  // Only what really arrived is recorded: a half-finished upload would show as a blank card for good.
+  const { error: lost } = await supabase.storage.from(BUCKET).info(path);
+  if (lost) return { ok: false, message: `${cleanName} didn't finish uploading. Add it again.` };
   const { error } = await supabase.from("project_files").insert({ project_id: projectId, kind: "file", name: cleanName, path, size: Math.max(0, Math.round(size)), ...(await withPost(postId)) });
   if (error) {
     // Don't leave an orphaned upload behind.
@@ -32,14 +37,28 @@ export async function recordProjectFile(projectId: string, path: string, name: s
   return { ok: true, message: "Added." };
 }
 
+/** What a pasted link is, for its card: its title and its own picture, or why it can't be read. Nothing is saved. */
+export async function lookAtLink(raw: string): Promise<{ title: string; says: string; pic: string; closed: string }> {
+  const none = { title: "", says: "", pic: "", closed: "Log in again." };
+  const { user } = await getViewer();
+  if (!user) return none;
+  const { glance, page } = await readLink(String(raw).slice(0, 500));
+  if (glance.closed) return { ...none, closed: glance.closed };
+  // An AI chat's page often carries only the tool's own name: say that, instead of a card that shows nothing of theirs.
+  const from = proofSource(String(raw));
+  if (from?.kind === "ai" && (glance.title.trim().toLowerCase() === from.tool.toLowerCase() || /^(chatgpt|claude|gemini)\b.{0,20}$/i.test(glance.title.trim()))) return { ...none, title: from.label, closed: "The link opens, but it doesn't show what's in it here. Paste the chat too, or" };
+  const pic = page?.image ? await readPicture(raw, page.image) : null;
+  return { title: glance.title.replace(/^GitHub - /, "").slice(0, 160), says: (page?.description ?? "").slice(0, 200), pic: pic && pic.bytes.length < 700_000 ? `data:${pic.type};base64,${pic.bytes.toString("base64")}` : "", closed: "" };
+}
+
 // A link: a GitHub repo, a CAD share, a Drive folder, a demo. GitHub links are named after the repo.
-export async function addProjectLink(projectId: string, raw: string, postId?: string): Promise<FileState> {
+export async function addProjectLink(projectId: string, raw: string, postId?: string, title = ""): Promise<FileState> {
   const url = cleanUrl(raw);
   if (!url) return { ok: false, message: "That doesn't look like a link. Paste a full address, like github.com/you/repo." };
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };
   const u = new URL(url);
-  const name = (githubRepo(url) || u.host.replace(/^www\./, "") + u.pathname.replace(/\/$/, "")).slice(0, 200);
+  const name = (String(title).replace(/\s+/g, " ").trim() || githubRepo(url) || u.host.replace(/^www\./, "") + u.pathname.replace(/\/$/, "")).slice(0, 200);
   const { error } = await supabase.from("project_files").insert({ project_id: projectId, kind: "link", name, url, ...(await withPost(postId)) });
   if (error) return { ok: false, message: friendlyError(error) };
   done(projectId);

@@ -57,7 +57,7 @@ async function Follow({ params }: { params: PageProps<"/sponsor/[token]">["param
         <p className="flex items-center gap-1.5 text-xs font-medium text-faint"><Building2 className="size-3.5" aria-hidden="true" /> {f.company} sponsors this capstone project</p>
         <h1 className="mt-2 text-xl font-semibold tracking-tight">{f.project}</h1>
         {f.summary && <p className="mt-1.5 text-sm text-text-2">{f.summary}</p>}
-        <p className="mt-3 flex items-start gap-1.5 text-[13px] text-muted"><GraduationCap className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /><span>{[classLine(f.class, f.term), f.school].filter(Boolean).join(" · ")}</span></p>
+        <p className="mt-3 flex items-start gap-1.5 text-[max(12px,0.8125rem)] text-muted"><GraduationCap className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /><span>{[classLine(f.class, f.term), f.school].filter(Boolean).join(" · ")}</span></p>
         {f.team.length > 0 && (
           <div className="mt-4">
             <h2 className="flex items-center gap-1.5 text-xs font-medium text-muted"><Users className="size-3.5" aria-hidden="true" /> The team</h2>
@@ -70,7 +70,7 @@ async function Follow({ params }: { params: PageProps<"/sponsor/[token]">["param
 
       <section aria-labelledby="ms-h" className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="ms-h" className="text-[15px] font-semibold tracking-tight">Milestones</h2>
+          <h2 id="ms-h" className="text-[0.9375rem] font-semibold tracking-tight">Milestones</h2>
           <span className="text-xs text-muted">{signed} signed · {waiting} waiting</span>
         </div>
         {f.milestones.length ? (
@@ -95,7 +95,7 @@ async function Follow({ params }: { params: PageProps<"/sponsor/[token]">["param
       </section>
 
       <section id="talk" aria-labelledby="talk-h" className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)] sm:p-7">
-        <h2 id="talk-h" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight"><MessageSquare className="size-4 text-muted" aria-hidden="true" /> Talk to this team</h2>
+        <h2 id="talk-h" className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight"><MessageSquare className="size-4 text-muted" aria-hidden="true" /> Talk to this team</h2>
         <p className="mt-1 text-sm text-muted">Your message reaches the team and their professor in Brazework. Their replies come to {f.email}; their own addresses stay private unless they share them.</p>
         {f.messages.length > 0 && (
           <ol aria-label="Messages with the team" className="mt-4 space-y-3">

@@ -133,7 +133,7 @@ export function PostUpdate({ projectId, title, className, autoFocus = false, att
         <div className="flex flex-wrap items-center gap-2">
           <textarea id={id} autoFocus={autoFocus} value={body} onChange={(e) => setBody(e.target.value)} maxLength={3000} rows={1} wrap="off" placeholder="What did you do on this today?"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(); } }}
-            style={{ outline: "none" }} className="no-scrollbar h-10 min-w-0 flex-1 basis-full resize-none overflow-x-auto overflow-y-hidden rounded-xl border border-line bg-surface px-3.5 py-2 text-[15px] leading-6 shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] placeholder:text-faint focus:border-line-strong focus:ring-[3px] focus:ring-text/8 sm:basis-48" />
+            style={{ outline: "none" }} className="no-scrollbar h-10 min-w-0 flex-1 basis-full resize-none overflow-x-auto overflow-y-hidden rounded-xl border border-line bg-surface px-3.5 py-2 text-[0.9375rem] leading-6 shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] placeholder:text-faint focus:border-line-strong focus:ring-[3px] focus:ring-text/8 sm:basis-48" />
           {tools}
           <span className="ml-auto sm:ml-0">{send("Log")}</span>
         </div>
@@ -148,7 +148,7 @@ export function PostUpdate({ projectId, title, className, autoFocus = false, att
   return (
     <form {...formProps} className={cn(className ?? "glass-card rounded-3xl p-4", drag && "ring-2 ring-text")}>
       <label htmlFor={id} className="flex items-center gap-1.5 text-sm font-medium"><Megaphone className="size-4" /> Post an update</label>
-      <textarea id={id} autoFocus={autoFocus} value={body} onChange={(e) => setBody(e.target.value)} maxLength={3000} rows={2} placeholder={attach ? `What changed on ${title}? Attach the CAD, a 3D model, the write-up or the repo…` : `What changed on ${title}? A result, a photo-worthy moment, what's next…`} style={{ outline: "none" }} className="mt-2 w-full resize-y rounded-xl border border-line bg-surface/70 px-3.5 py-2.5 text-[15px] placeholder:text-faint focus:border-text" />
+      <textarea id={id} autoFocus={autoFocus} value={body} onChange={(e) => setBody(e.target.value)} maxLength={3000} rows={2} placeholder={attach ? `What changed on ${title}? Attach the CAD, a 3D model, the write-up or the repo…` : `What changed on ${title}? A result, a photo-worthy moment, what's next…`} style={{ outline: "none" }} className="mt-2 w-full resize-y rounded-xl border border-line bg-surface/70 px-3.5 py-2.5 text-[0.9375rem] placeholder:text-faint focus:border-text" />
       {attached}
       {linkRow}
       <div className="mt-2 flex flex-wrap items-center gap-2">

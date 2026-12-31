@@ -52,7 +52,11 @@ const SECTIONS: { h: string; items: string[] }[] = [
   },
   {
     h: "Payments",
-    items: ["Your record, signing and student clubs are free. When card payments open (Plus, which is optional, has a waitlist for now), they're handled by Stripe; Brazework won't store card details."],
+    items: [
+      "Your record, signing and student clubs are free. Plus is optional. Card payments are handled by Stripe: Stripe sees your card and email; Brazework stores only whether Plus is on and until when, never card details.",
+      "Your data lives with Supabase (the database and your uploaded files) and the site runs on Vercel. Both are under contract to keep it private and to delete it when we ask.",
+      "Cookies: one keeps you signed in, and a few small ones remember your side of the app, your theme and what you've dismissed. No advertising or cross-site tracking cookies, so there's nothing to consent to and no banner.",
+    ],
   },
   // Only while error monitoring is switched on (lib/sentry.ts, FIX-55): the page stays true to the code.
   ...(process.env.NEXT_PUBLIC_SENTRY_DSN
@@ -72,13 +76,13 @@ export default function PrivacyPage() {
     <main>
       <div className="mx-auto max-w-2xl px-5 pt-36 pb-20 sm:px-6">
         <h1 className="bw-display text-[clamp(2.4rem,6vw,3.6rem)]">How Brazework handles your data</h1>
-        <p className="mt-5 text-[16px] leading-relaxed text-muted">The short version, in plain language. It describes what Brazework does today. The rules for using Brazework are in the <Link href="/terms" className="underline hover:text-text">Terms of Service</Link>.</p>
+        <p className="mt-5 text-[1rem] leading-relaxed text-muted">The short version, in plain language. It describes what Brazework does today. The rules for using Brazework are in the <Link href="/terms" className="underline hover:text-text">Terms of Service</Link>.</p>
         {SECTIONS.map((s) => (
           <section key={s.h} className="mt-10">
             <h2 className="text-lg font-semibold tracking-tight">{s.h}</h2>
             <ul className="mt-3 flex flex-col gap-3">
               {s.items.map((t) => (
-                <li key={t} className="flex gap-3 text-[15px] leading-relaxed text-text-2">
+                <li key={t} className="flex gap-3 text-[0.9375rem] leading-relaxed text-text-2">
                   <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-text-2" aria-hidden="true" />
                   <span>{t}</span>
                 </li>

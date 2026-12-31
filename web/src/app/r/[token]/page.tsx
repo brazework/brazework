@@ -61,7 +61,7 @@ async function ReportBody({ params }: { params: PageProps<"/r/[token]">["params"
       </div>
       <h1 className="text-grad mt-10 text-3xl font-semibold tracking-tight sm:text-4xl">{r.club.name}</h1>
       {r.club.field && <p className="mt-1 text-sm text-muted">{r.club.field}</p>}
-      {r.club.about && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-text-2">{r.club.about}</p>}
+      {r.club.about && <p className="mt-4 max-w-2xl text-[0.9375rem] leading-relaxed text-text-2">{r.club.about}</p>}
 
       <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (

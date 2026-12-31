@@ -37,7 +37,7 @@ export function CoverBanner({ path, editable, userId, className }: { path?: stri
         <>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void pick(f); }} />
           <div className="absolute top-2.5 right-2.5 z-20 flex gap-1.5">
-            <button type="button" onClick={() => input.current?.click()} disabled={busy} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium backdrop-blur transition active:scale-95", chip)}>
+            <button type="button" onClick={() => input.current?.click()} disabled={busy} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[max(12px,0.75rem)] font-medium backdrop-blur transition active:scale-95", chip)}>
               {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5" />} {path ? "Change cover" : "Add a cover"}
             </button>
             {path && !busy && (

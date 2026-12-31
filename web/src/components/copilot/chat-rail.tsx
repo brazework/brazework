@@ -26,44 +26,44 @@ export function ChatRail({ list, current, opening, onOpen, onNew, onRename, onDe
   const save = () => { if (edit?.title.trim()) onRename(edit.id, edit.title.trim()); setEdit(null); };
   return (
     <div className="flex h-full flex-col">
-      <button type="button" onClick={onNew} title="New chat (⌘⇧O)" className="flex h-10 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-[14px] font-medium text-text transition hover:bg-hover">
+      <button type="button" onClick={onNew} title="New chat (⌘⇧O)" className="flex h-10 w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-[max(13px,0.875rem)] font-medium text-text transition hover:bg-hover">
         <span className="bg-accent-grad grid size-6 place-items-center rounded-full text-on-accent"><Plus className="size-3.5" aria-hidden="true" /></span>New chat
       </button>
       {list.length > 0 && (
         <label className="mt-1 flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-3.5 text-faint focus-within:bg-hover">
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <span className="sr-only">Find a chat</span>
-          <input value={find} onChange={(e) => setFind(e.target.value)} type="search" placeholder="Find a chat" style={{ outline: "none" }} className="min-w-0 flex-1 bg-transparent text-[14px] text-text placeholder:text-faint [&::-webkit-search-cancel-button]:hidden" />
+          <input value={find} onChange={(e) => setFind(e.target.value)} type="search" placeholder="Find a chat" style={{ outline: "none" }} className="min-w-0 flex-1 bg-transparent text-[max(13px,0.875rem)] text-text placeholder:text-faint [&::-webkit-search-cancel-button]:hidden" />
           {find && <button type="button" onClick={() => setFind("")} aria-label="Clear" className="hover:text-text"><X className="size-3.5" /></button>}
         </label>
       )}
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {groups.map((g) => (
           <div key={g.when} className="mt-4 first:mt-0">
-            <h2 className="px-2.5 pb-1 text-[12px] text-muted">{g.when}</h2>
+            <h2 className="px-2.5 pb-1 text-[max(12px,0.75rem)] text-muted">{g.when}</h2>
             <ul className="space-y-px">
               {g.chats.map((c) => {
                 const name = c.title || "New chat";
                 if (edit?.id === c.id) return (
                   <li key={c.id}>
                     <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex h-9 items-center gap-1 rounded-lg bg-surface pr-1 pl-2.5 ring-1 ring-line-strong">
-                      <input autoFocus aria-label="Chat name" value={edit.title} maxLength={120} onFocus={(e) => e.target.select()} onChange={(e) => setEdit({ id: c.id, title: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setEdit(null); }} style={{ outline: "none" }} className="min-w-0 flex-1 bg-transparent text-[13.5px]" />
+                      <input autoFocus aria-label="Chat name" value={edit.title} maxLength={120} onFocus={(e) => e.target.select()} onChange={(e) => setEdit({ id: c.id, title: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") setEdit(null); }} style={{ outline: "none" }} className="min-w-0 flex-1 bg-transparent text-[max(12px,0.8438rem)]" />
                       <button type="submit" aria-label="Save name" className={icon}><Check className="size-3.5" /></button>
                     </form>
                   </li>
                 );
                 if (asking === c.id) return (
-                  <li key={c.id} role="group" aria-label={`Delete ${name}?`} className="flex h-9 items-center gap-1 rounded-lg bg-surface pr-1 pl-2.5 text-[13.5px] ring-1 ring-line-strong">
+                  <li key={c.id} role="group" aria-label={`Delete ${name}?`} className="flex h-9 items-center gap-1 rounded-lg bg-surface pr-1 pl-2.5 text-[max(12px,0.8438rem)] ring-1 ring-line-strong">
                     <span className="flex-1 truncate">Delete for good?</span>
-                    <button type="button" onClick={() => { setAsking(null); onDelete(c.id); }} className="rounded-md px-2 py-1 text-[13px] font-medium text-danger hover:bg-hover">Delete</button>
-                    <button type="button" autoFocus onClick={() => setAsking(null)} className="rounded-md px-2 py-1 text-[13px] text-text-2 hover:bg-hover">Keep</button>
+                    <button type="button" onClick={() => { setAsking(null); onDelete(c.id); }} className="rounded-md px-2 py-1 text-[max(12px,0.8125rem)] font-medium text-danger hover:bg-hover">Delete</button>
+                    <button type="button" autoFocus onClick={() => setAsking(null)} className="rounded-md px-2 py-1 text-[max(12px,0.8125rem)] text-text-2 hover:bg-hover">Keep</button>
                   </li>
                 );
                 const here = c.id === current;
                 return (
                   <li key={c.id} className="group relative">
                     <button type="button" onClick={() => onOpen(c.id)} aria-current={here ? "true" : undefined} title={name}
-                      className={cn("flex h-9 w-full items-center gap-2 rounded-lg pr-16 pl-2.5 text-left text-[13.5px] transition xl:pr-2.5 xl:group-focus-within:pr-16 xl:group-hover:pr-16", here ? "nav-pill font-medium text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
+                      className={cn("flex h-9 w-full items-center gap-2 rounded-lg pr-16 pl-2.5 text-left text-[max(12px,0.8438rem)] transition xl:pr-2.5 xl:group-focus-within:pr-16 xl:group-hover:pr-16", here ? "nav-pill font-medium text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
                       <span className="truncate">{name}</span>
                       {opening === c.id && <Loader2 className="ml-auto size-3.5 shrink-0 animate-spin text-muted" aria-hidden="true" />}
                     </button>
@@ -77,10 +77,10 @@ export function ChatRail({ list, current, opening, onOpen, onNew, onRename, onDe
             </ul>
           </div>
         ))}
-        {!list.length && <p className="px-2.5 text-[13px] leading-relaxed text-muted">Your chats show up here. Only you can see them.</p>}
-        {list.length > 0 && !found.length && <p role="status" className="px-2.5 text-[13px] text-muted">No chat is named that.</p>}
+        {!list.length && <p className="px-2.5 text-[max(12px,0.8125rem)] leading-relaxed text-muted">Your chats show up here. Only you can see them.</p>}
+        {list.length > 0 && !found.length && <p role="status" className="px-2.5 text-[max(12px,0.8125rem)] text-muted">No chat is named that.</p>}
       </div>
-      <p className="mt-3 px-2.5 text-[12px] leading-relaxed text-muted">
+      <p className="mt-3 px-2.5 text-[max(12px,0.75rem)] leading-relaxed text-muted">
         Only you see these. Kept 180 days after you last use them.
         {list.length > 0 && <button type="button" onClick={onDeleteAll} className="mt-1 block underline underline-offset-2 hover:text-text">Delete all chats</button>}
       </p>

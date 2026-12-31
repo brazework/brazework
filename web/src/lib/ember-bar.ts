@@ -14,12 +14,15 @@ export const HOME_PLACEHOLDER = "Paste a link, or say what you did…";
 // Hand a question to the Ask Torch bar from anywhere on the page (the goal card's "Do it with Torch"):
 // the bar asks it and its answer, with its cards to approve, opens right there. Client only.
 export const TORCH_ASK = "torch:ask";
+/** Open Torch's box where you are: empty, or on a conversation from before. */
+export const TORCH_OPEN = "torch:open";
+export const openTorch = (chat = "") => window.dispatchEvent(new CustomEvent<string>(TORCH_OPEN, { detail: chat }));
 export function askTorch(text: string): void {
   if (typeof window === "undefined" || !text.trim()) return;
   window.dispatchEvent(new CustomEvent<string>(TORCH_ASK, { detail: text.trim() }));
 }
 
-export type PageKind = "project" | "club" | "event";
+export type PageKind = "project" | "club" | "event" | "person" | "card" | "brief" | "place";
 export type PageRef = { kind: PageKind; id: string };
 
 /** Ids as they appear in a path: anything else (spaces, encoded characters, too long) is no page. */
@@ -39,6 +42,22 @@ export function pageContext(path: string): PageRef | null {
   // Not a page about one thing: /projects/new, /events/new.
   if (id === "new") return null;
   return { kind, id };
+}
+
+const LISTS: [string, string][] = [
+  ["/projects", "projects"], ["/opportunities", "openings"], ["/profile", "profile"], ["/work/receipts", "cards"], ["/dashboard", "progress"], ["/communities", "groups"],
+  ["/events", "events"], ["/notifications", "notifications"], ["/network", "people"], ["/talent", "builders"], ["/employers/roles", "company-interviews"], ["/org", "company"],
+];
+
+/** Everything Torch's box can know it's looking at: the pages above, a person, a card, a company's brief, and the lists. */
+export function hereOf(path: string): PageRef | null {
+  const at = path.replace(/[?#].*$/, "").replace(/(.)\/$/, "$1");
+  const one = pageContext(at);
+  if (one) return one;
+  const m = /^\/(u|work\/receipts|employers\/interviews)\/([A-Za-z0-9_-]{8,64})$/.exec(at);
+  if (m) return { kind: m[1] === "u" ? "person" : m[1] === "work/receipts" ? "card" : "brief", id: m[2] };
+  const list = LISTS.find(([p]) => at === p);
+  return list ? { kind: "place", id: list[1] } : null;
 }
 
 type KeyLike = { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; target: { tagName?: string; isContentEditable?: boolean } | null };
@@ -106,7 +125,7 @@ export const BAR_TURNS = 10; // exchanges, so 20 messages (BRA-66: was 6)
 
 /** One exchange in the bar: what the member said, Torch's words (follow-up marker removed), its cards. */
 // `follow`: Torch carried on by itself after a yes; `q` is empty when a confirmed card set it going.
-export type BarTurn = { q: string; text: string; cards: CardOutcome[]; choice?: OfferedChoice; follow?: boolean };
+export type BarTurn = { q: string; text: string; cards: CardOutcome[]; choice?: OfferedChoice; follow?: boolean; looked?: string[] };
 
 /**
  * The bar's exchange as history, oldest first. A turn with no answer (it failed, or was stopped before
@@ -115,7 +134,7 @@ export type BarTurn = { q: string; text: string; cards: CardOutcome[]; choice?: 
 export function barHistory(turns: BarTurn[]): ThreadTurn[] {
   return turns.filter((t) => (t.q.trim() || t.follow) && t.text.trim()).slice(-BAR_TURNS).flatMap((t): ThreadTurn[] => [
     { role: "user", content: t.q.slice(0, MAX_TURN), ...(t.follow ? { follow: true } : {}) },
-    { role: "assistant", content: t.text.slice(0, MAX_TURN), ...(t.cards.length ? { cards: t.cards } : {}), ...(t.choice ? { choice: t.choice } : {}) },
+    { role: "assistant", content: t.text.slice(0, MAX_TURN), ...(t.cards.length ? { cards: t.cards } : {}), ...(t.choice ? { choice: t.choice } : {}), ...(t.looked?.length ? { looked: t.looked.slice(0, 20) } : {}) },
   ]);
 }
 

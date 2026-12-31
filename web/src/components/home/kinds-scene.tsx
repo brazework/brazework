@@ -1,36 +1,35 @@
-import { Scene } from "@/components/film/film";
-import { KINDS } from "./work";
-import { Seal } from "./braid";
+import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
 
-// Any work someone saw (2026-12-29): signed sheets laid along a bench. On a laptop the scroll walks along it;
-// on a phone, or with reduced motion, it's a row you swipe. Every piece, name and place is an example.
-const MORE = [
-  { id: "canoe", name: "Competitions", where: "Concrete canoe, regional finals", work: "Poured a 180 lb concrete canoe that floated, raced and placed second", signer: "M. Diaz", role: "Faculty advisor", date: "Apr 26, 2026" },
-  { id: "trade", name: "Trades", where: "Harbor Pump and Motor", work: "Rebuilt a seized feed pump and had the line running by the next shift", signer: "T. Brandt", role: "Shift supervisor", date: "Jun 11, 2026" },
-  { id: "design", name: "Design", where: "Campus library, student project", work: "Redrew the room booking screen, and no-shows fell from 18 a week to 7", signer: "Elise Okafor", role: "Library manager", date: "Oct 30, 2026" },
-];
-const SHEETS = [KINDS[1], MORE[1], KINDS[2], KINDS[4], MORE[2], MORE[0], KINDS[3], KINDS[5]];
+// Any work someone saw (2026-12-31): real photos of real open projects, the way the app shows work, in place of made-up signed
+// sheets. Each one is credited and linked, and the page says their makers aren't members. Licences: public/open/licenses.
+const gh = "https://github.com/";
+const WORK = [
+  { src: "sls-0", title: "Four rocket engines, fired at once", by: "NASA Stennis Space Center", href: "https://www.nasa.gov/news-release/nasa-mega-moon-rocket-passes-key-test-readies-for-launch/", at: "62% 30%" },
+  { src: "driver-0", title: "A motor driver that weighs 13 grams", by: "Open Dynamic Robot Initiative", href: `${gh}open-dynamic-robot-initiative/open_robot_actuator_hardware`, at: "50% 30%" },
+  { src: "doggo-0", title: "A four-legged robot that jumps", by: "Stanford Student Robotics", href: `${gh}Nate711/StanfordDoggoProject`, at: "50% 80%" },
+  { src: "x57-0", title: "The batteries for an electric airplane", by: "NASA X-57 Maxwell", href: "https://images.nasa.gov/details/AFRC2022-0131-04", at: "50% 60%" },
+  { src: "rover-0", title: "A six-wheel rover you can build", by: "NASA JPL Open Source Rover", href: `${gh}nasa-jpl/open-source-rover`, at: "50% 50%" },
+] as const;
 
 export function KindsScene() {
   return (
-    <Scene id="kinds" labelledby="kinds-h" screens={3.4} className="ks">
-      <div className="ks-head">
-        <h2 id="kinds-h" className="bw-h2">It doesn’t have to be a robot.</h2>
-        <p>If someone saw you do it, it counts.</p>
+    <section id="kinds" aria-labelledby="kinds-h" className="kw">
+      <div className="kw-head">
+        <h2 id="kinds-h" className="bw-h2">Whatever you build.</h2>
+        <p>Class projects, capstones, research, repairs, code. If someone saw you do it, it counts.</p>
       </div>
-      <div className="ks-view" tabIndex={0} role="group" aria-label="Examples of signed work">
-        <ul className="ks-row" data-fill="0.04 0.96" style={{ "--n": SHEETS.length } as React.CSSProperties}>
-          {SHEETS.map((s) => (
-            <li key={s.id} className="ks-sheet">
-              <p className="ks-where"><strong>{s.name}</strong>{s.where}</p>
-              <p className="ks-work">{s.work}</p>
-              <p className="ks-pen bw-script" aria-hidden="true">{s.signer.replace(/^(Prof\.|Dr\.) /, "")}</p>
-              <p className="ks-by"><Seal size={17} /><span>Signed by {s.signer}, {s.role.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}</span></p>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="ks-eg">Example work and people</p>
-    </Scene>
+      <ul className="kw-wall">
+        {WORK.map((w) => (
+          <li key={w.src}>
+            <a href={w.href} target="_blank" rel="noreferrer">
+              <Image src={`/open/${w.src}.jpg`} alt="" fill sizes="(min-width: 900px) 40rem, (min-width: 600px) 50vw, 100vw" style={{ objectPosition: w.at }} />
+              <span className="kw-say"><b>{w.title}</b><small>{w.by}<ArrowUpRight aria-hidden="true" /></small></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="kw-eg">Real public work from the web, credited to the people who made it. They aren’t Brazework members.</p>
+    </section>
   );
 }

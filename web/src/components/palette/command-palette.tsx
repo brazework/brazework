@@ -1,4 +1,5 @@
 "use client";
+import { askTorch, openTorch } from "@/lib/ember-bar";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Building2, CalendarDays, FolderGit2, MessageSquare, PenLine, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
 import { openLogBox } from "@/lib/log-box";
@@ -48,9 +49,9 @@ export function CommandPalette() {
     ];
     const match = text ? actions.filter((a) => a.label.toLowerCase().includes(text.toLowerCase())) : actions;
     const typed: Item[] = text ? [
-      { id: "ask", label: `Ask Torch: "${text}"`, hint: "Checks Brazework and drafts for you", icon: Sparkles, run: go(`/copilot?q=${encodeURIComponent(text)}`) },
+      { id: "ask", label: `Ask Torch: "${text}"`, hint: "Checks Brazework and drafts for you", icon: Sparkles, run: () => { setOpen(false); requestAnimationFrame(() => askTorch(text)); } },
       { id: "search", label: `Search Brazework for "${text}"`, hint: "People, clubs, projects, events", icon: Search, run: go(`/search?q=${encodeURIComponent(text)}`) },
-    ] : [{ id: "ask-empty", label: "Ask Torch anything", hint: "Plan a meeting, draft an update, find people", icon: Sparkles, run: go("/copilot") }];
+    ] : [{ id: "ask-empty", label: "Ask Torch anything", hint: "Plan a meeting, draft an update, find people", icon: Sparkles, run: () => { setOpen(false); requestAnimationFrame(() => openTorch()); } }];
     return [...typed, ...match];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);

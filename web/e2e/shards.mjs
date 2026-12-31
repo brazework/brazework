@@ -62,6 +62,7 @@ export const browser = [
   { file: "e2e/zr-opportunities.cjs", shard: "b3" },
   { file: "e2e/zt-career.cjs", shard: "b4" },
   { file: "e2e/zt-progress.cjs", shard: "b6" },
+  { file: "e2e/zu-matches.cjs", shard: "b6" },
   { file: "e2e/zv-project-steps.cjs", shard: "b2" },
   { file: "e2e/zs-sponsors.cjs", shard: "b1" },
   { file: "e2e/zy-home-balance.cjs", shard: "b1" },
@@ -74,6 +75,10 @@ export const browser = [
   { file: "e2e/g-account.cjs", shard: "b7" },
   { file: "e2e/zj-milestone-log.cjs", shard: "b3" },
   // BRA-132: an applicant's work check on a phone, against a stand-in GitHub. b1: the lightest shard.
+  // Cards, the seal and the Portfolio wall (2026-12-31).
+  { file: "e2e/zz-cards.cjs", shard: "b5" },
+  { file: "e2e/zz-seal.cjs", shard: "b1" },
+  { file: "e2e/zz-portfolio-wall.cjs", shard: "b1" },
   { file: "e2e/zz-work-check.cjs", shard: "b1" },
 ];
 

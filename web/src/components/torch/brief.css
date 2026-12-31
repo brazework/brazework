@@ -1,198 +1,43 @@
-/* Torch's workbench (2026-12-24): the brief, the company's desk and the candidate's interview. Built with
-   depth: a dark forge the work lies on, steel plates joined with copper, white cards that stand above it,
-   wells pressed into them, keys that go down when you press them. Paper, thin Hanken type and brazed
-   copper still lead, as on the live site. */
+/* Torch's interview pages: the candidate's steps, the report, and marking a brief's questions. 2026-12-31: the app's own
+   look (globals.css tokens): white sheets, ink for what's chosen, green only for what a person signed. */
+.bench { container-type: inline-size; border-radius: var(--r); background: var(--surface); box-shadow: var(--card); } .bench-in { padding: clamp(1.35rem, 3.4vw, 2.5rem); }
+.bench-h { font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 620; line-height: 1.15; letter-spacing: -0.032em; text-wrap: balance; overflow-wrap: anywhere; } .bench-s { font-size: max(13px, 0.875rem); color: var(--muted); } :is(a, button).bench-s:hover { color: var(--text); }
+.key { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.9rem; padding-inline: 1.35rem; border-radius: 99px; font-size: 0.9375rem; font-weight: 560; white-space: nowrap; color: var(--on-accent); background: var(--accent); } .key:hover { opacity: 0.9; }
+.lift { border-radius: var(--r); background: var(--surface); box-shadow: var(--card); }
 
-/* ---------- The bench: the forge panel everything stands on ---------- */
-.bench { position: relative; isolation: isolate; color: #fff8f1; border-radius: 1.75rem; overflow: hidden;
-  background:
-    radial-gradient(48% 90% at 96% -12%, rgb(255 148 74 / 0.2), transparent 70%),
-    radial-gradient(62% 74% at 82% 118%, rgb(255 126 40 / 0.62), transparent 70%),
-    radial-gradient(56% 66% at 12% 122%, rgb(206 52 24 / 0.55), transparent 70%),
-    linear-gradient(172deg, #1b110d 0%, #24130c 48%, #47200f 100%);
-  box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.2), inset 0 0 0 1px rgb(255 190 140 / 0.1), 0 2px 3px rgb(15 10 6 / 0.25), 0 30px 60px -28px rgb(40 16 4 / 0.65), 0 70px 110px -60px rgb(168 73 31 / 0.6); }
-/* Fine grain, so the dark has a surface. */
-.bench::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5; pointer-events: none;
-  background: repeating-linear-gradient(94deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 3px); mask-image: linear-gradient(#000, transparent 80%); }
-.bench { container-type: inline-size; }
-.bench-in { padding: clamp(1.35rem, 3.4vw, 3rem); }
-@container (min-width: 58rem) { .bench-in.is-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 0.85fr); align-items: center; column-gap: clamp(2.5rem, 5cqi, 6rem); } .is-split > .bench-seam { margin-top: 0; } }
-.bench-h { font-size: clamp(1.75rem, 3.6vw, 2.9rem); font-weight: 380; line-height: 1.06; letter-spacing: -0.037em; text-wrap: balance; overflow-wrap: anywhere; }
-.bench-p { margin-top: 0.7rem; font-size: 1rem; line-height: 1.55; color: #e3c4ac; text-wrap: pretty; }
-.bench-s { font-size: 13.5px; color: #d3ab8d; }
-.bench a:not(.key):hover { color: #fff; }
-.bench :focus-visible { outline-color: #ffc48f; }
-
-/* A button that stands up from the bench. */
-.key { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.9rem; padding-inline: 1.35rem; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; color: #1a0f08;
-  background: linear-gradient(180deg, #fffaf4, #f3dcc6); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgb(150 74 30 / 0.22), 0 1px 0 #7a3a18, 0 3px 0 #54250d, 0 14px 24px -10px rgb(0 0 0 / 0.7); transition: transform 0.14s, box-shadow 0.14s; }
-.key:hover { transform: translateY(-1px); }
-.key:active { transform: translateY(3px); box-shadow: inset 0 1px 2px rgb(120 60 20 / 0.35), 0 0 0 #54250d, 0 4px 10px -6px rgb(0 0 0 / 0.7); }
-
-/* ---------- Progress: one rounded track per question ---------- */
-.prog { display: grid; grid-auto-flow: column; grid-template-rows: auto auto auto; grid-auto-columns: minmax(0, 1fr); gap: 0 clamp(0.6rem, 1.4vw, 1.1rem); }
-/* Labels, tracks and notes share rows, so the tracks stay in line when a label wraps. */
-.prog li { display: grid; grid-row: span 3; grid-template-rows: subgrid; min-width: 0; }
-.prog-word { align-self: end; font-size: clamp(0.9rem, 1.4vw, 1.0625rem); font-weight: 480; line-height: 1.25; letter-spacing: -0.014em; color: #fff4e9; text-wrap: balance; overflow-wrap: anywhere; }
-.prog-word::first-letter { text-transform: uppercase; }
-/* The track is pressed into the bench; the fill stands in it, lit along its top edge. */
-.prog-track { position: relative; display: block; height: 10px; margin-top: 0.7rem; border-radius: 99px; background: rgb(0 0 0 / 0.42); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.75), inset 0 0 0 1px rgb(255 214 178 / 0.1), 0 1px 0 rgb(255 236 214 / 0.09); }
-.prog-track i { position: absolute; inset: 1.5px; display: none; overflow: hidden; border-radius: 99px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.5), transparent 48%), linear-gradient(90deg, #d4591f, #f4893d 55%, #ffc27a); box-shadow: 0 0 18px -1px rgb(255 132 54 / 0.65), 0 0 4px rgb(255 178 110 / 0.5); }
-[data-joint="joined"] .prog-track i { display: block; }
-/* Not explained: an open outline, so it reads as a gap and not as a low score. */
-[data-joint="open"] .prog-track { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 220 190 / 0.38); }
-[data-joint="now"] .prog-track { box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.75), inset 0 0 0 1px rgb(255 170 104 / 0.5), 0 0 16px -4px rgb(255 132 54 / 0.7); }
-[data-joint="now"] .prog-track i { display: block; right: auto; width: 34%; }
-.prog-note { display: flex; align-items: center; align-self: start; gap: 0.35rem; margin-top: 0.6rem; font-size: 13.5px; font-weight: 500; color: #ffc194; }
-.prog-note svg { flex: none; width: 1.05rem; height: 1.05rem; padding: 0.2rem; border-radius: 99px; color: #2a1206; background: #ffb071; stroke-width: 3.5; }
-[data-joint="open"] .prog-note { color: #f0dfd0; } [data-joint="open"] .prog-note svg { color: #f0dfd0; background: rgb(255 226 200 / 0.16); }
-[data-joint="waiting"] .prog-note { color: #cdb5a2; }
+/* Three questions, a track each. Not explained is an open outline: a gap, not a low score. */
+.prog { display: grid; grid-auto-flow: column; grid-template-rows: auto auto auto; grid-auto-columns: minmax(0, 1fr); gap: 0 clamp(0.6rem, 1.4vw, 1.1rem); } .prog li { display: grid; grid-row: span 3; grid-template-rows: subgrid; min-width: 0; }
+.prog-word { align-self: end; font-size: max(13px, 0.9062rem); font-weight: 560; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; } .prog-word::first-letter { text-transform: uppercase; }
+.prog-track { position: relative; display: block; height: 6px; margin-top: 0.6rem; border-radius: 99px; overflow: hidden; background: color-mix(in oklab, var(--text) 11%, transparent); } .prog-track i { position: absolute; inset: 0; display: none; border-radius: 99px; background: var(--text); }
+[data-joint="joined"] .prog-track i { display: block; } [data-joint="open"] .prog-track { background: none; box-shadow: inset 0 0 0 1.5px var(--border-strong); } [data-joint="now"] .prog-track i { display: block; right: auto; width: 34%; }
+.prog-note { display: flex; align-items: center; align-self: start; gap: 0.35rem; margin-top: 0.5rem; font-size: max(12px, 0.8438rem); color: var(--muted); } .prog-note svg { flex: none; width: 1rem; height: 1rem; padding: 0.18rem; border-radius: 99px; color: var(--surface); background: var(--text); stroke-width: 3.5; } [data-joint="open"] .prog-note svg { color: var(--text); background: var(--hover); }
 @media (prefers-reduced-motion: no-preference) {
-  .prog:not(.is-still) [data-joint="joined"] .prog-track i { transform-origin: left; animation: prog-fill 0.7s calc(0.15s + var(--i) * 0.22s) cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .prog.is-progress [data-joint="joined"] .prog-track i { animation-delay: 0s; }
-  .prog:not(.is-still) [data-joint="joined"] .prog-track i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.65) 50%, transparent 70%); transform: translateX(-100%); animation: prog-glint 0.9s calc(0.75s + var(--i) * 0.22s) ease-out 1 both; }
-  [data-joint="now"] .prog-track i { animation: prog-now 1.9s ease-in-out infinite alternate; }
+  .prog:not(.is-still) [data-joint="joined"] .prog-track i { transform-origin: left; animation: prog-fill 0.6s calc(0.1s + var(--i) * 0.15s) cubic-bezier(0.22, 1, 0.36, 1) both; } .prog.is-progress [data-joint="joined"] .prog-track i { animation-delay: 0s; } [data-joint="now"] .prog-track i { animation: prog-now 1.9s ease-in-out infinite alternate; }
 }
-@keyframes prog-fill { from { clip-path: inset(-20px 100% -20px 0 round 99px); } to { clip-path: inset(-20px -20px -20px 0 round 99px); } }
-@keyframes prog-glint { to { transform: translateX(100%); } }
-@keyframes prog-now { from { left: 1.5px; opacity: 0.75; } to { left: calc(66% - 1.5px); opacity: 1; } }
-@media (max-width: 520px) { .prog-word { font-size: 0.85rem; } .prog-note { font-size: 12.5px; } }
-/* In a list row. */
+@keyframes prog-fill { from { scale: 0 1; } } @keyframes prog-now { from { left: 0; } to { left: 66%; } }
 
-/* ---------- Cards that stand on the bench ---------- */
-.lift { border-radius: 1.4rem; color: var(--text); background: linear-gradient(180deg, var(--surface), color-mix(in oklab, var(--surface) 55%, var(--bg)));
-  box-shadow: inset 0 1px 0 var(--raised-top), inset 0 -1px 0 rgb(120 60 25 / 0.1), 0 0 0 1px color-mix(in oklab, var(--border) 85%, var(--brand)), 0 2px 3px rgb(40 18 6 / 0.08), 0 14px 22px -12px rgb(50 22 8 / 0.28), 0 44px 64px -36px rgb(70 28 8 / 0.5); }
-.asks { position: relative; z-index: 1; display: grid; gap: 1.15rem; margin: -3.25rem clamp(0.6rem, 2vw, 1.5rem) 0; }
-.ask { display: flex; flex-direction: column; padding: clamp(1.25rem, 2.4vw, 1.9rem); }
-.asks-box { container-type: inline-size; }
+/* Two questions side by side. */
+.asks-box { container-type: inline-size; } .asks { display: grid; gap: 1rem; margin-top: 1rem; } .ask { display: flex; flex-direction: column; padding: clamp(1.25rem, 2.4vw, 1.75rem); }
 @container (min-width: 46rem) { .asks { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(6, auto); row-gap: 0; } .ask { display: grid; grid-row: span 6; grid-template-rows: subgrid; } }
-.ask-top { display: flex; align-items: center; gap: 0.75rem; font-size: 13.5px; color: var(--muted); }
-/* A struck copper disc. */
-.ask-n { display: grid; place-items: center; flex: none; width: 2.35rem; height: 2.35rem; border-radius: 99px; font-size: 1.05rem; font-weight: 600; color: #3a1505; text-shadow: 0 1px 0 rgb(255 232 205 / 0.65);
-  background: radial-gradient(circle at 34% 26%, #ffe3c0, #eda066 42%, #b45a28 88%); box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.75), inset 0 -2px 3px rgb(90 34 8 / 0.5), 0 1px 0 #7c3716, 0 6px 12px -4px rgb(120 50 16 / 0.6); }
-.ask-q { margin-top: 1.05rem; font-size: clamp(1.3rem, 2.2vw, 1.6rem); font-weight: 430; line-height: 1.22; letter-spacing: -0.025em; text-wrap: pretty; }
-.ask-why { margin-top: 0.75rem; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
-.wells { display: grid; gap: 0.6rem; margin-top: 1.2rem; }
-.well { padding: 0.85rem 1rem 0.9rem; border-radius: 0.95rem; font-size: 14.5px; line-height: 1.48; color: var(--text-2); background: var(--surface-2);
-  box-shadow: inset 0 2px 4px rgb(60 28 10 / 0.12), inset 0 0 0 1px rgb(90 44 18 / 0.07), 0 1px 0 var(--raised-top); }
-.well b { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem; font-size: 13.5px; font-weight: 600; color: var(--text); }
-.well svg { width: 0.95rem; height: 0.95rem; } .well.is-good svg { color: var(--ok); } .well.is-worry svg { color: var(--wait); }
+.ask-top { display: flex; align-items: center; gap: 0.65rem; font-size: max(13px, 0.875rem); color: var(--muted); } .ask-n { font-size: 1.35rem; font-weight: 620; line-height: 1; color: var(--text); } .ask-q { margin-top: 0.8rem; font-size: 1.25rem; font-weight: 600; line-height: 1.28; letter-spacing: -0.022em; text-wrap: pretty; } .ask-why { margin-top: 0.6rem; font-size: 0.9375rem; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.wells { display: grid; gap: 0.6rem; margin-top: 1.1rem; } .well { padding: 0.8rem 1rem; border-radius: var(--r-s); font-size: max(13px, 0.9062rem); line-height: 1.48; color: var(--text-2); background: var(--bg); } .well b { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.15rem; font-size: max(13px, 0.875rem); font-weight: 600; color: var(--text); } .well svg { width: 0.95rem; height: 0.95rem; } .well.is-worry svg { color: var(--wait); }
+.turn { display: grid; gap: 0.8rem; align-content: start; margin-top: 1.1rem; padding-left: 1rem; border-left: 3px solid var(--text); font-size: 0.9375rem; line-height: 1.48; } .turn b { display: block; margin-bottom: 0.1rem; font-size: max(13px, 0.875rem); font-weight: 600; }
 
-/* The second move: what to say once they've answered. A copper rule down its side. */
-.turn { position: relative; display: grid; gap: 0.8rem; align-content: start; margin-top: 1.15rem; padding-left: 1.1rem; font-size: 15px; line-height: 1.48; }
-.turn::before { content: ""; position: absolute; inset: 0.25rem auto 0.25rem 0; width: 3px; border-radius: 9px; background: linear-gradient(180deg, #f4893d, #c44e1a); }
-.turn b { display: block; margin-bottom: 0.1rem; font-size: 13.5px; font-weight: 600; color: var(--brand); }
+/* After the call: did the answer hold up? Four choices about the question, never about the person. */
+.mark { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--border); } .mark-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 0.6rem; padding: 4px; border-radius: 0.8rem; background: var(--hover); }
+.mark-key { min-height: 2.75rem; padding: 0.3rem; border-radius: 0.6rem; font-size: max(13px, 0.875rem); font-weight: 550; line-height: 1.15; color: var(--text-2); transition: background 0.15s; } .mark-key:hover { background: color-mix(in oklab, var(--surface) 60%, transparent); } .mark-key[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+.told { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; background: color-mix(in oklab, var(--text) 10%, transparent); } .told i { background: var(--text); } .told i.is-partly { opacity: 0.4; } .desk-form { padding: 0; }
 
-/* Marking: four keys in a pressed track. The one you press goes down and heats up. */
-.mark { margin-top: 1.3rem; padding-top: 1.1rem; border-top: 1px solid color-mix(in oklab, var(--border) 80%, var(--brand) 12%); }
-.mark-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 0.6rem; padding: 4px; border-radius: 0.95rem; background: color-mix(in oklab, var(--surface-2) 80%, #4a2a18 9%); box-shadow: inset 0 2px 5px rgb(60 28 10 / 0.22), 0 1px 0 var(--raised-top); }
-.mark-key { min-height: 2.75rem; padding: 0.3rem; border-radius: 0.7rem; font-size: 14px; font-weight: 500; line-height: 1.15; color: var(--text-2); background: linear-gradient(180deg, var(--surface), color-mix(in oklab, var(--surface) 90%, #8a5a3a)); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px rgb(80 40 16 / 0.09), 0 2px 0 rgb(80 40 16 / 0.18), 0 4px 7px -3px rgb(60 28 10 / 0.3); transition: transform 0.12s, box-shadow 0.12s, color 0.12s; }
-.mark-key:hover { color: var(--text); }
-.mark-key[aria-pressed="true"] { transform: translateY(2px); color: #fff9f2; background: linear-gradient(180deg, #8c3c18, #b45a28); box-shadow: inset 0 2px 4px rgb(50 16 2 / 0.6), 0 0 16px -2px rgb(230 122 53 / 0.55); }
-.mark-key[aria-pressed="true"]:is([data-mark="did_not"], [data-mark="not_asked"]) { background: linear-gradient(180deg, #26201c, #443a34); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.7); }
-
-/* ---------- Dark ---------- */
-:root[data-theme="dark"] .lift { background: linear-gradient(180deg, #211d1b, #1a1614); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 0 0 1px rgb(255 190 140 / 0.12), 0 24px 44px -20px #000; }
-:root[data-theme="dark"] :is(.well, .mark-track) { background: #110e0c; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), 0 1px 0 rgb(255 236 214 / 0.07); }
-:root[data-theme="dark"] .mark-key:not([aria-pressed="true"]) { background: linear-gradient(180deg, #37302c, #29231f); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 2px 0 #0b0908; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .lift { background: linear-gradient(180deg, #211d1b, #1a1614); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 0 0 1px rgb(255 190 140 / 0.12), 0 24px 44px -20px #000; }
-  :root:not([data-theme="light"]) :is(.well, .mark-track) { background: #110e0c; box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), 0 1px 0 rgb(255 236 214 / 0.07); }
-  :root:not([data-theme="light"]) .mark-key:not([aria-pressed="true"]) { background: linear-gradient(180deg, #37302c, #29231f); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 2px 0 #0b0908; }
-}
-
-/* ---------- The desk ---------- */
-.desk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.35rem 1.25rem; padding: 1rem clamp(1rem, 2vw, 1.5rem); transition: background 0.15s; }
-.desk-row:hover { background: color-mix(in oklab, var(--brand) 5%, transparent); }
-.desk-row + .desk-row, li + li > .desk-row { border-top: 1px solid var(--border); }
-/* The row follows the list's own width: narrow, the time sits under the name so the name is never cut short. */
-.desk-list { container-type: inline-size; }
-@container (min-width: 34rem) { .desk-row { grid-template-columns: minmax(0, 1fr) 8rem; } }
-@container (min-width: 48rem) { .desk-row { grid-template-columns: minmax(0, 1.7fr) 9.5rem 8.5rem; } }
-.desk-row > .desk-when { display: none; }
-@container (min-width: 48rem) { .desk-row > .desk-when { display: block; } .desk-row .desk-when-in { display: none; } }
-.role-tile { display: flex; flex-direction: column; min-height: 8.25rem; padding: 1.15rem 1.25rem; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
-.role-tile:hover { transform: translateY(-3px); }
-/* What the questions showed: a track per kind, filled as far as answers told them something. */
-.told { display: flex; gap: 3px; height: 9px; padding: 1.5px; border-radius: 99px; background: color-mix(in oklab, var(--text) 8%, transparent); box-shadow: inset 0 1px 2px rgb(60 28 10 / 0.16); }
-.told i { border-radius: 99px; background: linear-gradient(180deg, rgb(255 255 255 / 0.4), transparent 55%), linear-gradient(90deg, #d4591f, #f59a50); }
-.told i[style*="width: 0"], .told i[style*="width:0"] { display: none; }
-.told i.is-partly { opacity: 0.45; }
-
-/* ---------- The candidate's interview: the bench beside the page they write on ---------- */
-.ti { container-type: inline-size; }
-.ti-grid { display: grid; }
-.ti-side { container-type: normal; } .ti-side .bench-in { display: flex; height: 100%; flex-direction: column; gap: 1.35rem; }
-.ti-page { position: relative; z-index: 1; margin: -1.9rem 0.6rem 0; padding: clamp(1.35rem, 4cqi, 2.5rem); }
-@container (max-width: 51.99rem) { .ti-side .bench-in { padding-bottom: 2.9rem; } .ti-side [data-wide] { display: none; } }
-@container (min-width: 52rem) {
-  .ti-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; min-height: min(46rem, calc(100dvh - 11rem)); }
-  /* Tall and narrow: one even glow along the foot. */
-  .ti-side { margin-right: -2.25rem; background: radial-gradient(60% 40% at 100% -4%, rgb(255 148 74 / 0.16), transparent 70%), radial-gradient(110% 46% at 62% 108%, rgb(255 118 38 / 0.6), transparent 72%), linear-gradient(174deg, #1b110d 0%, #24130c 55%, #43200f 100%); } .ti-side .bench-in { padding: 2.4rem 4.4rem 2.4rem 2.4rem; }
-  .ti-page { margin: 2rem 0; align-self: center; min-height: 33rem; }
-}
-.ti-in { width: 100%; border-radius: 1rem; padding: 0.8rem 1rem; font-size: 16px; line-height: 1.5; color: var(--text); background: color-mix(in oklab, var(--surface-2) 72%, transparent); outline: none; field-sizing: content; resize: none;
-  box-shadow: inset 0 2px 4px rgb(60 28 10 / 0.12), inset 0 0 0 1px rgb(90 44 18 / 0.1), 0 1px 0 var(--raised-top); transition: box-shadow 0.15s, background 0.15s; }
-.ti-in::placeholder { color: var(--faint); }
-.ti-in:focus { background: var(--surface); box-shadow: inset 0 1px 2px rgb(60 28 10 / 0.1), 0 0 0 1.5px var(--brand), 0 0 0 5px color-mix(in oklab, var(--brand) 14%, transparent); }
-@media print { .bench { color: #000; background: none; box-shadow: none; } .asks { margin-top: 1rem; } .mark { display: none; } }
-
-/* The desk's invite: folded above the candidates, open when there are none yet. */
-.desk-invite > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem clamp(1rem, 2vw, 1.5rem) 0.95rem; cursor: pointer; list-style: none; }
-.desk-invite > summary::-webkit-details-marker { display: none; }
-.desk-add { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding-inline: 0.95rem; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--on-accent); background: var(--accent); white-space: nowrap; }
-.desk-invite[open] .desk-add { color: var(--text); background: var(--surface-2); }
-.desk-form { padding: 0.35rem clamp(1rem, 2vw, 1.5rem) 1.5rem; }
-
-/* Sharing work with Torch: the place to drop a photo or a file, and the words beside it. */
-.ti-drop { position: relative; display: flex; align-items: center; gap: 1rem; padding: 1.15rem 1.25rem; border-radius: 1.15rem; border: 1.5px dashed color-mix(in oklab, var(--brand) 42%, transparent); background: color-mix(in oklab, var(--brand) 5%, var(--surface)); cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
-.ti-drop:hover, .ti-drop[data-over] { border-color: var(--brand); background: color-mix(in oklab, var(--brand) 10%, var(--surface)); }
-.ti-drop[data-over] { transform: scale(1.01); }
-.ti-drop:focus-within { outline: 2px solid var(--brand); outline-offset: 3px; }
-.ti-drop[data-busy] { cursor: progress; }
-.ti-drop b { display: block; font-weight: 500; font-size: 1rem; }
-.ti-drop small { display: block; margin-top: 0.15rem; font-size: 0.85rem; color: var(--muted); }
-.ti-drop-i { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 999px; color: #fff; background: linear-gradient(180deg, #c1501c, #9d3a0e); box-shadow: 0 8px 18px -8px rgb(157 58 14 / .7), inset 0 1px 0 rgb(255 255 255 / .25); }
-.ti-words { margin-top: 1.25rem; }
-.ti-words > summary { cursor: pointer; font-size: 0.95rem; color: var(--text-2); }
-/* Nothing in mind: four easier questions, as raised keys. */
-.ti-stuck { margin-top: 0.6rem; }
-.ti-stuck > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; list-style: none; font-size: 0.95rem; color: var(--text-2); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--brand) 55%, transparent); text-underline-offset: 4px; }
-.ti-stuck > summary::-webkit-details-marker { display: none; }
-.ti-stuck > summary:hover { color: var(--text); }
-.ti-stuck > p { font-size: 14.5px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
-.ti-stuck ul { display: grid; gap: 0.6rem; margin: 0.9rem 0 1rem; }
-.ti-stuck button { width: 100%; padding: 0.8rem 1.05rem; border-radius: 1rem; text-align: left; color: var(--text); cursor: pointer; background: linear-gradient(180deg, var(--surface), color-mix(in oklab, var(--surface) 90%, #8a5a3a));
-  box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px rgb(80 40 16 / 0.1), 0 2px 0 rgb(80 40 16 / 0.16), 0 4px 7px -3px rgb(60 28 10 / 0.3); transition: transform 0.12s; }
-.ti-stuck button:active { transform: translateY(2px); }
-.ti-stuck button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.ti-stuck button b { display: block; font-size: 15px; font-weight: 500; line-height: 1.35; }
-.ti-stuck button small { display: block; margin-top: 0.15rem; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
-:root[data-theme="dark"] .ti-stuck button { background: linear-gradient(180deg, #37302c, #29231f); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 2px 0 #0b0908; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ti-stuck button { background: linear-gradient(180deg, #37302c, #29231f); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 2px 0 #0b0908; } }
-@media (prefers-reduced-motion: reduce) { .ti-stuck button { transition: none; } }
-.ti-read { margin-bottom: 1rem; padding-left: 0.85rem; border-left: 2px solid var(--brand); font-size: 0.9rem; color: var(--text-2); }
-@media (prefers-reduced-motion: reduce) { .ti-drop { transition: none; } .ti-drop[data-over] { transform: none; } }
-
-/* Keeping the card, at the end of a company's interview: the one thing to do next, on the bench's dark metal. */
-.ti-keep { margin-top: 1.5rem; padding: clamp(1.25rem, 3vw, 1.75rem); border-radius: 1.25rem; color: #fff8f1; background: radial-gradient(120% 140% at 100% 100%, rgb(255 122 43 / 0.42), transparent 60%), #1d110c; }
-.ti-keep h3 { font-size: 1.5rem; font-weight: 400; line-height: 1.15; letter-spacing: -0.03em; }
-.ti-keep p { color: rgb(255 240 226 / 0.84); }
-.ti-keep h3 + p { margin-top: 0.5rem; font-size: 15px; line-height: 1.55; }
-.ti-keep .ti-keep-go { color: #fff; border-color: transparent; background: linear-gradient(180deg, #c1501c, #a03c0f); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 10px 26px -10px rgb(255 106 26 / 0.7); }
-.ti-keep .ti-keep-go:hover { background: linear-gradient(180deg, #b34817, #93360d); }
-
-/* What they want the card to get them: raised keys, one goes down in copper. Then one next step. */
-.ti-goal { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid color-mix(in oklab, var(--border) 80%, var(--brand) 12%); }
-.ti-goal legend, .ti-goal > summary { font-size: 1.2rem; font-weight: 450; line-height: 1.25; letter-spacing: -0.02em; }
-.ti-goal > summary { cursor: pointer; font-size: 1.05rem; } .ti-goal > summary + form { margin-top: 1.1rem; } .ti-goal > summary + form legend { display: none; }
-.ti-wants { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1rem; }
-.ti-wants label { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 1.05rem; border-radius: 99px; font-size: 15px; font-weight: 450; color: var(--text); cursor: pointer; background: linear-gradient(180deg, var(--surface), color-mix(in oklab, var(--surface) 90%, #8a5a3a));
-  box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px rgb(80 40 16 / 0.1), 0 2px 0 rgb(80 40 16 / 0.16), 0 4px 7px -3px rgb(60 28 10 / 0.3); transition: transform 0.12s; }
-.ti-wants label:has(:checked) { transform: translateY(2px); color: #fff9f2; background: linear-gradient(180deg, #8c3c18, #a94f20); box-shadow: inset 0 2px 4px rgb(50 16 2 / 0.6), 0 0 16px -2px rgb(230 122 53 / 0.5); }
-.ti-wants label:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 3px; }
-.ti-next { font-size: 1.25rem; font-weight: 450; line-height: 1.25; letter-spacing: -0.02em; color: var(--text); text-wrap: pretty; }
-:root[data-theme="dark"] .ti-wants label:not(:has(:checked)) { background: linear-gradient(180deg, #37302c, #29231f); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 2px 0 #0b0908; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ti-wants label:not(:has(:checked)) { background: linear-gradient(180deg, #37302c, #29231f); box-shadow: inset 0 1px 0 rgb(255 236 214 / 0.13), 0 2px 0 #0b0908; } }
-@media (prefers-reduced-motion: reduce) { .ti-wants label { transition: none; } }
+/* ---------- The candidate's page ---------- */
+.ti { container-type: inline-size; width: 100%; max-width: var(--page); margin-inline: auto; } .ti-grid { display: grid; } .ti-page { padding: clamp(1.35rem, 4cqi, 2.5rem); box-shadow: var(--card-up); } @container (max-width: 51.99rem) { .ti-side [data-wide] { display: none; } }
+.ti-in { width: 100%; padding: 0.8rem 1rem; border: 1px solid var(--border-strong); border-radius: 0.75rem; font-size: 1rem; line-height: 1.5; background: var(--bg); outline: none; field-sizing: content; resize: none; } .ti-in::placeholder { color: var(--faint); } .ti-in:focus { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); background: var(--surface); }
+.ti-drop { position: relative; display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; border: 1.5px dashed var(--border-strong); border-radius: var(--r); cursor: pointer; transition: background 0.2s, border-color 0.2s; } .ti-drop:hover, .ti-drop[data-over] { border-color: var(--text); background: var(--hover); } .ti-drop:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; } .ti-drop[data-busy] { cursor: progress; }
+.ti-drop b { display: block; font-size: 1rem; font-weight: 600; } .ti-drop small { display: block; margin-top: 0.1rem; font-size: max(13px, 0.875rem); color: var(--muted); } .ti-drop-i { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 99px; color: var(--on-accent); background: var(--accent); }
+.ti-words { margin-top: 1.25rem; } .ti-words > summary { font-size: 0.9375rem; color: var(--text-2); cursor: pointer; } .ti-read { margin-bottom: 1rem; padding-left: 0.85rem; border-left: 2px solid var(--border-strong); font-size: max(13px, 0.9062rem); color: var(--text-2); }
+.ti-stuck { margin-top: 0.6rem; } .ti-stuck > summary { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; list-style: none; } .ti-stuck > summary::-webkit-details-marker { display: none; } .ti-stuck > summary:hover { color: var(--text); } .ti-stuck > p { font-size: max(13px, 0.9062rem); line-height: 1.55; color: var(--text-2); } .ti-stuck ul { display: grid; gap: 0.5rem; margin: 0.9rem 0 1rem; }
+.ti-stuck button { width: 100%; padding: 0.8rem 1rem; border: 1px solid var(--border-strong); border-radius: 0.75rem; text-align: left; } .ti-stuck button:hover { background: var(--hover); } .ti-stuck button b { display: block; font-size: 0.9375rem; font-weight: 580; line-height: 1.35; } .ti-stuck button small { display: block; margin-top: 0.15rem; font-size: max(13px, 0.875rem); line-height: 1.45; color: var(--text-2); }
+/* Keeping the card, at the end of a company's interview, and what they want it to get them. */
+.ti-keep { margin-top: 1.5rem; padding: clamp(1.25rem, 3vw, 1.75rem); border-radius: var(--r); background: var(--bg); box-shadow: var(--card); } .ti-keep h3 { font-size: 1.25rem; font-weight: 620; line-height: 1.25; letter-spacing: -0.024em; } .ti-keep p { color: var(--text-2); } .ti-keep h3 + p { margin-top: 0.4rem; font-size: 0.9375rem; line-height: 1.55; } .ti-keep .ti-keep-go { border-color: transparent; color: var(--on-accent); background: var(--accent); }
+.ti-goal { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); } .ti-goal legend, .ti-goal > summary { font-size: 1.125rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.018em; } .ti-goal > summary { cursor: pointer; } .ti-goal > summary + form { margin-top: 1.1rem; } .ti-goal > summary + form legend { display: none; }
+.ti-wants { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; } .ti-wants label { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 1.05rem; border-radius: 99px; font-size: 0.9375rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--border-strong); } .ti-wants label:hover { background: var(--hover); } .ti-wants label:has(:checked) { color: var(--on-accent); background: var(--accent); box-shadow: none; } .ti-wants label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; } .ti-next { font-size: 1.2rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; text-wrap: pretty; }
+@media print { .lift, .bench { box-shadow: none; } .mark { display: none; } }

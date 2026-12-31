@@ -1,8 +1,9 @@
 // The billing webhook only believes Stripe: right secret, fresh timestamp, untouched body. Run: npm test
+import { eventAbout } from "@/lib/subscription";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
-import { endedSubscription, paidCheckout, verifyStripeSignature } from "@/lib/stripe-webhook";
+import { paidCheckout, verifyStripeSignature } from "@/lib/stripe-webhook";
 
 const secret = "whsec_test";
 const body = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_1", payment_status: "paid", metadata: { plan: "challenge", reference: "ch1" } } } });
@@ -33,11 +34,11 @@ test("only paid checkouts with Brazework metadata count", () => {
   assert.equal(paidCheckout({ type: "checkout.session.completed", data: { object: { id: "cs_3", payment_status: "paid", metadata: {} } } }), null);
 });
 
-test("a paid Plus checkout says whose it is and its subscription; an ended one is found by its metadata", () => {
+test("a paid Plus checkout says whose it is and its subscription; an ended one is found by its id", () => {
   const uid = "11111111-2222-3333-4444-555555555555";
   assert.deepEqual(paidCheckout({ type: "checkout.session.completed", data: { object: { id: "cs_9", payment_status: "paid", subscription: "sub_9", metadata: { plan: "plus", reference: uid, user_id: uid } } } }),
     { plan: "plus", reference: uid, sessionId: "cs_9", userId: uid, subscriptionId: "sub_9" });
-  assert.deepEqual(endedSubscription({ type: "customer.subscription.deleted", data: { object: { id: "sub_9", metadata: { plan: "plus", user_id: uid } } } }), { plan: "plus", userId: uid, subscriptionId: "sub_9" });
-  assert.equal(endedSubscription({ type: "customer.subscription.deleted", data: { object: { id: "sub_8", metadata: {} } } }), null);
-  assert.equal(endedSubscription({ type: "customer.subscription.updated", data: { object: { id: "sub_9", metadata: { plan: "plus", user_id: uid } } } }), null);
+  // Everything about the subscription after that reads it from Stripe (lib/subscription.ts, tests/subscription.test.ts).
+  assert.deepEqual(eventAbout({ type: "customer.subscription.deleted", data: { object: { id: "sub_9" } } }), { kind: "subscription", id: "sub_9" });
+  assert.equal(eventAbout({ type: "customer.subscription.deleted", data: { object: {} } }), null);
 });

@@ -11,7 +11,7 @@ import { LocalTime } from "@/components/torch/local-time";
 import { closeRole, createRole, inviteFromDesk, recordOutcome, sendInvite, setInterviewTime, withdrawInvite, type FormState } from "./actions";
 
 const init: FormState = { ok: false, message: "" };
-const label = "flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-text-2";
+const label = "flex min-w-0 flex-col gap-1.5 text-[max(12px,0.8125rem)] font-medium text-text-2";
 
 function Note({ s }: { s: FormState }) {
   if (!s.message) return null;
@@ -76,7 +76,7 @@ export function DeskInvite({ orgId, roles }: { orgId: string; roles: RoleOption[
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" disabled={pending} className="shrink-0">{pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} {pending ? "Sending…" : "Send the link"}</Button>
         {state.message && !pending ? <p role={state.ok ? "status" : "alert"} className={cn("flex items-center gap-2 text-sm", state.ok ? "text-ok" : "text-danger")}>{state.ok && <Check className="size-4" aria-hidden="true" />}{state.message}</p>
-          : <p className="text-[13.5px] text-muted">We email them a private link. About ten minutes, no account needed.</p>}
+          : <p className="text-[max(12px,0.8438rem)] text-muted">We email them a private link. About ten minutes, no account needed.</p>}
       </div>
     </form>
   );
@@ -138,7 +138,7 @@ export function CloseRoleButton({ id }: { id: string }) {
   return <><Button variant="outline" onClick={go} disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} Close role</Button>{!msg.ok && msg.message && <span role="alert" className="text-xs text-danger">{msg.message}</span>}</>;
 }
 
-/** The time on a brief, and changing it. Sits on the dark bench. */
+/** The time on a brief, and changing it. Sits on the stage. */
 export function InterviewTime({ id, at }: { id: string; at: string | null }) {
   const { pending, msg, act } = useAct();
   const [open, setOpen] = useState(false);
@@ -167,7 +167,7 @@ export function OutcomeButtons({ id, current }: { id: string; current: string | 
   return (
     <div className="flex flex-col gap-2 print:hidden">
       <p className="text-sm font-semibold">What happened next?</p>
-      <p className="text-[13px] text-muted">Your team&apos;s decision, and only your team sees it.</p>
+      <p className="text-[max(12px,0.8125rem)] text-muted">Your team&apos;s decision, and only your team sees it.</p>
       <div className="flex flex-wrap gap-2">
         {OUTCOMES.map(([k, l]) => (
           <button key={k} type="button" disabled={pending} aria-pressed={picked === k} onClick={() => { setPicked(k); act(() => recordOutcome(id, k)); }}

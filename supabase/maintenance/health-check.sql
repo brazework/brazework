@@ -135,7 +135,20 @@ from (values
   (130, 'torch-keep', to_regprocedure('public.torch_keep_ready()') is not null and to_regprocedure('public.claim_my_cards()') is not null),
   (131, 'proof-page', to_regprocedure('public.proof_page_ready()') is not null and to_regprocedure('public.show_on_proof(uuid,integer[])') is not null),
   (132, 'opportunities', to_regprocedure('public.opportunities_ready()') is not null and to_regprocedure('public.send_role_proof(uuid,text,text[])') is not null),
-  (133, 'career', to_regprocedure('public.career_ready()') is not null and to_regprocedure('public.answer_career_intro(uuid,boolean,text,text,text)') is not null)
+  (133, 'career', to_regprocedure('public.career_ready()') is not null and to_regprocedure('public.answer_career_intro(uuid,boolean,text,text,text)') is not null),
+  (134, 'lineup', to_regprocedure('public.lineup_ready()') is not null and to_regprocedure('public.line_up(text,jsonb)') is not null),
+  (135, 'portfolio', to_regprocedure('public.portfolio_ready()') is not null and to_regprocedure('public.public_portfolio(text)') is not null),
+  (136, 'matches', to_regprocedure('public.matches_ready()') is not null and to_regprocedure('public.match_pool(uuid)') is not null),
+  (137, 'torch-work', to_regprocedure('public.torch_work_ready()') is not null),
+  (138, 'torch-introductions', to_regprocedure('public.intros_ready()') is not null),
+  (139, 'project-files-more', public.project_file_ext_ok('html')),
+  (140, 'work-cards', to_regprocedure('public.work_cards_ready()') is not null and to_regprocedure('public.work_card(text)') is not null),
+  (141, 'proof-seals', to_regprocedure('public.proof_seals_ready()') is not null and to_regprocedure('public.seal_check(text)') is not null),
+  (142, 'plus-plans', to_regprocedure('public.plus_plans_ready()') is not null),
+  (143, 'torch-via', to_regprocedure('public.vouch_via(text)') is not null and to_regprocedure('public.mark_drafted_with_torch(text, text)') is not null),
+  (144, 'mcp-allowance', to_regprocedure('public.mcp_take(text)') is not null and to_regprocedure('public.torch_allowance()') is not null),
+  (145, 'edit-milestone', to_regprocedure('public.edit_milestone(text, text, text, date)') is not null),
+  (146, 'torch-checks', to_regprocedure('public.take_torch_check(text)') is not null and to_regprocedure('public.vouch_torch_check(text)') is not null)
 ) as s(step, file, present)
 order by step;
 

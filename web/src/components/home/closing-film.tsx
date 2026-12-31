@@ -23,7 +23,7 @@ const ENOUGH = 20;
 export function ClosingFilm() {
   return (
     <>
-      <Film id="finale" build="fsae" shots={SHOTS} phone={PHONE} screens={2.7} marks={{ start: 0.9 }}>
+      <Film id="finale" build="fsae" shots={SHOTS} phone={PHONE} screens={2.1} marks={{ start: 0.9 }}>
         <Closing />
       </Film>
     </>

@@ -23,7 +23,7 @@ export function SponsorPanel({ projectId, sponsor, canEdit }: { projectId: strin
     setMsg({ ok: r.ok, text: r.message });
     if (r.ok) setEditing(false);
   });
-  const field = "mt-1 block w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-text outline-none focus:border-line-strong";
+  const field = "mt-1 block w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem] text-text outline-none focus:border-line-strong";
 
   return (
     <section aria-labelledby="sponsor-h" className="rounded-2xl border border-line bg-surface p-5">
@@ -33,7 +33,7 @@ export function SponsorPanel({ projectId, sponsor, canEdit }: { projectId: strin
           <p className="mt-3 flex items-center gap-2 font-medium"><Building2 className="size-4 text-muted" aria-hidden="true" /> {sponsor.company}</p>
           <p className="mt-1 text-xs text-muted">{sponsor.signed ? `${sponsor.signed} result${sponsor.signed === 1 ? "" : "s"} signed off by the sponsor` : "Follows the team by email and signs off results they saw."}</p>
           {sponsor.contacts && (
-            <ul className="mt-3 space-y-1 text-[13px]">
+            <ul className="mt-3 space-y-1 text-[max(12px,0.8125rem)]">
               {sponsor.contacts.map((c) => (
                 <li key={c.email} className="flex items-center gap-1.5 text-text-2">
                   <span className="truncate">{c.email}</span>

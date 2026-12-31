@@ -9,7 +9,7 @@ import { dbFeatures } from "@/lib/db-features";
 // Projects on profiles (public/js/projects.js + supabase/projects.sql). Everyone sees a project's
 // card; the write-up and link stay hidden from others while it's private (row-level security).
 
-export type ProjectState = { ok: boolean; message: string };
+export type ProjectState = { ok: boolean; message: string; id?: string };
 
 const schema = z
   .object({
@@ -69,7 +69,7 @@ export async function saveProject(_: ProjectState, form: FormData): Promise<Proj
   revalidatePath(`/u/${user.id}`);
   revalidatePath(`/projects/${id}`);
   if (feat.clubProjects) revalidatePath("/c/[id]", "page");
-  return { ok: true, message: v.id ? "Project saved." : "Project added." };
+  return { ok: true, message: v.id ? "Project saved." : "Project added.", id };
 }
 
 // Part of a project, from a card (an AI tool's draft, docs/mcp-workflows.md): only the fields given
@@ -108,14 +108,15 @@ export async function updateProjectFields(id: string, patch: { summary?: string;
 
 // "What are you building this semester?" (Linear FIX-71): one answer starts your first project, so
 // nobody faces a blank form. The answer is its title (and summary); everything else can come later.
-export async function startProject(text: string): Promise<ProjectState & { id?: string }> {
+/** `said`: everything they told Torch about it, kept as its summary when it's more than the name. */
+export async function startProject(text: string, said = "", onlyMe = false): Promise<ProjectState & { id?: string }> {
   const answer = String(text ?? "").replace(/\s+/g, " ").trim();
   if (answer.length < 3) return { ok: false, message: "Say what you're building, in a few words." };
   if (answer.length > 300) return { ok: false, message: "Keep it short: a sentence is plenty." };
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again to save." };
   const title = answer.length <= 120 ? answer : `${answer.slice(0, 117).replace(/\s+\S*$/, "")}...`;
-  const { data, error } = await supabase.from("projects").insert({ title, summary: answer, status: "in_progress", year: null, tags: [], private: false }).select("id");
+  const { data, error } = await supabase.from("projects").insert({ title, summary: (String(said).replace(/\s+/g, " ").trim() || answer).slice(0, 600), status: "in_progress", year: null, tags: [], private: onlyMe === true }).select("id");
   if (error) return { ok: false, message: friendlyError(error) };
   const id = data?.[0]?.id as string | undefined;
   if (!id) return { ok: false, message: "You don't have permission to do that." };
@@ -123,6 +124,14 @@ export async function startProject(text: string): Promise<ProjectState & { id?: 
   revalidatePath(`/u/${user.id}`);
   revalidatePath("/feed");
   return { ok: true, message: "Project started.", id };
+}
+
+/** The projects you can add to, newest first: what the Log work box offers. */
+export async function myProjects(): Promise<{ id: string; title: string }[]> {
+  const { supabase, user } = await getViewer();
+  if (!user) return [];
+  const { data } = await supabase.from("projects").select("id, title").eq("owner_id", user.id).order("updated_at", { ascending: false }).limit(50);
+  return (data ?? []) as { id: string; title: string }[];
 }
 
 export async function deleteProject(id: string): Promise<ProjectState> {

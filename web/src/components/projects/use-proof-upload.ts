@@ -13,9 +13,11 @@ export function useProofUpload() {
   const [media, setMedia] = useState<AddedMedia[]>([]);
   const [sending, setSending] = useState<number | null>(null); // 0 to 1 while a file goes up
   const [error, setError] = useState("");
-  const add = async (files: Iterable<File> | null) => {
+  /** Uploads them, and gives back what went up. */
+  const add = async (files: Iterable<File> | null): Promise<AddedMedia[]> => {
     const picked = [...(files ?? [])].slice(0, MAX_PROOF_MEDIA - media.length);
-    if (!picked.length) return;
+    const got: AddedMedia[] = [];
+    if (!picked.length) return got;
     setError("");
     setSending(0);
     try {
@@ -23,11 +25,14 @@ export function useProofUpload() {
       if (!user) throw new UploadError("Log in again to add a photo or video.");
       for (const f of picked) {
         const item = await uploadMedia(f, user.id, { onProgress: setSending });
-        setMedia((m) => [...m, { type: item.type, path: item.path, ...(item.poster && { poster: item.poster }), name: f.name }]);
+        const one: AddedMedia = { type: item.type, path: item.path, ...(item.poster && { poster: item.poster }), name: f.name };
+        got.push(one);
+        setMedia((m) => [...m, one]);
       }
     } catch (e) {
       setError(e instanceof UploadError ? e.message : "That didn't upload. Try again, or add a link instead.");
     } finally { setSending(null); }
+    return got;
   };
   /** `keep`: take it off the list but leave the file, when a card may already show it. */
   const remove = (m: AddedMedia, keep = false) => {

@@ -1,31 +1,29 @@
-"use client";
+import { Check } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { TALKS } from "@/components/front/talks";
 
-// Companies on the homepage (who it's for, quiet.tsx): someone's work, and the question to ask about it. Press
-// for another. The words are /companies' own examples (front/talks.ts), so the two pages can't disagree.
+// Companies on the homepage (who it's for, quiet.tsx): the work check, as /companies sells it today. The example is the
+// made-up applicant of the sample report there, and says so.
+const SAYS = [
+  ["Is the work theirs?", "She wrote the code herself, steadily, over five months."],
+  ["Did someone see them do it?", "Her lab supervisor confirmed she built it and fixed its overheating."],
+  ["Can they explain it?", "Her answers match the code."],
+];
+
 export function Hiring() {
-  const [at, setAt] = useState(1);
-  const t = TALKS[at];
   return (
     <div className="bw-hire">
       <div className="bw-hire-in">
         <h3 className="bw-h2">Hiring?</h3>
-        <p className="mt-4 max-w-[26rem] text-[17px] leading-relaxed text-[var(--bw-muted)]">Send candidates one link. Torch asks about something they built, and your engineer gets one page with the two questions to ask next.</p>
-        <p className="mt-7"><Link href="/companies" className="bw-btn">Know what to ask every candidate</Link></p>
+        <p className="mt-4 max-w-[26rem] text-[1.0625rem] leading-relaxed text-[var(--bw-muted)]">Send an applicant one link. In about five minutes they show a real project and answer three questions about it. You read a clear report before you spend an interview.</p>
+        <p className="mt-7"><Link href="/companies" className="bw-btn">See how a work check works</Link></p>
       </div>
       <div className="bw-hire-ask">
-        <div aria-live="polite">
-          <p className="bw-hire-t">They built</p>
-          <p className="mt-1 text-[1.25rem] leading-snug tracking-[-0.02em]">{t.work}</p>
-          <p className="bw-hire-t mt-6">You ask</p>
-          <p key={t.id} className="bw-hire-q">{t.ask}</p>
-        </div>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
-          <button type="button" onClick={() => setAt((at + 1) % TALKS.length)} className="bw-btn bw-btn-sm">Show another</button>
-          <span className="text-[14.5px] text-[var(--bw-muted)]">Example work</span>
-        </div>
+        <p className="bw-hire-t">Work check, example applicant</p>
+        <p className="mt-1 text-[1.35rem] leading-snug tracking-[-0.02em]">Rover motor controller</p>
+        <dl className="bw-hire-says">
+          {SAYS.map(([q, a]) => <div key={q}><dt><Check aria-hidden="true" />{q}</dt><dd>{a}</dd></div>)}
+        </dl>
+        <p className="mt-auto pt-6 text-[max(13px,0.9062rem)] text-[var(--bw-muted)]">Torch never rejects anyone. Your team decides.</p>
       </div>
     </div>
   );

@@ -43,7 +43,8 @@ end $$;
 reset role;
 
 update public.member_plans
-set current_period_end = now() - interval '1 second'
+-- Two days past the renewal date are kept, for a payment still being taken (plus-plans.sql). After that it's over.
+set current_period_end = now() - interval '2 days 1 second'
 where user_id = :'ember_member';
 update public.copilot_usage set uses = 14
 where user_id = :'ember_member' and day = (now() at time zone 'UTC')::date;

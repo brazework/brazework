@@ -8,7 +8,7 @@
 // 4. A second newcomer with no proof finishes with a draft, and the welcome says so.
 // 5. /pricing is public and says the record is free.
 const { execSync } = require("child_process");
-const { step, browser, go, hydrated, summary, toSignup } = require("./lib.cjs");
+const { step, browser, go, hydrated, summary, toSignup, openEdit } = require("./lib.cjs");
 const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -tA`, { input: sql }).toString().trim();
 
 (async () => {
@@ -102,6 +102,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, page);
   await step("share it the same day: a waiting card that says it isn't signed yet, and by whom it will be", async () => {
     // The milestone's own Share (the profile header has one too).
+    await openEdit(page);
     await page.locator("ol li", { hasText: BUILD }).getByRole("button", { name: /^Share$/ }).click();
     const dialog = page.getByRole("dialog", { name: "Share this result" });
     await dialog.getByText(/waiting for a signature/).waitFor({ timeout: 10000 });
@@ -195,7 +196,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   await step("/pricing is public: companies start with a pilot, then people (free, and Plus for anyone who wants more)", async () => {
     await go(p3, "/pricing");
     await p3.getByRole("heading", { name: /Free for the people who do the work/ }).waitFor({ timeout: 15000 });
-    for (const t of ["Companies", "People", "Torch interviews", "Pilot first", "Book a pilot", "Bring your club"]) await p3.getByText(t, { exact: false }).first().waitFor();
+    for (const t of ["Companies", "People", "Briefs", "3 free, then $250 a role", "We find them", "Bring your club"]) await p3.getByText(t, { exact: false }).first().waitFor();
     const order = await p3.locator("h2[id^=pricing-]").evaluateAll((els) => els.map((el) => el.id));
     if (order.join() !== "pricing-companies,pricing-builders,pricing-questions") throw new Error(`price list order: ${order.join()}`);
     // Plus is on the list, open to anyone, and nobody needs it.

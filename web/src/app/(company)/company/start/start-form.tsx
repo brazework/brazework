@@ -81,7 +81,7 @@ function Bare({ children }: { step: string; children: React.ReactNode }) {
 function Framed({ step, children }: { step: string; children: React.ReactNode }) {
   return (
     <div className="panel-raised mt-6 rounded-2xl p-7">
-      <p className="text-[13px] font-medium text-brand">{step}</p>
+      <p className="text-[max(12px,0.8125rem)] font-medium text-brand">{step}</p>
       <div className="mt-3">{children}</div>
     </div>
   );

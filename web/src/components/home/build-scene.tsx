@@ -76,7 +76,7 @@ export function BuildScene() {
         <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <h2 id="build-h" className="bw-h2 mt-3">Show what you built.</h2>
-            <p className="mx-auto mt-4 max-w-[34rem] text-[16.5px] leading-relaxed text-[var(--bw-muted)]">Keep the files that show how it worked, from models and code to test results. Pick a build, then turn it, cut it open and load it.</p>
+            <p className="mx-auto mt-4 max-w-[34rem] text-[1.0312rem] leading-relaxed text-[var(--bw-muted)]">Keep the files that show how it worked, from models and code to test results. Pick a build, then turn it, cut it open and load it.</p>
           </div>
           <div role="group" aria-label="Example builds" className="bw-picks mt-8">
             {PICKS.map((id) => {
@@ -87,7 +87,7 @@ export function BuildScene() {
 
           <figure ref={stage} className="bw-build bw-build-stage relative mx-auto mt-6 min-w-0 max-w-5xl">
             <div className="bw-cad-bar">
-              <span className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--bw-muted)]">
+              <span className="flex min-w-0 items-center gap-2 text-[max(12px,0.8125rem)] text-[var(--bw-muted)]">
                 {ex.repo ? <Code2 className="size-4 shrink-0" aria-hidden="true" /> : <FileBox className="size-4 shrink-0" aria-hidden="true" />}
                 <span className="truncate">{ex.repo ?? ex.model}</span>
               </span>
@@ -112,7 +112,7 @@ export function BuildScene() {
               {mode === "render" && (
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                   <dl className="grid grid-cols-3 gap-x-5 gap-y-1 max-sm:gap-x-3">
-                    {read.specs.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[11.5px] text-[var(--bw-faint)]">{k}</dt><dd className="truncate text-[14px] font-medium tracking-[-0.01em]">{v}</dd></div>)}
+                    {read.specs.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[11.5px] text-[var(--bw-faint)]">{k}</dt><dd className="truncate text-[max(13px,0.875rem)] font-medium tracking-[-0.01em]">{v}</dd></div>)}
                   </dl>
                   <div className="flex gap-1.5 max-sm:hidden">
                     <button type="button" aria-pressed={edges} onClick={() => setEdges(!edges)} className="bw-toggle">Edges</button>
@@ -126,7 +126,7 @@ export function BuildScene() {
                     <span className="flex justify-between text-[11.5px] text-[var(--bw-faint)]"><span>Section plane</span><span className="tabular-nums">{Math.round((1 - cut) * 100)}% in</span></span>
                     <input type="range" min={0.12} max={0.88} step={0.01} value={cut} onChange={(e) => setCut(Number(e.target.value))} className="bw-range mt-1.5" aria-label="Move the section plane" />
                   </label>
-                  <p className="text-[14px] leading-snug max-sm:hidden"><span className="block text-[11.5px] text-[var(--bw-faint)]">Inside</span>{read.inside}</p>
+                  <p className="text-[max(13px,0.875rem)] leading-snug max-sm:hidden"><span className="block text-[11.5px] text-[var(--bw-faint)]">Inside</span>{read.inside}</p>
                 </div>
               )}
               {mode === "stress" && (
@@ -137,24 +137,24 @@ export function BuildScene() {
                       <input type="range" min={0.5} max={1.5} step={0.05} value={load} onChange={(e) => setLoad(Number(e.target.value))} className="bw-range bw-range-heat mt-1.5" aria-label="Change the load" />
                     </label>
                     <div className="flex items-end justify-between gap-4">
-                      <p className="min-w-0 text-[14px] leading-snug"><span className="block text-[11.5px] text-[var(--bw-faint)]">{l.what}, peak</span><span className="font-medium tabular-nums">{Math.round(peak)} {l.unit}</span><span className="text-[var(--bw-muted)] max-sm:hidden">, {l.at}</span></p>
+                      <p className="min-w-0 text-[max(13px,0.875rem)] leading-snug"><span className="block text-[11.5px] text-[var(--bw-faint)]">{l.what}, peak</span><span className="font-medium tabular-nums">{Math.round(peak)} {l.unit}</span><span className="text-[var(--bw-muted)] max-sm:hidden">, {l.at}</span></p>
                       <Verdict l={l} peak={peak} />
                     </div>
                   </div>
-                ) : <p className="text-[14px] leading-snug text-[var(--bw-muted)]">{read.field}</p>
+                ) : <p className="text-[max(13px,0.875rem)] leading-snug text-[var(--bw-muted)]">{read.field}</p>
               )}
             </div>
 
             <div id="build-card" aria-live="polite" className="bw-cad-record">
-              <p className="min-w-0 line-clamp-2 text-[14.5px] leading-snug font-[450] tracking-[-0.01em]">{ex.milestone}</p>
-              <p className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+              <p className="min-w-0 line-clamp-2 text-[max(13px,0.9062rem)] leading-snug font-[450] tracking-[-0.01em]">{ex.milestone}</p>
+              <p className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[max(12px,0.8125rem)]">
                 <span className="max-xl:hidden"><span className="bw-file">{ex.repo ? <Code2 className="size-3.5" aria-hidden="true" /> : <Paperclip className="size-3.5" aria-hidden="true" />}{ex.repo ? "GitHub repo" : ex.proof}</span></span>
                 <span className="inline-flex items-center gap-1.5 text-[var(--bw-muted)]"><Seal size={17} className="text-[var(--accent-bw)]" />Signed by {ex.signer}{ex.kind === "club" ? `, ${ex.role}` : ""}</span>
               </p>
             </div>
             <figcaption className="sr-only">An example build in 3D, with the signed record that carries it.</figcaption>
           </figure>
-          <p className="mx-auto mt-4 max-w-xl text-center text-[14px] leading-relaxed text-[var(--bw-muted)]">{VIEWS[step].say}</p>
+          <p className="mx-auto mt-4 max-w-xl text-center text-[max(13px,0.875rem)] leading-relaxed text-[var(--bw-muted)]">{VIEWS[step].say}</p>
         </div>
       </div>
     </section>

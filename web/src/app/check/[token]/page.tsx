@@ -25,7 +25,7 @@ export const maxDuration = 180; // making the card is up to two calls to Claude,
 
 export default function CheckPage({ params }: PageProps<"/check/[token]">) {
   return (
-    <main className="relative isolate min-h-dvh px-5 pt-5 pb-10 sm:grid sm:place-items-center sm:py-10 xl:px-12">
+    <main className="relative isolate min-h-dvh overflow-x-clip px-5 pt-5 pb-10 sm:grid sm:place-items-center sm:py-10 xl:px-12">
       <div className="app-backdrop absolute inset-0 -z-10" />
       <ThemeToggle className="absolute top-4 right-4" />
       <div className="mx-auto w-full max-w-xl has-[.ti]:max-w-[86rem]">

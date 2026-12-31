@@ -54,6 +54,8 @@ export function BuildLogTimeline({ entries, liked, me, projectId, ownerId, files
 /** What it is, in one card: the link, the specs, the stack, the write-up. */
 export function AboutBuild({ link, specs, tools, uses, details, ember }: { link: string; specs: { label: string; value: string }[]; tools: string[]; uses: Record<string, number>; details: string; ember?: React.ReactNode }) {
   if (!link && !specs.length && !tools.length && !details && !ember) return null;
+  // Torch's offer is a card of its own: on its own it needs no box around it.
+  if (ember && !link && !specs.length && !tools.length && !details) return ember;
   const long = details.length > 420;
   return (
     <section aria-label="About this build" className="glass-card rounded-xl p-5">
@@ -69,11 +71,10 @@ export function AboutBuild({ link, specs, tools, uses, details, ember }: { link:
           ))}
         </dl>
       )}
-      {(tools.length > 0 || ember) && (
+      {tools.length > 0 && (
         <div className="mt-4">
           <p className="text-xs font-medium text-muted">Built with</p>
-          {tools.length > 0 ? <BuiltWith tools={tools} uses={uses} /> : <p className="mt-1 text-sm text-faint">No tools listed yet.</p>}
-          {ember}
+          <BuiltWith tools={tools} uses={uses} />
         </div>
       )}
       {details && (
@@ -81,11 +82,12 @@ export function AboutBuild({ link, specs, tools, uses, details, ember }: { link:
           <p className="text-xs font-medium text-muted">The write-up</p>
           {long ? (
             <details className="group mt-1">
-              <summary className="cursor-pointer list-none text-[15px] leading-relaxed text-text-2 [&::-webkit-details-marker]:hidden"><span className="line-clamp-4 group-open:line-clamp-none whitespace-pre-wrap">{details}</span><span className="mt-1 block text-sm font-medium text-text group-open:hidden">Read it all</span></summary>
+              <summary className="cursor-pointer list-none text-[0.9375rem] leading-relaxed text-text-2 [&::-webkit-details-marker]:hidden"><span className="line-clamp-4 group-open:line-clamp-none whitespace-pre-wrap">{details}</span><span className="mt-1 block text-sm font-medium text-text group-open:hidden">Read it all</span></summary>
             </details>
-          ) : <p className="mt-1 text-[15px] leading-relaxed whitespace-pre-wrap text-text-2">{details}</p>}
+          ) : <p className="mt-1 text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-text-2">{details}</p>}
         </div>
       )}
+      {ember && <div className="mt-4">{ember}</div>}
     </section>
   );
 }
@@ -94,7 +96,7 @@ export function AboutBuild({ link, specs, tools, uses, details, ember }: { link:
 export function ThirtySeconds({ lines, ownerId }: { lines: string[]; ownerId: string }) {
   return (
     <section aria-label="In 30 seconds" className="glass-card rounded-xl p-5">
-      <p className="flex items-center gap-1.5 text-[13px] font-medium text-faint"><Timer className="size-3.5" /> In 30 seconds</p>
+      <p className="flex items-center gap-1.5 text-[max(12px,0.8125rem)] font-medium text-faint"><Timer className="size-3.5" /> In 30 seconds</p>
       <ul className="mt-3 flex flex-col gap-2">
         {lines.map((l) => <li key={l} className="text-sm leading-relaxed text-text-2">{l}</li>)}
       </ul>

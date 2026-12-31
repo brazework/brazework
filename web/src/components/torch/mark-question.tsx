@@ -19,15 +19,15 @@ export function MarkQuestion({ id, question, saved }: { id: string; question: nu
   const press = (m: Mark) => { const next = mark === m ? "" : m; const before = mark; setMark(next); if (!next) setNote(""); save(next, next ? note : "", before); };
   return (
     <div className="mark">
-      <p className="text-[14px] font-medium" id={`mark-${question}`}>After the call: how did they answer?</p>
+      <p className="text-[max(13px,0.875rem)] font-medium" id={`mark-${question}`}>After the call: how did they answer?</p>
       <div className="mark-track" role="group" aria-labelledby={`mark-${question}`}>
         {MARKS.map((m) => <button key={m.id} type="button" className="mark-key" data-mark={m.id} aria-pressed={mark === m.id} disabled={pending} onClick={() => press(m.id)}>{m.label}</button>)}
       </div>
       {mark && mark !== "not_asked" && (
-        <textarea aria-label={`Note on question ${question}, optional`} value={note} maxLength={1000} rows={1} placeholder="What did they say? (optional)" className="ti-in mt-2.5 text-[15px]!"
+        <textarea aria-label={`Note on question ${question}, optional`} value={note} maxLength={1000} rows={1} placeholder="What did they say? (optional)" className="ti-in mt-2.5 text-[0.9375rem]!"
           onChange={(e) => setNote(e.target.value)} onBlur={() => { if (note.trim() !== (saved?.note ?? "") || said) save(mark, note, mark); }} />
       )}
-      <p role={said && !said.ok ? "alert" : "status"} className={`mt-2 min-h-5 text-[13px] ${said && !said.ok ? "text-danger" : "text-muted"}`}>{pending ? "Saving…" : said?.message ?? (mark ? "Saved. Only your team sees this." : "Only your team sees this.")}</p>
+      <p role={said && !said.ok ? "alert" : "status"} className={`mt-2 min-h-5 text-[max(12px,0.8125rem)] ${said && !said.ok ? "text-danger" : "text-muted"}`}>{pending ? "Saving…" : said?.message ?? (mark ? "Saved. Only your team sees this." : "Only your team sees this.")}</p>
     </div>
   );
 }

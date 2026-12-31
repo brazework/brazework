@@ -17,7 +17,7 @@
 // The ask is seeded straight into the database with a known link, because the real link only ever
 // exists in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
-const { BASE, step, browser, as, go, summary, openTools } = require("./lib.cjs");
+const { BASE, step, browser, as, go, summary, openTools, openEdit } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const ben = psql("select id from auth.users where email = 'ben@forge.test'");
@@ -86,8 +86,8 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
   const page = await as(b, "ben@forge.test");
   await step("the member sees who vouched on their profile", async () => {
     await go(page, `/u/${ben}`);
-    await page.getByRole("tab", { name: /^Signed/ }).click();
-    await page.getByText("Signed by Dr. Priya Lee, Assistant Professor · utexas.edu").first().waitFor({ timeout: 15000 });
+    await page.locator("#proof > summary").click(); // the signed results fold (profile-parts.tsx), since the Portfolio has no tabs now
+    await page.getByText("Assistant Professor, utexas.edu, saw it and signed").first().waitFor({ timeout: 15000 });
   }, page);
 
   // The signature moment: the notification names the person who signed (it used to read " verified
@@ -121,12 +121,13 @@ const title = `Vouch e2e: thrust stand within 2% (${Date.now()})`;
     await signer.getByText("Your signature is on their record").waitFor({ timeout: 15000 });
     await ctx.close();
     await go(page, `/u/${ben}`);
-    await page.getByRole("tab", { name: /^Signed/ }).click();
-    await page.getByText("Signed by Sam Rivera, Staff Engineer · northwind-payments.io (company not verified)").first().waitFor({ timeout: 15000 });
+    await page.locator("#proof > summary").click(); // the signed results fold (profile-parts.tsx), since the Portfolio has no tabs now
+    await page.getByText("Staff Engineer, northwind-payments.io (company not verified), saw it and signed").first().waitFor({ timeout: 15000 });
   }, page);
 
   await step("asking from the app: a throwaway inbox is refused; with email off, nothing is left waiting", async () => {
     await go(page, `/u/${ben}`);
+    await openEdit(page);
     await page.getByRole("button", { name: "Add milestone" }).first().click();
     const dialog = page.locator("dialog[open]");
     await dialog.getByRole("radio", { name: /Someone who saw it/ }).click();

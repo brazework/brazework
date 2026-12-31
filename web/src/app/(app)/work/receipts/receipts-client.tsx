@@ -13,14 +13,14 @@ import { BUILD_KEY, cleanBuild } from "@/lib/front-door";
 // The signed-in side of Torch interviews (Linear BRA-163): start one about your own work (or a club
 // result that's already verified), share the receipt with a company, turn a link off, ask a person to
 // look again, or delete it all.
-const label = "flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-text-2";
+const label = "flex min-w-0 flex-col gap-1.5 text-[max(12px,0.8125rem)] font-medium text-text-2";
 // What they typed on the front page, kept in this browser through sign-up (lib/front-door.ts).
 const never = () => () => {};
 const typed = () => { try { return cleanBuild(localStorage.getItem(BUILD_KEY) ?? "").slice(0, 140); } catch { return ""; } };
 
 type Ms = { id: string; title: string; community_name: string | null };
 
-export function StartForm({ milestones }: { milestones: Ms[] }) {
+export function StartForm({ milestones, start: named = "" }: { milestones: Ms[]; /** Already named, from a card. */ start?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -42,9 +42,9 @@ export function StartForm({ milestones }: { milestones: Ms[] }) {
     router.push(`/work/receipts/${r.id}`);
   });
   return (
-    <form action={submit} aria-label="Tell Torch what you built" className="lift grid gap-4 p-[clamp(1.1rem,2.4vw,1.75rem)]">
-      <div className="grid gap-4 md:grid-cols-[1.6fr_1fr]">
-        <label className={label}>What did you build, fix or figure out?<input key={kept} name="title" required={!from} maxLength={140} defaultValue={kept} placeholder="A bracket that kept cracking" className={inputCls} /></label>
+    <form action={submit} aria-label="Tell Torch what you built" className="grid gap-4">
+      <div className="ck-fields grid gap-4">
+        <label className={label}>What did you build, fix or figure out?<input key={kept} name="title" required={!from} maxLength={140} defaultValue={named || kept} placeholder="A bracket that kept cracking" className={inputCls} /></label>
         <label className={label}>Field<select name="field" required defaultValue="" className={inputCls}><FieldOptions /></select></label>
       </div>
       <label className="flex items-center gap-2.5 text-sm text-text-2"><input type="checkbox" name="described" className="size-4 accent-[var(--accent)]" /> This work is confidential, so I&apos;ll describe it</label>
@@ -65,7 +65,7 @@ export function StartForm({ milestones }: { milestones: Ms[] }) {
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" size="lg" disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} Start with Torch</Button>
-        <p className="text-[13.5px] text-muted">Three questions, about ten minutes. Only you see the card until you share it.</p>
+        <p className="text-[max(12px,0.8438rem)] text-muted">Three questions, about ten minutes. Only you see the card until you share it.</p>
       </div>
     </form>
   );
@@ -179,11 +179,11 @@ export function ProofAnswers({ id, choices }: { id: string; choices: ProofChoice
         {choices.answers.map((a) => (
           <label key={a.seq} className="flex cursor-pointer gap-3 rounded-xl border border-line p-4 transition hover:bg-hover has-checked:border-brand">
             <input type="checkbox" checked={picks.includes(a.seq)} onChange={(e) => { setSaid(""); setPicks(e.target.checked ? [...picks, a.seq] : picks.filter((p) => p !== a.seq)); }} disabled={!picks.includes(a.seq) && picks.length >= 3} className="mt-1 size-4 shrink-0 accent-[var(--brand)]" />
-            <span className="min-w-0"><span className="block text-[13.5px] text-muted">{a.q}</span><span className="mt-1 block text-[15px] leading-relaxed break-words whitespace-pre-line">{a.a}</span></span>
+            <span className="min-w-0"><span className="block text-[max(12px,0.8438rem)] text-muted">{a.q}</span><span className="mt-1 block text-[0.9375rem] leading-relaxed break-words whitespace-pre-line">{a.a}</span></span>
           </label>
         ))}
       </fieldset>
-      {choices.replaces && !on && <p className="mt-3 text-[13px] text-muted">This replaces the answers from another interview that are on that page now.</p>}
+      {choices.replaces && !on && <p className="mt-3 text-[max(12px,0.8125rem)] text-muted">This replaces the answers from another interview that are on that page now.</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button disabled={pending || same || !picks.length} onClick={() => save(picks, "They're on your proof page.")}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} {on ? "Save changes" : "Show on my proof page"}</Button>
         {on && <Button variant="ghost" disabled={pending} onClick={() => save([], "Taken off your proof page.")}>Take them off</Button>}

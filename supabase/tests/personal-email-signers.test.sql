@@ -17,7 +17,7 @@ begin perform set_config('request.jwt.claim.sub', current_setting('t.' || who), 
 create function t.refused_with(call text, words text, what text) returns void language plpgsql as $$
 begin
   execute call;
-  raise exception 'FAILED: % (it was allowed)', what;
+  raise exception using errcode = 'ZZ001', message = 'allowed'; -- its own code, so it can't pass for the refusal
 exception when others then
   if position(lower(words) in lower(sqlerrm)) > 0 then raise notice 'ok: %', what; else raise exception 'FAILED: % (got %)', what, sqlerrm; end if;
 end $$;

@@ -62,7 +62,7 @@ function upload(req, res, rel) {
 // Resumable (TUS) uploads, like Storage's /storage/v1/upload/resumable (lib/storage-upload.ts sends
 // files over 6 MB this way): POST creates an upload (it may carry the first piece), HEAD says how much
 // has arrived, PATCH appends the next piece. Same rules as media.sql: your own folder, an allowed type,
-// up to 250 MB (Pro). Only the media bucket is stored here; others are accepted and dropped.
+// up to 250 MB (Pro). Files for the private buckets are kept beside the smaller ones (projectFiles below).
 const VIDEO_MAX = 250 * 1024 * 1024;
 const uploads = new Map();
 const TUS = { "tus-resumable": "1.0.0", "access-control-allow-origin": "*", "access-control-expose-headers": "Location, Upload-Offset, Upload-Length, Tus-Resumable" };
@@ -99,6 +99,7 @@ function append(req, res, up, key, code, extra) {
   req.on("end", () => {
     if (up.offset === up.length) {
       if (up.bucket === "media") { const file = path.join(MEDIA, up.rel.replace(/\.\./g, "")); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.concat(up.chunks)); }
+      else if (PRIVATE.includes(up.bucket) && safe(up.rel || "")) { const file = path.join(dirFor(up.bucket), up.rel); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.concat(up.chunks)); }
       up.chunks = [];
       uploads.delete(key);
     }
@@ -114,9 +115,22 @@ function append(req, res, up, key, code, extra) {
 const FILES = process.env.E2E_FILES_DIR || path.join(__dirname, ".project-files");
 const PRIVATE = ["project-files", "post-files"];
 const dirFor = (bucket) => (bucket === "project-files" ? FILES : `${FILES}-${bucket}`);
-const safe = (rel) => (/^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(rel) && !rel.includes("..") ? rel : null);
+const safe = (rel) => (/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)?\/[A-Za-z0-9._ -]+$/.test(rel) && !rel.includes("..") ? rel : null);
 const readBody = (req, done) => { const chunks = []; req.on("data", (c) => chunks.push(c)); req.on("end", () => done(Buffer.concat(chunks))); };
-const bucketOf = (url) => PRIVATE.find((b) => url.startsWith(`/storage/v1/object/${b}`) || url.startsWith(`/storage/v1/object/sign/${b}`) || url.startsWith(`/storage/v1/object/authenticated/${b}/`));
+const bucketOf = (url) => PRIVATE.find((b) => url.startsWith(`/storage/v1/object/${b}`) || url.startsWith(`/storage/v1/object/sign/${b}`) || url.startsWith(`/storage/v1/object/authenticated/${b}/`) || url.startsWith(`/storage/v1/object/upload/sign/${b}/`) || url.startsWith(`/storage/v1/object/info/${b}/`));
+// A stored file, whole or the part asked for (videos are played and seeked in parts, like real Storage).
+const TYPE_OF = { ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif" };
+function serve(req, res, file, extra) {
+  fs.stat(file, (err, st) => {
+    if (err) return json(res, 404, { statusCode: "404", error: "not_found", message: "Object not found" });
+    const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || ""), head = { "content-type": TYPE_OF[path.extname(file).toLowerCase()] || "application/octet-stream", "accept-ranges": "bytes", ...extra };
+    if (!m) { res.writeHead(200, { ...head, "content-length": st.size }); return fs.createReadStream(file).pipe(res); }
+    const start = +m[1], end = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+    if (start > end) { res.writeHead(416, { "content-range": `bytes */${st.size}` }); return res.end(); }
+    res.writeHead(206, { ...head, "content-range": `bytes ${start}-${end}/${st.size}`, "content-length": end - start + 1 });
+    fs.createReadStream(file, { start, end }).pipe(res);
+  });
+}
 function projectFiles(req, res, url, bucket = "project-files") {
   const FILES = dirFor(bucket);
   const PF = `/storage/v1/object/${bucket}/`, PF_SIGN = `/storage/v1/object/sign/${bucket}`, PF_AUTH = `/storage/v1/object/authenticated/${bucket}/`;
@@ -126,22 +140,36 @@ function projectFiles(req, res, url, bucket = "project-files") {
     const rel = safe(decodeURIComponent(url.slice(PF_SIGN.length + 1)));
     const token = new URL(req.url, "http://x").searchParams.get("token");
     if (!rel || token !== tokenFor(rel)) return json(res, 400, { statusCode: "400", error: "InvalidJWT", message: "signature verification failed" });
-    return fs.readFile(path.join(FILES, rel), (err, data) => {
-      if (err) return json(res, 404, { statusCode: "404", error: "not_found", message: "Object not found" });
-      res.writeHead(200, { "content-type": "application/octet-stream", "content-length": data.length, "cache-control": "private, max-age=3600", "access-control-allow-origin": "*" });
-      res.end(data);
+    return serve(req, res, path.join(FILES, rel), { "cache-control": "private, max-age=3600", "access-control-allow-origin": "*" });
+  }
+  // An upload link the server made (createSignedUploadUrl), then the browser's upload to it (uploadToSignedUrl): Torch's
+  // interviews send files this way, so someone without an account can.
+  const PF_UP = `/storage/v1/object/upload/sign/${bucket}/`;
+  if (url.startsWith(PF_UP)) {
+    const rel = safe(decodeURIComponent(url.slice(PF_UP.length)));
+    if (!rel) return json(res, 400, { statusCode: "400", error: "InvalidKey", message: "Invalid key" });
+    if (req.method === "POST") return claims(req.headers.authorization) ? json(res, 200, { url: `/object/upload/sign/${bucket}/${encodeURI(rel)}?token=${tokenFor(rel)}` }) : json(res, 400, { statusCode: "403", error: "Unauthorized", message: "Invalid JWT" });
+    if (new URL(req.url, "http://x").searchParams.get("token") !== tokenFor(rel)) return json(res, 400, { statusCode: "400", error: "InvalidJWT", message: "signature verification failed" });
+    return readBody(req, (body) => {
+      const f = filePart(body, req.headers["content-type"]) || { data: body };
+      fs.mkdirSync(path.dirname(path.join(FILES, rel)), { recursive: true });
+      fs.writeFileSync(path.join(FILES, rel), f.data);
+      json(res, 200, { Key: `${bucket}/${rel}` });
     });
   }
   if (!claims(req.headers.authorization)) return json(res, 400, { statusCode: "403", error: "Unauthorized", message: "Invalid JWT" });
+  // What a stored file is (storage.from(bucket).info(path)): its size, and its kind by its ending.
+  if (req.method === "GET" && url.startsWith(`/storage/v1/object/info/${bucket}/`)) {
+    const rel = safe(decodeURIComponent(url.slice(`/storage/v1/object/info/${bucket}/`.length)));
+    if (!rel || !fs.existsSync(path.join(FILES, rel))) return json(res, 400, { statusCode: "404", error: "not_found", message: "Object not found" });
+    const kind = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".pdf": "application/pdf", ".txt": "text/plain", ".csv": "text/csv" }[path.extname(rel).toLowerCase()];
+    return json(res, 200, { id: rel, name: rel, bucket_id: bucket, size: fs.statSync(path.join(FILES, rel)).size, content_type: kind || "application/octet-stream" });
+  }
   // A download with a key (storage.from(bucket).download(path)).
   if (req.method === "GET" && (url.startsWith(PF_AUTH) || url.startsWith(PF))) {
     const rel = safe(decodeURIComponent(url.slice((url.startsWith(PF_AUTH) ? PF_AUTH : PF).length)));
     if (!rel) return json(res, 400, { statusCode: "400", error: "InvalidKey", message: "Invalid key" });
-    return fs.readFile(path.join(FILES, rel), (err, data) => {
-      if (err) return json(res, 404, { statusCode: "404", error: "not_found", message: "Object not found" });
-      res.writeHead(200, { "content-type": "application/octet-stream", "content-length": data.length });
-      res.end(data);
-    });
+    return serve(req, res, path.join(FILES, rel), {});
   }
   if ((req.method === "POST" || req.method === "PUT") && url.startsWith(PF)) {
     const rel = safe(decodeURIComponent(url.slice(PF.length)));

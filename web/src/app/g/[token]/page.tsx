@@ -40,7 +40,7 @@ async function Graph({ params }: { params: PageProps<"/g/[token]">["params"] }) 
       <section className="mt-16 flex flex-1 flex-col items-start">
         <h1 className="text-3xl font-semibold tracking-tight">No record at this link</h1>
         <p className="mt-3 max-w-md text-muted">The link may be mistyped, or its owner stopped sharing it. Brazework only shows work that someone signed, and only while its owner keeps it public.</p>
-        <Link href="/" prefetch={false} className="mt-8 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90">What is Brazework?</Link>
+        <Link href="/" prefetch={false} className="mt-8 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">What is Brazework?</Link>
       </section>
     );
   }
@@ -49,7 +49,7 @@ async function Graph({ params }: { params: PageProps<"/g/[token]">["params"] }) 
     <>
       <header className="mt-8">
         <h1 data-graph-member className="text-[clamp(1.6rem,5vw,2.4rem)] leading-[1.08] font-semibold tracking-[-0.03em]">{who}</h1>
-        {g.member.headline && <p className="mt-1 text-[15px] text-text-2">{g.member.headline}</p>}
+        {g.member.headline && <p className="mt-1 text-[0.9375rem] text-text-2">{g.member.headline}</p>}
       </header>
       <div className="mt-6">
         {g.milestones.length ? (
@@ -62,7 +62,7 @@ async function Graph({ params }: { params: PageProps<"/g/[token]">["params"] }) 
         Every line is a signature. A club officer verifies work from their club; a professor, coworker or mentor signs from their university or work email. Open any name to see what they signed, the evidence and when. The member can&apos;t sign their own work or edit it after it&apos;s signed.
       </p>
       <section className="mt-auto pt-12">
-        <Link href="/signup" prefetch={false} className="inline-flex h-11 items-center rounded-lg border border-line px-5 text-[15px] font-medium hover:bg-hover">Start your own record</Link>
+        <Link href="/signup" prefetch={false} className="inline-flex h-11 items-center rounded-lg border border-line px-5 text-[0.9375rem] font-medium hover:bg-hover">Start your own record</Link>
       </section>
     </>
   );
