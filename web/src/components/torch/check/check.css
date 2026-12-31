@@ -1,0 +1,41 @@
+/* What Torch checked (components/torch/check): a glass card that reads as a checklist of the claim,
+   with the evidence it was read against. Green is seen, amber is in part, grey is not seen. */
+.tck { margin-top: 0.9rem; max-width: 40rem; padding: 0.95rem 1.05rem 0.9rem; border-radius: 1.1rem; background: var(--bw-card); border: 1px solid var(--bw-line, rgb(128 128 128 / 0.25)); box-shadow: var(--bw-shadow); }
+.tck-top { display: flex; align-items: center; gap: 0.7rem; }
+.tck-top > div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.tck-top b { font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
+.tck-top span { font-size: max(12px, 0.8125rem); color: var(--bw-faint); line-height: 1.4; }
+.tck-claims { margin: 0.75rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.45rem; }
+.tck-claims li { display: grid; grid-template-columns: 1.55rem minmax(0, 1fr); gap: 0.6rem; align-items: start; }
+.tck-claims i { display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 999px; margin-top: 0.05rem; color: #fff; background: var(--bw-line, rgb(128 128 128 / 0.35)); }
+.tck-claims i svg { width: 0.95rem; height: 0.95rem; stroke-width: 2.6; }
+.tck-claims li[data-seen="yes"] i { background: var(--bw-ok, #15703a); }
+.tck-claims li[data-seen="partly"] i { background: var(--bw-wait, #8a5208); }
+.tck-claims li[data-seen="no"] i { background: transparent; color: var(--bw-faint); border: 1.5px solid var(--bw-line, rgb(128 128 128 / 0.35)); }
+.tck-claim { margin: 0; font-size: 0.9375rem; line-height: 1.45; font-weight: 500; text-wrap: pretty; }
+.tck-saw { margin: 0.1rem 0 0; font-size: max(12px, 0.8125rem); line-height: 1.45; color: var(--bw-muted); }
+.tck-saw b { font-weight: 600; color: inherit; }
+.tck-read { margin: 0.8rem 0 0; padding: 0.7rem 0 0; list-style: none; border-top: 1px solid var(--bw-line, rgb(128 128 128 / 0.25)); display: flex; flex-direction: column; gap: 0.35rem; }
+.tck-read li { display: flex; gap: 0.5rem; align-items: start; font-size: max(12px, 0.8125rem); line-height: 1.45; color: var(--bw-muted); }
+.tck-read svg { width: 0.95rem; height: 0.95rem; flex: none; margin-top: 0.2rem; color: var(--bw-faint); }
+.tck-read b { font-weight: 600; color: inherit; }
+.tck-missing { margin: 0.75rem 0 0; font-size: max(12px, 0.8125rem); line-height: 1.45; color: var(--bw-muted); }
+.tck-missing b { font-weight: 600; color: inherit; }
+.tck-line { margin: 0.7rem 0 0; font-size: max(12px, 0.8125rem); line-height: 1.45; color: var(--bw-muted); }
+.tck-line span { color: var(--bw-faint); }
+.tck-small { max-width: 36rem; padding: 0.75rem 0.9rem; }
+.tck-small .tck-claims { gap: 0.3rem; }
+.tck-small .tck-claim { font-size: max(13px, 0.875rem); }
+/* The ask, before Torch has looked. */
+.tck-ask { margin-top: 0.75rem; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.9rem 0 0.6rem; border-radius: 999px; border: 1px solid var(--bw-line, rgb(128 128 128 / 0.25)); background: var(--bw-card); font-size: max(13px, 0.875rem); font-weight: 500; color: inherit; transition: border-color 0.15s; }
+.tck-ask:hover { border-color: var(--bw-line, rgb(128 128 128 / 0.35)); }
+.tck-ask:disabled { opacity: 0.7; }
+.tck-note { margin: 0.4rem 0 0; font-size: max(12px, 0.8125rem); color: var(--bw-faint); }
+.tck-sign { max-width: 34rem; }
+/* The evidence it read, as itself: photo tiles, a link as a chip. */
+.tck-shots { margin: 0.75rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tck-shots li { display: flex; flex-direction: column; gap: 0.25rem; width: 6.5rem; }
+.tck-shots img, .tck-link { display: block; width: 6.5rem; height: 4.6rem; object-fit: cover; border-radius: 0.7rem; border: 1px solid var(--bw-line, rgb(128 128 128 / 0.25)); background: var(--bw-paper-2); }
+.tck-link { display: grid; place-items: center; color: var(--bw-faint); }
+.tck-link svg { width: 1.3rem; height: 1.3rem; }
+.tck-shots small { font-size: max(11px, 0.75rem); color: var(--bw-faint); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
