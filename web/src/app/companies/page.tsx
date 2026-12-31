@@ -11,6 +11,7 @@ import { CardPanel } from "@/components/front/panels";
 import { SampleBrief } from "@/components/front/report";
 import { Questions } from "@/components/home/quiet";
 import { Section } from "@/components/home/section";
+import { FIX } from "@/components/front-page/words";
 import { BwSite } from "@/components/home/site";
 
 // /companies: the front door for companies, in the homepage's manner (2026-12-28). It opens on the glowing band
@@ -46,7 +47,7 @@ export default function CompaniesPage() {
       <main>
         <PageFilm hid="top-h" build="arm" mode="twins" title="Know what to ask."
           callouts={{ elbow: "“We swapped this gearbox twice.”", grip: "“It kept dropping parts.”", "claim-elbow": "“It just worked.”" }} example="Example answers"
-          lead={<>Send candidates one link. Torch, our career engine, asks about something they built, and your engineer gets the two questions to ask next.</>}
+          lead={<>{FIX} Send candidates one link; Torch asks about something they built, and your engineer gets the two questions to ask next.</>}
           actions={<><Link href="/signup?as=hiring" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost">Talk to us</Link></>}
           beats={[
             { say: "Two résumés. The same robot arm.", more: "Both sound right. AI can polish anyone’s first answer." },
