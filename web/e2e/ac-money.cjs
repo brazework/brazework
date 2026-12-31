@@ -35,14 +35,14 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await guest.getByRole("button", { name: "Send request" }).click();
     await guest.getByRole("status").filter({ hasText: "Thanks, Pat. A founder will email you within a day about Acme Robotics." }).waitFor({ timeout: 15000 });
     const row = psql(`select type || '|' || name || '|' || role from public.org_interest where email = '${email}';`);
-    if (row !== "company|Acme Robotics|Search seats for my company") throw new Error(`org_interest row: ${row}`);
+    if (row !== "company|Acme Robotics|Hire through Brazework") throw new Error(`org_interest row: ${row}`);
   }, guest);
 
   const cara = await as(b, "cara@forge.test");
   await step("Cara books a pilot: no email field, a reply to her account email, and it lands in the admin queue", async () => {
     await go(cara, "/book?kind=talent");
     if (await cara.locator('input[type="email"], input[name="email"]').count()) throw new Error("the form asks for an email");
-    await cara.getByRole("radio", { name: /Search seats for my company/, checked: true }).waitFor();
+    await cara.getByRole("radio", { name: /Hire through Brazework/, checked: true }).waitFor();
     await cara.locator('input[name="org"]').fill("Acme Aerospace");
     await cara.locator('textarea[name="note"]').fill("Two recruiters, summer interns");
     await cara.getByRole("button", { name: "Send request" }).click();

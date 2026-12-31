@@ -182,13 +182,13 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   const p3 = await ctx3.newPage(); p3.errs = [];
   await step("/pricing is public: schools pay first, then builders (free, and Plus for anyone who isn't a student), then companies", async () => {
     await go(p3, "/pricing");
-    await p3.getByRole("heading", { name: /Schools pay/ }).waitFor({ timeout: 15000 });
+    await p3.getByRole("heading", { name: /Companies pay to know/ }).waitFor({ timeout: 15000 });
     for (const t of ["Builders", "Companies", "Semester pilot", "$1,500", "$6,000", "From $18,000", "Every student and every club", "Work checks", "3 free, then $250 a role", "$1,000 a role"]) await p3.getByText(t, { exact: false }).first().waitFor();
     const order = await p3.locator("h3[id^=pricing-]").evaluateAll((els) => els.map((el) => el.id));
     if (order.join() !== "pricing-companies,pricing-builders,pricing-schools") throw new Error(`price list order: ${order.join()}`);
     // Plus is on the list for builders who aren't students; students never pay.
     if ((await p3.getByRole("link", { name: "See Plus" }).getAttribute("href")) !== "/plus") throw new Error("Plus isn't on the price list");
-    await p3.getByText(/For professionals and independent builders.*Students never pay/).waitFor();
+    await p3.getByText(/For builders who aren't students.*Students never pay/).waitFor();
     if (await p3.getByText(/\bPro\b/).count()) throw new Error("the price list says Pro, which means pro verification");
     const allowance = p3.getByText(/Free includes 15 Torch a day/);
     await allowance.waitFor();

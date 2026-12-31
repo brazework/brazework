@@ -521,7 +521,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await page.locator("#plan-school").getByRole("link", { name: "Book a call" }).waitFor({ timeout: 5000 });
     // A link to an audience lands on its first plan, though the page grew when the scenes locked.
     await go(page, "/pricing#pricing-companies");
-    await page.waitForFunction(() => document.querySelector("#plan-tab-starter")?.getAttribute("aria-selected") === "true" && Math.abs(document.getElementById("pricing-companies").closest("section").getBoundingClientRect().top) < 3, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelector("#plan-tab-checks")?.getAttribute("aria-selected") === "true" && Math.abs(document.getElementById("pricing-companies").closest("section").getBoundingClientRect().top) < 3, null, { timeout: 10000 });
   }, page);
 
   await step("phone: /pricing locks too, and the tall Department plan rolls up to its button", async () => {
