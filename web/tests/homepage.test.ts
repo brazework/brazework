@@ -10,8 +10,8 @@ const read = (f: string) => readFileSync(join(DIR, f), "utf8");
 const pages = readdirSync(DIR).filter((f) => f.endsWith(".tsx"));
 
 test("it opens on the pain, then one line for both sides, and never promises a reply or a job", () => {
-  assert.equal(read("forge-film.tsx").match(/<h1[^>]*>(.*?)<\/h1>/)?.[1].replace(/<br \/>/g, ""), PAIN);
-  assert.match(read("forge-film.tsx"), /import \{ BOTH \}/);
+  assert.match(read("opening.tsx"), /<h1[^>]*>\{PAIN\}<\/h1>/);
+  assert.match(read("opening.tsx"), /import \{ BOTH, PAIN \}/);
   assert.ok(BOTH && FIX);
   // The company line opens the Companies page, not the homepage.
   assert.match(readFileSync(join(__dirname, "../src/app/companies/page.tsx"), "utf8"), /import \{ FIX \}/);

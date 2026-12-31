@@ -64,3 +64,4 @@ select t.ok(public.work_card(t.g('card')) is null and public.card_file(t.g('card
 reset role; insert into t.v select 'brief', id::text from public.interviews where org_id is not null limit 1; select t.as_('ben'); set local role authenticated;
 select t.refused($$ select public.brief_work(coalesce(t.g('brief')::uuid, gen_random_uuid())) $$, '42501', 'a brief''s work is only for the company that asked');
 rollback;
+\echo 'work-cards tests: all passed'

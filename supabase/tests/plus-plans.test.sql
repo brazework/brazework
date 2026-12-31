@@ -30,3 +30,4 @@ select t.ok((select count(*) from public.member_plans) = 0, 'nobody sees somebod
 do $$ begin insert into public.member_plans (user_id) values (auth.uid()); raise exception using errcode = 'ZZ001'; exception when insufficient_privilege then raise notice 'ok: nobody gives themselves Plus'; end $$;
 do $$ begin update public.member_plans set status = 'active'; raise exception using errcode = 'ZZ001'; exception when insufficient_privilege then raise notice 'ok: or changes a plan'; end $$;
 rollback;
+\echo 'plus-plans tests: all passed'

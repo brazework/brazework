@@ -54,3 +54,4 @@ select public.publish_portfolio(false, null);
 reset role; select t.as_(''); set local role anon;
 select t.ok(public.public_portfolio('ben-cho') is null and public.portfolio_file('ben-cho', t.file('part.stl')) is null, 'off means off, files too');
 rollback;
+\echo 'portfolio tests: all passed'

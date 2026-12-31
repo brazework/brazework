@@ -40,3 +40,4 @@ select t.ok((select count(*) = 11 from public.opening_lineup), 'you can');
 reset role; set local role anon;
 select t.refused($$ select public.line_up('gh:rocketlab:1000', '{}') $$, '42501', 'not without an account');
 rollback;
+\echo 'lineup tests: all passed'

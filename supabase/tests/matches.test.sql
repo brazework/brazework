@@ -61,3 +61,4 @@ select t.ok(public.match_email(t.g('need')::uuid, current_setting('t.ben')::uuid
 select t.as_('ben'); select public.set_findable(false); select t.as_('cara');
 select t.ok(not exists (select 1 from public.match_pool(t.g('need')::uuid) where uid = current_setting('t.ben')::uuid), 'turning it off takes them out at once');
 rollback;
+\echo 'matches tests: all passed'

@@ -53,3 +53,4 @@ select t.ok((select count(*) = 0 from public.torch_work_due(50) where project_id
 set local role anon;
 select t.refused($$ select * from public.torch_work $$, '42501', 'signed out, nothing');
 rollback;
+\echo 'torch-work tests: all passed'

@@ -51,3 +51,4 @@ reset role;
 delete from public.projects where id = 'ps-a';
 select t.ok(not exists (select 1 from public.proof_seals where milestone_id like 'ps-%'), 'deleting the work takes its seals with it');
 rollback;
+\echo 'proof-seals tests: all passed'
