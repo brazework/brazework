@@ -1,6 +1,7 @@
 import { getViewer } from "@/lib/supabase/server";
 import { evidenceCsv } from "@/lib/school-roster";
 import { signoffLabel } from "@/lib/class-signoff-board";
+import { classRole } from "@/lib/signed-result";
 
 // GET /school/evidence: the school's accreditation evidence as a CSV (supabase/school-portal.sql
 // school_evidence): every verified milestone in its classes and verified clubs, with the student, the
@@ -24,7 +25,12 @@ export async function GET() {
   if (!school?.domain) return new Response("Sign in with your school email.", { status: 403 });
   const { data, error } = await supabase.rpc("school_evidence", { p_domain: school.domain });
   if (error) return new Response(error.code === "42501" ? "Only your school's admins can export evidence." : "The export didn't work. Try again.", { status: error.code === "42501" ? 403 : 500 });
-  const rows = ((data ?? []) as Record<string, string | null>[]).map((r) => ({ ...r, signoff: signoffLabel(r.signoff) }));
+  // A signature made in a class carries the signer's class role ("owner" for its professor): written as
+  // the role it is, "faculty" or "teaching assistant" (BRA-146). Only classes have a term.
+  const rows = ((data ?? []) as Record<string, string | null>[]).map((r) => {
+    const asClass = r.term ? classRole(r.verifier_role)?.toLowerCase() : undefined;
+    return { ...r, verifier_role: asClass ?? r.verifier_role, signoff: signoffLabel(r.signoff) };
+  });
   const csv = evidenceCsv(rows, COLUMNS);
   const day = new Date().toISOString().slice(0, 10);
   return new Response(csv, {

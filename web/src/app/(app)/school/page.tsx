@@ -10,7 +10,7 @@ import { EmptyState, Skeleton } from "@/components/app/page-ui";
 import { RecordChip } from "@/components/app/record-chips";
 import { SignedResult } from "@/components/app/signed-result";
 import { classesNeedingAttention, awaitingTotal } from "@/lib/school-attention";
-import { evidenceHref } from "@/lib/signed-result";
+import { evidenceHref, signerRole } from "@/lib/signed-result";
 import { Ledger, PlaceBar, Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
@@ -136,7 +136,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   // work itself: class work stays with its students and faculty.
   // signoff (class-signoffs.sql, BRA-9): "plan" for a professor's signed plan, "result" for a result they
   // signed at the end. Plans aren't milestones, so the milestone charts leave them out.
-  type Evidence = { student: string; project?: string; milestone: string; setting: string; verified_by: string | null; verifier_role: string | null; verified_on: string | null; milestone_id: string | null; signoff?: string };
+  type Evidence = { student: string; project?: string; milestone: string; setting: string; verified_by: string | null; verifier_role: string | null; term?: string | null; verified_on: string | null; milestone_id: string | null; signoff?: string };
   const exported = runs ? (((await supabase.rpc("school_evidence", { p_domain: domain })).data ?? []) as Evidence[]) : [];
   const evidence = exported.filter((e) => e.signoff !== "plan");
   // The professor's signatures at the start and the end, newest first.
@@ -206,8 +206,11 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
   const clubIdByName = new Map(clubs.map((c) => [c.name, c.id]));
   const placeHref = (setting: string) => classIdByName.has(setting) ? `/c/${classIdByName.get(setting)}` : clubIdByName.has(setting) ? `/c/${clubIdByName.get(setting)}` : undefined;
   const settingRows: BarRow[] = bySetting.slice(0, 8).map(([setting, n]) => ({ key: setting, label: setting, signed: n, href: placeHref(setting), meta: classIdByName.has(setting) ? "Class" : "Club" }));
-  const signerRows: BarRow[] = [...evidence.reduce((m, e) => { const k = e.verified_by || "A club officer"; const r = m.get(k) ?? { n: 0, role: e.verifier_role }; r.n++; return m.set(k, r); }, new Map<string, { n: number; role: string | null }>())]
-    .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: r.role === "faculty" ? "Faculty" : r.role === "officer" ? "Club officer" : r.role === "sponsor" ? "Sponsor" : r.role ?? undefined }));
+  // A signature made in a class carries the signer's class role ("owner" for its professor), so the
+  // words for it depend on where it was signed (BRA-146): a class's owner is Faculty, never a club's.
+  const inClass = (e: Evidence) => classIdByName.has(e.setting) || !!e.term;
+  const signerRows: BarRow[] = [...evidence.reduce((m, e) => { const k = e.verified_by || "A club officer"; const r = m.get(k) ?? { n: 0, role: e.verifier_role, inClass: inClass(e) }; r.n++; return m.set(k, r); }, new Map<string, { n: number; role: string | null; inClass: boolean }>())]
+    .sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([who, r]) => ({ key: who, label: who, signed: r.n, meta: signerRole(r.role, r.inClass) || undefined }));
   const studentsWithSigned = new Set(evidence.map((e) => e.student)).size;
   const classesWithSigned = (overview?.by_class ?? []).filter((c) => c.verified > 0).length;
   // What a week opens to (week-chart.tsx). The dean's: who and where, to the class or club (the export
@@ -254,8 +257,7 @@ async function School({ searchParams }: { searchParams: PageProps<"/school">["se
         : undefined;
   // The latest signature at the school, for the people who run it (from the evidence export).
   const newest = runs ? evidence.filter((e) => e.verified_on && e.verified_by).sort((a, b) => (b.verified_on ?? "").localeCompare(a.verified_on ?? ""))[0] : undefined;
-  const roleName = (r: string | null) => r === "faculty" ? "Faculty" : r === "officer" ? "Club officer" : r === "sponsor" ? "Sponsor" : r ?? undefined;
-  const latest: LatestSigned | null = newest ? { title: newest.milestone, outcome: null, who: newest.student, where: newest.setting, signer: newest.verified_by!, role: roleName(newest.verifier_role), on: newest.verified_on, href: placeHref(newest.setting) } : null;
+  const latest: LatestSigned | null = newest ? { title: newest.milestone, outcome: null, who: newest.student, where: newest.setting, signer: newest.verified_by!, role: signerRole(newest.verifier_role, inClass(newest)) || undefined, on: newest.verified_on, href: placeHref(newest.setting) } : null;
 
   return (
     <>

@@ -134,7 +134,7 @@ async function Showcase({ params }: { params: PageProps<"/showcase/[domain]">["p
 }
 
 function Piece({ i }: { i: ShowcaseItem }) {
-  const role = signerRole(i.signer_role);
+  const role = signerRole(i.signer_role, i.kind === "class");
   return (
     <li>
       <Link href={`/v/${i.id}`} prefetch={false} className="group flex h-full flex-col rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] transition hover:border-line-strong">
