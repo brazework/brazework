@@ -1,0 +1,12 @@
+NASA photos in this folder
+
+sls-*.jpg       NASA Stennis Space Center. The Space Launch System core stage on the B-2 test stand, January 16, 2021.
+x57-*.jpg       NASA Armstrong Flight Research Center, X-57 Maxwell. x57-0 is AFRC2022-0131-04, NASA/Lauren Hughes.
+webb-0.jpg      NASA/Chris Gunn. Webb in Chamber A, Johnson Space Center, November 2017.
+zinnia-0.jpg    NASA/Scott Kelly.  zinnia-1.jpg  NASA/Cory Huston.  zinnia-2.jpg  NASA/Bill White.
+ocean-*.jpg     NASA/Goddard Space Flight Center Scientific Visualization Studio (Greg Shirah, Horace Mitchell).
+ingenuity-0.jpg NASA/JPL-Caltech/ASU, PIA24547.
+
+NASA material is generally not under copyright in the United States and may be used without asking, with NASA named as the
+source and no suggestion that NASA endorses anything: https://www.nasa.gov/nasa-brand-center/images-and-media/
+JPL images follow https://www.jpl.nasa.gov/jpl-image-use-policy/. Every photo here is resized and has its hidden data removed.
