@@ -66,7 +66,7 @@ export const SIDEBAR_COOKIE = "forge-sidebar";
 export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [], classIds = [], company = null }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[]; classIds?: string[]; company?: Company }) {
   const path = usePathname();
   const nav = navFor(!!school);
-  const here = placeIdFor(path, nav, classIds);
+  const here = placeIdFor(path, nav, classIds, !!company);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const toggle = () => {
     const next = !collapsed;
@@ -322,7 +322,7 @@ export function MobileBar({ first, last, badges, avatar, atSchool = false, class
   const companyPages = company ? [{ href: "/org", label: "Company", icon: Building2, badge: undefined }, ...(company.verified ? [{ href: "/talent", label: "Find builders", icon: Search, badge: undefined }] : []), ...(company.verified && company.checks ? [{ href: "/org/checks", label: "Work checks", icon: ClipboardCheck, badge: undefined }] : [])] : [];
   const rest = [...companyPages, ...MENU_PAGES.filter((m) => atSchool || m.href !== "/school").map((m) => ({ ...m, icon: MENU_ICON[m.href] ?? Settings }))];
   const restCount = badges.invites;
-  const here = placeIdFor(path, navFor(atSchool), classIds);
+  const here = placeIdFor(path, navFor(atSchool), classIds, !!company);
   const tab = (t: (typeof TABS)[number]) => {
     const active = here === t.id;
     const count = t.badge ? badges[t.badge] : 0;

@@ -178,7 +178,8 @@ const [signTok, signHash] = tok(), [followTok, followHash] = tok();
       insert into public.forge_admins (uid) values ('${cara}') on conflict do nothing;`);
     const admin = await as(b, `cara@${domain}`);
     try {
-      await go(admin, "/school");
+      // Sponsors have their own tab on the portal (called Sponsors for the school's admins).
+      await go(admin, "/school?tab=capstone");
       const s = admin.locator("#sponsors");
       await s.getByText("Acme Robotics").waitFor({ timeout: 20000 });
       await s.getByText("1 project in 1 class").waitFor();
