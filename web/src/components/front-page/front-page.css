@@ -1060,3 +1060,5 @@ html:root[data-front][data-theme="dark"] { background-color: #0b0705; }
 
 /* The app's fields and cards on this page's warm ground, not the app's cool one. */
 :root[data-theme="dark"] .front.bw { --surface: #17120f; --surface-2: #1b1613; --raised: #241e1a; --hover: #211b17; --border: #2c2521; --border-strong: #463d37; }
+
+.front .ff-doors { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.4rem; } .front .ff-you { margin-top: 2rem; max-width: 34rem; font-size: 1.02em; line-height: 1.5; color: var(--film-text-2, var(--film-text)); } .front .ff-you strong { display: block; font-size: 1.15em; font-weight: 600; letter-spacing: -0.02em; color: var(--film-text); } .front .ff-form { margin-top: 0.9rem; }
