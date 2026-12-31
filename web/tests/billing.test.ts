@@ -1,7 +1,7 @@
 // Billing never charges without real keys, and Stripe gets exactly what it needs. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PLUS_STUDENT_PRICE_ENV, billing, plusOnSale, stripeProvider, type CheckoutInput } from "@/lib/billing";
+import { PLUS_STUDENT_PRICE_ENV, billing, plusOnSale, plusPortal, stripeProvider, type CheckoutInput } from "@/lib/billing";
 
 const input: CheckoutInput = { plan: "challenge", orgId: "org1", reference: "ch1", successUrl: "https://forge.test/ok", cancelUrl: "https://forge.test/no" };
 
@@ -105,4 +105,44 @@ test("Plus yearly: the yearly price when it's set, the monthly one otherwise, an
   assert.equal(plusPriceEnv({ student: false, yearly: true }, base), undefined);
   assert.equal(plusYearlyOnSale(all), true);
   assert.equal(plusYearlyOnSale({ STRIPE_PRICE_PLUS_ANNUAL: "y" }), false, "not without Stripe and the monthly price");
+});
+
+test("Plus portal: finds the customer from the subscription and opens Stripe's portal for them", async () => {
+  const calls: { url: string; method?: string; body?: URLSearchParams }[] = [];
+  const r = await plusPortal("sub_123", "https://forge.test/settings#plan", { STRIPE_SECRET_KEY: "sk_test_x" }, async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body as URLSearchParams });
+    if (url.endsWith("/subscriptions/sub_123")) return { ok: true, json: async () => ({ customer: "cus_9" }) };
+    return { ok: true, json: async () => ({ url: "https://billing.stripe.com/p/session/x" }) };
+  });
+  assert.deepEqual(r, { ok: true, url: "https://billing.stripe.com/p/session/x" });
+  assert.equal(calls[0].url, "https://api.stripe.com/v1/subscriptions/sub_123");
+  assert.equal(calls[0].method, "GET");
+  assert.equal(calls[1].url, "https://api.stripe.com/v1/billing_portal/sessions");
+  assert.equal(calls[1].body?.get("customer"), "cus_9");
+  assert.equal(calls[1].body?.get("return_url"), "https://forge.test/settings#plan");
+});
+
+test("Plus portal: an older row saved as the checkout session still finds the customer", async () => {
+  let first = "";
+  const r = await plusPortal("cs_test_abc", "https://forge.test/settings", { STRIPE_SECRET_KEY: "sk_test_x" }, async (url) => {
+    if (!first) first = url;
+    return url.includes("/checkout/sessions/") ? { ok: true, json: async () => ({ customer: { id: "cus_1" } }) } : { ok: true, json: async () => ({ url: "https://billing.stripe.com/p/1" }) };
+  });
+  assert.equal(first, "https://api.stripe.com/v1/checkout/sessions/cs_test_abc");
+  assert.equal(r.ok, true);
+});
+
+test("Plus portal: no key, or a reference that isn't Stripe's, never calls Stripe", async () => {
+  let called = false;
+  const f = async () => { called = true; return { ok: true, json: async () => ({}) }; };
+  assert.equal((await plusPortal("sub_1", "https://forge.test", {}, f)).ok, false);
+  assert.equal((await plusPortal("pilot-1", "https://forge.test", { STRIPE_SECRET_KEY: "sk_test_x" }, f)).ok, false);
+  assert.equal((await plusPortal("sub_1/../x", "https://forge.test", { STRIPE_SECRET_KEY: "sk_test_x" }, f)).ok, false);
+  assert.equal(called, false);
+});
+
+test("Plus portal: Stripe's error comes back as the message", async () => {
+  const r = await plusPortal("sub_1", "https://forge.test", { STRIPE_SECRET_KEY: "sk_test_x" }, async (url) =>
+    url.includes("/subscriptions/") ? { ok: true, json: async () => ({ customer: "cus_1" }) } : { ok: false, json: async () => ({ error: { message: "No portal configuration" } }) });
+  assert.deepEqual(r, { ok: false, message: "No portal configuration" });
 });

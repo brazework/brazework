@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Bell, Building2, ClipboardCheck, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Search, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
+import { BadgeCheck, Bell, Building2, CreditCard, ClipboardCheck, CalendarDays, ChevronRight, ChevronsUpDown, Compass, FolderGit2, GraduationCap, MessageCircle, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Search, Settings, Sparkles, Sun, SunMoon, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -63,7 +63,7 @@ export function SidebarSkeleton() {
 // Remembered in a cookie (not localStorage) so the server draws it at the right width: no jump on load.
 export const SIDEBAR_COOKIE = "forge-sidebar";
 
-export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [], classIds = [], company = null }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[]; classIds?: string[]; company?: Company }) {
+export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed = false, clubs = [], builds = [], school = null, classes = [], classIds = [], company = null, plus = false }: { first: string; last: string; userId: string; badges: Badges; avatar?: string | null; plus?: boolean; clubs?: { id: string; name: string; image?: string | null }[]; builds?: { id: string; name: string }[]; initialCollapsed?: boolean; school?: string | null; classes?: { id: string; course: string; name: string }[]; classIds?: string[]; company?: Company }) {
   const path = usePathname();
   const nav = navFor(!!school);
   const here = placeIdFor(path, nav, classIds);
@@ -218,7 +218,7 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
         );
       })()}
       </div>
-      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} school={school || company?.name} />
+      <YouMenu first={first} last={last} userId={userId} avatar={avatar} collapsed={collapsed} path={path} school={school || company?.name} plus={plus} />
       </div>
     </motion.aside>
   );
@@ -228,7 +228,7 @@ export function Sidebar({ first, last, userId, badges, avatar, initialCollapsed 
 // up-down chevron that says it opens. The menu rises from it: a header card with you and your online
 // status, then your profile, what you've signed and settings, appearance, what's new and the tour,
 // and log out at the foot.
-function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { first: string; last: string; userId: string; avatar?: string | null; collapsed: boolean; path: string; school?: string | null }) {
+function YouMenu({ first, last, userId, avatar, collapsed, path, school, plus = false }: { first: string; last: string; userId: string; avatar?: string | null; collapsed: boolean; path: string; school?: string | null; plus?: boolean }) {
   const [open, setOpen] = useState(false);
   const [updates, setUpdates] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -256,7 +256,8 @@ function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { fir
           <>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-text">{name}</span>
-              <span className="block truncate text-xs text-faint">{school || "Your account"}</span>
+              {/* Plus says so here (BRA-145), so a member always knows what they're on. */}
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-faint">{plus && <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px text-[10.5px] font-semibold text-accent">Plus</span>}<span className="truncate">{school || "Your account"}</span></span>
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-faint transition group-hover:text-text" aria-hidden="true" />
           </>
@@ -281,6 +282,7 @@ function YouMenu({ first, last, userId, avatar, collapsed, path, school }: { fir
             <Link href="/profile#proof" onClick={() => setOpen(false)} className={item}><UserRound className="size-4" /> Your record</Link>
             <Link href="/signed" onClick={() => setOpen(false)} className={item}><BadgeCheck className="size-4" /> What you&apos;ve signed</Link>
             <Link href="/settings" onClick={() => setOpen(false)} className={item}><Settings className="size-4" /> Settings</Link>
+            {plus && <Link href="/settings#plan" onClick={() => setOpen(false)} className={item}><CreditCard className="size-4" /> Your plan: Plus</Link>}
             <div className="flex items-center justify-between rounded-lg py-1 pr-1 pl-2.5 text-sm text-text-2">
               <span className="flex items-center gap-2.5"><SunMoon className="size-4" aria-hidden="true" /> Appearance</span>
               <ThemeToggle className={cn(TOP_BTN, "size-8")} />

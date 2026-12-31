@@ -115,3 +115,32 @@ export function plusPriceEnv({ student, yearly }: { student: boolean; yearly: bo
   }
   return student ? set(PLUS_STUDENT_PRICE_ENV) : undefined;
 }
+
+export type PortalResult = { ok: true; url: string } | { ok: false; message: string };
+
+/** Stripe's customer portal for a member's Plus (manage the card, switch monthly or yearly, cancel).
+ *  `ref` is what the webhook saved in member_plans.provider_ref: the subscription (sub_…) or, for an
+ *  older row, the checkout session (cs_…). Either leads to the Stripe customer the portal opens for. */
+export async function plusPortal(ref: string, returnUrl: string, env: Env = process.env, fetcher: Fetch = fetch): Promise<PortalResult> {
+  const key = env.STRIPE_SECRET_KEY ?? "";
+  if (!key.startsWith("sk_")) return { ok: false, message: "Payments aren't switched on yet." };
+  const path = ref.startsWith("sub_") ? "subscriptions" : ref.startsWith("cs_") ? "checkout/sessions" : "";
+  if (!path || !/^[A-Za-z0-9_]+$/.test(ref)) return { ok: false, message: "We couldn't find your subscription. Write to us and we'll sort it out." };
+  const auth = { Authorization: `Bearer ${key}` };
+  try {
+    const found = await fetcher(`https://api.stripe.com/v1/${path}/${ref}`, { method: "GET", headers: auth });
+    const owner = (await found.json()) as { customer?: string | { id?: string } | null };
+    const customer = typeof owner.customer === "string" ? owner.customer : owner.customer?.id;
+    if (!found.ok || !customer) return { ok: false, message: "We couldn't find your subscription. Write to us and we'll sort it out." };
+    const res = await fetcher("https://api.stripe.com/v1/billing_portal/sessions", {
+      method: "POST",
+      headers: { ...auth, "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ customer, return_url: returnUrl }),
+    });
+    const json = (await res.json()) as { url?: string; error?: { message?: string } };
+    if (!res.ok || !json.url) return { ok: false, message: json.error?.message ?? "Billing couldn't open. Try again." };
+    return { ok: true, url: json.url };
+  } catch {
+    return { ok: false, message: "Billing couldn't open. Check your connection." };
+  }
+}

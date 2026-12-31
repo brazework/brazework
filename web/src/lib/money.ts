@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { billing, plusOnSale, plusPriceEnv } from "@/lib/billing";
+import { billing, plusOnSale, plusPortal, plusPriceEnv } from "@/lib/billing";
 import { dbFeatures } from "@/lib/db-features";
 import { env } from "@/lib/env";
 import { friendlyError } from "@/lib/forge";
@@ -44,6 +44,19 @@ export async function startPlus(yearly = false): Promise<MoneyState> {
   const { data, error } = await supabase.rpc("request_sales", { p_kind: "plus", p_org: "", p_club: "", p_note: "" });
   if (error) return { ok: false, message: reason(error) };
   return { ok: true, message: data === "already" ? "You're already on the Plus waitlist. We'll email you when it opens." : `You're on the Plus waitlist. We'll email ${user.email ?? "you"} when it opens, at the launch price.` };
+}
+
+/** Manage or cancel Plus: opens Stripe's customer portal for the member's own subscription (their row
+ *  in member_plans, readable only by them), and comes back to Settings. */
+export async function managePlus(): Promise<MoneyState> {
+  const { supabase, user } = await getViewer();
+  if (!user) redirect("/login?next=/settings");
+  const { data } = await supabase.from("member_plans").select("provider, provider_ref").eq("user_id", user.id).eq("plan", "plus").maybeSingle();
+  const row = data as { provider: string | null; provider_ref: string | null } | null;
+  if (!row?.provider_ref || row.provider !== "stripe") return { ok: false, message: "Your Plus wasn't bought through checkout, so there's nothing to manage here. Write to us to change it." };
+  const portal = await plusPortal(row.provider_ref, `${env.siteUrl}/settings#plan`);
+  if (portal.ok) redirect(portal.url);
+  return { ok: false, message: portal.message };
 }
 
 const ask = z.object({

@@ -103,7 +103,7 @@ export const TIERS: Tier[] = [
   },
   {
     id: "plus", audience: "builders", name: PLUS.name, price: `$${PLUS.everyoneYear}/yr`,
-    note: `For professionals and independent builders, or $${PLUS.everyone}/mo. Students never pay. Join the waitlist while paid plans are being set up.`,
+    note: `For professionals and independent builders, or $${PLUS.everyone}/mo. Students never pay. Renews by itself; cancel anytime from Settings.`,
     points: [
       "Everything in Free",
       // Free while it's a Plus preview (lib/plans.ts), and the card says so: one word there changes both.

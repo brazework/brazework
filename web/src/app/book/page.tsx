@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BwSite } from "@/components/home/site";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { plusOnSale } from "@/lib/billing";
 import { SALES, SALES_KINDS, type SalesKind } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { BookForm } from "./book-form";
@@ -28,6 +30,8 @@ export default function BookPage({ searchParams }: PageProps<"/book">) {
 async function Book({ searchParams }: { searchParams: PageProps<"/book">["searchParams"] }) {
   const sp = await searchParams;
   const kind: SalesKind = (SALES_KINDS as readonly string[]).includes(String(sp.kind)) ? (sp.kind as SalesKind) : "talent";
+  // Once Plus is on sale there's no waitlist: an old waitlist link goes to checkout (BRA-145).
+  if (kind === "plus" && plusOnSale()) redirect("/plus");
   const club = typeof sp.club === "string" && /^[A-Za-z0-9-]{1,64}$/.test(sp.club) ? sp.club : "";
   const { supabase, user } = await getViewer();
   const here = `/book?kind=${kind}${club ? `&club=${club}` : ""}`;
