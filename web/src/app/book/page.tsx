@@ -34,7 +34,7 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
   const { data: c } = club && user ? await supabase.from("communities").select("name").eq("id", club).maybeSingle() : { data: null };
   return (
     <>
-      <h1 className="text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{kind === "school" ? "Start a pilot" : kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Set up your company"}</h1>
+      <h1 className="text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.03em]">{kind === "school" ? "Start a pilot" : kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : kind === "challenge" ? "Sponsor a build challenge" : "Set up your company"}</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted">Tell us what you want to set up. A founder will reply within a day.</p>
       <div className="mt-8">
         {user ? (

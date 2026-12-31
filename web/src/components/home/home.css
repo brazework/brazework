@@ -678,3 +678,5 @@
 @keyframes bw-drift { to { transform: translateX(-50%); } }
 /* Arriving at a section by a link lands its heading below the bar, notch included. */
 .bw main section[id] { scroll-margin-top: calc(env(safe-area-inset-top) + 4.5rem); }
+/* Short laptops: the hero keeps clear of the cue at the foot. */
+@media (width >= 48rem) and (height < 980px) { .bw .ff-you span { display: none; } .bw .ff-note { display: none; } }
