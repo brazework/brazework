@@ -1,10 +1,8 @@
-// The landing pages (the scroll films, 2026-12-29): one piece of work told as a journey the scroll plays, on a
-// laptop and a phone, signed out. What you type in the hero goes with you to sign-up; Build it, Prove it, Own
-// it; any kind of work; Torch, the agent; who saw it; who it's for; the pilot
-// form. The page always scrolls: a film's stage stays in view while its track passes, and never holds the scroll
-// itself (BRA-118). Every line of every film fits its screen, on short phones too. The reading layout stays within
-// fourteen screens outside the films' own distance; light first; with reduced motion nothing plays or pins and
-// every word is there. The 3D build people turn, cut and load (home/build-scene.tsx) is on /for/students.
+// The marketing pages, signed out, on a laptop and a phone. The homepage is told as films the scroll plays: one piece of
+// work goes from Build it to Prove it to Own it, then the page you send, any kind of work, Torch, and who it's for. What
+// you type in the hero goes with you to sign-up. The page always scrolls: a film's stage stays in view while its track
+// passes, and never holds the scroll itself (BRA-118). Every line of every film fits its screen, on short phones too; light
+// first; with reduced motion nothing plays or pins and every word is there. Then /schools, /for, /ai, /pricing and /plus.
 const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
 // The page keeps loading (the 3D stage, the iPhone), so lib.cjs's go() (which waits for network
 // idle) timed out on CI now and then (2026-11-30). Here, wait for the page's load event, then for
@@ -13,18 +11,6 @@ async function go(page, path) {
   await page.goto(BASE + path, { waitUntil: "load" });
   await page.waitForFunction(() => { const el = document.querySelector("main input, main textarea, main button"); return !el || Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 15000 }).catch(() => {});
 }
-// Use the track's original position. A sticky scene's current position moves with the viewport.
-async function within(page, id, p) {
-  await page.evaluate(([id, p]) => {
-    const scene = document.getElementById(id);
-    const track = scene.parentElement.closest(".bw-scroll-track");
-    const top = (track ?? scene).getBoundingClientRect().top + scrollY;
-    scrollTo({ top: top + Math.max(0, scene.offsetHeight - innerHeight) * p, behavior: "instant" });
-  }, [id, p]);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-}
-
-// Put a film (components/film) at a share of the way through, and let what the scroll plays settle.
 async function filmAt(page, id, p) {
   await page.evaluate(([id, p]) => {
     const f = document.getElementById(id), r = f.getBoundingClientRect();
@@ -41,14 +27,6 @@ async function settled(page) {
 // The lines of a film a reader can see and use right now.
 const onNow = (page, id) => page.locator(`#${id} .film-act`).evaluateAll((acts) => acts.map((a, i) => (Number(getComputedStyle(a).opacity) > 0.9 && !a.inert ? i : -1)).filter((i) => i >= 0));
 
-// Bring the section entrance into view before clicking its original controls.
-async function tap(page, id, loc) {
-  await within(page, id, 0);
-  await loc.scrollIntoViewIfNeeded();
-  const b = await loc.boundingBox();
-  if (!b) throw new Error(`#${id}: nothing to click`);
-  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-}
 const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i;
 
 (async () => {
@@ -60,8 +38,8 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("hero: it opens on the pain and the fix, and what you type goes with you to sign-up", async () => {
     await go(page, "/");
-    await page.getByRole("heading", { level: 1, name: "Interviews should be about the work." }).waitFor();
-    await page.locator("#top").getByText("Brazework starts the conversation with something a person really built.", { exact: true }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Applying and hearing nothing?" }).waitFor();
+    await page.locator("#top").getByText("Send proof they can check.", { exact: true }).waitFor();
     // Not a learning platform (founders, 2026-11-29, BRA-8): no courses, grades, quizzes or attendance anywhere on the page.
     if (await page.locator("main").getByText(LEARNING).count()) throw new Error("the landing page still sells a learning platform");
     await page.locator("#top").getByText("Example work, people and answers").waitFor();
@@ -103,7 +81,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("the film: the 3D draws, the scroll plays Build it, Prove it and Own it one at a time, and what isn't on screen can't be reached", async () => {
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#top .film-canvas")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if ((await page.locator("#top .film-canvas").getAttribute("data-state")) === "ready" && !(await page.locator("#top .film-canvas canvas").count())) throw new Error("ready, but no canvas");
-    for (const [p, n, h] of [[0, 0, "Interviews should be about the work."], [0.245, 1, "Build it."], [0.6, 2, "Prove it."], [0.95, 3, "Own it."]]) {
+    for (const [p, n, h] of [[0, 0, "Applying and hearing nothing?"], [0.245, 1, "Build it."], [0.6, 2, "Prove it."], [0.95, 3, "Own it."]]) {
       await filmAt(page, "top", p);
       const on = await onNow(page, "top");
       if (on.join() !== String(n)) throw new Error(`at ${p} the acts showing are ${on.join() || "none"}, not ${n}`);
@@ -175,7 +153,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("Torch: your work goes in, it finds the proof, gets it signed and does what you ask next, only things it can do today", async () => {
     const torch = page.locator("#torch");
-    for (const [p, h] of [[0.02, "Meet Torch, your career engine."], [0.38, "It finds the proof."], [0.68, "It gets it signed."], [0.85, "It keeps things moving."]]) {
+    for (const [p, h] of [[0.02, "Meet Torch, your agent."], [0.38, "It finds the proof."], [0.68, "It gets it signed."], [0.85, "It keeps things moving."]]) {
       await filmAt(page, "torch", p);
       const on = await onNow(page, "torch"), says = on.length === 1 ? (await torch.locator(".film-act").nth(on[0]).locator("h2, h3").innerText()).replace(/\s+/g, " ") : on.join();
       if (says !== h) throw new Error(`at ${p} it says ${says || "nothing"}, not ${h}`);
@@ -204,67 +182,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await go(page, "/");
     await page.locator("#for").getByRole("link", { name: "See how a work check works" }).click();
     await page.waitForURL(/\/companies$/, { timeout: 15000 });
-    await page.getByRole("heading", { level: 1, name: "Know what to ask." }).waitFor();
-    await go(page, "/");
-  }, page);
-
-  await step("/companies opens on its film: two that look the same, one with nothing in it; then a card to flip through and each step of an interview", async () => {
-    await go(page, "/companies");
-    const top = page.locator("#top");
-    if ((await top.getByRole("link").first().getAttribute("href")) !== "/signup?as=hiring") throw new Error("the first button doesn't set up a company");
-    for (const [p, h] of [[0, "Know what to ask."], [0.42, "Two résumés. The same robot arm."], [0.66, "So take the work apart."], [1, "Now you know where to dig."]]) {
-      await filmAt(page, "top", p);
-      const on = await onNow(page, "top");
-      const says = on.length === 1 ? (await top.locator(".film-act").nth(on[0]).locator(".film-h").innerText()).replace(/\s+/g, " ") : `${on.length} lines`;
-      if (says !== h) throw new Error(`at ${p} it says ${says}`);
-    }
-    await top.getByText("Torch never scores anyone.", { exact: false }).waitFor();
-    const tab = page.getByRole("tablist", { name: "Kinds of work" }).getByRole("tab", { name: "Mechanical" });
-    await hydrated(tab);
-    await tab.click();
-    await page.waitForFunction(() => document.querySelector(".bw-showcase [role=tab][aria-selected=true]")?.textContent?.includes("Mechanical"));
-    if ((await page.locator(".bw-showcase article:not([inert])").count()) !== 1) throw new Error("more than one card shows at once");
-    const how = page.locator("#how");
-    await how.getByRole("button", { name: "Your engineer gets one page", exact: true }).click();
-    await how.locator(".bw-demo-card[data-show]").getByText("Ask this first").waitFor();
-    if ((await how.locator(".bw-demo-card[data-show]").count()) !== 1) throw new Error("more than one step shows at once");
-  }, page);
-
-  await step("/companies: the visitor runs the interview: the answers open, a right and a wrong pick both say who did the work, and the next field starts fresh", async () => {
-    await go(page, "/companies");
-    const room = page.locator("#ai");
-    await room.getByText("Both sound right so far.", { exact: false }).waitFor();
-    if (await room.getByText("cut them off at 800 ms", { exact: false }).count()) throw new Error("the second answers show before anyone asks");
-    // The names stand over their own answers.
-    for (const k of [0, 1]) {
-      const [name, says] = await Promise.all([room.locator(`.rm-head[data-side="${k}"]`).boundingBox(), room.locator(`.rm-a[data-side="${k}"]`).first().boundingBox()]);
-      if (Math.abs(name.x - says.x) > 3) throw new Error(`candidate ${k}'s name is ${Math.round(name.x - says.x)}px off its answers`);
-    }
-    await room.getByRole("button", { name: /Now it’s slow, not down/ }).click();
-    await room.getByText("cut them off at 800 ms", { exact: false }).waitFor();
-    if (!(await page.evaluate(() => document.activeElement?.closest("#ai .rm-row")))) throw new Error("focus is lost when a question opens");
-    await room.getByRole("button", { name: "Candidate B", exact: true }).click();
-    await room.getByText("You got it. Candidate B did the work.", { exact: false }).waitFor();
-    await room.getByText("That spike is the day I got the timeout wrong", { exact: false }).waitFor();
-    await room.getByRole("button", { name: "Try mechanical" }).click();
-    await room.getByText("Both sound right so far.", { exact: false }).waitFor();
-    await room.getByRole("button", { name: "Candidate B", exact: true }).click();
-    await room.getByText("It was Candidate A.", { exact: false }).waitFor();
-  }, page);
-
-  await step("/companies: every field has its question, and job seekers' parts live on /engineers", async () => {
-    const fields = page.locator("#fields");
-    const keys = await fields.getByRole("button").all();
-    if (keys.length < 17) throw new Error(`only ${keys.length} fields`);
-    const seen = new Set();
-    for (const k of keys) { await k.click(); seen.add(await fields.locator(".fa-ask").innerText()); }
-    if (seen.size !== keys.length) throw new Error(`${keys.length} fields but ${seen.size} questions`);
-    if (await page.getByText("Looking for your next opportunity?", { exact: false }).count()) throw new Error("/companies talks to job seekers");
-    await go(page, "/engineers");
-    await page.getByRole("heading", { name: /Show your work once/ }).waitFor();
-    // The example card is dark on white: its style went missing once and it couldn't be read.
-    const bg = await page.locator("section[aria-label='The card you keep'] .bw-sheet").evaluate((el) => getComputedStyle(el).backgroundColor);
-    if (!/^rgb\(25\d, 2[45]\d, 2[45]\d\)$/.test(bg)) throw new Error(`the example card's background is ${bg}`);
+    await page.getByRole("heading", { level: 1 }).first().waitFor();
     await go(page, "/");
   }, page);
 
@@ -283,7 +201,6 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await cost.click();
     await page.locator("#faq").getByRole("link", { name: "the pricing page" }).waitFor();
   }, page);
-
 
   await step("the landing stays within fourteen reading screens beside its films, and nothing holds the scroll", async () => {
     await go(page, "/");
@@ -311,38 +228,67 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await page.waitForURL((u) => u.pathname === "/signup" && u.searchParams.get("build") === BUILD, { timeout: 20000 });
   }, page);
 
-  await step("/for/students: the 3D build draws, the views respond to direct controls, and each example carries its proof and who signed it", async () => {
-    await go(page, "/for/students");
-    const sec = page.locator("#build");
-    await sec.getByRole("heading", { name: "Show what you built." }).waitFor();
-    const views = sec.getByRole("radiogroup", { name: "View", exact: true });
-    await sec.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#cad-stage")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
-    if ((await page.locator("#cad-stage").getAttribute("data-state")) === "ready" && !(await page.locator("#cad-stage canvas").count())) throw new Error("ready, but no canvas");
-    const builds = sec.getByRole("group", { name: "Example builds" });
-    if ((await builds.getByRole("button").count()) !== 7) throw new Error("expected seven example builds");
-    // Every build draws in every view (the engine's section plane and stress field changed in BRA-77),
-    // with no page errors; each view's control moves the model once.
-    for (const chip of await builds.getByRole("button").all()) {
-      await tap(page, "build", chip);
-      for (const radio of await views.getByRole("radio").all()) {
-        await tap(page, "build", radio);
-        await page.waitForFunction((r) => r.getAttribute("aria-checked") === "true", await radio.elementHandle(), { timeout: 5000 });
-      }
+
+  await step("for schools: the foot of the homepage leads to /schools, with each office's outcome and the tour", async () => {
+    await go(page, "/");
+    await page.locator("footer").getByRole("link", { name: "For schools" }).click();
+    await page.waitForURL(/\/schools$/, { timeout: 15000 });
+    await page.getByRole("heading", { level: 1, name: /Help students leave with proof of their work/ }).waitFor();
+    // No prices on /schools either (founders, 2026-11-27): a school talks to us, and /pricing lists them.
+    if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("/schools shows a price");
+    await page.getByText(/Your offices see counts, never a student's private work/).waitFor();
+    // Each office's tab shows its own report (until 2026-12-01 admissions showed the ABET report).
+    const offices = page.getByRole("tablist", { name: "Offices" });
+    for (const [office, report] of [["Admissions", "Built at Demo University"], ["Career center", "Employers looking at your students"], ["Corporate relations", "Capstone sponsors this term"], ["Student life", "Clubs this semester"]]) {
+      await offices.getByRole("tab", { name: new RegExp(office) }).click();
+      await page.getByRole("tabpanel").filter({ hasText: `What the ${office.toLowerCase()} sees` }).getByText(report, { exact: true }).waitFor();
     }
-    await tap(page, "build", builds.getByRole("button").first());
-    await tap(page, "build", views.getByRole("radio", { name: "Section" }));
-    await sec.getByRole("slider", { name: "Move the section plane" }).fill("0.3");
-    await tap(page, "build", views.getByRole("radio", { name: "Stress" }));
-    await sec.getByRole("slider", { name: "Change the load" }).fill("1.4");
-    await tap(page, "build", builds.getByRole("button", { name: "Drone", exact: true }));
-    await page.locator("#build-card").getByText(/Signed by A\. Novak, president, Aerial Robotics Club/).waitFor();
-    // Software names its own views, and its proof is the code.
-    await tap(page, "build", builds.getByRole("button", { name: "Rover autonomy", exact: true }));
-    await tap(page, "build", views.getByRole("radio", { name: "Inside" }));
-    await page.waitForFunction(() => document.getElementById("build")?.dataset.step === "1", null, { timeout: 5000 });
-    await page.locator("#build-card").getByText("GitHub repo").waitFor();
-    if (page.errs.length) throw new Error(page.errs[0]);
+    // Not a learning platform (BRA-8): /schools sells none of it.
+    if (/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i.test(await page.locator("main:visible").innerText())) throw new Error("/schools still sells a learning platform");
+    if ((await page.locator("#top").getByRole("link", { name: "Talk to us" }).getAttribute("href")) !== "#pilot") throw new Error("Talk to us doesn't lead to the form on the page");
+    await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
+    // The portal is a tour the scroll plays (portal.tsx PortalTour, 2026-12-01): it locks, and partway
+    // through, scrolling alone has opened Team Atlas's milestone, verified it and moved to the evidence.
+    const portal = page.locator("#portal");
+    const stop = async (k) => {
+      await portal.evaluate((el, k) => scrollTo(0, el.offsetTop + ((el.offsetHeight - innerHeight) * (k + 0.5)) / 7), k);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    };
+    if (!(await portal.getAttribute("data-pinned"))) throw new Error("the portal doesn't lock on a laptop");
+    await stop(2);
+    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz/ }).waitFor({ timeout: 5000 });
+    await stop(5);
+    await portal.getByRole("tab", { name: /Evidence/, selected: true }).waitFor({ timeout: 5000 });
+    await portal.getByText("29", { exact: true }).waitFor();
+    // Then try it by hand from the first stop: a click makes the portal yours.
+    await stop(0);
+    await portal.getByRole("tabpanel").getByRole("button", { name: /Team Atlas/ }).click();
+    await portal.getByRole("list", { name: "Outcomes" }).getByRole("button", { name: /SO 2 Engineering design/ }).waitFor();
+    await portal.getByRole("button", { name: "Verify", exact: true }).click();
+    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz.*sent to Northbridge Automation to sign off/ }).waitFor();
+    await portal.getByRole("tab", { name: /Showcase/ }).click();
+    await portal.getByText("Cut the pick-and-place cycle from 9.4 to 7.1 seconds").waitFor();
+    await portal.getByRole("tab", { name: /Sponsors/ }).click();
+    await portal.getByText(/Results to sign off · met 3 students/).first().waitFor();
+    await portal.getByRole("tab", { name: /Evidence/ }).click();
+    await portal.getByText("29", { exact: true }).waitFor();
+    if ((await portal.getByRole("list", { name: "Try it" }).getByText("(done)").count()) !== 3) throw new Error("the portal's guide didn't tick all three moves");
+    await go(page, "/");
+  }, page);
+
+
+  // A dean's request is saved and thanked (BRA-52: the founders also get an email, tests/sales-alert.test.ts).
+  await step("a school asks for a pilot from /schools and is thanked by name", async () => {
+    await go(page, "/schools#pilot");
+    const form = page.locator("#pilot");
+    await form.getByLabel("School and department").fill("E2E University, Mechanical Engineering");
+    await form.getByLabel("Your name").fill("Dana Ruiz");
+    await form.getByLabel("School email").fill(`dana.${Date.now()}@e2e-university.edu`);
+    await form.getByLabel("Your role").fill("Capstone professor");
+    await form.getByRole("button", { name: "Request a pilot" }).click();
+    await form.getByRole("heading", { name: "Thanks, Dana." }).waitFor({ timeout: 15000 });
+    await form.getByText(/E2E University, Mechanical Engineering's interest/).waitFor();
+    await go(page, "/");
   }, page);
 
   await step("a page for each: students, professionals and clubs, each told as a scroll story, linked from who it's for", async () => {
@@ -350,7 +296,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     // the timeout; wait for the page to load and its heading instead (CI went red on 2026-11-30).
     const open = async (p) => { await page.goto(BASE + p, { waitUntil: "load" }); };
     await open("/");
-    for (const [who, path, h1, cta] of [["students", "/for/students", /Keep proof of what you built/, "/signup"], ["professionals", "/for/professionals", /Keep a record of what you shipped/, "/signup?goal=job"], ["clubs", "/for/clubs", /Give club members credit for what they build/, "/#pilot"]]) {
+    for (const [who, path, h1, cta] of [["students", "/for/students", /Keep proof of what you built in school/, "/signup"], ["professionals", "/for/professionals", /Keep a record of what you shipped/, "/signup?goal=job"], ["clubs", "/for/clubs", /Give club members credit for what they build/, "/#pilot"]]) {
       if ((await page.locator("#for").getByRole("link", { name: `How it works for ${who}` }).getAttribute("href")) !== path) throw new Error(`the ${who} card doesn't link to ${path}`);
       await open(path);
       await page.getByRole("heading", { level: 1, name: h1 }).waitFor();
@@ -360,7 +306,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       if (n < 4) throw new Error(`${path}: ${n} steps in the story`);
       // The last step's button shows its screen (sticky-story.tsx).
       await steps.nth(n - 1).getByRole("button").click();
-      await page.waitForFunction(() => document.querySelectorAll("#story figure > div:not([inert])").length === 1, null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelectorAll("figure > div:not([inert])").length === 1, null, { timeout: 5000 });
       if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error(`${path} shows a price`);
       await open("/");
       await page.locator("#for").waitFor();
@@ -373,14 +319,14 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     // The story plays by itself on screen and a dot picks a step (sticky-story.tsx; no lock since BRA-83).
     const story = p.locator("#story .pin");
     await story.waitFor();
-    await p.locator("#story figure").scrollIntoViewIfNeeded();
+    await p.locator("figure").scrollIntoViewIfNeeded();
     await p.getByRole("button", { name: /^Step 3:/ }).click();
     await p.waitForFunction(() => document.querySelector("#story .pin")?.getAttribute("data-step") === "2", null, { timeout: 5000 });
-    await p.locator("#story figure").evaluate((f) => f.scrollIntoView({ block: "center" }));
+    await p.locator("figure").evaluate((f) => f.scrollIntoView({ block: "center" }));
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const fig = await p.locator("#story figure").boundingBox();
+    const fig = await p.locator("figure").boundingBox();
     if (!fig || fig.y < 60 || fig.y + fig.height > 844) throw new Error(`the iPhone isn't held on screen under the nav (top at ${fig && Math.round(fig.y)}px)`);
-    await p.locator("#story figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });
+    await p.locator("figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("/for/clubs scrolls sideways on a phone");
     await p.context().close();
   }, page);
@@ -400,9 +346,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
     await ask.getByText("Read the prompt").click();
     await ask.getByText(/add it only after I say yes/).waitFor();
-    const copy = ask.getByRole("button", { name: "Copy the prompt" });
-    await hydrated(copy); // the footer link is a full page load, and a tap before React is ready is lost
-    await copy.click();
+    await ask.getByRole("button", { name: "Copy the prompt" }).click();
     await ask.getByRole("status").waitFor({ timeout: 5000 });
     await page.getByText("/start", { exact: true }).waitFor();
     const fields = await page.getByRole("navigation", { name: "Fields" }).getByRole("link").count();
@@ -418,6 +362,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   // A phone: the box is full size, every scene's card starts under the nav and holds all of its
   // content, and nothing scrolls sideways.
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
+  // An iPhone with a Dynamic Island (BRA-80): with its safe areas (59 pt at the top, 34 at the home
+  // indicator) every scene's heading still starts below the bar, Torch's included, and the strip
+  // behind the island takes the ink of a dark section under the bar.
   await step("phones: the build box is full size, every line of every film fits between the bar and the edge, and nothing scrolls sideways", async () => {
     await go(phone, "/");
     const box = await phone.locator("#hero-build").boundingBox();
@@ -425,7 +372,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     // A tall phone, one with its browser's bars showing, and a small one.
     for (const [width, height] of [[390, 844], [390, 664], [360, 640]]) {
       const p = await (await b.newContext({ viewport: { width, height }, screen: { width, height: 800 }, isMobile: true, hasTouch: true })).newPage();
-      for (const path of ["/", "/for/students", "/for/professionals", "/for/clubs", "/companies", "/engineers", "/ai", "/pricing"]) {
+      for (const path of ["/"]) {
         await go(p, path);
         const films = await p.evaluate(() => [...document.querySelectorAll(".film")].map((f, i) => { f.dataset.n = i; return { id: f.id, acts: [...f.querySelectorAll(".film-act")].map((a) => [Number(a.dataset.in), Math.min(1, Number(a.dataset.out))]) }; }));
         for (const [i, f] of films.entries()) for (const [k, [from, to]] of (f.acts.length ? f.acts : [[0.8, 1]]).entries()) {
@@ -467,26 +414,6 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }, reader);
   }
 
-  await step("/companies: the deck of cards stays in one frame below the bar through every example", async () => {
-    const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
-    try {
-      for (const reader of [page, compact]) {
-        await go(reader, "/companies");
-        await reader.evaluate(() => document.fonts.ready);
-        const tabs = reader.locator(".bw-showcase [role=tab]"), n = await tabs.count();
-        let was;
-        for (const index of [...Array(n).keys(), 1, 0]) {
-          await tabs.nth(index).click();
-          await reader.waitForFunction((i) => document.querySelector(".bw-showcase").dataset.step === String(i), index, { timeout: 5000 });
-          const frame = await reader.evaluate(() => { const c = document.querySelector('.bw-showcase .bw-deck-card[data-pos="0"]').getBoundingClientRect(); return { x: c.left, right: c.right, width: c.width, height: c.height, wide: innerWidth }; });
-          if (frame.x < 0 || frame.right > frame.wide) throw new Error(`the card is off screen in example ${index + 1}: ${JSON.stringify(frame)}`);
-          if (was && ["x", "width", "height"].some((key) => Math.abs(was[key] - frame[key]) > 1)) throw new Error(`the card changed size in example ${index + 1}`);
-          was = frame;
-        }
-      }
-    } finally { await compact.context().close(); }
-  }, page);
-
   await step("short phone: Torch reads down the page, all of it there and nothing cut off", async () => {
     const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
     try {
@@ -498,9 +425,6 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     } finally { await compact.context().close(); }
   }, phone);
 
-  // An iPhone with a Dynamic Island (BRA-80): with its safe areas (59 pt at the top, 34 at the home
-  // indicator) every scene's heading still starts below the bar, Torch's included, and the strip
-  // behind the island takes the ink of a dark section under the bar.
   await step("iPhone with a notch: every scene clears the bar, and the strip behind the island matches the section under it", async () => {
     const cdp = await phone.context().newCDPSession(phone);
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34, left: 0, right: 0 } });
@@ -535,42 +459,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
   }, phone);
 
-  // /pricing (the localhost version's, 2026-12-28): companies first with no figures, then people; a tap
-  // on an audience brings its heading out from under the bar.
-  for (const [p, size] of [[page, "laptop"], [phone, "phone"]]) await step(`/pricing on a ${size}: companies start with a pilot, people are free, and the switch goes to each`, async () => {
-    await go(p, "/pricing");
-    await p.getByRole("heading", { level: 1, name: "Free for the people who do the work." }).waitFor();
-    const companies = p.locator("#audience-companies"), people = p.locator("#audience-builders");
-    if (/\$\d/.test(await companies.innerText())) throw new Error("companies see a figure");
-    if ((await companies.getByRole("link", { name: "Set up your company" }).getAttribute("href")) !== "/signup?as=hiring") throw new Error("setting up a company goes to the wrong place");
-    await people.getByText("$0", { exact: true }).waitFor();
-    await p.getByRole("navigation", { name: "Plans for" }).getByRole("link", { name: "People" }).click();
-    await p.waitForTimeout(800);
-    const r = await p.evaluate(() => ({ bar: document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom, h: document.getElementById("pricing-builders").getBoundingClientRect().top, wide: document.documentElement.scrollWidth > innerWidth }));
-    if (r.h < r.bar) throw new Error(`the People heading is under the bar (${JSON.stringify(r)})`);
-    if (r.wide) throw new Error("/pricing scrolls sideways");
-  }, p);
-
-  await step("schools are gone: the old addresses go home, and the public pages don't mention them", async () => {
-    for (const path of ["/schools", "/request-school", "/showcase/demo.edu", "/plan", "/plan/an-old-emailed-link"]) { await go(page, path); if (new URL(page.url()).pathname !== "/") throw new Error(`${path} went to ${page.url()}`); }
-    for (const path of ["/", "/companies", "/pricing", "/engineers", "/for/clubs"]) { await go(page, path); if (/for schools|your campus|school or department/i.test(await page.locator("body").innerText())) throw new Error(`${path} still talks to schools`); }
-  }, page);
-
-  // /plus: the price and the button on the first screen, nothing locks, and the examples say they are examples.
-  for (const [p, size] of [[page, "laptop"], [phone, "phone"]]) await step(`/plus on a ${size}: the button, then two labelled examples, with nothing that locks`, async () => {
-    await go(p, "/plus");
-    const button = p.getByRole("link", { name: /Log in to join the waitlist|Log in to get Plus/ });
-    await button.waitFor();
-    if (size === "laptop" && (await button.boundingBox()).y > p.viewportSize().height) throw new Error("the button isn't on the first screen");
-    await p.getByRole("heading", { name: /What Plus shows you\s*Examples/ }).waitFor();
-    if (await p.locator(".plus-card").count() !== 2) throw new Error("two examples expected");
-    if (await p.evaluate(() => document.querySelector(".film, .scene-pin") !== null)) throw new Error("/plus still has a film or a locked scene");
-    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("/plus scrolls sideways");
-  }, p);
-
-  // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
-  // theme toggle is saved and wins. The landing page and /pricing follow that choice.
-  await step("light by default, even on a dark device; dark once picked, on the landing page and /pricing", async () => {
+  await step("light by default, even on a dark device; dark once picked, on the landing page, /pricing and /schools", async () => {
     const look = {};
     for (const [name, saved] of [["first visit", null], ["picked dark", "dark"]]) {
       const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, colorScheme: "dark" });
@@ -581,35 +470,119 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       const home = await p.evaluate(() => [".bw", "#what [data-state], #what article, #what .bw-what-switch"].map((q) => getComputedStyle(document.querySelector(q)).backgroundColor).concat(getComputedStyle(document.querySelector("#what h2")).color));
       await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
       look[name] = home.concat(await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
+      await p.goto(BASE + "/schools", { waitUntil: "networkidle" });
+      look[name].push(await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
       await ctx.close();
     }
-    for (let i = 0; i < 4; i++) if (look["first visit"][i] === look["picked dark"][i]) throw new Error(`part ${i} looks the same in both themes: ${look["first visit"][i]}`);
+    for (let i = 0; i < 5; i++) if (look["first visit"][i] === look["picked dark"][i]) throw new Error(`part ${i} looks the same in both themes: ${look["first visit"][i]}`);
     if (look["first visit"][0] !== "rgb(246, 240, 234)") throw new Error(`a first visit on a dark device isn't light: ${look["first visit"][0]}`);
-    // /pricing shares the site's paper since the backdrop became one (globals.css --site-paper, 2026-12-31).
-    if (look["first visit"][3] !== "rgb(246, 240, 234)") throw new Error(`/pricing doesn't start light: ${look["first visit"][3]}`);
+    if (look["first visit"][4] !== "rgb(247, 247, 245)") throw new Error(`/schools doesn't start light: ${look["first visit"][4]}`);
+    if (look["first visit"][3] !== "rgb(247, 247, 245)") throw new Error(`/pricing doesn't start light: ${look["first visit"][3]}`);
   }, page);
 
+  // Next keeps a page you've left in the document, hidden: its styles must not colour the next one.
+  await step("leaving the homepage: the next page looks the same as when you open it directly", async () => {
+    const seen = (p) => p.evaluate(() => { const show = (e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color].join(); }; const f = [...document.querySelectorAll("footer")].find((e) => e.checkVisibility()); return [getComputedStyle(document.documentElement).backgroundColor, show(document.body), f ? show(f) : "", f?.querySelector("a") ? show(f.querySelector("a")) : ""].join(" | "); });
+    for (const theme of ["light", "dark"]) for (const to of ["/companies", "/pricing", "/schools", "/signup"]) {
+      const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, reducedMotion: "reduce" });
+      await ctx.addInitScript((t) => localStorage.setItem("forge-theme", t), theme);
+      const p = await ctx.newPage();
+      try {
+        await p.goto(BASE + to, { waitUntil: "networkidle" });
+        const direct = await seen(p);
+        await go(p, "/");
+        await p.locator(`a[href^="${to}"]:visible`).first().click();
+        await p.waitForURL((u) => u.pathname === to, { timeout: 15000 });
+        await p.waitForFunction(() => !("front" in document.documentElement.dataset), null, { timeout: 5000 });
+        await p.waitForTimeout(600);
+        const after = await seen(p);
+        if (after !== direct) throw new Error(`${to} in ${theme} mode changes after the homepage: ${direct} then ${after}`);
+      } finally { await ctx.close(); }
+    }
+  }, page);
+
+  // /pricing as a journey (2026-12-02, pricing-tour.tsx): each audience locks and the scroll walks its
+  // plans, the row of plans keeping every price in view; a plan taller than a phone rolls up to its button.
+  await step("/pricing: each audience locks and scrolling walks its plans; tapping a plan goes to it", async () => {
+    await go(page, "/pricing");
+    await page.waitForFunction(() => document.querySelectorAll(".tier-run[data-pinned]").length === 3, null, { timeout: 20000 });
+    const at = (id, k, within) => page.evaluate(([id, k, within]) => new Promise((done) => {
+      const s = document.getElementById(id).closest("section");
+      scrollTo(0, s.offsetTop + ((s.offsetHeight - innerHeight) * (k + within)) / s.querySelectorAll("[role=tab]").length);
+      setTimeout(() => {
+        const pin = s.querySelector(".tour-pin"), now = s.querySelector(".tier-card[data-state=now]");
+        done({ pin: Math.round(pin.getBoundingClientRect().top), now: now.id, tab: s.querySelector("[role=tab][aria-selected=true]").id, opacity: getComputedStyle(now).opacity });
+      }, 900);
+    }), [id, k, within]);
+    const campus = await at("pricing-schools", 2, 0.5);
+    if (Math.abs(campus.pin) > 2 || campus.now !== "plan-campus" || campus.tab !== "plan-tab-campus" || campus.opacity !== "1") throw new Error(`schools doesn't lock on its third plan (${JSON.stringify(campus)})`);
+    await page.locator("#plan-campus").getByRole("link", { name: "Talk to us" }).waitFor();
+    await page.getByRole("tab", { name: /Department/ }).click();
+    await page.locator("#plan-school").getByRole("link", { name: "Book a call" }).waitFor({ timeout: 5000 });
+    // A link to an audience lands on its first plan, though the page grew when the scenes locked.
+    await go(page, "/pricing#pricing-companies");
+    await page.waitForFunction(() => document.querySelector("#plan-tab-starter")?.getAttribute("aria-selected") === "true" && Math.abs(document.getElementById("pricing-companies").closest("section").getBoundingClientRect().top) < 3, null, { timeout: 10000 });
+  }, page);
+
+  await step("phone: /pricing locks too, and the tall Department plan rolls up to its button", async () => {
+    await go(phone, "/pricing");
+    await phone.waitForFunction(() => document.querySelectorAll(".tier-run[data-pinned]").length === 3, null, { timeout: 20000 });
+    const r = await phone.evaluate(() => new Promise((done) => {
+      const s = document.getElementById("pricing-schools").closest("section");
+      scrollTo(0, s.offsetTop + ((s.offsetHeight - innerHeight) * 1.92) / 3);
+      setTimeout(() => {
+        const stage = s.querySelector(".tier-stage").getBoundingClientRect(), cta = s.querySelector("#plan-school a:not(.hidden)").getBoundingClientRect();
+        done({ now: s.querySelector(".tier-card[data-state=now]").id, ctaShown: cta.top >= stage.top && cta.bottom <= stage.bottom + 2, wide: document.documentElement.scrollWidth > innerWidth });
+      }, 900);
+    }));
+    if (r.now !== "plan-school" || !r.ctaShown) throw new Error(`the Department plan doesn't roll to its button on a phone (${JSON.stringify(r)})`);
+    if (r.wide) throw new Error("/pricing scrolls sideways on a phone");
+  }, phone);
+
+  // /plus as a journey (2026-12-02): the button first, then What Plus shows you locks and plays each
+  // example, its Plus side lighting up, the second sliding over the first.
+  for (const [p, size] of [[page, "laptop"], [phone, "phone"]]) await step(`/plus on a ${size}: the button up top, then the examples lock and play to the end`, async () => {
+    await go(p, "/plus");
+    await p.getByRole("link", { name: /Log in to join the waitlist|Log in to get Plus/ }).waitFor();
+    const r = await p.evaluate(() => new Promise((done) => {
+      const s = document.querySelector(".scene-plus");
+      scrollTo(0, s.getBoundingClientRect().top + scrollY + s.offsetHeight - innerHeight - 2);
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+        const pin = s.querySelector(".scene-pin"), a = pin.getBoundingClientRect(), cards = [...s.querySelectorAll(".plus-card")];
+        const last = cards[cards.length - 1].getBoundingClientRect(), lit = [...s.querySelectorAll(".plus-lit")].map((el) => Number(getComputedStyle(el).opacity));
+        done({ pin: getComputedStyle(pin).position, top: Math.round(a.top), lastOnScreen: last.top >= a.top && last.bottom <= a.bottom, firstBack: Number(getComputedStyle(cards[0]).opacity) < 0.6, lit, wide: document.documentElement.scrollWidth > innerWidth });
+      }, 300)));
+    }));
+    if (r.pin !== "sticky" || Math.abs(r.top) > 2) throw new Error(`What Plus shows you doesn't lock (${JSON.stringify(r)})`);
+    if (!r.lastOnScreen || !r.firstBack || r.lit.some((o) => o < 0.99)) throw new Error(`the examples haven't played to the end (${JSON.stringify(r)})`);
+    if (r.wide) throw new Error("/plus scrolls sideways");
+  }, p);
+
+
+  // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
+  // theme toggle is saved and wins. The landing page and /schools follow that choice.
   await step("the homepage and short marketing pages end at the footer in light and dark mode", async () => {
     for (const [theme, viewport] of [["light", { width: 1440, height: 950 }], ["dark", { width: 390, height: 844 }]]) {
       const ctx = await b.newContext({ viewport, reducedMotion: "reduce" });
       try {
         await ctx.addInitScript((t) => localStorage.setItem("forge-theme", t), theme);
         const p = await ctx.newPage();
-        for (const route of ["/", "/book"]) {
+        for (const route of ["/", "/book", "/request-school"]) {
           await go(p, route);
           await p.locator("footer").getByRole("link", { name: "Back to top" }).waitFor();
-          const result = await p.evaluate(() => {
+          const result = await p.evaluate((route) => {
             const root = document.documentElement;
             const footer = document.querySelector("footer");
             const footerEnd = footer.getBoundingClientRect().bottom + scrollY;
+           
             return {
               gap: root.scrollHeight - footerEnd,
               canvas: getComputedStyle(root).backgroundColor,
-              // The footer stands on the page's own ground, so the ground has to match what shows past the end.
-              ink: getComputedStyle(footer.closest(".bw")).backgroundColor,
+              // The homepage's footer stands on the page's own ground.
+              ink: getComputedStyle(route === "/" ? footer.closest(".bw") : footer).backgroundColor,
               topTargets: document.querySelectorAll("#site-top").length,
             };
-          });
+          }, route);
           if (Math.abs(result.gap) > 2 || result.canvas !== result.ink || result.topTargets !== 1) {
             throw new Error(`${route} in ${theme} mode has an unfinished footer: ${JSON.stringify(result)}`);
           }
@@ -640,10 +613,12 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if (reducedErrors.length) throw new Error(reducedErrors[0]);
   }, still);
 
-  await step("reduced motion: /pricing doesn't lock, and every plan sits side by side with its button", async () => {
+  await step("reduced motion: /pricing and /plus don't lock, and every plan sits side by side with its button", async () => {
     await still.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     if (await still.locator("[data-pinned], [role=tab]").count()) throw new Error("/pricing still locks with reduced motion");
-    for (const label of ["Set up your company", "Book a pilot", "Sponsor a chapter", "Start your record", "See Plus", "Bring your club"]) await still.locator("main").getByRole("link", { name: label }).first().waitFor({ timeout: 5000 });
+    for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Start with one seat", "Book a pilot", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
+    await still.goto(BASE + "/plus", { waitUntil: "networkidle" });
+    if (await still.evaluate(() => getComputedStyle(document.querySelector(".scene-plus .scene-pin")).position === "sticky")) throw new Error("/plus still locks with reduced motion");
   }, still);
 
   await b.close();

@@ -154,11 +154,11 @@ These need a founder: keys, providers and production data never change from a se
 - [ ] Resend: the domain is verified, and `RESEND_API_KEY` and `FORGE_EMAIL_FROM` are set in Vercel
   (Production). Check by asking a founder's school or work address to sign a milestone, and confirm
   the email arrives.
-- [ ] Supabase SMTP uses Resend. Paste in the #97 email templates (`docs/accounts.md`, steps 6 and 7), so
+- [ ] Supabase SMTP uses Resend. Paste in the #97 email templates (`docs/sign-in-and-restore.md`, steps 6 and 7), so
   confirmation emails carry the 6-digit code.
 
 **Sign-in.**
-- [ ] Google, GitHub and LinkedIn are switched on in Supabase (`docs/accounts.md`, "Sign in with Google,
+- [ ] Google, GitHub and LinkedIn are switched on in Supabase (`docs/sign-in-and-restore.md`, "Sign in with Google,
   GitHub and LinkedIn"). The buttons appear by themselves within five minutes.
 - [ ] One-click connect for assistants: in Supabase → Authentication → OAuth Server, turn it on, set the
   Authorization Path to `/oauth/consent`, and allow dynamic OAuth apps (`docs/mcp-workflows.md`, "How

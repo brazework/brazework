@@ -1,20 +1,20 @@
 import { BW_FONTS } from "@/components/home/fonts";
-import { Pilot } from "@/components/home/closing";
-import { ClosingFilm } from "@/components/home/closing-film";
-import { AgentsScene } from "@/components/home/agents-scene";
-import { ForgeFilm } from "@/components/home/forge-film";
-import { KindsScene } from "@/components/home/kinds-scene";
-import { ReplyScene } from "@/components/home/reply-scene";
-import { SawScene } from "@/components/home/saw-scene";
-import { HomeNav } from "@/components/home/nav";
-import { Faq, HomeFooter, People } from "@/components/home/quiet";
-import { What } from "@/components/home/what";
+import { Pilot } from "@/components/front-page/pilot";
+import { ClosingFilm } from "@/components/front-page/closing-film";
+import { ForgeFilm } from "@/components/front-page/forge-film";
+import { KindsScene } from "@/components/front-page/kinds-scene";
+import { ReplyScene } from "@/components/front-page/reply-scene";
+import { SawScene } from "@/components/front-page/saw-scene";
+import { HomeNav } from "@/components/front-page/nav";
+import { Faq, HomeFooter, People } from "@/components/front-page/quiet";
+import { What } from "@/components/front-page/what";
 import { WorksWith } from "@/components/home/works-with";
 import { LegacyLinks } from "@/components/landing/legacy-links";
-import { Torch } from "@/components/landing/torch";
+import { Torch } from "@/components/front-page/torch";
 import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
 import { ThemeChrome } from "@/components/theme-chrome";
-import "@/components/home/home.css";
+import { Ground } from "@/components/front-page/ground";
+import "@/components/front-page/front-page.css";
 
 // The homepage, as one journey (2026-12-29). It opens on the pain (applying and hearing
 // nothing) and a film the scroll plays (forge-film.tsx): pieces in the
@@ -27,7 +27,8 @@ import "@/components/home/home.css";
 
 export default function Landing() {
   return (
-    <div id="site-top" className={`bw ${BW_FONTS} flex min-h-dvh flex-col`}>
+    <div id="site-top" className={`front bw ${BW_FONTS} flex min-h-dvh flex-col`}>
+      <Ground />
       <LegacyLinks />
       <HomeNav home />
       <ThemeChrome landing />
@@ -37,7 +38,6 @@ export default function Landing() {
         <ReplyScene />
         <What />
         <KindsScene />
-        <AgentsScene />
         <WorksWith />
         <Torch />
         <SawScene />
