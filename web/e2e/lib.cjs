@@ -106,6 +106,6 @@ async function saved(page) { await page.locator(".st-note").getByText(/saved|on|
 // A 3D part turns only once it's asked for (Josh, 2026-12-31): its file button opens the viewer. Nothing to click = already open.
 async function openModel(scope) {
   const b = scope.getByRole("button", { name: /\.(stl|step|stp|glb|gltf|3mf|obj)\b/i }).first();
-  if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click(); }
+  if (await b.count()) await b.click();
 }
 module.exports = { openModel, saved, toSignup, openTools, openEdit, BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };

@@ -11,6 +11,8 @@ import type { createClient } from "@/lib/supabase/server";
 type DB = Awaited<ReturnType<typeof createClient>>;
 const API = "https://boards-api.greenhouse.io/v1/boards";
 const get = async (path: string) => {
+  // A board's name and a job's number, nothing else, so the request can only ever go to that board.
+  if (!/^[a-z0-9][a-z0-9_-]{0,80}\/jobs(\/\d{1,12})?$/i.test(path)) throw new Error("board name");
   const res = await fetch(`${API}/${path}`, { signal: AbortSignal.timeout(12_000) });
   if (!res.ok) throw new Error(`board ${res.status}`);
   return res.json() as Promise<unknown>;

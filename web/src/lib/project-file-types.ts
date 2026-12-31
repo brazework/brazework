@@ -57,8 +57,9 @@ export function githubRepo(url: string): string | null {
   try {
     const u = new URL(url);
     if (!/^(www\.)?github\.com$/i.test(u.hostname)) return null;
-    const [owner, repo] = u.pathname.split("/").filter(Boolean);
-    return owner && repo ? `${owner}/${repo.replace(/\.git$/, "")}` : null;
+    const [owner, repo = ""] = u.pathname.split("/").filter(Boolean), name = repo.replace(/\.git$/, "");
+    // Only what GitHub itself allows in a name, so the pair can go straight into an API path.
+    return owner && name && /^[\w.-]+$/.test(owner) && /^[\w.-]+$/.test(name) ? `${owner}/${name}` : null;
   } catch {
     return null;
   }

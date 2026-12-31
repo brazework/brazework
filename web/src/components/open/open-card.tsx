@@ -28,7 +28,9 @@ export function OpenCard({ p }: { p: OpenProject }) {
   );
 }
 
-const fromOf = (p: OpenProject) => (p.source.href.includes("github.com") ? "GitHub" : p.source.href.includes("nasa.gov") ? "NASA" : new URL(p.source.href).hostname.replace(/^www\./, ""));
+const hostOf = (href: string) => { try { return new URL(href).hostname.toLowerCase(); } catch { return ""; } };
+const isHost = (host: string, site: string) => host === site || host.endsWith(`.${site}`);
+const fromOf = (p: OpenProject) => { const h = hostOf(p.source.href); return isHost(h, "github.com") ? "GitHub" : isHost(h, "nasa.gov") ? "NASA" : h.replace(/^www\./, ""); };
 /** "NASA image, public domain" is "Public domain" once the source is named beside it. */
 const licenceOf = (p: OpenProject) => { const x = p.licence.name.split(", ").at(-1)!; return x[0].toUpperCase() + x.slice(1); };
 

@@ -94,7 +94,9 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
     setError(""); setUploading(true);
     try {
       const item = await uploadMedia(file, userId, { maxSide: 2000 });
-      set({ photo: mediaUrl(item.path), proof: "photo" });
+      const url = mediaUrl(item.path);
+      // Only a picture from our own media bucket is ever shown here.
+      set({ photo: /^(https:\/\/|\/)/.test(url) && !/^\/\//.test(url) ? url : "", proof: "photo" });
     } catch (e) {
       setError(e instanceof UploadError ? e.message : "That didn't upload. Try again, or add a link instead.");
     } finally { setUploading(false); }

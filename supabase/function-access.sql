@@ -27,6 +27,8 @@
 --   founding_places_left                              landing page; returns only a count of places left
 --   public_club_report, public_proof, network_page,   public pages and the health check
 --   public_stats
+--   vouch_via, vouch_torch_check (torch-via.sql,      signers answer by emailed link; keyed on the link's hash
+--   torch-checks.sql), mcp_take (mcp-allowance.sql)    only; mcp_take counts a run against a token's day
 --   mcp_token, mcp_me, mcp_my_clubs, mcp_events,      /api/mcp calls these with the anon key; each one
 --   mcp_my_projects, mcp_search, mcp_notifications,   needs the hash of a member's personal token
 --   mcp_post_update, mcp_log_milestone,

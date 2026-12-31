@@ -69,7 +69,11 @@ export function readNotebook(text: string): { words: string; code: string; pictu
  *  sandboxed with no access to this site (components/work/peek.tsx). */
 export const sealedPage = (html: string) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width">${html.replace(/<!doctype[^>]*>/i, "")}`;
 /** Whether a page has anything to see before its script runs. */
-export const showsStill = (html: string) => html.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().length > 40;
+export const showsStill = (html: string) => {
+  let t = html, was = "";
+  while (t !== was) { was = t; t = t.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, ""); }
+  return t.replace(/\s+/g, " ").trim().length > 40;
+};
 
 /** A long or structured paste is a thing of its own, not a sentence: what file it becomes, or null to leave it as words. */
 export function pasted(text: string): { name: string; ai?: true } | null {

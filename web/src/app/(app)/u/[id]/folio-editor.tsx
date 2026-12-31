@@ -17,6 +17,7 @@ export function FolioEditor({ start, projects, results, first, last, site }: { s
   const set = (x: Partial<Arranged>) => setA((v) => ({ ...v, ...x }));
   const show = () => { setA(start); setNote(""); setPubNote(""); box.current?.showModal(); };
   // "Add a job or team" on the page itself opens this with one ready to fill in.
+  const [importing, setImporting] = useState(false), [pasted, setPasted] = useState(""), [reading, setReading] = useState(""), [importNote, setImportNote] = useState("");
   useEffect(() => {
     const open = (e: Event) => {
       const kind = (e as CustomEvent<Entry["kind"]>).detail, id = crypto.randomUUID();
@@ -29,7 +30,6 @@ export function FolioEditor({ start, projects, results, first, last, site }: { s
     return () => { window.removeEventListener(ADD_ENTRY, open); window.removeEventListener(IMPORT_ENTRIES, openImport); };
   }, [start]);
   // Bring in from LinkedIn or a résumé: pasted text, or a PDF read here, sorted by Torch into entries the member checks and saves.
-  const [importing, setImporting] = useState(false), [pasted, setPasted] = useState(""), [reading, setReading] = useState(""), [importNote, setImportNote] = useState("");
   const bringIn = (text: string) => go(async () => {
     setImportNote(""); const r = await importEntries(text);
     if (!r.ok || !r.entries) return setImportNote(r.message);

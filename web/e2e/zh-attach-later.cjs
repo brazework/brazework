@@ -36,7 +36,7 @@ const LATE = `https://docs.google.com/document/d/late-${Date.now() % 100000}`;
       // Under the update itself, after a reload: the model can be opened from there.
       await go(ben, "/projects/p1");
       await ben.locator("article", { hasText: NOTE }).first().waitFor({ timeout: 20000 });
-      await openModel(ben.locator("article", { hasText: NOTE }).first());
+      await openModel(ben.locator("ol > li", { has: ben.locator("article", { hasText: NOTE }) }).first());
       await ben.locator("[data-model-viewer]").first().waitFor({ timeout: 20000 });
     }, ben);
 

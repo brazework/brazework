@@ -26,10 +26,10 @@ const SHOTS: Shot[] = [
   { at: 1, x: 0.2, y: -0.03, zoom: 1.06, turn: 2.5, tilt: 1.24, heat: 0.03 },
 ];
 const PHONE: Shot[] = [
-  { at: 0, x: 0, y: 0.47, zoom: 0.92 },
-  { at: 0.1, x: 0, y: 0.38, zoom: 0.88 },
-  { at: 0.18, x: 0, y: -0.17, zoom: 0.78 },
-  { at: 0.4, x: 0, y: -0.17, zoom: 0.78 },
+  { at: 0, x: 0, y: 0.31, zoom: 0.84, explode: 0.35 },
+  { at: 0.1, x: 0, y: 0.27, zoom: 0.84, explode: 0.25 },
+  { at: 0.18, x: 0, y: -0.17, zoom: 0.78, explode: 0 },
+  { at: 0.4, x: 0, y: -0.17, zoom: 0.78, explode: 0 },
   { at: 0.47, x: 0, y: -0.25, zoom: 1.02 },
   { at: 0.74, x: 0, y: -0.25, zoom: 1.02 },
   { at: 0.8, x: 0, y: -0.2, zoom: 0.8 },

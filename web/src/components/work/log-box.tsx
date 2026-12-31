@@ -130,7 +130,7 @@ export function LogBox({ projects, files, start, title, extra, onSaved }: { proj
       </div>
       {some && held.length > 0 && !msg && !onlyMe && <p className="ab-note">Only add what&apos;s yours to show. Leave out anything your school or employer keeps private.</p>}
       {msg && <p role="alert" className="ab-msg">{msg}</p>}
-      <AnimatePresence>{done && <motion.p role="status" className="ab-done" initial={calm ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><Check aria-hidden="true" /> <span>Added to <Link href={`/projects/${done.id}`} onClick={onSaved}>{done.title}</Link>.{done.result && " That sounds like a result."}</span> <Link href={`/projects/${done.id}?ask=1#milestones`} onClick={onSaved}>Ask someone who saw it to sign <ArrowRight aria-hidden="true" /></Link></motion.p>}</AnimatePresence>
+      <AnimatePresence>{done && <motion.p role="status" className="ab-done" initial={calm ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><Check aria-hidden="true" /> <span>Added to <Link href={`/projects/${encodeURIComponent(done.id)}`} onClick={onSaved}>{done.title}</Link>.{done.result && " That sounds like a result."}</span> <Link href={`/projects/${encodeURIComponent(done.id)}?ask=1#milestones`} onClick={onSaved}>Ask someone who saw it to sign <ArrowRight aria-hidden="true" /></Link></motion.p>}</AnimatePresence>
       {over && <div className="ab-drop" aria-hidden="true">Drop it here</div>}
     </form>
   );

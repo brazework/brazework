@@ -23,5 +23,5 @@ begin
     update public.milestones set via = 'Torch' where id::text = p_id and owner_id = auth.uid() and via is null and created_at > now() - interval '5 minutes';
   end if;
 end $$;
-revoke execute on function public.mark_drafted_with_torch(text, text) from public;
+revoke execute on function public.mark_drafted_with_torch(text, text) from anon, public;
 grant execute on function public.mark_drafted_with_torch(text, text) to authenticated;
