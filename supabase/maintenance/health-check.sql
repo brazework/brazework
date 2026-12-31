@@ -128,7 +128,8 @@ from (values
   (123, 'unsigned-shown', to_regprocedure('public.unsigned_shown_ready()') is not null),
   (124, 'signing-rate', to_regprocedure('public.admin_signing_rate()') is not null and to_regprocedure('public.signing_rate_ready()') is not null),
   (125, 'unsigned-reminder', to_regprocedure('public.unsigned_reminder_recipients(uuid,integer)') is not null and to_regprocedure('public.unsigned_reminder_ready()') is not null),
-  (126, 'work-checks', to_regprocedure('public.work_checks_ready()') is not null)
+  (126, 'work-checks', to_regprocedure('public.work_checks_ready()') is not null),
+  (127, 'torch-interviews', to_regprocedure('public.torch_interviews_ready()') is not null and to_regprocedure('public.send_role_invite(uuid,text)') is not null)
 ) as s(step, file, present)
 order by step;
 
