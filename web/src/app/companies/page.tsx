@@ -50,10 +50,10 @@ export default function CompaniesPage() {
         <PageHero hid="companies-h" kicker="Brazework for hiring teams" title={<>Know they really did the work.</>}
           lead="Send an applicant one link. In about five minutes they show a real project, someone who saw them build it can vouch, and Torch checks it. You get a clear report before you spend an interview on it."
           actions={<>
-            <Link href="/book?kind=talent" className="bw-btn">Run a pilot <ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <Link href="/book?kind=talent" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="/companies/sample" className="bw-btn bw-btn-ghost">See a sample report</Link>
           </>}
-          note="Free for applicants. Pilots start with one open role, and the founders run the first checks with you." />
+          note="Free for applicants. Your first three checks are free; after that, $250 covers every applicant for that role." />
 
         <section aria-labelledby="why-h" className="bw-paper py-16 md:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
@@ -126,9 +126,9 @@ export default function CompaniesPage() {
         <section id="pilot" aria-labelledby="pilot-h" className="border-t border-line bg-surface-2/60 py-16 md:py-24">
           <div className="mx-auto max-w-3xl px-5 text-center sm:px-6">
             <h2 id="pilot-h" className="bw-h2 mx-auto max-w-[20ch]">Try it on one open role</h2>
-            <p className="mx-auto mt-4 max-w-[36rem] text-lg leading-relaxed text-muted">We check your next 20 applicants for one role over 30 days. You see how many interviews it saves and whether it catches anyone. A founder replies within a day.</p>
+            <p className="mx-auto mt-4 max-w-[36rem] text-lg leading-relaxed text-muted">Your first three checks are free. After that, $250 covers every applicant for that role, and $1,000 a role has Brazework find the people and introduce you. A founder replies within a day.</p>
             <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <Link href="/book?kind=talent" className="bw-btn">Run a pilot <ArrowRight className="size-4" aria-hidden="true" /></Link>
+              <Link href="/book?kind=talent" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link>
               <Link href="/companies/sample" className="bw-btn bw-btn-ghost">See a sample report</Link>
             </div>
           </div>

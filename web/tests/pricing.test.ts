@@ -14,9 +14,11 @@ test("every audience has two or three tiers and exactly one primary call to acti
   }
 });
 
-test("schools come first, students and clubs never pay, Plus is for other builders, and every /book link is a kind the database accepts", () => {
-  // The school is the customer (docs/strategy.md, 2026-11-26).
-  assert.deepEqual(AUDIENCES.map((a) => a.id), ["schools", "builders", "companies"]);
+test("companies come first, students and clubs never pay, Plus is for anyone who wants more, and every /book link is a kind the database accepts", () => {
+  // Companies first, with the offer in figures (settled 2026-12-31, reversible).
+  assert.deepEqual(AUDIENCES.map((a) => a.id), ["companies", "builders", "schools"]);
+  assert.equal(TIERS.find((t) => t.id === "checks")!.price, "3 free, then $250 a role");
+  assert.equal(TIERS.find((t) => t.id === "talent")!.price, "$1,000 a role");
   // Builders: Free and Clubs cost nothing; Plus is the one paid card, for builders who aren't students.
   for (const t of tiersFor("builders").filter((t) => t.id !== "plus")) assert.match(t.price, /^(\$0|Free)$/, t.id);
   assert.deepEqual(tiersFor("builders").map((t) => t.id), ["free", "plus", "clubs"]);
@@ -37,7 +39,7 @@ test("the record is free; the paid tier isn't called Pro and its prices come fro
   assert.notEqual(PLUS.name.toLowerCase(), "pro", "Pro means pro verification");
   for (const t of TIERS) assert.ok(!/\bpro\b/i.test(t.name), t.name);
   assert.ok(!/\bpro\b/i.test(PLUS_TIER.name));
-  assert.ok(PLUS_TIER.price.includes(String(PLUS.everyoneYear)) && PLUS_TIER.note.includes(`$${PLUS.everyone}/mo`));
+  assert.ok(PLUS_TIER.price.includes(`$${PLUS.everyone}/mo`) && PLUS_TIER.note.includes(String(PLUS.everyoneYear)));
 });
 
 test("schools pay by department or campus and by faculty seat, never per club, chapter or student", async () => {
@@ -105,7 +107,7 @@ test("Plus leads with the review packet, says plainly it's free during launch, a
   const plus = PLUS_TIER;
   assert.match(plus.points[1], /review packet/i, "the packet is the first thing Plus adds");
   assert.match(plus.points[1], /free for everyone during launch/, "it's a Plus preview today, and says so");
-  assert.ok(plus.price.includes(`$${PLUS.everyoneYear}`), plus.price);
+  assert.ok(plus.price.includes(`$${PLUS.everyone}`) && plus.note.includes(`$${PLUS.everyoneYear}`), plus.price);
   assert.ok(PLUS.everyoneYear < PLUS.everyone * 12, "a year costs less than twelve months");
   // Torch: a daily allowance, more with Plus, and nothing to buy on top.
   assert.ok(plus.points.some((p) => /Torch: \d+ a day \(Free has \d+\)\. Nothing to buy or top up/.test(p)));
@@ -115,8 +117,8 @@ test("Plus leads with the review packet, says plainly it's free during launch, a
 test("company search excludes sponsorships and service fees never reduce club or prize funds", async () => {
   const { SPONSORSHIP } = await import("@/lib/pricing");
   const talent = TIERS.find((t) => t.id === "talent")!;
-  assert.equal(talent.price, "$15,000");
-  assert.match(talent.note, /2 search and messaging seats/);
+  assert.equal(talent.price, "$1,000 a role");
+  assert.match(talent.note, /finds the people/);
   assert.ok(talent.points.some((p) => /sponsorships.*separately/i.test(p)));
   assert.doesNotMatch(talent.points.join(" "), /two chapters sponsored/i);
   assert.equal(SPONSORSHIP.serviceFee, 500);

@@ -2,4 +2,4 @@
 export const PAIN = "Applying and hearing nothing?";
 export const FIX = "Send proof they can check.";
 /** What people get today, and nothing that isn't here yet. */
-export const HOME_LINE = "Your work, signed by the people who saw it. Torch, your agent, writes it up and asks them to sign.";
+export const HOME_LINE = "Your work, signed by the people who saw it. Torch, your career engine, writes it up and asks them to sign.";

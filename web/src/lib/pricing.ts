@@ -50,7 +50,7 @@ export const TALENT = { plan: 15000, planSeats: 2, starter: 4800 };
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 // What Plus will add but doesn't yet. Every page that lists Plus marks these "coming soon", so nobody
 // pays for something that isn't built. Move an item out of this list when it ships.
-export const PLUS_SOON = ["Your own profile link", "A PDF portfolio of your signed work", "More AI drafts from your tools"];
+export const PLUS_SOON = ["A PDF portfolio of your signed work", "More AI drafts from your tools"];
 
 export type Audience = "schools" | "builders" | "companies";
 export type Tier = {
@@ -59,13 +59,12 @@ export type Tier = {
   short?: string; // the plan's name in /pricing's row of plans on a phone, where the full one won't fit
 };
 
-// Schools first (the realignment of 2026-11-26, docs/strategy.md): the school is the customer;
-// students, clubs and signers never pay; companies come second. Builders who aren't students can add
-// Plus (on the list since 2026-11-26).
+// Companies first (settled 2026-12-31, reversible): three work checks free, then $250 for the rest of that role, $1,000 when
+// Brazework finds the people. Students, clubs and signers never pay; Plus is $12 a month for anyone who wants more.
 export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
+  { id: "companies", label: "Companies", line: "Know they really did the work. Three checks free, then $250 a role." },
+  { id: "builders", label: "Builders", line: "Free, always, for students and clubs. Plus for anyone who wants more." },
   { id: "schools", label: "Schools", line: "A portal for your faculty and offices. Never per student or per club." },
-  { id: "builders", label: "Builders", line: "Free, always, for students and clubs. Plus for professionals and independent builders." },
-  { id: "companies", label: "Companies", line: "Find students by work their faculty and clubs signed." },
 ];
 
 // What a school gets that's built today, and what's being built with the pilot schools. Every card
@@ -102,8 +101,8 @@ export const TIERS: Tier[] = [
     cta: { label: "Start your record", href: "/signup" },
   },
   {
-    id: "plus", audience: "builders", name: PLUS.name, price: `$${PLUS.everyoneYear}/yr`,
-    note: `For professionals and independent builders, or $${PLUS.everyone}/mo. Students never pay. Join the waitlist while paid plans are being set up.`,
+    id: "plus", audience: "builders", name: PLUS.name, price: `$${PLUS.everyone}/mo`,
+    note: `For anyone who wants more, or $${PLUS.everyoneYear} a year. Students never pay to keep a record or get signed. Join the waitlist while paid plans are being set up.`,
     points: [
       "Everything in Free",
       // Free while it's a Plus preview (lib/plans.ts), and the card says so: one word there changes both.
@@ -120,14 +119,14 @@ export const TIERS: Tier[] = [
     cta: { label: "Bring your club", href: "/#pilot" },
   },
   {
-    id: "starter", audience: "companies", name: "Starter", price: usd(TALENT.starter), note: "Per year, for 1 search and messaging seat",
-    points: ["Search students by signed work, field, school and class year", "Message them in their Requests", "For a smaller or local employer"],
-    cta: { label: "Start with one seat", href: "/book?kind=talent" },
+    id: "checks", audience: "companies", name: "Work checks", short: "Checks", price: "3 free, then $250 a role", note: "Three checks on us for your first role. After that, $250 covers every applicant for a role.", featured: true,
+    points: ["Send an applicant one link: they show a real project, someone who saw it vouches, and Torch checks it", "A clear report before you spend an interview on it", "Free for applicants, who keep their own card", "Only your company's admins can open its reports"],
+    cta: { label: "Set up your company", href: "/book?kind=talent" },
   },
   {
-    id: "talent", audience: "companies", name: "Find builders", price: usd(TALENT.plan), note: `Per year, for ${TALENT.planSeats} search and messaging seats`, featured: true,
-    points: ["Search students by signed work, field, school and class year", "Message them in their Requests", "Chapter sponsorships and challenges are priced separately", "They see that you looked, so it starts warm"],
-    cta: { label: "Book a pilot", href: "/book?kind=talent" },
+    id: "talent", audience: "companies", name: "We find them", short: "Find", price: "$1,000 a role", note: "Say what you're working on. Brazework finds the people whose signed work fits and introduces you; the checks are included.",
+    points: ["Search members by signed work, field, school and class year", "Message them in their Requests", "Chapter sponsorships and challenges are priced separately", "They see that you looked, so it starts warm"],
+    cta: { label: "Tell us what you're working on", href: "/book?kind=talent" },
   },
   {
     id: "sponsor", audience: "companies", name: "Sponsor a chapter or a challenge", short: "Sponsor", price: usd(SPONSORSHIP.chapter), note: `Per chapter, per semester. All of it goes to the club. Plus a separate ${usd(SPONSORSHIP.serviceFee)} service fee: ${usd(SPONSORSHIP.chapter + SPONSORSHIP.serviceFee)} total.`,

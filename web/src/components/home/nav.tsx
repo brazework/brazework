@@ -11,9 +11,9 @@ import { cn } from "@/lib/forge";
 // ink scenes (data-tone="ink") and dark over the paper ones, and the braid's colours fill under it as
 // you read. The rail on wide screens marks each chapter of the page; the one you're in is lit.
 const LINKS = [
+  { href: "/companies", label: "For companies" },
   { href: "#build", label: "The work" },
   { href: "#how", label: "How it works" },
-  { href: "/companies", label: "For companies" },
   { href: "/schools", label: "For schools" },
   { href: "/pricing", label: "Pricing" },
 ];
