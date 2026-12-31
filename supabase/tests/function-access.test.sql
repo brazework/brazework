@@ -39,7 +39,10 @@ insert into allowed values
   -- A school's public showcase (school-showcase.sql, step 116): public, signed work only, for an official school.
   ('public_school_showcase'),
   -- A class project's plan, signed by its professor by link (class-signoffs.sql, step 119): the link is the proof.
-  ('class_plan_preview'), ('answer_class_plan');
+  ('class_plan_preview'), ('answer_class_plan'),
+  -- A signer confirms an engineer's claim by link, and a shared record opens by its private link
+  -- (engineer-record.sql, step 127): the link is the proof; a revoked or expired one shows nothing.
+  ('claim_preview'), ('sign_claim'), ('claim_changes'), ('open_share_link');
 
 select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as extra from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
