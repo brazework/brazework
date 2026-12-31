@@ -24,6 +24,9 @@ grant select on public.torch_checks to authenticated;
 drop policy if exists "read torch checks" on public.torch_checks;
 create policy "read torch checks" on public.torch_checks for select to authenticated
   using (exists (select 1 from public.milestones m where m.id = milestone_id));
+-- Members only, like every table signed-in accounts can read (members-only.sql).
+drop policy if exists "members only" on public.torch_checks;
+create policy "members only" on public.torch_checks as restrictive for select to authenticated using ((select public.is_member()));
 
 -- Only the owner asks, on their own milestone that isn't revoked or disputed; once per change of the milestone's
 -- words or evidence, and a few times a day.

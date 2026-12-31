@@ -24,9 +24,9 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, cara);
   await step("he turns it on, and they see the signed result behind the need", async () => {
     await go(ben, "/opportunities");
-    const on = ben.getByRole("switch", { name: "Let companies find you" });
+    const on = ben.getByRole("switch", { name: /Let companies/ }); // "Let companies' agents find you" since Torch became the agent (2026-12-31)
     await hydrated(on); await on.click();
-    await ben.getByText("Companies can find you").waitFor({ timeout: 15000 });
+    await ben.getByText("Torch is carrying your signed work").waitFor({ timeout: 15000 });
     for (let i = 0; i < 20 && psql("select count(*) from public.match_settings where findable") !== "1"; i++) await ben.waitForTimeout(250);
     await go(cara, "/employers/matches");
     await row.getByRole("link", { name: "Flight computer passed vibration test" }).waitFor({ timeout: 30000 });

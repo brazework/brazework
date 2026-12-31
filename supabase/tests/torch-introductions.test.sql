@@ -77,3 +77,4 @@ select t.ok(public.intro_follow_ups() = 0, 'and is never chased');
 select t.as_('cara'); set local role authenticated;
 select t.refused($$ select public.ask_match(t.g('need2')::uuid, current_setting('t.ben')::uuid, 'Please?', array['ti-ok']) $$, 'P0001', 'or asked again');
 rollback;
+\echo 'torch-introductions tests: all passed'
