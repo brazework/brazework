@@ -40,7 +40,7 @@ export const STUDENT = MAYA;
 export const EXAMPLES: Example[] = [
   {
     id: "arm", chip: "Robot arm", kind: "class", where: "ME 482 Robotics · Fall 2026", name: "Benchtop cobot arm",
-    milestone: "Cut the pick-and-place cycle from 9.4 to 7.1 seconds", proof: "cycle-test-500-runs.csv", model: "cobot-arm.step",
+    milestone: "Made our robot arm 2.3 seconds faster per part", proof: "cycle-test-500-runs.csv", model: "cobot-arm.step",
     signer: "Prof. Dana Ruiz", role: "ME 482, Fall 2026", callouts: { j2: "J2 · 38 N·m peak", elbow: "Harmonic drive · 100:1", grip: "±0.05 mm · 3 kg" },
     team: [{ name: MAYA, part: "Trajectory planning" }, { name: "Noah Feld", part: "Gripper, end effector" }, { name: "Tara Singh", part: "Cycle tests" }],
     search: "robotics, motion planning, verified", major: "Mechanical Engineering", outcome: "1 · Solving complex problems",

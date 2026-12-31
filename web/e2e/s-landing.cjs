@@ -1,10 +1,10 @@
-// The landing page (redesign 2026-12): Brazework's own line told as a journey, engineering-led for
-// the first schools. Signed out, on a laptop and a phone: what you type in the hero goes with you to
-// sign-up; Build it, the 3D build with its views and proof; Prove it, the person who saw it approves
-// it by typing their name and it becomes their signature; Own it, every kind of work on one record;
-// Torch on the iPhone; who it's for; the band for schools and /schools; why it counts; the pilot
-// form; the page always scrolls and the numbered visuals change by tap (BRA-118); the reading layout stays within fourteen
-// screens outside the extra distance for animations; light first; with reduced motion, nothing plays by itself or waits on an animation.
+// The landing pages (the scroll films, 2026-12-29): one piece of work told as a journey the scroll plays, on a
+// laptop and a phone, signed out. What you type in the hero goes with you to sign-up; Build it, Prove it, Own
+// it; any kind of work; Torch, the agent; the opportunity it answers; who saw it; who it's for; the pilot
+// form. The page always scrolls: a film's stage stays in view while its track passes, and never holds the scroll
+// itself (BRA-118). Every line of every film fits its screen, on short phones too. The reading layout stays within
+// fourteen screens outside the films' own distance; light first; with reduced motion nothing plays or pins and
+// every word is there. The 3D build people turn, cut and load (home/build-scene.tsx) is on /for/students.
 const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
 // The page keeps loading (the 3D stage, the iPhone), so lib.cjs's go() (which waits for network
 // idle) timed out on CI now and then (2026-11-30). Here, wait for the page's load event, then for
@@ -24,20 +24,29 @@ async function within(page, id, p) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
-// The page always scrolls (BRA-118): a scene never locks, and its step changes by a tap (or by
-// itself on a laptop). Bring the scene into view, pick the step, and check it isn't pinned.
-async function scrollStep(page, selector, index, count) {
-  const scene = page.locator(selector);
-  await scene.scrollIntoViewIfNeeded();
-  const pick = selector === "#build"
-    ? scene.getByRole("radiogroup", { name: "View", exact: true }).getByRole("radio").nth(index)
-    : scene.getByRole("group", { name: "Scene steps" }).first().getByRole("button", { name: new RegExp(`^Step ${index + 1} of ${count}\\b`) });
-  await pick.scrollIntoViewIfNeeded();
-  await pick.click();
-  await page.waitForFunction(([selector, index]) => document.querySelector(selector)?.getAttribute("data-step") === String(index), [selector, index], { timeout: 5000 });
-  const pinned = await scene.evaluate((el) => [el, el.firstElementChild].some((x) => x && getComputedStyle(x).position === "sticky"));
-  if (pinned) throw new Error(`${selector} still pins to the scroll`);
+// Put a film (components/film) at a share of the way through, and let what the scroll plays settle.
+async function filmAt(page, id, p) {
+  await page.evaluate(([id, p]) => {
+    const f = document.getElementById(id), r = f.getBoundingClientRect();
+    scrollTo({ top: r.top + scrollY + (r.height - innerHeight) * p, behavior: "instant" });
+  }, [id, p]);
+  await page.waitForTimeout(700);
+  await settled(page);
 }
+// GitHub's machines draw the 3D in software, a few frames a second, so a fixed wait can end mid-move.
+// Settled means: five frames in a row in which nothing the scroll plays has changed.
+const settled = (page) => page.evaluate(() => new Promise((ok, no) => {
+  const end = performance.now() + 20000;
+  const look = () => [...document.querySelectorAll(".film :is([data-in],[data-fill],[data-on])")].map((n) => `${n.style.opacity}${n.style.transform}${n.style.getPropertyValue("--p")}${n.hasAttribute("data-lit")}`).join();
+  let was = look(), same = 0;
+  const frame = () => {
+    const is = look(); same = is === was ? same + 1 : 0; was = is;
+    if (same >= 5) ok(); else if (performance.now() > end) no(new Error("the film never settles")); else requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}));
+// The lines of a film a reader can see and use right now.
+const onNow = (page, id) => page.locator(`#${id} .film-act`).evaluateAll((acts) => acts.map((a, i) => (Number(getComputedStyle(a).opacity) > 0.9 && !a.inert ? i : -1)).filter((i) => i >= 0));
 
 // Bring the section entrance into view before clicking its original controls.
 async function tap(page, id, loc) {
@@ -56,12 +65,13 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   page.errs = []; page.on("pageerror", (e) => page.errs.push(e.message));
   const BUILD = "Thrust stand calibrated to 0.4 percent";
 
-  await step("hero: Build it, Prove it, Own it, and what you type goes with you to sign-up", async () => {
+  await step("hero: it opens on the pain and the fix, and what you type goes with you to sign-up", async () => {
     await go(page, "/");
-    await page.getByRole("heading", { level: 1, name: /Build it\. Prove it\.\s*Own it\./ }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Applying and hearing nothing?" }).waitFor();
+    await page.locator("#top").getByText("Send proof they can check.", { exact: true }).waitFor();
     // Not a learning platform (founders, 2026-11-29, BRA-8): no courses, grades, quizzes or attendance anywhere on the page.
     if (await page.locator("main").getByText(LEARNING).count()) throw new Error("the landing page still sells a learning platform");
-    await page.locator("#top").getByText("Example work and people").waitFor();
+    await page.locator("#top").getByText("Example work, people and answers").waitFor();
     const box = page.locator("#hero-build");
     await hydrated(box);
     await box.fill(BUILD);
@@ -69,27 +79,294 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await page.waitForURL((u) => u.pathname === "/signup" && u.searchParams.get("build") === BUILD, { timeout: 20000 });
   }, page);
 
-  await step("the page runs Build it, Prove it, Own it, then Torch, who it's for, schools, why it counts, questions, the pilot and the end", async () => {
+  await step("what Brazework is: three steps for people who build, and one press shows the same for companies", async () => {
     await go(page, "/");
-    const order = await page.locator("main > section, main > .bw-scroll-track > section").evaluateAll((els) => els.map((el) => el.id));
-    if (order.join(",") !== "top,with,build,how,work,torch,for,schools,compare,faq,pilot,start") throw new Error(`the page runs ${order.join(", ")}`);
+    const what = page.locator("#what");
+    await what.getByRole("heading", { name: "What is Brazework?" }).waitFor();
+    for (const h of ["Save what you built", "Someone who saw it signs", "Share one link"]) await what.getByRole("heading", { name: h }).waitFor();
+    if ((await what.getByRole("link", { name: "Start your record" }).getAttribute("href")) !== "/signup") throw new Error("the first step doesn't lead to sign-up");
+    // The cards are the visitor's: their work and a name show up signed, and the work goes along to sign-up.
+    const box = what.getByLabel("What did you build?");
+    await hydrated(box);
+    await box.fill(BUILD);
+    await what.getByLabel("Type a name to sign it").fill("Ada Park");
+    await what.getByText("Signed by Ada Park").waitFor();
+    if ((await what.getByText(BUILD, { exact: true }).count()) < 2) throw new Error("the typed work doesn't show on the other cards");
+    if (new URL(await what.getByRole("link", { name: "Start your record" }).getAttribute("href"), BASE).searchParams.get("build") !== BUILD) throw new Error("the typed work doesn't go along to sign-up");
+    await what.getByRole("button", { name: "I’m hiring" }).click();
+    await what.getByText("Now it’s slow, not down. What changes?").waitFor();
+    await what.getByRole("button", { name: "Mechanical", exact: true }).click();
+    await what.getByText("Where did the crack begin, and how could you tell?").waitFor();
+    for (const h of ["Send candidates one link", "Torch asks about their work", "Walk in knowing what to ask"]) await what.getByRole("heading", { name: h }).waitFor();
+    if ((await what.getByRole("link", { name: "See it for companies" }).getAttribute("href")) !== "/companies") throw new Error("companies aren't led to /companies");
   }, page);
 
-  await step("Build it: the 3D build draws, the views also respond to direct controls, and each example carries its proof and who signed it", async () => {
+  await step("the page runs the film, the page you send, what it is, any work, Torch, opportunities, who saw it, who it's for, questions, the pilot and the end", async () => {
+    await go(page, "/");
+    const order = await page.locator("main section[id], main .film[id]").evaluateAll((els) => els.filter((el) => !el.parentElement.closest("section[id], .film[id]")).map((el) => el.id));
+    if (order.join(",") !== "top,reply,what,kinds,with,torch,opportunities,compare,for,faq,pilot,finale") throw new Error(`the page runs ${order.join(", ")}`);
+  }, page);
+
+  await step("the film: the 3D draws, the scroll plays Build it, Prove it and Own it one at a time, and what isn't on screen can't be reached", async () => {
+    await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#top .film-canvas")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
+    if ((await page.locator("#top .film-canvas").getAttribute("data-state")) === "ready" && !(await page.locator("#top .film-canvas canvas").count())) throw new Error("ready, but no canvas");
+    for (const [p, n, h] of [[0, 0, "Applying and hearing nothing?"], [0.245, 1, "Build it."], [0.45, 2, "Prove it."], [0.95, 3, "Own it."]]) {
+      await filmAt(page, "top", p);
+      const on = await onNow(page, "top");
+      if (on.join() !== String(n)) throw new Error(`at ${p} the acts showing are ${on.join() || "none"}, not ${n}`);
+      const says = (await page.locator("#top .film-act").nth(n).locator("h1, h2").innerText()).replace(/\s+/g, " ");
+      if (says !== h) throw new Error(`at ${p} it says ${says}`);
+    }
+    // The bar's own links land on the right line.
+    for (const [id, n] of [["build", 1], ["how", 2], ["work", 3]]) {
+      await page.evaluate((id) => { document.documentElement.style.scrollBehavior = "auto"; location.hash = ""; location.hash = id; }, id);
+      await page.waitForTimeout(900);
+      await settled(page);
+      if ((await onNow(page, "top")).join() !== String(n)) throw new Error(`#${id} lands on ${(await onNow(page, "top")).join() || "nothing"}`);
+    }
+    if (page.errs.length) throw new Error(page.errs[0]);
+  }, page);
+
+  await step("Prove it: the name writes itself as you scroll, and only then does it say Signed", async () => {
+    const pen = () => page.locator("#top .ff-sheet").evaluate((f) => ({ p: Number(getComputedStyle(f.querySelector(".ff-pen")).getPropertyValue("--p")), lit: f.querySelector(".ff-stamp").hasAttribute("data-lit") }));
+    await filmAt(page, "top", 0.362);
+    const before = await pen();
+    if (before.p > 0.05 || before.lit) throw new Error(`it's signed before anyone signs (${JSON.stringify(before)})`);
+    await filmAt(page, "top", 0.457);
+    const after = await pen();
+    if (after.p < 0.99 || !after.lit) throw new Error(`it isn't signed at the end (${JSON.stringify(after)})`);
+    for (const t of ["Prof. Dana Ruiz", "Robotics professor"]) await page.locator("#top .ff-sheet").getByText(t, { exact: true }).waitFor();
+  }, page);
+
+  await step("Own it: ask the example record, every answer names who signed, and what nobody signed gets no answer", async () => {
+    await filmAt(page, "top", 0.95);
+    const ask = page.locator("#top").getByRole("group", { name: "Ask this example record" }), answer = page.locator("#top .ff-answer");
+    // The scroll asks them itself, one after another.
+    for (const [p, a] of [[0.55, /Ask it one/], [0.65, /Dana Ruiz/], [0.76, /J\. Park/], [0.95, /Nothing signed shows that yet/]]) {
+      await filmAt(page, "top", p);
+      await page.waitForFunction((src) => new RegExp(src).test(document.querySelector("#top .ff-answer").innerText), a.source, { timeout: 4000 });
+    }
+    for (const [q, a] of [["Can she make a machine faster?", /Signed by Prof\. Dana Ruiz/], ["Has she worked with a team?", /Signed by J\. Park/], ["Has she run a budget?", /Nothing signed shows that yet\..*never guesses/s]]) {
+      await ask.getByRole("button", { name: q }).click();
+      await page.waitForFunction(([src, f]) => new RegExp(src, f).test(document.querySelector("#top .ff-answer").innerText), [a.source, a.flags], { timeout: 4000 });
+    }
+    if (await answer.getByText(/Signed by/).count()) throw new Error("an answer nothing shows still names a signer");
+  }, page);
+
+  await step("the page you send: five applications with no reply, then one signed page a team can answer, and no promise of one", async () => {
+    const sec = page.locator("#reply"), lit = (s) => sec.locator(s).evaluate((e) => e.hasAttribute("data-lit"));
+    await filmAt(page, "reply", 0.34);
+    if ((await onNow(page, "reply")).join() !== "0") throw new Error("the applications aren't showing");
+    if ((await sec.locator(".rp-sent li").evaluateAll((els) => els.filter((e) => /No reply/.test(e.innerText) && Number(getComputedStyle(e.lastElementChild).opacity) > 0.95).length)) !== 5) throw new Error("expected five with no reply");
+    await filmAt(page, "reply", 0.58);
+    if ((await onNow(page, "reply")).join() !== "1") throw new Error("the page to send isn't showing");
+    if ((await lit(".ff-stamp")) || (await lit(".rp-yes"))) throw new Error("it's answered before it's signed");
+    await filmAt(page, "reply", 1);
+    if (!(await lit(".ff-stamp")) || !(await lit(".rp-yes"))) throw new Error("it never gets signed and answered");
+    await sec.getByText("Nobody can promise you a reply.", { exact: false }).waitFor();
+  }, page);
+
+  await step("opportunities: what they ask for beside the signed work that shows it, the gap said plainly, and nothing sent until you send it", async () => {
+    await filmAt(page, "opportunities", 0.97);
+    const sec = page.locator("#opportunities");
+    await sec.getByRole("heading", { name: "Pick an opportunity. Your work answers it." }).waitFor();
+    if ((await sec.locator("li").count()) !== 3 || (await sec.locator("li[data-open]").count()) !== 1) throw new Error("expected three needs, one of them open");
+    await sec.locator("li[data-open]").getByText(/Nothing signed shows this yet/).waitFor();
+    const unseen = await sec.locator("[data-in]").evaluateAll((els) => els.filter((e) => Number(getComputedStyle(e).opacity) < 0.95).length);
+    if (unseen) throw new Error(`${unseen} parts haven't arrived by the end`);
+    await sec.getByText("Nothing is sent until you send it.", { exact: false }).waitFor();
+    // The same six sign-up asks about. Picking one changes what they ask for, the note and who writes back.
+    const goals = sec.getByRole("group", { name: /Pick an opportunity/ }).getByRole("button");
+    if ((await goals.allInnerTexts()).join() !== "An internship,A job,A research lab,Grad school,A competition,Funding") throw new Error("the opportunities aren't sign-up's six: " + (await goals.allInnerTexts()).join());
+    const seen = new Set();
+    for (let i = 0; i < 6; i++) {
+      await goals.nth(i).click();
+      const board = await sec.locator(".os-board").innerText(), note = await sec.locator(".film-typed").innerText();
+      if (note !== (await sec.locator(".film-typed").getAttribute("data-words"))) throw new Error("the note doesn't match the opportunity: " + note);
+      if ((await sec.locator("li[data-open]").count()) !== 1) throw new Error("the gap isn't said plainly");
+      seen.add(board + note);
+    }
+    if (seen.size !== 6) throw new Error("two opportunities show the same thing");
+    await goals.first().click();
+  }, page);
+
+  await step("any kind of work: eight signed examples, and the scroll brings the last one into view", async () => {
+    const sec = page.locator("#kinds");
+    if ((await sec.locator(".ks-sheet").count()) !== 8) throw new Error("expected eight kinds of work");
+    if (await sec.locator(".ks-sheet").evaluateAll((els) => els.some((e) => !/Signed by/.test(e.innerText)))) throw new Error("a kind of work has no signer");
+    await filmAt(page, "kinds", 1);
+    const last = await sec.locator(".ks-sheet").last().boundingBox();
+    if (last.x < 0 || last.x + last.width > 1440) throw new Error(`the last sheet is off screen (${Math.round(last.x)})`);
+  }, page);
+
+  await step("who saw it: a résumé, LinkedIn and Brazework in three lines, lit in turn, and how they work together", async () => {
+    const sec = page.locator("#compare");
+    const lit = () => sec.locator("h2 > span").evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).getPropertyValue("--p"))));
+    if ((await sec.locator("h2").innerText()).replace(/\s+/g, " ").trim() !== "A résumé says it. LinkedIn repeats it. Brazework proves it.") throw new Error("the three lines changed");
+    await filmAt(page, "compare", 0.27);
+    const early = await lit();
+    if (early[0] < 0.95 || early[2] > 0.05) throw new Error(`the lines don't light in turn (${early})`);
+    await filmAt(page, "compare", 1);
+    if ((await lit()).some((x) => x < 0.99)) throw new Error("the lines aren't all lit at the end");
+    await sec.getByText(/Someone who saw the work signs it.*Put the link on LinkedIn or your résumé/).waitFor();
+    // Beside the LMS, never against it (BRA-8).
+    if (await sec.getByText(/Blackboard|Canvas/).count()) throw new Error("the comparison pits Brazework against an LMS");
+  }, page);
+
+  await step("Torch: your work goes in, it finds the proof, gets it signed and goes after an opportunity", async () => {
+    const torch = page.locator("#torch");
+    for (const [p, h] of [[0.02, "Meet Torch, your agent."], [0.38, "It finds the proof."], [0.66, "It gets it signed."], [0.8, "It goes after the opportunity."]]) {
+      await filmAt(page, "torch", p);
+      const on = await onNow(page, "torch"), says = on.length === 1 ? (await torch.locator(".film-act").nth(on[0]).locator("h2, h3").innerText()).replace(/\s+/g, " ") : on.join();
+      if (says !== h) throw new Error(`at ${p} it says ${says || "nothing"}, not ${h}`);
+    }
+    await filmAt(page, "torch", 0.66);
+    if (!(await torch.locator(".ff-stamp[data-lit]").count())) throw new Error("the written result never says Signed");
+    // The scroll asks it things one after another, and so can the visitor.
+    for (const [p, a] of [[0.8, /Acme Robotics/], [0.85, /inspects in one pass/], [0.91, /wrote the ask/], [0.98, /Cut robot arm cycle time/]]) {
+      await filmAt(page, "torch", p);
+      await page.waitForFunction((src) => new RegExp(src).test(document.querySelector("#torch .ff-answer").innerText), a.source, { timeout: 4000 });
+    }
+    await torch.getByRole("button", { name: "Build my résumé" }).click();
+    await torch.getByText(/Signed by Prof\. Dana Ruiz/).waitFor();
+    if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
+  }, page);
+
+  await step("who it's for: students, professionals and clubs, each with where to start; companies get a line", async () => {
+    const sec = page.locator("#for");
+    for (const h of ["Students", "Professionals", "Clubs"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
+    // Professionals start from the "Next job" goal, so sign-up and the app begin where they are.
+    if ((await sec.getByRole("link", { name: /Start as a professional/ }).getAttribute("href")) !== "/signup?goal=job") throw new Error("the professionals card doesn't start sign-up for work");
+    await sec.getByRole("link", { name: /Bring your club/ }).click();
+    await page.locator("#pilot").getByRole("heading", { name: /Bring your club or team/ }).waitFor();
+    if ((await page.locator("#pilot").getByRole("button", { name: "Club", pressed: true }).count()) !== 1) throw new Error("the form doesn't start on Club");
+    await go(page, "/");
+    await page.locator("#for").getByRole("link", { name: /Know what to ask every candidate/ }).click();
+    await page.waitForURL(/\/companies$/, { timeout: 15000 });
+    await page.getByRole("heading", { level: 1, name: "Know what to ask." }).waitFor();
+    await go(page, "/");
+  }, page);
+
+  await step("who it's for: companies see a question to ask, and can press for another", async () => {
+    const ask = page.locator("#for .bw-hire-q");
+    const first = await ask.innerText();
+    await page.locator("#for").getByRole("button", { name: "Show another" }).click();
+    await page.waitForFunction((was) => document.querySelector("#for .bw-hire-q")?.textContent !== was, first, { timeout: 5000 });
+  }, page);
+
+  await step("/companies opens on its film: two that look the same, one with nothing in it; then a card to flip through and each step of an interview", async () => {
+    await go(page, "/companies");
+    const top = page.locator("#top");
+    if ((await top.getByRole("link").first().getAttribute("href")) !== "/signup?as=hiring") throw new Error("the first button doesn't set up a company");
+    for (const [p, h] of [[0, "Know what to ask."], [0.42, "Two résumés. The same robot arm."], [0.66, "So take the work apart."], [1, "Now you know where to dig."]]) {
+      await filmAt(page, "top", p);
+      const on = await onNow(page, "top");
+      const says = on.length === 1 ? (await top.locator(".film-act").nth(on[0]).locator(".film-h").innerText()).replace(/\s+/g, " ") : `${on.length} lines`;
+      if (says !== h) throw new Error(`at ${p} it says ${says}`);
+    }
+    await top.getByText("Torch never scores anyone.", { exact: false }).waitFor();
+    const tab = page.getByRole("tablist", { name: "Kinds of work" }).getByRole("tab", { name: "Mechanical" });
+    await hydrated(tab);
+    await tab.click();
+    await page.waitForFunction(() => document.querySelector(".bw-showcase [role=tab][aria-selected=true]")?.textContent?.includes("Mechanical"));
+    if ((await page.locator(".bw-showcase article:not([inert])").count()) !== 1) throw new Error("more than one card shows at once");
+    const how = page.locator("#how");
+    await how.getByRole("button", { name: "Your engineer gets one page", exact: true }).click();
+    await how.locator(".bw-demo-card[data-show]").getByText("Ask this first").waitFor();
+    if ((await how.locator(".bw-demo-card[data-show]").count()) !== 1) throw new Error("more than one step shows at once");
+  }, page);
+
+  await step("/companies: the visitor runs the interview: the answers open, a right and a wrong pick both say who did the work, and the next field starts fresh", async () => {
+    await go(page, "/companies");
+    const room = page.locator("#ai");
+    await room.getByText("Both sound right so far.", { exact: false }).waitFor();
+    if (await room.getByText("cut them off at 800 ms", { exact: false }).count()) throw new Error("the second answers show before anyone asks");
+    // The names stand over their own answers.
+    for (const k of [0, 1]) {
+      const [name, says] = await Promise.all([room.locator(`.rm-head[data-side="${k}"]`).boundingBox(), room.locator(`.rm-a[data-side="${k}"]`).first().boundingBox()]);
+      if (Math.abs(name.x - says.x) > 3) throw new Error(`candidate ${k}'s name is ${Math.round(name.x - says.x)}px off its answers`);
+    }
+    await room.getByRole("button", { name: /Now it’s slow, not down/ }).click();
+    await room.getByText("cut them off at 800 ms", { exact: false }).waitFor();
+    if (!(await page.evaluate(() => document.activeElement?.closest("#ai .rm-row")))) throw new Error("focus is lost when a question opens");
+    await room.getByRole("button", { name: "Candidate B", exact: true }).click();
+    await room.getByText("You got it. Candidate B did the work.", { exact: false }).waitFor();
+    await room.getByText("That spike is the day I got the timeout wrong", { exact: false }).waitFor();
+    await room.getByRole("button", { name: "Try mechanical" }).click();
+    await room.getByText("Both sound right so far.", { exact: false }).waitFor();
+    await room.getByRole("button", { name: "Candidate B", exact: true }).click();
+    await room.getByText("It was Candidate A.", { exact: false }).waitFor();
+  }, page);
+
+  await step("/companies: every field has its question, and job seekers' parts live on /engineers", async () => {
+    const fields = page.locator("#fields");
+    const keys = await fields.getByRole("button").all();
+    if (keys.length < 17) throw new Error(`only ${keys.length} fields`);
+    const seen = new Set();
+    for (const k of keys) { await k.click(); seen.add(await fields.locator(".fa-ask").innerText()); }
+    if (seen.size !== keys.length) throw new Error(`${keys.length} fields but ${seen.size} questions`);
+    if (await page.getByText("Looking for your next opportunity?", { exact: false }).count()) throw new Error("/companies talks to job seekers");
+    await go(page, "/engineers");
+    await page.getByRole("heading", { name: /Show your work once/ }).waitFor();
+    // The example card is dark on white: its style went missing once and it couldn't be read.
+    const bg = await page.locator("section[aria-label='The card you keep'] .bw-sheet").evaluate((el) => getComputedStyle(el).backgroundColor);
+    if (!/^rgb\(25\d, 2[45]\d, 2[45]\d\)$/.test(bg)) throw new Error(`the example card's background is ${bg}`);
+    await go(page, "/");
+  }, page);
+
+  await step("plain answers: someone who already works finds theirs, and the answers open and close", async () => {
+    const sec = page.locator("#faq");
+    const q = sec.getByText("I already have a job. Is this for me?", { exact: true });
+    await q.click();
+    await sec.getByText(/coworker, manager or client signs it/).waitFor();
+    await sec.getByText("What does Torch do?", { exact: true }).click();
+    await sec.getByText(/only a person can sign/).waitFor();
+  }, page);
+
+  await step("no prices on the landing page: they're on /pricing", async () => {
+    if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("the landing page shows a price");
+    const cost = page.locator("#faq").getByText("What does it cost?", { exact: true });
+    await cost.click();
+    await page.locator("#faq").getByRole("link", { name: "the pricing page" }).waitFor();
+  }, page);
+
+
+  await step("the landing stays within fourteen reading screens beside its films, and nothing holds the scroll", async () => {
+    await go(page, "/");
+    const { height, films } = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, films: [...document.querySelectorAll(".film")].reduce((n, f) => n + f.offsetHeight - innerHeight, 0) }));
+    if (height - films > 950 * 14) throw new Error(`the page is ${height - films}px without its films' distance, more than fourteen screens`);
+    if (await page.locator(".bw-scroll-track[data-scroll-active]").count()) throw new Error("a scene still locks the scroll");
+    // One turn of the wheel moves the page by what was asked, in the middle of a film as anywhere (BRA-118).
+    for (const id of ["top", "reply", "opportunities", "compare", "finale"]) {
+      await filmAt(page, id, 0.5);
+      const before = await page.evaluate(() => scrollY);
+      await page.mouse.move(700, 500); await page.mouse.wheel(0, 400); await page.waitForTimeout(500);
+      const moved = (await page.evaluate(() => scrollY)) - before;
+      if (Math.abs(moved - 400) > 40) throw new Error(`in #${id} a 400px scroll moved the page ${moved}px`);
+    }
+  }, page);
+
+  await step("the end: the finished machine, and what you typed goes with you to sign-up", async () => {
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; location.hash = "start"; });
+    await page.waitForTimeout(900);
+    const fin = page.locator("#finale"), box = page.locator("#start-build");
+    await fin.getByRole("heading", { name: /Do the work\.\s*Get it signed\.\s*Send it\./ }).waitFor();
+    await box.fill(BUILD);
+    await fin.getByText("That’s your first piece. Next, someone who saw it signs.").waitFor();
+    await fin.getByRole("button", { name: "Get it signed" }).click();
+    await page.waitForURL((u) => u.pathname === "/signup" && u.searchParams.get("build") === BUILD, { timeout: 20000 });
+  }, page);
+
+  await step("/for/students: the 3D build draws, the views respond to direct controls, and each example carries its proof and who signed it", async () => {
+    await go(page, "/for/students");
     const sec = page.locator("#build");
     await sec.getByRole("heading", { name: "Show what you built." }).waitFor();
-    await within(page, "build", 0.1);
+    const views = sec.getByRole("radiogroup", { name: "View", exact: true });
+    await sec.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#cad-stage")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if ((await page.locator("#cad-stage").getAttribute("data-state")) === "ready" && !(await page.locator("#cad-stage canvas").count())) throw new Error("ready, but no canvas");
     const builds = sec.getByRole("group", { name: "Example builds" });
     if ((await builds.getByRole("button").count()) !== 7) throw new Error("expected seven example builds");
-    const views = sec.getByRole("radiogroup", { name: "View", exact: true });
-    // The first view is ready at the entrance to the scene.
-    await within(page, "build", 0);
-    await views.getByRole("radio", { name: "Render", checked: true }).waitFor({ timeout: 5000 });
-    await page.locator("#cad-stage").scrollIntoViewIfNeeded();
-    const box = await page.locator("#cad-stage").boundingBox();
-    if (!box || box.y < 0 || box.y + box.height > page.viewportSize().height) throw new Error("the build doesn't fit on screen");
     // Every build draws in every view (the engine's section plane and stress field changed in BRA-77),
     // with no page errors; each view's control moves the model once.
     for (const chip of await builds.getByRole("button").all()) {
@@ -104,7 +381,6 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await sec.getByRole("slider", { name: "Move the section plane" }).fill("0.3");
     await tap(page, "build", views.getByRole("radio", { name: "Stress" }));
     await sec.getByRole("slider", { name: "Change the load" }).fill("1.4");
-    if (page.errs.length) throw new Error(page.errs[0]);
     await tap(page, "build", builds.getByRole("button", { name: "Drone", exact: true }));
     await page.locator("#build-card").getByText(/Signed by A\. Novak, president, Aerial Robotics Club/).waitFor();
     // Software names its own views, and its proof is the code.
@@ -115,207 +391,12 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if (page.errs.length) throw new Error(page.errs[0]);
   }, page);
 
-  await step("Prove it: the professor approves it by typing their name, and it becomes their signature; a visitor can sign with their own", async () => {
-    const sec = page.locator("#how");
-    for (const h of ["Add the work and evidence", "Ask someone who saw it", "Keep it and share it"]) await sec.getByRole("heading", { name: h }).waitFor();
-    await within(page, "how", 0);
-    await sec.getByRole("button", { name: "Ask someone who saw it" }).click();
-    const signed = sec.getByRole("status").filter({ hasText: /Approved and signed/ });
-    await signed.waitFor({ timeout: 8000 });
-    await signed.getByText("Dana Ruiz", { exact: true }).first().waitFor();
-    // The signature writes itself in and nudges the line under it by a pixel; clicking mid-animation
-    // made Playwright retry with the page scrolled past the scene (2026-12-03). Let it finish first.
-    await signed.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished))).catch(() => {});
-    await sec.getByRole("button", { name: "Try your own name" }).click();
-    await sec.locator("#sign-name").fill("Sam Rivera");
-    await sec.getByRole("button", { name: "Approve and sign" }).click();
-    await signed.getByText("Sam Rivera", { exact: true }).first().waitFor();
-    await signed.getByText("ME 482 professor").waitFor();
-  }, page);
-
-  await step("Own it: every kind of work on one record, a capstone signed by its sponsor", async () => {
-    const kinds = page.getByRole("tablist", { name: "Kinds of work" });
-    if ((await kinds.getByRole("tab").count()) !== 6) throw new Error("expected six kinds of work");
-    await kinds.getByRole("tab", { name: "Capstones" }).click();
-    await page.locator("#work-card").getByText("Signed by J. Park, Sponsor engineer, Halden Motorsport").waitFor({ timeout: 5000 });
-    await page.locator("#work-card").getByText("torsion-rig-test.xlsx").waitFor();
-  }, page);
-
-  await step("the proof behind your LinkedIn: a résumé, LinkedIn on its own, and LinkedIn with Brazework", async () => {
-    const sec = page.locator("#compare");
-    await sec.getByRole("heading", { name: /Bring proof to your LinkedIn and résumé/ }).waitFor();
-    for (const h of ["A résumé", "LinkedIn on its own", "LinkedIn with Brazework"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
-    await sec.getByText("The professor, sponsor or manager who saw it").waitFor();
-    // Beside the LMS, never against it (BRA-8).
-    if (await sec.getByText(/Blackboard|Canvas/).count()) throw new Error("the comparison still pits Brazework against an LMS");
-    // A step changes what you see: the picked column is at full strength, the others step back.
-    await sec.scrollIntoViewIfNeeded();
-    for (const name of ["A résumé", "LinkedIn with Brazework"]) {
-      await sec.getByRole("button", { name, exact: true }).click();
-      await page.waitForTimeout(800);
-      const looks = await sec.locator(".bw-col").evaluateAll((cols) => cols.map((c) => ({ on: c.hasAttribute("data-on"), opacity: Number(getComputedStyle(c).opacity) })));
-      const on = looks.find((c) => c.on), off = looks.filter((c) => !c.on);
-      if (!on || on.opacity < 0.99 || !off.every((c) => c.opacity < on.opacity)) throw new Error(`picking ${name} doesn't change the columns: ${JSON.stringify(looks)}`);
-    }
-  }, page);
-
-  await step("for schools: the band names each office's outcome, marks what's still being built, and leads to /schools", async () => {
-    const band = page.locator("#schools");
-    await band.getByRole("heading", { name: /Help students leave with proof of their work/ }).waitFor();
-    for (const h of ["A public showcase", "Placement data", "Sponsors and placement sites", "Club engagement"]) await band.getByRole("button", { name: new RegExp(h) }).waitFor();
-    if ((await band.getByText(/with pilot schools/).filter({ visible: true }).count()) !== 1) throw new Error("the band should mark the one outcome still being built");
-    // Prices live on /pricing: the band says how a school is priced and links there.
-    await band.getByText(/Priced per school, never per student or club/).waitFor();
-    if ((await band.getByRole("link", { name: "See pricing" }).getAttribute("href")) !== "/pricing") throw new Error("the band doesn't link to /pricing");
-    if (await band.getByText(/\$\d/).count()) throw new Error("the band still lists prices");
-    await band.getByRole("link", { name: /See what schools get/ }).click();
-    await page.waitForURL(/\/schools$/, { timeout: 15000 });
-    await page.getByRole("heading", { level: 1, name: /Help students leave with proof of their work/ }).waitFor();
-    // No prices on /schools either (founders, 2026-11-27): a school talks to us, and /pricing lists them.
-    if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("/schools shows a price");
-    await page.getByText(/Your offices see counts, never a student's private work/).waitFor();
-    // Each office's tab shows its own report (until 2026-12-01 admissions showed the ABET report).
-    const offices = page.getByRole("tablist", { name: "Offices" });
-    for (const [office, report] of [["Admissions", "Built at Demo University"], ["Career center", "Employers looking at your students"], ["Corporate relations", "Capstone sponsors this term"], ["Student life", "Clubs this semester"]]) {
-      await offices.getByRole("tab", { name: new RegExp(office) }).click();
-      await page.getByRole("tabpanel").filter({ hasText: `What the ${office.toLowerCase()} sees` }).getByText(report, { exact: true }).waitFor();
-    }
-    // Not a learning platform (BRA-8): /schools sells none of it.
-    if (/\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|rubric/i.test(await page.locator("main:visible").innerText())) throw new Error("/schools still sells a learning platform");
-    if ((await page.locator("#top").getByRole("link", { name: "Talk to us" }).getAttribute("href")) !== "#pilot") throw new Error("Talk to us doesn't lead to the form on the page");
-    await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
-    // The portal is a tour the scroll plays (portal.tsx PortalTour, 2026-12-01): it locks, and partway
-    // through, scrolling alone has opened Team Atlas's milestone, verified it and moved to the evidence.
-    const portal = page.locator("#portal");
-    const stop = async (k) => {
-      await portal.evaluate((el, k) => scrollTo(0, el.offsetTop + ((el.offsetHeight - innerHeight) * (k + 0.5)) / 7), k);
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    };
-    if (!(await portal.getAttribute("data-pinned"))) throw new Error("the portal doesn't lock on a laptop");
-    await stop(2);
-    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz/ }).waitFor({ timeout: 5000 });
-    await stop(5);
-    await portal.getByRole("tab", { name: /Evidence/, selected: true }).waitFor({ timeout: 5000 });
-    await portal.getByText("29", { exact: true }).waitFor();
-    // Then try it by hand from the first stop: a click makes the portal yours.
-    await stop(0);
-    await portal.getByRole("tabpanel").getByRole("button", { name: /Team Atlas/ }).click();
-    await portal.getByRole("list", { name: "Outcomes" }).getByRole("button", { name: /SO 2 Engineering design/ }).waitFor();
-    await portal.getByRole("button", { name: "Verify", exact: true }).click();
-    await portal.getByRole("status").filter({ hasText: /Verified by Prof\. Dana Ruiz.*sent to Northbridge Automation to sign off/ }).waitFor();
-    await portal.getByRole("tab", { name: /Showcase/ }).click();
-    await portal.getByText("Cut the pick-and-place cycle from 9.4 to 7.1 seconds").waitFor();
-    await portal.getByRole("tab", { name: /Sponsors/ }).click();
-    await portal.getByText(/Results to sign off · met 3 students/).first().waitFor();
-    await portal.getByRole("tab", { name: /Evidence/ }).click();
-    await portal.getByText("29", { exact: true }).waitFor();
-    if ((await portal.getByRole("list", { name: "Try it" }).getByText("(done)").count()) !== 3) throw new Error("the portal's guide didn't tick all three moves");
-    await go(page, "/");
-  }, page);
-
-
-  await step("Torch on the iPhone: pick an example, review the draft, and see it in Record", async () => {
-    const torch = page.locator("#torch");
-    await torch.getByRole("heading", { name: "Save it when you’re ready" }).waitFor();
-    if ((await torch.getByRole("link", { name: /Use it from Claude or ChatGPT/ }).getAttribute("href")) !== "/ai") throw new Error("the Torch section doesn't link to /ai");
-    // Pick the work example. The keyboard should stay in the phone as review replaces the draft.
-    await torch.getByRole("group", { name: "Try it with" }).getByRole("button", { name: "Something from work" }).click();
-    const review = torch.getByRole("button", { name: "Review result" });
-    const ask = torch.getByRole("button", { name: "Ask to sign", exact: true });
-    const answered = torch.locator("[role=status]").filter({ hasText: /R\. Okoro was asked to sign\. \(An example: nothing is sent from this page\.\)/ });
-    for (let i = 0; i < 5 && !(await answered.isVisible()); i++) {
-      // Picking the fourth step holds it there (use-pin.ts, BRA-83).
-      await torch.getByRole("button", { name: "Save it when you’re ready" }).click();
-      await page.waitForFunction(() => document.getElementById("torch")?.getAttribute("data-step") === "3", null, { timeout: 5000 }).catch(() => {});
-      if (!(await review.waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false))) continue;
-      await review.evaluate((el) => Promise.all(el.closest(".iphone-page").getAnimations().map((a) => a.finished))).catch(() => {});
-      await review.press("Enter", { timeout: 3000 });
-      const cancel = torch.getByRole("button", { name: "Cancel", exact: true });
-      await page.waitForFunction(() => document.activeElement?.textContent === "Cancel");
-      await cancel.press("Tab");
-      await page.waitForFunction(() => document.activeElement?.textContent === "Ask to sign");
-      await ask.press("Enter");
-      await answered.waitFor({ timeout: 2000 }).catch(() => {});
-    }
-    await answered.waitFor();
-    // Check the 402 × 874 pt screen proportions and the native app’s idle island.
-    const phone = await torch.locator("figure.iphone").evaluate((f) => {
-      const s = f.querySelector(".iphone-screen").getBoundingClientRect();
-      return { ratio: s.width / s.height, island: f.querySelector(".iphone-island").dataset.phase, says: f.querySelector(".iphone-island").textContent };
-    });
-    if (Math.abs(phone.ratio - 402 / 874) > 0.003) throw new Error(`the iPhone's screen isn't to scale (${phone.ratio.toFixed(4)})`);
-    if (phone.island !== "idle" || phone.says) throw new Error("the Torch demo shows an extra Dynamic Island activity");
-    await torch.getByRole("button", { name: "See signed example", exact: true }).click({ force: true });
-    await torch.getByText("Signed by R. Okoro", { exact: true }).waitFor();
-    await torch.getByText(/This is an example/).waitFor();
-    await torch.getByRole("button", { name: "Return to Torch" }).click({ force: true });
-    await answered.waitFor();
-  }, page);
-
-  await step("who it's for: students, professionals, clubs and schools, each with where to start; companies get a line", async () => {
-    const sec = page.locator("#for");
-    for (const h of ["Students", "Professionals", "Clubs", "Schools"]) await sec.getByRole("heading", { name: h, exact: true }).waitFor();
-    // Professionals start from the "Next job" goal, so sign-up and the app begin where they are.
-    if ((await sec.getByRole("link", { name: /Start as a professional/ }).getAttribute("href")) !== "/signup?goal=job") throw new Error("the professionals card doesn't start sign-up for work");
-    await sec.getByRole("link", { name: /Bring your club/ }).click();
-    await page.locator("#pilot").getByRole("heading", { name: /Start a pilot at your school/ }).waitFor();
-    if ((await page.locator("#pilot").getByRole("button", { name: "School or department", pressed: true }).count()) !== 1) throw new Error("the pilot form doesn't start on School");
-    await go(page, "/");
-    await page.locator("#for").getByRole("link", { name: /Find people by signed work/ }).click();
-    await page.waitForURL(/\/pricing#pricing-companies$/, { timeout: 15000 });
-    await page.getByText("$15,000").first().waitFor();
-    await go(page, "/");
-  }, page);
-
-  // A dean's request is saved and thanked (BRA-52: the founders also get an email, tests/sales-alert.test.ts).
-  await step("a school asks for a pilot from /schools and is thanked by name", async () => {
-    await go(page, "/schools#pilot");
-    const form = page.locator("#pilot");
-    await form.getByLabel("School and department").fill("E2E University, Mechanical Engineering");
-    await form.getByLabel("Your name").fill("Dana Ruiz");
-    await form.getByLabel("School email").fill(`dana.${Date.now()}@e2e-university.edu`);
-    await form.getByLabel("Your role").fill("Capstone professor");
-    await form.getByRole("button", { name: "Request a pilot" }).click();
-    await form.getByRole("heading", { name: "Thanks, Dana." }).waitFor({ timeout: 15000 });
-    await form.getByText(/E2E University, Mechanical Engineering's interest/).waitFor();
-    await go(page, "/");
-  }, page);
-
-  await step("plain answers: someone who already works finds theirs, and the answers open and close", async () => {
-    const sec = page.locator("#faq");
-    const q = sec.getByText("I already have a job. Is this for me?", { exact: true });
-    await q.click();
-    await sec.getByText(/coworker, manager or client signs it/).waitFor();
-    await sec.getByText("What does Torch do?", { exact: true }).click();
-    await sec.getByText(/a person signs your work/).waitFor();
-  }, page);
-
-  await step("no prices on the landing page: they're on /pricing, and schools talk to us", async () => {
-    if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error("the landing page shows a price");
-    const cost = page.locator("#faq").getByText("What does it cost?", { exact: true });
-    await cost.click();
-    await page.locator("#faq").getByRole("link", { name: "the pricing page" }).waitFor();
-  }, page);
-
-
-  await step("the landing stays within fourteen reading screens and a chosen step holds without scrolling", async () => {
-    await go(page, "/");
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (height > 950 * 14) throw new Error(`the page is ${height}px tall, more than fourteen screens`);
-    if (await page.locator(".bw-scroll-track[data-scroll-active]").count()) throw new Error("a scene still locks the scroll");
-    await scrollStep(page, "#how", 0, 3);
-    await page.locator("#how").getByRole("button", { name: "Step 3 of 3" }).click();
-    await page.waitForFunction(() => document.getElementById("how")?.getAttribute("data-step") === "2");
-    await page.waitForTimeout(5500);
-    if ((await page.locator("#how").getAttribute("data-step")) !== "2") throw new Error("a picked step didn't hold");
-  }, page);
-
   await step("a page for each: students, professionals and clubs, each told as a scroll story, linked from who it's for", async () => {
     // The landing hero keeps loading as its examples cycle, so "network idle" may never come within
     // the timeout; wait for the page to load and its heading instead (CI went red on 2026-11-30).
     const open = async (p) => { await page.goto(BASE + p, { waitUntil: "load" }); };
     await open("/");
-    for (const [who, path, h1, cta] of [["students", "/for/students", /Keep proof of what you built in school/, "/signup"], ["professionals", "/for/professionals", /Keep a record of what you shipped/, "/signup?goal=job"], ["clubs", "/for/clubs", /Give club members credit for what they build/, "/#pilot"]]) {
+    for (const [who, path, h1, cta] of [["students", "/for/students", /Keep proof of what you built/, "/signup"], ["professionals", "/for/professionals", /Keep a record of what you shipped/, "/signup?goal=job"], ["clubs", "/for/clubs", /Give club members credit for what they build/, "/#pilot"]]) {
       if ((await page.locator("#for").getByRole("link", { name: `How it works for ${who}` }).getAttribute("href")) !== path) throw new Error(`the ${who} card doesn't link to ${path}`);
       await open(path);
       await page.getByRole("heading", { level: 1, name: h1 }).waitFor();
@@ -325,7 +406,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       if (n < 4) throw new Error(`${path}: ${n} steps in the story`);
       // The last step's button shows its screen (sticky-story.tsx).
       await steps.nth(n - 1).getByRole("button").click();
-      await page.waitForFunction(() => document.querySelectorAll("figure > div:not([inert])").length === 1, null, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelectorAll("#story figure > div:not([inert])").length === 1, null, { timeout: 5000 });
       if (/\$\d/.test(await page.locator("main:visible").innerText())) throw new Error(`${path} shows a price`);
       await open("/");
       await page.locator("#for").waitFor();
@@ -338,14 +419,14 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     // The story plays by itself on screen and a dot picks a step (sticky-story.tsx; no lock since BRA-83).
     const story = p.locator("#story .pin");
     await story.waitFor();
-    await p.locator("figure").scrollIntoViewIfNeeded();
+    await p.locator("#story figure").scrollIntoViewIfNeeded();
     await p.getByRole("button", { name: /^Step 3:/ }).click();
     await p.waitForFunction(() => document.querySelector("#story .pin")?.getAttribute("data-step") === "2", null, { timeout: 5000 });
-    await p.locator("figure").evaluate((f) => f.scrollIntoView({ block: "center" }));
+    await p.locator("#story figure").evaluate((f) => f.scrollIntoView({ block: "center" }));
     await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const fig = await p.locator("figure").boundingBox();
+    const fig = await p.locator("#story figure").boundingBox();
     if (!fig || fig.y < 60 || fig.y + fig.height > 844) throw new Error(`the iPhone isn't held on screen under the nav (top at ${fig && Math.round(fig.y)}px)`);
-    await p.locator("figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });
+    await p.locator("#story figure > div:not([inert])").getByText("Asked to verify").waitFor({ timeout: 5000 });
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("/for/clubs scrolls sideways on a phone");
     await p.context().close();
   }, page);
@@ -365,7 +446,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
     await ask.getByText("Read the prompt").click();
     await ask.getByText(/add it only after I say yes/).waitFor();
-    await ask.getByRole("button", { name: "Copy the prompt" }).click();
+    const copy = ask.getByRole("button", { name: "Copy the prompt" });
+    await hydrated(copy); // the footer link is a full page load, and a tap before React is ready is lost
+    await copy.click();
     await ask.getByRole("status").waitFor({ timeout: 5000 });
     await page.getByText("/start", { exact: true }).waitFor();
     const fields = await page.getByRole("navigation", { name: "Fields" }).getByRole("link").count();
@@ -381,114 +464,88 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   // A phone: the box is full size, every scene's card starts under the nav and holds all of its
   // content, and nothing scrolls sideways.
   const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
-  await step("phone: the build box is a full-size field, each scene fits its card under the nav, and nothing scrolls sideways", async () => {
+  await step("phones: the build box is full size, every line of every film fits between the bar and the edge, and nothing scrolls sideways", async () => {
     await go(phone, "/");
     const box = await phone.locator("#hero-build").boundingBox();
     if (!box || box.height < 44) throw new Error(`the build box is ${box && Math.round(box.height)}px tall`);
-    for (const id of ["build", "how", "work", "schools"]) {
-      await within(phone, id, 0.5);
-      const r = await phone.evaluate((id) => {
-        const st = document.querySelector(`#${id} .pin-stage`), t = st.getBoundingClientRect().top;
-        let lo = 1e9, hi = 0;
-        for (const k of st.querySelectorAll("h2, figure, [role=tablist], ol, p, button")) {
-          const b = k.getBoundingClientRect();
-          if (!b.height || k.closest("[aria-hidden=true], [inert]") || getComputedStyle(k).display === "none") continue;
-          lo = Math.min(lo, b.top - t); hi = Math.max(hi, b.bottom - t);
+    // A tall phone, one with its browser's bars showing, and a small one.
+    for (const [width, height] of [[390, 844], [390, 664], [360, 640]]) {
+      const p = await (await b.newContext({ viewport: { width, height }, screen: { width, height: 800 }, isMobile: true, hasTouch: true })).newPage();
+      for (const path of ["/", "/for/students", "/for/professionals", "/for/clubs", "/companies", "/engineers", "/ai", "/plus", "/pricing"]) {
+        await go(p, path);
+        const films = await p.evaluate(() => [...document.querySelectorAll(".film")].map((f, i) => { f.dataset.n = i; return { id: f.id, acts: [...f.querySelectorAll(".film-act")].map((a) => [Number(a.dataset.in), Math.min(1, Number(a.dataset.out))]) }; }));
+        for (const [i, f] of films.entries()) for (const [k, [from, to]] of (f.acts.length ? f.acts : [[0.8, 1]]).entries()) {
+          const plays = await p.evaluate(async ([i, at]) => {
+            const f = document.querySelector(`.film[data-n="${i}"]`), t = f.getBoundingClientRect();
+            if (getComputedStyle(f.querySelector(".film-stage")).position !== "sticky") return false; // laid out plainly: it scrolls
+            scrollTo({ top: t.top + scrollY + (t.height - innerHeight) * at, behavior: "instant" });
+            await new Promise((r) => setTimeout(r, 350));
+            return true;
+          }, [i, k === 0 && f.acts.length > 1 ? 0 : from + (to - from) * 0.8]);
+          if (plays) await settled(p);
+          const r = plays && await p.evaluate(([i, k, flat]) => {
+            const f = document.querySelector(`.film[data-n="${i}"]`), bar = document.querySelector("header nav").getBoundingClientRect().bottom, act = flat ? f.querySelector(".film-stage") : f.querySelectorAll(".film-act")[k];
+            const boxes = [...act.querySelectorAll("h1, h2, p, figure, form, button, li")].filter((e) => !e.closest(".ks-row") && getComputedStyle(e).display !== "none").map((e) => e.getBoundingClientRect()).filter((q) => q.height);
+            return { above: Math.round(bar - Math.min(...boxes.map((q) => q.top))), below: Math.round(Math.max(...boxes.map((q) => q.bottom)) - innerHeight) };
+          }, [i, k, !f.acts.length]);
+          if (r && (r.above > 0 || r.below > 0)) throw new Error(`${path} at ${width}x${height}: #${f.id} line ${k + 1} doesn't fit (${JSON.stringify(r)})`);
         }
-        return { lo: Math.round(lo), hi: Math.round(hi), h: st.offsetHeight };
-      }, id);
-      if (r.lo < 60 || r.hi > r.h) throw new Error(`#${id} doesn't fit on a phone (${JSON.stringify(r)})`);
+        if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`${path} scrolls sideways at ${width}px`);
+      }
+      await p.context().close();
     }
-    if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the landing page scrolls sideways on a phone");
   }, phone);
 
-  await step("phone: sections scroll in order, all examples fit, and Torch has native review controls", async () => {
+  await step("phone: any kind of work is a row to swipe, and Torch answers a tap", async () => {
     await go(phone, "/");
-    const deck = phone.getByRole("tablist", { name: "Signed work" });
-    if ((await deck.getByRole("tab").count()) !== 6) throw new Error("the signed work examples are missing");
-    const fits = await deck.evaluate((tabs) => tabs.scrollWidth <= tabs.clientWidth);
-    if (!fits) throw new Error("signed work examples need a sideways swipe");
-    const torch = phone.locator("#torch");
-    await scrollStep(phone, "#torch", 0, 4);
-    await torch.getByRole("button", { name: "Step 4 of 4" }).tap();
-    if (await torch.getAttribute("data-playing")) throw new Error("Torch autoplays on mobile");
-    await torch.getByRole("button", { name: "Review result" }).tap();
-    await torch.getByText("Add a milestone", { exact: true }).waitFor();
-    await torch.getByText("Who saw it", { exact: true }).waitFor();
-    await torch.getByRole("button", { name: "Ask to sign", exact: true }).tap();
-    await torch.getByRole("status").filter({ hasText: "Prof. Iyer was asked to sign" }).waitFor();
-    await torch.getByRole("button", { name: "See signed example" }).tap();
-    await torch.getByText("Signed by Prof. Iyer", { exact: true }).waitFor();
-  }, phone);
-
-  await step("phone: Schools walks through all four offices before the pilot links", async () => {
-    await go(phone, "/");
-    const band = phone.locator("#schools");
-    const journey = band.getByRole("list", { name: "What each school office gets" });
-    const titles = await journey.getByRole("heading").allTextContents();
-    if (titles.join("|") !== "A public showcase|Placement data|Sponsors and placement sites|Club engagement") throw new Error(`Schools stops are out of order: ${titles.join(", ")}`);
-    await journey.getByRole("button", { name: "A public showcase" }).waitFor();
-    const active = band.getByRole("group", { name: "Scene steps" }).locator("[aria-current=step]");
-    const ink = await active.evaluate((button) => getComputedStyle(button).color);
-    if (ink !== "rgb(15, 16, 18)") throw new Error(`the selected step loses its dark text on the white pill (${ink})`);
-    for (const title of titles) await journey.getByRole("heading", { name: title, exact: true }).scrollIntoViewIfNeeded();
-    await band.getByRole("link", { name: "Start a pilot" }).scrollIntoViewIfNeeded();
-    if (await band.getAttribute("data-playing")) throw new Error("Schools should not autoplay on a phone");
+    // Any kind of work is a row to swipe on a phone, and says so by showing part of the next.
+    const row = await phone.locator("#kinds .ks-view").evaluate((v) => ({ swipes: v.scrollWidth > v.clientWidth, second: v.querySelectorAll(".ks-sheet")[1].getBoundingClientRect().left }));
+    if (!row.swipes || row.second > 390) throw new Error(`the row of work doesn't look swipeable (${JSON.stringify(row)})`);
+    await filmAt(phone, "torch", 0.95);
+    await phone.locator("#torch").getByRole("button", { name: "Go after an opportunity" }).tap();
+    await phone.locator("#torch").getByText(/Acme Robotics/).waitFor();
   }, phone);
 
   for (const [reader, name] of [[page, "desktop"], [phone, "iPhone"]]) {
-    await step(`${name}: each visual's steps go forward and back by tap, and nothing pins`, async () => {
+    await step(`${name}: the homepage never scrolls sideways`, async () => {
       await go(reader, "/");
-      for (const [selector, count] of [[".bw-showcase", 6], ["#build", 3], ["#how", 3], ["#work", 6], ["#torch", 4], ["#schools", 4], ["#compare", 3], ["#start", 3]]) {
-        for (const index of [0, 1, count - 1, 0]) await scrollStep(reader, selector, index, count);
+      for (const p of [0, 0.38, 0.9]) {
+        await filmAt(reader, "torch", p);
+        if (await reader.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`it overflows ${p} into Torch`);
       }
-      await reader.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
       await reader.locator("footer").scrollIntoViewIfNeeded();
       if (await reader.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("the scroll story overflows horizontally");
     }, reader);
   }
 
-  await step("the signed work deck stays in one frame below the bar through all six examples", async () => {
+  await step("/companies: the deck of cards stays in one frame below the bar through every example", async () => {
     const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
     try {
       for (const reader of [page, compact]) {
-        await go(reader, "/");
+        await go(reader, "/companies");
         await reader.evaluate(() => document.fonts.ready);
-        let position;
-        for (const index of [0, 1, 2, 3, 4, 5, 4, 2, 0]) {
-          await scrollStep(reader, ".bw-showcase", index, 6);
-          const frame = await reader.evaluate(() => {
-            const card = document.querySelector('.bw-deck-card[data-pos="0"]').getBoundingClientRect();
-            const buttons = document.querySelector(".bw-showcase .bw-scene-count").getBoundingClientRect();
-            const nav = document.querySelector("header").getBoundingClientRect();
-            // The page scrolls, so what matters is that the card and its controls fit under the bar together.
-            return { x: card.left, width: card.width, height: card.height,
-              fits: card.left >= 0 && card.right <= innerWidth && card.bottom <= buttons.top && buttons.bottom - card.top <= innerHeight - nav.height && buttons.right <= innerWidth };
-          });
-          if (!frame.fits) throw new Error(`hero card and controls don't fit under the bar in step ${index + 1}: ${JSON.stringify(frame)}`);
-          if (position && ["x", "width", "height"].some((key) => Math.abs(position[key] - frame[key]) > 1)) throw new Error(`hero card changed size during step ${index + 1}`);
-          position = frame;
+        const tabs = reader.locator(".bw-showcase [role=tab]"), n = await tabs.count();
+        let was;
+        for (const index of [...Array(n).keys(), 1, 0]) {
+          await tabs.nth(index).click();
+          await reader.waitForFunction((i) => document.querySelector(".bw-showcase").dataset.step === String(i), index, { timeout: 5000 });
+          const frame = await reader.evaluate(() => { const c = document.querySelector('.bw-showcase .bw-deck-card[data-pos="0"]').getBoundingClientRect(); return { x: c.left, right: c.right, width: c.width, height: c.height, wide: innerWidth }; });
+          if (frame.x < 0 || frame.right > frame.wide) throw new Error(`the card is off screen in example ${index + 1}: ${JSON.stringify(frame)}`);
+          if (was && ["x", "width", "height"].some((key) => Math.abs(was[key] - frame[key]) > 1)) throw new Error(`the card changed size in example ${index + 1}`);
+          was = frame;
         }
       }
     } finally { await compact.context().close(); }
   }, page);
 
-  await step("short phone: the Torch preview fits between the nav and the step controls", async () => {
-    const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
+  await step("short phone: Torch reads down the page, all of it there and nothing cut off", async () => {
+    const compact = await (await b.newContext({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 }, isMobile: true, hasTouch: true })).newPage();
     try {
       await go(compact, "/");
-      await scrollStep(compact, "#torch", 3, 4);
-      const bounds = await compact.evaluate(() => {
-        const preview = document.querySelector("#torch .bw-torch-phone").getBoundingClientRect();
-        const nav = document.querySelector("header nav").getBoundingClientRect();
-        const controls = document.querySelector("#torch .bw-scene-count").getBoundingClientRect();
-        return { previewTop: preview.top, previewBottom: preview.bottom, navBottom: nav.bottom, controlsTop: controls.top, controlsBottom: controls.bottom, viewport: innerHeight };
-      });
-      if (bounds.previewBottom > bounds.controlsTop || bounds.controlsBottom - bounds.previewTop > bounds.viewport - bounds.navBottom) {
-        throw new Error(`the phone and its controls don't fit under the bar (${JSON.stringify(bounds)})`);
-      }
-      await compact.getByRole("button", { name: "Review result", exact: true }).tap();
-      await compact.getByText("Add a milestone", { exact: true }).waitFor();
+      const cut = await compact.evaluate(() => [...document.querySelectorAll("#torch :is(h2, h3, .film-p, button, .ff-sheet)")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < 0 || Number(getComputedStyle(e.closest(".film-act")).opacity) < 0.99; }).map((e) => e.textContent.slice(0, 40)));
+      if (cut.length) throw new Error(`cut off or hidden: ${cut.join(" | ")}`);
+      await compact.locator("#torch").getByRole("button", { name: "Get my work signed" }).tap();
+      await compact.locator("#torch").getByText(/wrote the ask/).waitFor();
     } finally { await compact.context().close(); }
   }, phone);
 
@@ -500,72 +557,56 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34, left: 0, right: 0 } });
     try {
       await go(phone, "/");
-      await scrollStep(phone, ".bw-showcase", 5, 6);
+      // The hero's words and box clear the bar and the home indicator.
       const heroFits = await phone.evaluate(() => {
-        const card = document.querySelector('.bw-deck-card[data-pos="0"]').getBoundingClientRect();
-        const nav = document.querySelector("header").getBoundingClientRect();
-        const controls = document.querySelector(".bw-showcase .bw-scene-count").getBoundingClientRect();
-        return card.top >= nav.bottom && controls.bottom <= innerHeight - 34;
+        const h = document.querySelector("#top h1").getBoundingClientRect(), f = document.querySelector("#top form").getBoundingClientRect();
+        return h.top >= document.querySelector("header").getBoundingClientRect().bottom && f.bottom <= innerHeight - 34;
       });
-      if (!heroFits) throw new Error("the hero deck is under the navigation or home indicator on a notched iPhone");
-      for (const id of ["build", "how", "work", "torch", "schools"]) {
+      if (!heroFits) throw new Error("the hero is under the navigation or home indicator on a notched iPhone");
+      for (const [id, line] of [["build", "#top .film-act h2"], ["opportunities", "#opportunities h2"], ["torch", "#torch .film-act :is(h2, h3)"], ["start", "#finale h2"]]) {
         // Arriving at a section (a link, or the bar's own links) puts its heading below the bar.
         await phone.evaluate((id) => document.getElementById(id).scrollIntoView({ block: "start", behavior: "instant" }), id);
         await phone.waitForTimeout(300);
-        const r = await phone.evaluate((id) => {
+        await settled(phone);
+        const r = await phone.evaluate((line) => {
           const bar = document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom;
-          const h = document.querySelector(`#${id} h2`).getBoundingClientRect().top;
+          const h = [...document.querySelectorAll(line)].find((e) => Number(getComputedStyle(e.closest(".film-act") ?? e).opacity) > 0.5).getBoundingClientRect().top;
           return { bar: Math.round(bar), h: Math.round(h) };
-        }, id);
+        }, line);
         if (r.h < r.bar) throw new Error(`#${id}'s heading is under the bar on a notched iPhone (${JSON.stringify(r)})`);
       }
-      await within(phone, "schools", 0.3);
-      await phone.waitForFunction(() => document.documentElement.dataset.chrome === "ink", null, { timeout: 5000 });
-      await within(phone, "build", 0.3);
-      await phone.waitForFunction(() => !document.documentElement.dataset.chrome, null, { timeout: 5000 });
+      // One ground all the way down, so the phone's own bar takes the page's colour and keeps it.
+      const bar = () => phone.evaluate(() => [...document.querySelectorAll("meta[name=theme-color]")].map((m) => m.content).join());
+      await filmAt(phone, "opportunities", 0.5);
+      const first = await bar();
+      await filmAt(phone, "finale", 0.5);
+      if (!first || (await bar()) !== first) throw new Error(`the phone's bar changes colour down the page: ${first} then ${await bar()}`);
     } finally {
       await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, bottom: 0, left: 0, right: 0 } }).catch(() => {});
       await cdp.detach().catch(() => {});
     }
   }, phone);
 
-  // /pricing as a journey (2026-12-02, pricing-tour.tsx): each audience locks and the scroll walks its
-  // plans, the row of plans keeping every price in view; a plan taller than a phone rolls up to its button.
-  await step("/pricing: each audience locks and scrolling walks its plans; tapping a plan goes to it", async () => {
-    await go(page, "/pricing");
-    await page.waitForFunction(() => document.querySelectorAll(".tier-run[data-pinned]").length === 3, null, { timeout: 20000 });
-    const at = (id, k, within) => page.evaluate(([id, k, within]) => new Promise((done) => {
-      const s = document.getElementById(id).closest("section");
-      scrollTo(0, s.offsetTop + ((s.offsetHeight - innerHeight) * (k + within)) / s.querySelectorAll("[role=tab]").length);
-      setTimeout(() => {
-        const pin = s.querySelector(".tour-pin"), now = s.querySelector(".tier-card[data-state=now]");
-        done({ pin: Math.round(pin.getBoundingClientRect().top), now: now.id, tab: s.querySelector("[role=tab][aria-selected=true]").id, opacity: getComputedStyle(now).opacity });
-      }, 900);
-    }), [id, k, within]);
-    const campus = await at("pricing-schools", 2, 0.5);
-    if (Math.abs(campus.pin) > 2 || campus.now !== "plan-campus" || campus.tab !== "plan-tab-campus" || campus.opacity !== "1") throw new Error(`schools doesn't lock on its third plan (${JSON.stringify(campus)})`);
-    await page.locator("#plan-campus").getByRole("link", { name: "Talk to us" }).waitFor();
-    await page.getByRole("tab", { name: /Department/ }).click();
-    await page.locator("#plan-school").getByRole("link", { name: "Book a call" }).waitFor({ timeout: 5000 });
-    // A link to an audience lands on its first plan, though the page grew when the scenes locked.
-    await go(page, "/pricing#pricing-companies");
-    await page.waitForFunction(() => document.querySelector("#plan-tab-starter")?.getAttribute("aria-selected") === "true" && Math.abs(document.getElementById("pricing-companies").closest("section").getBoundingClientRect().top) < 3, null, { timeout: 10000 });
-  }, page);
+  // /pricing (the localhost version's, 2026-12-28): companies first with no figures, then people; a tap
+  // on an audience brings its heading out from under the bar.
+  for (const [p, size] of [[page, "laptop"], [phone, "phone"]]) await step(`/pricing on a ${size}: companies start with a pilot, people are free, and the switch goes to each`, async () => {
+    await go(p, "/pricing");
+    await p.getByRole("heading", { level: 1, name: "Free for the people who do the work." }).waitFor();
+    const companies = p.locator("#audience-companies"), people = p.locator("#audience-builders");
+    if (/\$\d/.test(await companies.innerText())) throw new Error("companies see a figure");
+    if ((await companies.getByRole("link", { name: "Set up your company" }).getAttribute("href")) !== "/signup?as=hiring") throw new Error("setting up a company goes to the wrong place");
+    await people.getByText("$0", { exact: true }).waitFor();
+    await p.getByRole("navigation", { name: "Plans for" }).getByRole("link", { name: "People" }).click();
+    await p.waitForTimeout(800);
+    const r = await p.evaluate(() => ({ bar: document.querySelector("header nav[aria-label=Main]").getBoundingClientRect().bottom, h: document.getElementById("pricing-builders").getBoundingClientRect().top, wide: document.documentElement.scrollWidth > innerWidth }));
+    if (r.h < r.bar) throw new Error(`the People heading is under the bar (${JSON.stringify(r)})`);
+    if (r.wide) throw new Error("/pricing scrolls sideways");
+  }, p);
 
-  await step("phone: /pricing locks too, and the tall Department plan rolls up to its button", async () => {
-    await go(phone, "/pricing");
-    await phone.waitForFunction(() => document.querySelectorAll(".tier-run[data-pinned]").length === 3, null, { timeout: 20000 });
-    const r = await phone.evaluate(() => new Promise((done) => {
-      const s = document.getElementById("pricing-schools").closest("section");
-      scrollTo(0, s.offsetTop + ((s.offsetHeight - innerHeight) * 1.92) / 3);
-      setTimeout(() => {
-        const stage = s.querySelector(".tier-stage").getBoundingClientRect(), cta = s.querySelector("#plan-school a:not(.hidden)").getBoundingClientRect();
-        done({ now: s.querySelector(".tier-card[data-state=now]").id, ctaShown: cta.top >= stage.top && cta.bottom <= stage.bottom + 2, wide: document.documentElement.scrollWidth > innerWidth });
-      }, 900);
-    }));
-    if (r.now !== "plan-school" || !r.ctaShown) throw new Error(`the Department plan doesn't roll to its button on a phone (${JSON.stringify(r)})`);
-    if (r.wide) throw new Error("/pricing scrolls sideways on a phone");
-  }, phone);
+  await step("schools are gone: the old addresses go home, and the public pages don't mention them", async () => {
+    for (const path of ["/schools", "/request-school", "/showcase/demo.edu", "/plan", "/plan/an-old-emailed-link"]) { await go(page, path); if (new URL(page.url()).pathname !== "/") throw new Error(`${path} went to ${page.url()}`); }
+    for (const path of ["/", "/companies", "/pricing", "/engineers", "/for/clubs"]) { await go(page, path); if (/for schools|your campus|school or department/i.test(await page.locator("body").innerText())) throw new Error(`${path} still talks to schools`); }
+  }, page);
 
   // /plus as a journey (2026-12-02): the button first, then What Plus shows you locks and plays each
   // example, its Plus side lighting up, the second sliding over the first.
@@ -588,24 +629,23 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
 
   // Every screen starts light (Josh, 2026-11-27), even on a device set to dark; picking dark with the
-  // theme toggle is saved and wins. The landing page and /schools follow that choice.
-  await step("light by default, even on a dark device; dark once picked, on the landing page and /schools", async () => {
+  // theme toggle is saved and wins. The landing page and /pricing follow that choice.
+  await step("light by default, even on a dark device; dark once picked, on the landing page and /pricing", async () => {
     const look = {};
     for (const [name, saved] of [["first visit", null], ["picked dark", "dark"]]) {
       const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, colorScheme: "dark" });
       if (saved) await ctx.addInitScript((t) => localStorage.setItem("forge-theme", t), saved);
       const p = await ctx.newPage();
       await go(p, "/");
-      // The headline sits in the forge band, which is dark in both themes (BRA-96); the deck of signed
-      // work under it follows the theme.
-      const home = await p.evaluate(() => ["top", "work"].map((id) => getComputedStyle(document.getElementById(id)).backgroundColor).concat(getComputedStyle(document.querySelector(".bw-deck-card")).color));
-      await p.goto(BASE + "/schools", { waitUntil: "networkidle" });
+      // One ground, films included, which follows the theme.
+      const home = await p.evaluate(() => [".bw", "#what [data-state], #what article, #what .bw-what-switch"].map((q) => getComputedStyle(document.querySelector(q)).backgroundColor).concat(getComputedStyle(document.querySelector("#what h2")).color));
+      await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
       look[name] = home.concat(await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
       await ctx.close();
     }
     for (let i = 0; i < 4; i++) if (look["first visit"][i] === look["picked dark"][i]) throw new Error(`part ${i} looks the same in both themes: ${look["first visit"][i]}`);
-    if (look["first visit"][0] !== "rgb(247, 247, 245)") throw new Error(`a first visit on a dark device isn't light: ${look["first visit"][0]}`);
-    if (look["first visit"][3] !== "rgb(247, 247, 245)") throw new Error(`/schools doesn't start light: ${look["first visit"][3]}`);
+    if (look["first visit"][0] !== "rgb(246, 240, 234)") throw new Error(`a first visit on a dark device isn't light: ${look["first visit"][0]}`);
+    if (look["first visit"][3] !== "rgb(247, 247, 245)") throw new Error(`/pricing doesn't start light: ${look["first visit"][3]}`);
   }, page);
 
   await step("the homepage and short marketing pages end at the footer in light and dark mode", async () => {
@@ -614,23 +654,22 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       try {
         await ctx.addInitScript((t) => localStorage.setItem("forge-theme", t), theme);
         const p = await ctx.newPage();
-        for (const route of ["/", "/book", "/request-school"]) {
+        for (const route of ["/", "/book"]) {
           await go(p, route);
           await p.locator("footer").getByRole("link", { name: "Back to top" }).waitFor();
           const result = await p.evaluate(() => {
             const root = document.documentElement;
             const footer = document.querySelector("footer");
             const footerEnd = footer.getBoundingClientRect().bottom + scrollY;
-            const finaleTrack = document.querySelector("#start.bw-finale")?.parentElement;
             return {
               gap: root.scrollHeight - footerEnd,
               canvas: getComputedStyle(root).backgroundColor,
-              ink: getComputedStyle(footer).backgroundColor,
-              finaleTrack: finaleTrack ? getComputedStyle(finaleTrack).backgroundColor : null,
+              // The footer stands on the page's own ground, so the ground has to match what shows past the end.
+              ink: getComputedStyle(footer.closest(".bw")).backgroundColor,
               topTargets: document.querySelectorAll("#site-top").length,
             };
           });
-          if (Math.abs(result.gap) > 2 || result.canvas !== result.ink || result.topTargets !== 1 || (route === "/" && result.finaleTrack !== result.ink)) {
+          if (Math.abs(result.gap) > 2 || result.canvas !== result.ink || result.topTargets !== 1) {
             throw new Error(`${route} in ${theme} mode has an unfinished footer: ${JSON.stringify(result)}`);
           }
         }
@@ -646,24 +685,24 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   still.on("pageerror", (error) => reducedErrors.push(error.message));
   await step("reduced motion: no scene pins, and choosing a step shows its end state at once", async () => {
     await go(still, "/");
+    await still.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#top .film-canvas")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if (await still.locator("[data-pinned], [data-scroll-active]").count()) throw new Error("a scene still pins with reduced motion");
-    await still.getByRole("tablist", { name: "Signed work" }).getByRole("tab", { name: "Internship", exact: true }).click();
-    await still.locator('.bw-deck-card[data-pos="0"]').getByText(/cut wing-panel inspection/).waitFor({ timeout: 3000 });
-    if (await still.evaluate(() => [...document.querySelectorAll(".pin-stage")].some((p) => getComputedStyle(p).position === "sticky"))) throw new Error("a scene still locks with reduced motion");
-    await still.locator("#how").getByRole("button", { name: /Ask someone who saw it/ }).click();
-    await still.locator("#how").getByRole("status").filter({ hasText: /Approved and signed/ }).waitFor({ timeout: 3000 });
-    await still.getByRole("tablist", { name: "Kinds of work" }).getByRole("tab", { name: "Internships" }).click();
-    await still.locator("#work-card").getByText(/Signed by R\. Okoro, Staff engineer/).waitFor({ timeout: 3000 });
-    const finale = still.locator("#start");
-    await finale.getByRole("button", { name: "Step 2 of 3" }).click();
-    await finale.getByText("Ran 40 compression tests on printed lattices", { exact: true }).waitFor({ timeout: 3000 });
+    if (await still.evaluate(() => [...document.querySelectorAll(".pin-stage, .film-stage")].some((p) => getComputedStyle(p).position === "sticky"))) throw new Error("a scene still locks with reduced motion");
+    // Every line of every film is there to read, finished, without scrolling it into being.
+    const missing = await still.evaluate(() => [...document.querySelectorAll(".film-act, .film [data-in]")].filter((e) => !e.closest("[aria-hidden=true]") && Number(getComputedStyle(e).opacity) < 0.99 || e.closest("[inert]")).map((e) => e.innerText.slice(0, 40)));
+    if (missing.length) throw new Error(`hidden with reduced motion: ${missing.join(" | ")}`);
+    await still.locator("#top").getByText("Made our robot arm 2.3 seconds faster per part").first().waitFor();
+    await still.locator("#top").getByRole("button", { name: "Has she run a budget?" }).click();
+    await still.locator("#top").getByText("Nothing signed shows that yet.").waitFor({ timeout: 3000 });
+    await still.locator("#start-build").fill("Ran 40 compression tests on printed lattices");
+    await still.locator("#finale").getByText(/That’s your first piece/).waitFor({ timeout: 3000 });
     if (reducedErrors.length) throw new Error(reducedErrors[0]);
   }, still);
 
   await step("reduced motion: /pricing and /plus don't lock, and every plan sits side by side with its button", async () => {
     await still.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     if (await still.locator("[data-pinned], [role=tab]").count()) throw new Error("/pricing still locks with reduced motion");
-    for (const label of ["Start a pilot", "Book a call", "Talk to us", "Start your record", "See Plus", "Bring your club", "Start with one seat", "Book a pilot", "Sponsor a chapter"]) await still.locator("main").getByRole("link", { name: label }).waitFor({ timeout: 5000 });
+    for (const label of ["Set up your company", "Book a pilot", "Sponsor a chapter", "Start your record", "See Plus", "Bring your club"]) await still.locator("main").getByRole("link", { name: label }).first().waitFor({ timeout: 5000 });
     await still.goto(BASE + "/plus", { waitUntil: "networkidle" });
     if (await still.evaluate(() => getComputedStyle(document.querySelector(".scene-plus .scene-pin")).position === "sticky")) throw new Error("/plus still locks with reduced motion");
   }, still);

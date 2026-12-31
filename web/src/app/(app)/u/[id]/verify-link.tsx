@@ -1,5 +1,6 @@
 "use client";
-import { ExternalLink, QrCode as QrIcon, X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/qr-code";
 import { fromLinkedin, linkedinAddUrl, linkedinShareUrl, verifyUrl } from "@/lib/verify-public";
@@ -7,19 +8,7 @@ import { fromLinkedin, linkedinAddUrl, linkedinShareUrl, verifyUrl } from "@/lib
 // Résumé verify link (supabase/verify-links.sql): the public page for one signed milestone and its QR
 // code, to put on a résumé, and the LinkedIn kit for it (BRA-10, lib/verify-public.ts). The page is public while the milestone and its project are; it says so if
 // the signature is ever revoked.
-export function VerifyLinkButton({ id, title, signedAt }: { id: string; title: string; signedAt?: string | null }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 font-medium text-text-2 hover:text-text">
-        <QrIcon className="size-3" /> LinkedIn &amp; verify link
-      </button>
-      {open && <VerifyLinkDialog id={id} title={title} signedAt={signedAt} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function VerifyLinkDialog({ id, title, signedAt, onClose }: { id: string; title: string; signedAt?: string | null; onClose: () => void }) {
+export function VerifyLinkDialog({ id, title, signedAt, onClose }: { id: string; title: string; signedAt?: string | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -54,6 +43,7 @@ function VerifyLinkDialog({ id, title, signedAt, onClose }: { id: string; title:
           <button type="button" onClick={downloadQr} className={btn}>Download QR</button>
           <a href={`/v/${encodeURIComponent(id)}`} target="_blank" rel="noopener noreferrer" className={btn}><ExternalLink className="size-4" />Open the page</a>
         </div>
+        <p className="text-sm leading-relaxed text-text-2">Make it stronger: <Link href="/work/receipts" className="font-medium underline underline-offset-4">answer three questions from Torch</Link> about this work, then pick the answers to show on the page.</p>
         <LinkedinKit id={id} title={title} signedAt={signedAt} />
       </div>
     </dialog>

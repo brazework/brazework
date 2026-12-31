@@ -1,22 +1,21 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Flame, PenLine, Send, UserRound } from "lucide-react";
+import { Send, UserRound } from "lucide-react";
+import { ForgeBrain } from "@/components/app/forge-brain";
 import { RecordCurve } from "@/components/app/record-curve";
+import { Stage, stageTitle } from "@/components/app/stage";
 import { dbFeatures } from "@/lib/db-features";
 import { requestTime } from "@/lib/forge";
 import { loadGoal } from "@/lib/goal-load";
 import { goalTitle } from "@/lib/goals";
-import { weekly, weekOf, type Mark } from "@/lib/school-analytics";
+import { weekly, weekOf, type Mark } from "@/lib/weekly";
 import { getViewer } from "@/lib/supabase/server";
 import { loadLoop } from "@/lib/week-load";
 
-// The top of Home, as a bank's home (BRA-81): one filled card. Its top is the forge, where the greeting
-// sits: dark in both themes, lit from below by the fire, sparks rising and a bright weld seam along its
-// foot (globals.css .forge-band). Under the seam is your record as a balance, the signed total in large
-// light type with the last 12 weeks as a line you can scrub (components/app/record-curve.tsx, as on a
-// student's school portal), and the few things you do from Home as buttons. Your goal, once set, is a
-// line under the greeting, and your streak a chip in the fire. Sparks and the fire's flicker are still
-// with reduced motion.
+// The top of Home (2026-12-29): your record, glowing. It's the homepage's brain with one bright place for each
+// result someone signed (components/app/forge-brain.tsx), turning as you scroll, and in front of it the total in
+// large light type with the last 12 weeks as a line you can scrub (components/app/record-curve.tsx). Your goal,
+// once set, is a line under the greeting.
 
 export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
   const { supabase, user, profile } = await getViewer();
@@ -24,43 +23,28 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
   const now = requestTime();
   const f = await dbFeatures();
   const professional = profile?.account_type === "professional";
-  const [loop, marks, newest, school, goal] = await Promise.all([
+  const [loop, marks, newest, goal] = await Promise.all([
     loadLoop(supabase, user.id, now, professional),
     f.milestones ? loadRecordMarks(supabase, user.id, now) : [],
     f.milestones
       ? supabase.from("milestones").select("project_id").eq("owner_id", user.id).neq("status", "draft").order("created_at", { ascending: false }).order("id").limit(1).maybeSingle()
       : { data: null },
-    supabase.rpc("my_school"),
     f.goals ? loadGoal(supabase, user.id) : Promise.resolve(null),
   ]);
-  const s = school.data as { domain?: string; school?: string } | null;
-  const schoolName = s?.domain ? s.school || s.domain : "";
   const { streak, verified, pending: nWaiting } = loop;
   const working = goal && goal.status === "active" ? goalTitle(goal) : "";
   const fresh = verified === 0 && !newest.data;
-  // Each spark's place, drift, speed and start, fixed so the server and the browser agree.
-  const sparks = [[8, 14, 5.2, 0], [19, -10, 6.4, 1.8], [31, 18, 4.8, 3.1], [46, -14, 5.8, 0.9], [58, 12, 6.8, 2.6], [69, -8, 5.0, 4.0], [81, 16, 6.0, 1.2], [92, -12, 5.4, 3.5]];
 
   return (
-    <section aria-label="Where you stand" className="home-hero overflow-hidden rounded-3xl border border-line bg-surface">
-      <div className="forge-band relative isolate overflow-hidden px-6 pt-6 pb-8 sm:px-8 sm:pt-7 sm:pb-9">
-        <div aria-hidden="true" className="forge-heat" />
-        {sparks.map(([x, dx, d, delay], i) => (
-          <span key={i} aria-hidden="true" className="forge-spark" style={{ left: `${x}%`, "--dx": `${dx}px`, animationDuration: `${d}s`, animationDelay: `${delay}s` } as React.CSSProperties} />
-        ))}
-        <div className="relative flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium text-[#f3c9a8]">{schoolName || (professional ? "Your record" : "Your work")}</p>
-            <h1 className="mt-1.5 text-[1.875rem] leading-[1.08] font-[380] tracking-[-0.035em] text-balance text-[#fff8f1] sm:text-[2.5rem]">Welcome back, {first}</h1>
-            {working && <p className="mt-2 text-sm text-[#e8c3a6]">Working toward <span className="text-[#fff1e4]">{working.charAt(0).toLowerCase() + working.slice(1)}</span></p>}
-          </div>
-          {streak.weeks > 0 && (
-            <span className="forge-chip inline-flex h-8 xl:hidden items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#fff3e6]">
-              <Flame className="size-3.5 text-[#ffb36b]" aria-hidden="true" /> {streak.weeks}-week streak
-            </span>
-          )}
-        </div>
+    <Stage as="section" aria-label="Where you stand" className="min-h-[24rem]">
+      <ForgeBrain lit={verified} className="[mask-image:linear-gradient(to_bottom,#000_76%,transparent)] absolute top-1 right-[-30%] -z-10 h-[14.5rem] w-[82%] sm:top-2 sm:right-[2%] sm:h-[18.5rem] sm:w-[50%]" />
+      <div className="px-5 pt-7 sm:px-8 sm:pt-9">
+      <h1 className={stageTitle}>{fresh ? "Welcome," : "Welcome back,"}<br />{first}</h1>
+      {(working || streak.weeks > 1) && (
+        <p className="mt-4 text-[15px] leading-relaxed text-pretty text-muted max-sm:max-w-[10.5rem] sm:max-w-[44%]">{working && <>Working toward <span className="text-text">{working.charAt(0).toLowerCase() + working.slice(1)}</span></>}{working && streak.weeks > 1 && ", "}{streak.weeks > 1 && `${streak.weeks} weeks in a row`}</p>
+      )}
       </div>
+      <div className="h-14 sm:h-24" />
       <RecordCurve flush compact ghost weeks={weekly(marks, now, 12)} total={verified} waiting={nWaiting}
         label={fresh ? "Your record starts here" : "Signed results on your record"}
         note={fresh
@@ -68,12 +52,11 @@ export async function HomeBand({ first }: { first: string; quiet?: boolean }) {
           : nWaiting ? `${nWaiting} waiting to be signed` : "Nothing waiting to be signed"}
         actions={
           <>
-            <Link href="/feed#composer" className="btn-ink inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium sm:h-10 sm:px-4 sm:text-sm"><PenLine className="size-4" aria-hidden="true" /> Log work</Link>
             {newest.data && <Link href="/ask" className={pillCls}><Send className="size-4" aria-hidden="true" /> <span className="sm:hidden">Ask to sign</span><span className="max-sm:hidden">Ask for a signature</span></Link>}
             <Link href="/profile#proof" className={pillCls}><UserRound className="size-4" aria-hidden="true" /> Your record</Link>
           </>
         } />
-    </section>
+    </Stage>
   );
 }
 

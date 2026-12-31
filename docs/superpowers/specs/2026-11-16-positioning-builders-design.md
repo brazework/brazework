@@ -1,5 +1,7 @@
 # Positioning: for anyone who builds, at any stage
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-16 · Status: **Josh's call in conversation** ("I don't want it to be for STEM, position it better, like people who are professionals"; asked to pick the best, Claude picked this) · Linear FIX-120
 
 ## Why

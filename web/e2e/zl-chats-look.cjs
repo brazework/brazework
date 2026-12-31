@@ -24,8 +24,9 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
   const b = await browser();
   const page = await as(b, "josh@forge.test");
   try {
-    await step("the sidebar says Chats, not Inbox", async () => {
-      await go(page, "/feed");
+    // Chats sit with who you're talking to, under Opportunities (app/(app)/sidebar.tsx has four places).
+    await step("Opportunities has Chats, and nothing says Inbox", async () => {
+      await go(page, "/opportunities");
       await page.getByRole("link", { name: "Chats" }).first().waitFor({ timeout: 15000 });
       if (await page.locator("nav").getByRole("link", { name: "Inbox", exact: true }).count()) throw new Error("the sidebar still says Inbox");
     }, page);

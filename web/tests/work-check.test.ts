@@ -88,7 +88,7 @@ test("an answer Torch left no note on is unknown, never thin, and the count is l
 });
 
 test("the work-check pages say \"background check\" only to say it isn't one, and never \"screening\"", () => {
-  for (const f of ["src/app/(app)/org/checks/page.tsx", "src/app/(app)/org/checks/[id]/page.tsx", "src/app/(app)/org/checks/checks-client.tsx", "src/lib/work-check.ts", "src/lib/work-check-send.ts"]) {
+  for (const f of ["src/app/(company)/org/checks/page.tsx", "src/app/(company)/org/checks/[id]/page.tsx", "src/app/(company)/org/checks/checks-client.tsx", "src/lib/work-check.ts", "src/lib/work-check-send.ts"]) {
     const s = readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/not a background check/g, "");
     assert.doesNotMatch(s, /background check|screening/i, f);
   }

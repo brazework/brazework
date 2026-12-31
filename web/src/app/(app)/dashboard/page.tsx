@@ -6,14 +6,15 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton, Tabs } from "@/components/app/page-ui";
 import { PageTitle, PlaceBar } from "@/components/app/workspace";
-
-const RECORD_TABS = [{ id: "profile", label: "Profile", href: "/profile" }, { id: "analytics", label: "Progress", href: "/dashboard" }];
+import { PlaceBarCounted } from "@/components/app/place-tabs-counted";
+import { barTabs } from "@/lib/places";
 import { loadClubReport, type ClubReport } from "@/lib/club-report";
 import { dbFeatures } from "@/lib/db-features";
 import { friendlyError, requestTime } from "@/lib/forge";
 import { goalTitle, isGoalKind } from "@/lib/goals";
 import { buildProgress, type MilestoneRow } from "@/lib/progress";
 import { getViewer } from "@/lib/supabase/server";
+import { ThisWeekCard } from "../feed/streak";
 import type { Point } from "./charts";
 import { ProgressView } from "./progress";
 import { DashboardView, RANGES, type Range, type Result } from "./view";
@@ -30,7 +31,7 @@ type View = (typeof VIEWS)[number][0];
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <div className="mx-auto max-w-3xl xl:max-w-6xl">
-      <Suspense fallback={<><PlaceBar place="record" label="Record" tabs={RECORD_TABS} active="analytics" /><Skeleton className="h-[620px]" /></>}>
+      <Suspense fallback={<><PlaceBar place="record" label="Record" tabs={barTabs("record", "analytics")} active="analytics" /><Skeleton className="h-[620px]" /></>}>
         <Dashboard searchParams={searchParams} />
       </Suspense>
     </div>
@@ -59,8 +60,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const q = (v: View, rg: Range) => `/dashboard?${new URLSearchParams({ ...(v === "progress" ? {} : { view: v }), ...(rg === "30d" ? {} : { range: rg }) })}`.replace(/\?$/, "");
   const head = (
     <>
-      {/* Record's second page: the same full-width bar as Profile (Record redesign, 2026-11-30). */}
-      <PlaceBar place="record" label="Record" tabs={RECORD_TABS} active="analytics" />
+      {/* One of Record's pages: the same full-width bar as Profile (Record redesign, 2026-11-30). */}
+      <PlaceBarCounted place="record" label="Record" active="analytics" />
       <PageTitle
         title="Progress"
         note={<span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Only you can see this. What you&apos;ve built, what&apos;s verified, and who&apos;s looking.</span>}
@@ -107,7 +108,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
       activity: [...((postsRes.data ?? []) as { created_at: string }[]).map((x) => Date.parse(x.created_at)), ...milestones.map((m) => Date.parse(m.created_at))],
       goal: g && isGoalKind(g.kind) ? { title: goalTitle({ kind: g.kind, target: g.target }), created_at: g.created_at } : null,
     });
-    return <>{head}<ProgressView p={p} unit={r.unit} period={period} />{looked}</>;
+    return <>{head}<div className="mt-6 max-w-md"><Suspense fallback={<div className="h-40 shimmer rounded-xl" aria-hidden="true" />}><ThisWeekCard /></Suspense></div><ProgressView p={p} unit={r.unit} period={period} />{looked}</>;
   }
 
   // Engagement over time, from rows you can already read: likes and comments others left on your

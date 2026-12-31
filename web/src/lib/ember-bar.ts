@@ -1,4 +1,5 @@
 import type { Proposal } from "@/lib/copilot-agent";
+import type { ProofMedia } from "@/lib/proof-media";
 import { MAX_TURN, type CardOutcome, type OfferedChoice, type ThreadTurn } from "@/lib/ember-thread";
 
 // The Ask Torch bar at the top of every signed-in page (components/ember/ask-bar.tsx): which page it's
@@ -6,6 +7,9 @@ import { MAX_TURN, type CardOutcome, type OfferedChoice, type ThreadTurn } from 
 // server and tests share it (tests/ember-bar.test.ts).
 
 export const ASK_PLACEHOLDER = "Ask Torch, or tell it what you did…";
+
+/** On Home, where the box is the page's main thing. */
+export const HOME_PLACEHOLDER = "Paste a link, or say what you did…";
 
 // Hand a question to the Ask Torch bar from anywhere on the page (the goal card's "Do it with Torch"):
 // the bar asks it and its answer, with its cards to approve, opens right there. Client only.
@@ -53,8 +57,18 @@ export function askShortcut(e: KeyLike): boolean {
  */
 export function cardLabels(kind: string, inline: boolean): { confirm: string; edit: string | null; dismiss: string } {
   // Asking a person to sign sends an email, so its button says so everywhere.
-  if (!inline) return { confirm: kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : "Confirm", edit: null, dismiss: "Dismiss" };
-  return { confirm: kind === "milestone" ? "Log and send to club" : kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : "Confirm", edit: "Edit", dismiss: "Not now" };
+  if (!inline) return { confirm: kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : kind === "apply" ? "Send it" : "Confirm", edit: null, dismiss: "Dismiss" };
+  return { confirm: kind === "milestone" ? "Log and send to club" : kind === "signature" ? "Ask them to sign" : kind === "goal" ? "Set this goal" : kind === "memory" ? "Remember this" : kind === "apply" ? "Send it" : "Confirm", edit: "Edit", dismiss: "Not now" };
+}
+
+/**
+ * New work with nothing to back it yet: the card asks for a photo, a video or a link, and can't ask anyone
+ * to sign until it has one (addMilestone refuses it too). `added`: photos and videos picked on the card.
+ */
+export function cardNeedsProof(p: Proposal, added: ProofMedia[] = []): boolean {
+  if (p.kind !== "milestone" && p.kind !== "signature") return false;
+  if (p.kind === "signature" && p.milestone_id) return false;
+  return !p.media?.length && !added.length && !/^https:\/\/\S+$/i.test(p.evidence.trim());
 }
 
 /**
@@ -62,12 +76,13 @@ export function cardLabels(kind: string, inline: boolean): { confirm: string; ed
  * fields. null for kinds that are already short (join, follow, RSVP, teammate, review): they show as
  * they always have.
  */
-export function cardSummary(p: Proposal): { title: string; lines: string[]; link: string } | null {
+export function cardSummary(p: Proposal, asks = false): { title: string; lines: string[]; link: string } | null {
   const cut = (s: string, n = 160) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
   switch (p.kind) {
-    case "milestone": return { title: p.title, lines: [`On ${p.project_title}, for ${p.club_name} to sign`, ...(p.detail ? [cut(p.detail)] : [])], link: p.evidence };
+    case "milestone": return { title: p.title, lines: [`On ${p.new_project ? "a new project, " : ""}${p.project_title}, for ${p.club_name} to sign`, ...(p.detail ? [cut(p.detail)] : [])], link: p.evidence };
     // With no address yet the card opens with its fields, so the member can type one.
-    case "signature": return p.email ? { title: p.title, lines: [`On ${p.project_title}, for ${p.email} to sign`, ...(p.detail ? [cut(p.detail)] : [])], link: p.evidence } : null;
+    // `asks`: the card shows that one box itself, under its summary.
+    case "signature": return asks ? { title: p.title, lines: [`On ${p.new_project ? "a new project, " : ""}${p.project_title}${p.achieved_on ? ` · ${new Date(`${p.achieved_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}`, ...(p.detail ? [cut(p.detail)] : [])], link: p.evidence } : p.email ? { title: p.title, lines: [`On ${p.new_project ? "a new project, " : ""}${p.project_title}, for ${p.email} to sign`, ...(p.detail ? [cut(p.detail)] : [])], link: p.evidence } : null;
     case "post": return { title: cut(p.body), lines: p.tags.length ? [p.tags.map((t) => `#${t}`).join(" ")] : [], link: "" };
     case "club_post": return { title: cut(p.body), lines: [`In ${p.club_name}. Only the club sees it.`], link: "" };
     case "club": return { title: `Start ${p.name}`, lines: [cut(p.about), [p.club_type === "study" ? `Study group${p.course ? ` for ${p.course}` : ""}${p.term ? ` · ${p.term}` : ""}` : p.club_type === "project" ? "Project team" : "Field community", p.privacy === "approval" ? "you approve who joins" : "anyone can join"].join(" · ")], link: "" };

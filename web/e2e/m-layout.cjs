@@ -18,7 +18,7 @@ const VIEWPORTS = [
 ];
 const ben = process.env.BEN_ID || execSync("docker exec forge-e2e-db psql -U postgres -h localhost -d postgres -tAc \"select id from auth.users where email='ben@forge.test'\"").toString().trim();
 const SIGNED_OUT = [["landing", "/"], ["login", "/login"], ["signup", "/signup"]];
-const SIGNED_IN = [["home", "/feed"], ["project", "/projects/p1"], ["club", "/c/rkt"], ["profile", `/u/${ben}`], ["clubs", "/communities"],
+const SIGNED_IN = [["home", "/feed"], ["whatsnew", "/communities/feed"], ["torch", "/copilot"], ["project", "/projects/p1"], ["club", "/c/rkt"], ["profile", `/u/${ben}`], ["clubs", "/communities"],
   ["projects", "/projects"], ["events", "/events"], ["messages", "/messages"], ["notifications", "/notifications"], ["settings", "/settings"], ["tools", "/settings/tools"]];
 // Bars that must stay one row, and how tall one row is at most (padding and the safe area included).
 const BARS = [['header > nav[aria-label="Main"]', 72, "the landing header"], ["header.glass.fixed.top-0", 72, "the app's top bar"], ['nav[aria-label="Main"].fixed', 96, "the app's tab bar"]];

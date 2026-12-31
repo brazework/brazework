@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/forge";
 
 // Torch, Brazework's AI, shown as a glowing glass orb with light moving inside it (Brazework is where
@@ -18,7 +19,9 @@ export type EmberMood = "idle" | "thinking" | "happy" | "sleepy" | "surprised";
 const R = 22;
 
 export function Ember({ mood = "idle", size = 48, className, label }: { mood?: EmberMood; size?: number; className?: string; label?: string }) {
-  const id = `ember-${mood}-${size}`;
+  // Its own ids: two orbs sharing them broke when the first was in a hidden part of the page (the phone
+  // tab bar on a wide screen), since a clip path that isn't drawn cuts away everything that uses it.
+  const id = `ember-${useId().replace(/\W/g, "")}`;
   const small = size < 28; // tiny orbs skip the outer glow and bands so they stay crisp in buttons
   const u = (k: string) => `url(#${id}-${k})`;
   return (

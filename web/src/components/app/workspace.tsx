@@ -1,4 +1,4 @@
-import { BadgeCheck, ChevronRight, FolderGit2, GitBranch, GraduationCap, Hourglass, House, MessageCircle, Users } from "lucide-react";
+import { BadgeCheck, ChevronRight, GitBranch, Hourglass, House, Compass } from "lucide-react";
 import { Gem } from "@/components/app/gem";
 import Link from "next/link";
 import { Ember } from "@/components/ember/ember";
@@ -11,7 +11,7 @@ import type { PlaceId } from "@/lib/places";
 // lists are dense rows, not stacks of cards. Colour still only ever means proof (docs/design/app.md).
 
 // Each place's icon, the same in the sidebar and in every place bar.
-export const PLACE_ICON: Record<PlaceId, typeof House> = { home: House, school: GraduationCap, projects: FolderGit2, clubs: Users, record: BadgeCheck, inbox: MessageCircle };
+export const PLACE_ICON: Record<PlaceId, typeof House> = { home: House, record: BadgeCheck, opportunities: Compass };
 
 // Small buttons for a bar or a section head: quiet by default, ink for the one primary action.
 export const btnCls = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-medium text-text-2 transition hover:border-line-strong hover:bg-hover hover:text-text active:scale-[0.98] [&_svg]:size-3.5";

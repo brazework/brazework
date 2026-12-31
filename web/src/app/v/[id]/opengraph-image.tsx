@@ -3,7 +3,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { loadVerify } from "@/lib/verify-load";
 import { signerLine, stateLine } from "@/lib/verify-public";
 
-export const alt = "Work verified on Brazework by someone who saw it";
+export const alt = "Work signed on Brazework by someone who saw it";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -13,7 +13,7 @@ export default async function VerifyImage({ params }: { params: Promise<{ id: st
   const v = await loadVerify((await params).id);
   const ok = v?.state === "valid";
   const tone = ok ? { bg: "#e7f4ea", fg: "#15803d" } : { bg: "#fbeaea", fg: "#b42318" };
-  const title = v ? (v.title.length > 80 ? `${v.title.slice(0, 79)}…` : v.title) : "Your work, verified by the people who saw it.";
+  const title = v ? (v.title.length > 80 ? `${v.title.slice(0, 79)}…` : v.title) : "Your work, signed by the people who saw it.";
   const fs = title.length > 50 ? 64 : 78;
   const who = v ? `${v.member.first} ${v.member.last}`.trim() : "";
   return new ImageResponse(
@@ -25,7 +25,7 @@ export default async function VerifyImage({ params }: { params: Promise<{ id: st
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: fs, fontWeight: 700, letterSpacing: -2.5, lineHeight: 1.04 }}>{title}</div>
-          {v && <div style={{ display: "flex", marginTop: 34, alignSelf: "flex-start", fontSize: 28, fontWeight: 600, color: tone.fg, background: tone.bg, padding: "14px 22px", borderRadius: 16 }}>{ok ? `Verified by ${signerLine(v)}` : stateLine(v).text}</div>}
+          {v && <div style={{ display: "flex", marginTop: 34, alignSelf: "flex-start", fontSize: 28, fontWeight: 600, color: tone.fg, background: tone.bg, padding: "14px 22px", borderRadius: 16 }}>{ok ? `${v.signer.kind === "vouch" ? "Signed" : "Verified"} by ${signerLine(v)}` : stateLine(v).text}</div>}
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 28 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>

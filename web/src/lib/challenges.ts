@@ -36,7 +36,7 @@ export async function createChallenge(_: ChallengeState, form: FormData): Promis
   if (!user) return { ok: false, message: "Log in again." };
   const { orgId, ...rest } = v.data;
   const { data, error } = await supabase.from("challenges").insert({ org_id: orgId, ...rest }).select("id").single();
-  if (error) return { ok: false, message: error.code === "42501" ? "Only a verified company or school's admins can post challenges." : reason(error) };
+  if (error) return { ok: false, message: error.code === "42501" ? "Only a verified company's admins can post challenges." : reason(error) };
   refresh(data.id);
   return { ok: true, message: "Draft saved. Sponsor it to go live.", id: data.id };
 }

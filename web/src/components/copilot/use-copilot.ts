@@ -1,10 +1,12 @@
 "use client";
 import { useRef, useState } from "react";
 import type { CopilotRequest } from "@/lib/copilot";
+import { localDay } from "@/lib/local-day";
+import type { Glance } from "@/lib/link-read";
 import { parseStream, type Choice, type Proposal, type Segment } from "@/lib/copilot-agent";
 
 // `choice`: answers Torch offered as buttons, when the request said the page can show them.
-export type OnText = (full: string, tools: string[], proposals: Proposal[], segments: Segment[], choice: Choice | null) => void;
+export type OnText = (full: string, tools: string[], proposals: Proposal[], segments: Segment[], choice: Choice | null, reads: Glance[]) => void;
 
 // Calls /api/copilot and hands back the text as it streams in, plus which lookups Copilot ran
 // (tool frames are split out of the stream by parseStream) and the answer in arrival order.
@@ -33,10 +35,10 @@ export function useCopilot() {
       if (ctrl.signal.aborted) return;
       const parsed = parseStream(raw);
       full = parsed.text;
-      onText(full, parsed.tools, parsed.proposals, parsed.segments, parsed.choice);
+      onText(full, parsed.tools, parsed.proposals, parsed.segments, parsed.choice, parsed.reads);
     };
     try {
-      const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req), signal: ctrl.signal });
+      const res = await fetch("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ today: localDay(), ...req }), signal: ctrl.signal });
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({}));
         if (res.status === 429 && (j as { follow?: string }).follow === "refused" && onRefused) { onRefused(); return null; }

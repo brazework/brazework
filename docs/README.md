@@ -2,8 +2,9 @@
 
 ## Start here
 
+- [product.md](product.md): **what Brazework is now.** One page, and it wins over every other description. Read it first.
 - [onboarding.md](onboarding.md): **new engineer? Start here.** Your first hour: what Brazework is, how it's built, how work flows, the hard rules, `npm run setup`, your first issue with `/next` and a passing pull request, and a first-week checklist.
-- [today.md](today.md): **Brazework today (26 Nov).** What it is, everything that's live, who pays, how it runs, and what's next, on one page. Start here.
+- [today.md](today.md): Brazework on 26 November: what was live, who pays, how it runs. For what the product is, product.md.
 - [overview.md](overview.md): **Brazework in plain language.** What it is, how it works, how we know it's working, where everything lives. For anyone.
 - [architecture.md](architecture.md): **the technical version.** System diagram, tech stack, code map, security model, environments, delivery. For engineers.
 - [plan.md](plan.md): what's built, phase by phase (✅ / 🟡 / ⬜), and the decisions behind it.

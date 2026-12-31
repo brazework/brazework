@@ -68,7 +68,7 @@ async function Thread({ params }: { params: PageProps<"/messages/[id]">["params"
             {other.headline && <div className="truncate text-xs text-faint">{other.headline}</div>}
           </div>
         </Link>
-        {/* Their Record, one click from the conversation: the four places link to each other. */}
+        {/* Their Record, one click from the conversation: the three places link to each other. */}
         <Link href={`/u/${otherId}`} className={cn(btnCls, "hidden sm:ml-auto sm:inline-flex")}><BadgeCheck /> Record</Link>
         <DeleteChat cid={id} name={name} />
       </header>

@@ -73,7 +73,7 @@ const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
     await cara.getByRole("button", { name: "Publish event" }).click();
     await cara.getByText(eventTitle).first().waitFor({ timeout: 20000 });
   }, cara);
-  await step("Cara imports two events from a calendar file (.ics) and both count in Clubs", async () => {
+  await step("Cara imports two events from a calendar file (.ics) and both count in Groups", async () => {
     const upcoming = cara.locator('dl[aria-label="Your clubs this week"]').getByText(/^\d+ events? coming up$/);
     await go(cara, "/communities");
     const before = Number.parseInt(await upcoming.innerText(), 10);

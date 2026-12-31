@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/forge";
 
 type Item = { id: string; label: string; count?: number; content: React.ReactNode };
@@ -17,8 +17,24 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
   const active = items.find((i) => i.id === hash)?.id ?? items[0].id;
   const current = items.find((i) => i.id === active)!;
 
+  // A plain #link moves the address without Next knowing, and the next refresh (a notification, a saved
+  // change) would put the old one back, and the old tab with it. Writing it again tells Next where we are.
+  useEffect(() => {
+    const keep = () => window.history.replaceState(null, "", window.location.href);
+    window.addEventListener("hashchange", keep);
+    return () => window.removeEventListener("hashchange", keep);
+  }, []);
+
+  // Arriving on a link to a tab that wasn't on the page yet (/profile#proof): the browser had nothing to
+  // jump to, so go there once it shows. The first tab is what the page opens on, so it doesn't move.
+  const root = useRef<HTMLDivElement>(null);
+  const ids = items.map((i) => i.id).join(",");
+  useEffect(() => {
+    if (ids.split(",").slice(1).includes(location.hash.slice(1))) root.current?.scrollIntoView({ block: "start" });
+  }, [ids]);
+
   return (
-    <div className={className}>
+    <div ref={root} className={cn("scroll-mt-24", className)}>
       {/* Underline tabs on a hairline (Linear), sticky so the switch stays at hand on a long record.
           `trailing`: the section's one action (Add project), on the same line. */}
       <div className="sticky top-[var(--m-top)] z-20 -mx-1 flex items-center gap-3 border-b border-line bg-bg/85 px-1 backdrop-blur md:top-0">

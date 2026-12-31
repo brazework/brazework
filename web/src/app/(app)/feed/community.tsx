@@ -240,7 +240,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     if (g) q.set("tag", g);
     if (o && o !== (t === "for-you" ? "best" : "new")) q.set("sort", o);
     const s = q.toString();
-    return `/feed${s ? `?${s}` : ""}`;
+    return `/communities/feed${s ? `?${s}` : ""}`;
   };
 
   return (
@@ -309,8 +309,8 @@ function FeedEnd({ tab }: { tab: TabId }) {
   return (
     <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-6 text-[13px] text-muted">
       <span>You&apos;re all caught up.</span>
-      <Link href="/feed?kind=question" className="underline-offset-4 hover:text-text hover:underline">Answer a question</Link>
-      {tab !== "latest" && <Link href="/feed?tab=latest" className="underline-offset-4 hover:text-text hover:underline">See everything</Link>}
+      <Link href="/communities/feed?kind=question" className="underline-offset-4 hover:text-text hover:underline">Answer a question</Link>
+      {tab !== "latest" && <Link href="/communities/feed?tab=latest" className="underline-offset-4 hover:text-text hover:underline">See everything</Link>}
     </p>
   );
 }

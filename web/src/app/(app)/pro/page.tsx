@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Pro reviews" };
 export default function ProPage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Pro reviews" subtitle="Your sign-off is the strongest proof a student can show: a working engineer checked the work." />
+      <PageHeader title="Pro reviews" subtitle="Check a piece of work in your field and sign it. People see that a working engineer reviewed it." />
       <Suspense fallback={<div className="h-80 shimmer rounded-3xl" />}><Pro /></Suspense>
     </div>
   );

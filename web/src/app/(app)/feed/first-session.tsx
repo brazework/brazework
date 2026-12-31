@@ -23,8 +23,8 @@ import { FirstBuild } from "./first-build";
 // email typed right there. Every step can be skipped, and nothing is saved or sent until the member
 // taps the button that says so: people sign, and nothing here drafts for them except starter titles
 // they can tap and edit. Which step shows comes from the server (lib/first-session.ts firstSessionStep).
-// Until there's a project the card is the log box; after that it sits above `children` (the composer),
-// which is always there, and once an ask has gone out the card goes.
+// Where Torch is on, the box above Home starts the build itself, so this card shows from the second step
+// (feed/page.tsx). Once an ask has gone out the card goes.
 
 type Club = { id: string; name: string };
 type Done = { kind: "asked" | "club" | "draft"; to: string; title: string; project: { id: string; title: string } };
@@ -37,33 +37,23 @@ const noStore = () => () => {};
 const isEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 const relLabel = (label: string) => label.replace(/^(a|their lab's) /, (m) => (m === "their lab's " ? "my lab's " : "my "));
 
-export function FirstSession({ state, first, chapter, student, field, clubs, askLinkedin, children }: {
-  state: FirstSessionStep | null; first: string; chapter?: string | null; student: boolean; field?: string | null; clubs: Club[]; askLinkedin: boolean; children: React.ReactNode;
+export function FirstSession({ state, first, chapter, student, field, clubs, askLinkedin }: {
+  state: FirstSessionStep | null; first: string; chapter?: string | null; student: boolean; field?: string | null; clubs: Club[]; askLinkedin: boolean;
 }) {
-  const [post, setPost] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const router = useRouter();
   // Before there's a project, starting one is the box (with posting a tap away). Once there is one, the
   // log box is always there under the card: a member with a project must be able to post an update and
   // share it with a club whatever step they're on (c-messages-projects.cjs).
-  const building = !done && !post && state?.step === "build";
+  const building = !done && state?.step === "build";
   let card: React.ReactNode = null;
   // "Ask later" means later: a saved draft doesn't bring the ask straight back (the checklist keeps the step).
   if (done) card = <Finished done={done} onClose={() => { if (done.kind === "draft") skipCard(); setDone(null); router.refresh(); }} />;
   else if (building) card = (
-    <div>
-      <FirstBuild first={first} chapter={chapter} student={student} header={<Steps at={0} />} />
-      <button type="button" onClick={() => setPost(true)} className="mt-2 px-1 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Post an update instead</button>
-    </div>
+    <FirstBuild first={first} chapter={chapter} student={student} header={<Steps at={0} />} />
   );
   else if (state && state.step !== "build") card = <Flow key={state.step === "ask" ? state.milestone.id : state.project.id} state={state} student={student} field={field} clubs={clubs} askLinkedin={askLinkedin} onDone={setDone} />;
-  // The composer keeps its place in the tree, so what's typed in it survives the card changing step.
-  return (
-    <div className="flex flex-col gap-3">
-      {card}
-      {building ? null : children}
-    </div>
-  );
+  return card;
 }
 
 // Where they are in the three steps, as a quiet line (ink, not proof's green: nothing is signed yet).

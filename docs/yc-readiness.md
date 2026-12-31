@@ -1,5 +1,7 @@
 # YC readiness (updated 2026-11-10)
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for what was built and tested.
+
 Where Brazework stands against the loop: **join a club → post what you're building → your club verifies it → proof on your profile → companies find you.** See [plan.md](plan.md) for the phase checklist and [launch.md](launch.md) for turning it on in production.
 
 ## Built and tested

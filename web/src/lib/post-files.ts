@@ -11,7 +11,7 @@ import { getViewer } from "@/lib/supabase/server";
 export type FileState = { ok: boolean; message: string };
 
 const BUCKET = "post-files";
-const done = (postId: string) => { revalidatePath("/feed"); revalidatePath(`/post/${postId}`); revalidatePath("/c", "layout"); };
+const done = (postId: string) => { revalidatePath("/feed"); revalidatePath("/communities/feed"); revalidatePath(`/post/${postId}`); revalidatePath("/c", "layout"); };
 
 export async function recordPostFile(postId: string, path: string, name: string, size: number): Promise<FileState> {
   const { supabase, user } = await getViewer();

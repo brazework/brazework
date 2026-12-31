@@ -1,5 +1,7 @@
 # MCP workflows: a builder's own tools fill in their Brazework record
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-18. The user picked pieces 1, 2 and 3 plus docs from a ranked plan of five.
 
 ## Intent

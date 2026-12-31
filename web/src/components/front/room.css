@@ -1,0 +1,119 @@
+/* What the marketing pages add to the homepage's own styles (home.css): the company page's deck, interview and
+   field picker, the candidate's routes, and small grids. Everything here uses the homepage's tokens, so light
+   and dark follow the theme. */
+
+.bw-page-lift { position: relative; margin-top: -6rem; }
+@media (min-width: 768px) { .bw-page-lift { margin-top: -8rem; } }
+/* These pages keep the named tabs on every phone; they have no numbered ones. */
+.bw-page-hero .bw-deck-tabs { display: flex; }
+@media (max-width: 640px) { .bw-page-hero .bw-deck-tabs { display: grid; } }
+
+/* A section with the copper warmth behind it, as behind the homepage's 3D build. */
+.pg-warm { background: radial-gradient(60rem 32rem at 50% 45%, color-mix(in oklab, var(--accent-bw) 10%, transparent), transparent 72%); }
+
+/* ---------- /companies ---------- */
+.cd-ask { margin-top: 1.4rem; padding-top: 1.3rem; border-top: 1px solid color-mix(in oklab, var(--accent-bw) 38%, var(--bw-hair)); }
+.bw-deck-card:has(.cd-ask) { display: flex; flex-direction: column; }
+.cd-hear { display: grid; gap: 1rem; margin-top: auto; padding-top: 1.5rem; font-size: 15px; line-height: 1.45; color: var(--bw-muted); }
+.cd-hear b, .cd-well b { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.15rem; font-size: 14px; font-weight: 500; color: var(--bw-text); }
+@media (min-width: 560px) { .cd-hear { grid-template-columns: 1fr 1fr; gap: 1.75rem; } }
+.cd-t { margin-top: 0.5rem; font-size: clamp(1.3rem, 2.4vw, 1.6rem); font-weight: 420; line-height: 1.18; letter-spacing: -0.028em; text-wrap: balance; }
+.cd-well { margin-top: 0.75rem; padding: 0.85rem 1rem; border-radius: 0.9rem; font-size: 15px; line-height: 1.45; color: var(--bw-muted); background: var(--bw-wash); }
+.cd-t + .cd-well { margin-top: 1.25rem; }
+.cd-mark { padding: 0.5rem 0.95rem; border-radius: 99px; font-size: 14px; color: var(--bw-muted); box-shadow: inset 0 0 0 1px var(--bw-hair); }
+.cd-mark[data-on] { color: var(--bw-paper); background: var(--bw-text); box-shadow: none; }
+
+/* The interview a visitor runs (interview-room.tsx). */
+.rm-sheet { position: relative; isolation: isolate; overflow: hidden; margin-top: 1.5rem; border-radius: 1.5rem; background: var(--bw-card); box-shadow: var(--bw-shadow), 0 60px 120px -60px color-mix(in oklab, var(--accent-bw) 45%, rgb(15 16 18 / 0.45)); }
+.rm-heads { display: none; }
+.rm-both { padding: 1.25rem 1.25rem 1.1rem; border-bottom: 1px solid var(--bw-hair); font-size: 15.5px; line-height: 1.4; color: var(--bw-muted); }
+.rm-both b { display: block; font-weight: 500; color: var(--bw-text); }
+.rm-name { font-size: 15.5px; font-weight: 500; }
+.rm-claim { margin-top: 0.15rem; font-size: 15px; line-height: 1.4; color: var(--bw-muted); }
+.rm-row { border-bottom: 1px solid var(--bw-hair); }
+.rm-ask { display: block; width: 100%; padding: 1.35rem 1.25rem 0; text-align: left; }
+.rm-ask > span { font-size: 13.5px; font-weight: 500; color: var(--accent-bw); }
+.rm-ask > p { margin-top: 0.2rem; font-size: clamp(1.15rem, 1.6vw, 1.3rem); font-weight: 450; line-height: 1.24; letter-spacing: -0.022em; text-wrap: balance; }
+.rm-ask.is-shut { padding-bottom: 1.35rem; transition: background 0.25s; }
+.rm-ask.is-shut:hover { background: var(--bw-wash); }
+.rm-ask.is-shut > p { color: var(--bw-muted); }
+.rm-ask .bw-btn { min-height: 2.75rem; margin-top: 0.9rem; }
+.rm-as:focus, .rm-q:focus { outline: none; }
+.rm-as { display: grid; gap: 1rem; padding: 1rem 1.25rem 1.5rem; }
+.rm-a { font-size: 16px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; transition: color 0.4s; }
+.rm-who { display: block; margin-bottom: 0.1rem; font-size: 14px; font-weight: 500; color: var(--bw-text); }
+.rm-end { display: grid; gap: 1.1rem; padding: 1.4rem 1.25rem; }
+.rm-q { display: flex; gap: 0.6rem; font-size: 1.125rem; font-weight: 450; line-height: 1.4; letter-spacing: -0.015em; text-wrap: pretty; }
+.rm-q svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; color: var(--ok); }
+.rm-q em { display: block; font-style: normal; font-weight: 400; color: var(--bw-muted); }
+.rm-act { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; }
+.rm-next { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; font-size: 15px; font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 30%, transparent); text-underline-offset: 6px; }
+.rm-next svg { width: 1rem; height: 1rem; rotate: 90deg; }
+/* Decided: the one who did the work stays lit, the other steps back (still easy to read). */
+.rm[data-did="0"] .rm-a[data-side="0"], .rm[data-did="1"] .rm-a[data-side="1"] { color: var(--bw-text); }
+.rm[data-did="0"] .rm-a[data-side="1"], .rm[data-did="1"] .rm-a[data-side="0"] { color: var(--bw-muted); }
+@media (max-width: 899px) {
+  .rm[data-did="0"] .rm-a[data-side="0"], .rm[data-did="1"] .rm-a[data-side="1"] { margin-left: -1.25rem; padding-left: 1.05rem; border-left: 0.2rem solid var(--accent-bw); }
+}
+@media (min-width: 900px) {
+  .rm-row:not(:has(.is-shut)) { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .rm-heads { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4fr); border-bottom: 1px solid var(--bw-hair); }
+  .rm-head { grid-row: 1; padding: 1.4rem 2rem 1.25rem; }
+  .rm-head[data-side="0"] { grid-column: 2; }
+  .rm-head[data-side="1"] { grid-column: 3; }
+  .rm-both { display: none; }
+  .rm-ask { padding: 1.5rem 1.5rem 1.5rem 2rem; }
+  .rm-ask.is-shut { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); padding: 0; }
+  .rm-ask.is-shut > span { grid-column: 1; padding: 1.3rem 1.5rem 0 2rem; }
+  .rm-ask.is-shut > p { grid-column: 1; padding: 0 1.5rem 1.3rem 2rem; }
+  .rm-ask.is-shut > .bw-btn { grid-area: 1 / 2 / span 2 / auto; place-self: center; min-height: 0; margin: 0; }
+  .rm-as { grid-template-columns: 1fr 1fr; gap: 0; padding: 0; }
+  .rm-a { padding: 1.55rem 2rem; }
+  .rm-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rm-end { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 1.4rem 2rem; background: var(--bw-card); }
+  /* The warm light that falls on whoever did the work. */
+  .rm-sheet::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 33.3333%; opacity: 0; pointer-events: none; transition: opacity 0.7s; }
+  .rm[data-did] .rm-sheet::after { opacity: 1; }
+  .rm[data-did="0"] .rm-sheet::after { right: 33.3333%; background: radial-gradient(90% 70% at 50% 45%, color-mix(in oklab, var(--accent-bw) 17%, transparent), transparent); }
+  .rm[data-did="1"] .rm-sheet::after { left: 66.6667%; background: radial-gradient(90% 70% at 50% 45%, color-mix(in oklab, var(--accent-bw) 17%, transparent), transparent); }
+}
+@media (prefers-reduced-motion: no-preference) { .rm-row[data-open] .rm-as { animation: bw-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; } }
+
+/* Pick a field, read the question. */
+.fa { display: grid; gap: 2rem; }
+.fa-group + .fa-group { margin-top: 1.25rem; }
+.fa-show { align-self: center; }
+.fa-show .bw-record { display: flex; flex-direction: column; min-height: 17rem; }
+.fa-ask { margin-block: auto; padding-top: 1rem; font-size: clamp(1.7rem, 3.4vw, 2.6rem); font-weight: 390; line-height: 1.1; letter-spacing: -0.036em; text-wrap: balance; }
+@media (max-width: 899px) { .fa-show { position: sticky; z-index: 1; top: calc(env(safe-area-inset-top) + 4.75rem); order: -1; width: 100%; } .fa-show .bw-record { min-height: 13rem; } }
+@media (min-width: 900px) { .fa { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4rem; } .fa-show .bw-record { min-height: 22rem; } }
+
+/* ---------- /engineers, /for/*, /book ---------- */
+.pg-three, .pg-two { display: grid; gap: 1rem; }
+.pg-two { max-width: 56rem; margin-inline: auto; }
+@media (min-width: 768px) { .pg-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pg-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:is(.pg-three, .pg-two, .routes-to) h3, .pg-next h2 { font-size: 1.2rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.02em; }
+.pg-three .bw-step-num { margin-bottom: 1rem; }
+:is(.pg-three, .pg-two, .routes-to) h3 + p, .pg-next p { margin-top: 0.35rem; font-size: 16px; line-height: 1.55; color: var(--bw-muted); text-wrap: pretty; }
+.pg-say { margin-top: 0.5rem; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.35; letter-spacing: -0.022em; text-wrap: pretty; }
+.pg-say s { text-decoration-color: var(--accent-bw); text-decoration-thickness: 2px; }
+.pg-next { display: grid; gap: 1.25rem; margin-top: 2.75rem; }
+.pg-next li { display: flex; gap: 1rem; }
+
+/* One card, three ways to an opportunity: a copper line runs from the card to each. */
+.routes { position: relative; display: grid; gap: 1.5rem; }
+.routes-lines { display: none; }
+.routes-to { position: relative; display: grid; gap: 1.75rem; padding-left: 1.75rem; }
+.routes-to::before { content: ""; position: absolute; top: -1.5rem; bottom: 0.5rem; left: 0.3rem; width: 2px; border-radius: 2px; background: color-mix(in oklab, var(--accent-bw) 55%, transparent); }
+.routes-to > li { position: relative; }
+.routes-to > li::before { content: ""; position: absolute; top: 0.4rem; left: -1.8rem; width: 0.75rem; height: 0.75rem; border-radius: 99px; background: var(--accent-bw); box-shadow: 0 0 0 4px var(--bw-paper), 0 0 0 9px color-mix(in oklab, var(--accent-bw) 16%, transparent); }
+@media (min-width: 900px) {
+  .routes { grid-template-columns: minmax(0, 5fr) minmax(4rem, 2fr) minmax(0, 7fr); gap: 0; align-items: stretch; }
+  .routes-card { align-self: center; }
+  .routes-lines { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: color-mix(in oklab, var(--accent-bw) 60%, transparent); stroke-width: 2px; }
+  .routes-lines path { vector-effect: non-scaling-stroke; }
+  .routes-to { grid-auto-rows: 1fr; gap: 0; padding: 0; }
+  .routes-to::before { display: none; }
+  .routes-to > li { display: flex; flex-direction: column; justify-content: center; min-height: 9rem; padding-left: 1.75rem; }
+  .routes-to > li::before { top: 50%; left: -0.35rem; translate: 0 -50%; }
+}

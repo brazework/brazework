@@ -20,7 +20,7 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
     await ben.getByRole("heading", { name: "Projects", level: 1 }).waitFor({ timeout: 15000 });
     await card.getByRole("list", { name: "Where this build stands" }).waitFor();
     for (const s of ["Logged", "Asked", "Signed"]) await card.getByRole("list", { name: "Where this build stands" }).getByText(s, { exact: true }).waitFor();
-    await card.getByText(/Active \d+ of 12 weeks|Quiet for 12 weeks/).waitFor();
+    await card.getByText(/Active \d+ of 12 weeks|No updates in 12 weeks|No updates logged yet/).waitFor();
     if (await builds.locator("canvas").count()) throw new Error("a stock drawing is still on the build cards");
     await card.getByRole("link", { name: "On your record" }).waitFor();
   }, ben);
@@ -46,7 +46,7 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
   await step("sidebar: your projects one click away, and Torch has an entry", async () => {
     const side = ben.getByRole("complementary", { name: "Sidebar" });
     await side.getByRole("group", { name: "Your projects" }).getByRole("link", { name: "Liquid engine test stand" }).waitFor();
-    await side.getByRole("link", { name: "Ask Torch" }).click();
+    await side.getByRole("link", { name: "Torch", exact: true }).click();
     await ben.waitForURL(/\/copilot/, { timeout: 15000 });
     await go(ben, "/projects");
     await ben.getByRole("complementary", { name: "Sidebar" }).getByRole("group", { name: "Your projects" }).getByRole("link", { name: "Recovery avionics" }).click();
@@ -56,14 +56,14 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
   await step("sidebar: an officer sees how many results are waiting on their signature", async () => {
     await go(ben, "/projects");
     const side = ben.getByRole("complementary", { name: "Sidebar" });
-    if (await side.getByRole("link", { name: /^Clubs, \d+ to sign$/ }).count()) throw new Error("Clubs shows a count with nothing waiting");
+    if (await side.getByRole("link", { name: /^Opportunities, \d+ to sign$/ }).count()) throw new Error("Opportunities shows a count with nothing waiting");
     // Josh, a member of Ben's club, asks it to sign a result.
     psql(`insert into public.projects (id, owner_id, title, summary, status) select 'e2e-sign', id, 'Fin can jig', 'A jig for aligning fins.', 'in_progress' from auth.users where email = 'josh@forge.test';
       alter table public.milestones disable trigger user;
       insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, detail, achieved_on, status) select 'e2e-sign-m', 'e2e-sign', id, 'rkt', 'Rocketry Club', 'Fins aligned within 0.5 degrees', 'Measured on three airframes.', current_date, 'pending' from auth.users where email = 'josh@forge.test';
       alter table public.milestones enable trigger user;`);
     await go(ben, "/projects");
-    await ben.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name: "Clubs, 1 to sign" }).waitFor({ timeout: 15000 });
+    await ben.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name: "Opportunities, 1 to sign" }).waitFor({ timeout: 15000 });
   }, ben);
 
   const phone = await as(b, "ben@forge.test", { width: 390, height: 844 }, { deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -71,7 +71,7 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
     await go(phone, "/projects");
     const box = await phone.getByLabel("Log an update on Liquid engine test stand").boundingBox();
     if (!box || box.width < 280) throw new Error(`the log box is ${box && Math.round(box.width)}px wide`);
-    await phone.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Clubs, 1 to sign" }).waitFor({ timeout: 15000 });
+    await phone.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Opportunities, 1 to sign" }).waitFor({ timeout: 15000 });
   }, phone);
 
   // The project page's Next strip (lib/next-step.ts; the flow redesign). A fresh project of Ben's, so the

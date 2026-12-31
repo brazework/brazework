@@ -40,7 +40,7 @@ export function FirstBuild({ first, chapter, student = true, header }: { first: 
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <div className="field-well flex h-12 min-w-0 items-center gap-2.5 rounded-xl pr-3 pl-3.5 min-[400px]:pl-2 sm:flex-1">
             <Gem tone="brand" size="sm" className="max-[399px]:hidden"><Hammer /></Gem>
-            <input id="first-build" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off"
+            <input id="first-build" data-tour="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off"
               placeholder={copy.ask.replace(/, [^?]+\?$/, "?")}
               className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted sm:text-[15px]" />
           </div>

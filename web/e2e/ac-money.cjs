@@ -3,8 +3,8 @@
 // 1. /pricing: one primary call to action per audience, and a paid one for each.
 // 2. /book signed out takes a name and work email, no account (BRA-109); signed in, a pilot request lands in the admin
 //    queue with the account's email (none typed), and the founders see it on /admin.
-// 3. /plus: the waitlist, while Plus isn't on sale, for a builder who isn't a student; a student is
-//    told students never pay (2026-11-26).
+// 3. /plus: the waitlist, while Plus isn't on sale, for anyone, a student included
+//    (Josh, 2026-12-30).
 // 4. Dashboard: companies that looked, 7 days on Free; an older look from a verified company is
 //    counted, not named, in one quiet line that links to Plus (plus-teaser.sql).
 // 5. A public club's page offers "Sponsor this chapter" to visitors, not to its members.
@@ -17,11 +17,11 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   const b = await browser();
   const guest = await (await b.newContext()).newPage(); guest.errs = [];
 
-  await step("/pricing: schools and companies each have a paid path; students and clubs start free", async () => {
+  await step("/pricing: companies start with a pilot; students and clubs start free", async () => {
     await go(guest, "/pricing");
-    for (const label of ["Start a pilot", "Book a call", "Start your record", "Bring your club", "Book a pilot", "Sponsor a chapter"]) await guest.getByRole("link", { name: label }).first().waitFor({ timeout: 10000 });
+    for (const label of ["Set up your company", "Start your record", "Bring your club", "Book a pilot", "Sponsor a chapter"]) await guest.getByRole("link", { name: label }).first().waitFor({ timeout: 10000 });
     if ((await guest.getByRole("link", { name: "Book a pilot" }).first().getAttribute("href")) !== "/book?kind=talent") throw new Error("Book a pilot goes to the wrong place");
-    if ((await guest.getByRole("link", { name: "Start a pilot" }).first().getAttribute("href")) !== "/schools#pilot") throw new Error("Start a pilot goes to the wrong place");
+    if ((await guest.getByRole("link", { name: "Set up your company" }).first().getAttribute("href")) !== "/signup?as=hiring") throw new Error("Set up your company goes to the wrong place");
   }, guest);
 
   await step("/book signed out takes the request with no account (BRA-109), and its log-in link comes back to it", async () => {
@@ -35,14 +35,14 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await guest.getByRole("button", { name: "Send request" }).click();
     await guest.getByRole("status").filter({ hasText: "Thanks, Pat. A founder will email you within a day about Acme Robotics." }).waitFor({ timeout: 15000 });
     const row = psql(`select type || '|' || name || '|' || role from public.org_interest where email = '${email}';`);
-    if (row !== "company|Acme Robotics|Search seats for my company") throw new Error(`org_interest row: ${row}`);
+    if (row !== "company|Acme Robotics|A pilot for my company") throw new Error(`org_interest row: ${row}`);
   }, guest);
 
   const cara = await as(b, "cara@forge.test");
   await step("Cara books a pilot: no email field, a reply to her account email, and it lands in the admin queue", async () => {
     await go(cara, "/book?kind=talent");
     if (await cara.locator('input[type="email"], input[name="email"]').count()) throw new Error("the form asks for an email");
-    await cara.getByRole("radio", { name: /Search seats for my company/, checked: true }).waitFor();
+    await cara.getByRole("radio", { name: /A pilot for my company/, checked: true }).waitFor();
     await cara.locator('input[name="org"]').fill("Acme Aerospace");
     await cara.locator('textarea[name="note"]').fill("Two recruiters, summer interns");
     await cara.getByRole("button", { name: "Send request" }).click();
@@ -88,29 +88,25 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
       await ben.getByRole("heading", { name: /Companies that looked/ }).waitFor({ timeout: 15000 });
       await ben.getByText("last 7 days").waitFor();
       if (await ben.getByText("Teaser Test Co").count()) throw new Error("Free named a company it should only count");
-      // Ben is a student, and students never pay: no Plus upsell under who looked.
-      if (await ben.getByRole("link", { name: "See who with Plus" }).count()) throw new Error("a student is offered Plus");
+      // Ben is a student, and Plus is open to anyone: the same quiet line everyone gets.
+      await ben.getByRole("link", { name: "See who with Plus" }).waitFor();
     } finally { psql(unseed); }
   }, ben);
 
-  await step("/plus: a student is told students never pay, with nothing to buy", async () => {
-    await go(ben, "/plus");
-    await ben.getByText(/Students never pay\. Your record, every signature/).waitFor({ timeout: 15000 });
-    if (await ben.getByRole("button", { name: /Join the waitlist|Get Plus/ }).count()) throw new Error("a student can still sign up for Plus");
-  }, ben);
-
-  await step("/plus while it isn't on sale: a builder who isn't a student joins the waitlist", async () => {
-    // Cara, as a professional for this step (restored after), so later journeys see the data they expect.
-    psql("update public.profiles set account_type = 'professional' where id = (select id from auth.users where email = 'cara@forge.test')");
+  await step("/plus while it isn't on sale: a professional is offered the waitlist, and a student joins it", async () => {
+    // Cara, as a professional first and then as the student the account is, so both kinds of account are shown the same way in.
+    const kind = (k) => psql(`update public.profiles set account_type = '${k}' where id = (select id from auth.users where email = 'cara@forge.test')`);
+    const cara = await as(b, "cara@forge.test");
     try {
-      const pro = await as(b, "cara@forge.test");
-      await go(pro, "/plus");
-      await pro.getByRole("button", { name: "Join the waitlist" }).click();
-      await pro.getByText(/on the Plus waitlist/).waitFor({ timeout: 15000 });
-      await pro.context().close();
-    } finally {
-      psql("update public.profiles set account_type = 'student' where id = (select id from auth.users where email = 'cara@forge.test')");
-    }
+      kind("professional");
+      await go(cara, "/plus");
+      await cara.getByRole("button", { name: "Join the waitlist" }).waitFor({ timeout: 15000 });
+    } finally { kind("student"); }
+    await go(cara, "/plus");
+    await cara.getByText(/You never need it to keep a record or get signed/).waitFor({ timeout: 15000 });
+    await cara.getByRole("button", { name: "Join the waitlist" }).click();
+    await cara.getByText(/on the Plus waitlist/).waitFor({ timeout: 15000 });
+    await cara.context().close();
   });
 
   const maya = await as(b, "maya@forge.test");

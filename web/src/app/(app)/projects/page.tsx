@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
-import { PlaceBar, Row, Rows, SectionHead } from "@/components/app/workspace";
+import { Row, Rows, SectionHead } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { cn } from "@/lib/forge";
 import { getViewer } from "@/lib/supabase/server";
@@ -137,9 +137,14 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
   );
   return (
     <>
-      {/* BRA-84: unfiltered, the page opens on its hero (Workbench, as Home's); filtered, the slim bar
-          says where you are. Search lives with Explore, the list it searches. */}
-      {filtered && <PlaceBar heading place="projects" label="Projects" crumbs={[{ label: "Explore", href: "/projects" }, { label: q ? `“${q}”` : topic ? `#${topic}` : tool || (mine ? "Yours" : verifiedOnly ? "Club-verified" : status === "completed" ? "Completed" : "In progress") }]} />}
+      {/* BRA-84: unfiltered, the page opens on its hero (Workbench, as Home's); filtered, a line
+          says what you're looking at. Search lives with Explore, the list it searches. */}
+      {filtered && (
+        <nav aria-label="You are here" className="mb-6 flex items-center gap-1.5 text-[13px] text-muted">
+          <h1 className="font-medium text-text">Projects</h1> <span aria-hidden="true">/</span> <Link href="/projects" className="transition hover:text-text">Explore</Link> <span aria-hidden="true">/</span>
+          <span aria-current="page" className="truncate text-text-2">{q ? `“${q}”` : topic ? `#${topic}` : tool || (mine ? "Yours" : verifiedOnly ? "Club-verified" : status === "completed" ? "Completed" : "In progress")}</span>
+        </nav>
+      )}
       {!filtered && <Workbench eyebrow="Your work" projects={bench} interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} filesOn={filesOn} />}
       {!filtered && shared.length > 0 && <SharedWithYou rows={shared} />}
       {/* Spotlight moved here from Today (redesign stage 1): standout builds sit with the rest of Explore. */}

@@ -24,8 +24,8 @@ const SECTIONS: { h: string; items: string[] }[] = [
     h: "Who sees your work",
     items: [
       "New milestones are private by default. They show on your profile only if you choose to show them.",
-      "A milestone is verified only by an officer of the club you sent it to, never by you, a teammate on the project or Torch. Each badge records who verified it, their role, the club and when.",
-      "Verified companies and schools can search public verified work only. Messages they send land in your Requests, and you choose whether to reply.",
+      "Work is signed by someone who saw it, or verified by an officer of the club you sent it to. It is never signed by you, a teammate on the project or Torch. The page shows who signed, their role and when. If they signed by email, it also says what kind of address they used.",
+      "Verified companies can search public verified work only. Messages they send land in your Requests, and you choose whether to reply.",
       "Challenge entries are seen by the sponsor. Winners are shown publicly once the sponsor announces them.",
     ],
   },
@@ -34,6 +34,11 @@ const SECTIONS: { h: string; items: string[] }[] = [
     items: [
       "Torch drafts; you approve. It never posts, sends, verifies or saves anything without your tap.",
       "When you ask Torch something, your request and the Brazework data it needs to answer are sent to Anthropic's API to generate the reply.",
+      "When you ask Torch to research something, Anthropic searches the public web for it. Torch is told to leave your name and your record out of the search.",
+      "The goal you pick before you have an account stays in your browser until you finish signing up. Then it's saved to your account, and only you see it unless you choose to show it.",
+      "When Torch plans your week, it searches the web for your goal and field. If you send a team the link it makes, we count when it's opened, and only you see the name, email and note of anyone who answers.",
+      "When Torch interviews you about your work, your answers and what you share are sent to Anthropic's API to write the next question and your card. A company that invited you sees them only after you press Send, and you can turn a card's link off.",
+      "You choose whether any of your answers show on a proof page, and you can take them off again.",
       "If you connect an AI tool to your Brazework (Settings → Your tools), it can read but not change anything, unless you turn on \"Can post\" for it. Then it can post build updates and send milestones to your club to verify, and each one shows which tool sent it. It never edits or deletes anything, and you can revoke it at any time.",
     ],
   },
@@ -47,7 +52,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
   },
   {
     h: "Payments",
-    items: ["Members and student clubs never pay. Schools pay by invoice. When card payments open (Plus has a waitlist for now), they're handled by Stripe; Brazework won't store card details."],
+    items: ["Your record, signing and student clubs are free. When card payments open (Plus, which is optional, has a waitlist for now), they're handled by Stripe; Brazework won't store card details."],
   },
   // Only while error monitoring is switched on (lib/sentry.ts, FIX-55): the page stays true to the code.
   ...(process.env.NEXT_PUBLIC_SENTRY_DSN

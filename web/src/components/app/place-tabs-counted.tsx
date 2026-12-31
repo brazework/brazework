@@ -1,14 +1,19 @@
 import { loadBadges } from "@/lib/badges";
-import { PlaceTabs, PlaceTabsRow } from "./place-tabs";
+import { loadParts } from "@/lib/place-parts";
+import { barTabs, type PlaceId } from "@/lib/places";
+import { PlaceTabs } from "./place-tabs";
+import { PlaceBar } from "./workspace";
 
-// The place tabs with their counts (unread notifications on Home's Notifications tab, pending
-// invites on Record's Connections tab), so a number on the sidebar leads to the tab that explains it.
-// The counts come from the same once-per-render loader the sidebar uses (lib/badges.ts).
+// The place tabs with their counts (unread notifications on Home's Notifications tab, unread chats on
+// Clubs' Chats tab), so a number on the sidebar leads to the tab that explains it, and with the parts
+// your clubs use. Both come from once-per-render loaders the sidebar and the pages share.
 export async function PlaceTabsCounted() {
-  return <PlaceTabs badges={(await loadBadges()) ?? undefined} />;
+  const [badges, parts] = await Promise.all([loadBadges(), loadParts()]);
+  return <PlaceTabs badges={badges ?? undefined} parts={parts} />;
 }
 
-// Your own profile is Proof's first page; only you see the tabs there.
-export async function OwnProofTabs() {
-  return <PlaceTabsRow place="record" active="profile" badges={(await loadBadges()) ?? undefined} />;
+// The bar of a page that adds its own buttons to it (Chats, Progress): the same tabs, counts and parts.
+export async function PlaceBarCounted({ place, label, active, actions, className }: { place: PlaceId; label: string; active: string; actions?: React.ReactNode; className?: string }) {
+  const [badges, parts] = await Promise.all([loadBadges(), loadParts()]);
+  return <PlaceBar place={place} label={label} active={active} tabs={barTabs(place, active, parts, badges ?? undefined)} actions={actions} className={className} />;
 }

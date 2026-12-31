@@ -34,7 +34,7 @@ struct NextStepView: View {
   private func go(_ goal: WeekGoal) {
     switch goal.id {
     case "update", "share": log()
-    case "join": nav.tab = .clubs
+    case "join": nav.show(.clubs)
     // Starting a project and asking a club to sign are native now (BRA-86).
     case "project": newProject()
     case "ask": ask()
@@ -49,7 +49,7 @@ struct NextStepView: View {
         Icon(Self.icon(goal.id)).font(.system(size: 17, weight: .medium)).foregroundStyle(p.brand)
           .frame(width: 40, height: 40).background(p.brandSoft, in: Circle())
         VStack(alignment: .leading, spacing: 2) {
-          Text("Your next step".uppercased()).font(.caption2.weight(.semibold)).kerning(0.6).foregroundStyle(p.faint)
+          Text("Your next step").font(.caption).foregroundStyle(p.faint)
           Text(goal.text).font(.subheadline.weight(.medium)).foregroundStyle(p.text).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 0)

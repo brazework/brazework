@@ -95,24 +95,11 @@ async function makeCommunity(form: FormData): Promise<{ ok: false; message: stri
   return { ok: true, id, supabase };
 }
 
-// The Start a community page: makes it, asks the school if that was ticked, then opens it.
+// The Start a community page: makes it, then opens it.
 export async function createCommunity(_prev: CreateState, form: FormData): Promise<CreateState> {
   const made = await makeCommunity(form);
   if (!made.ok) return made;
-  const { id, supabase } = made;
-  // "This club operates under a university" (FIX-237): ask the school now. The club exists either way;
-  // if the ask is refused (most often: not signed in with an address at that school), Manage → School
-  // opens with the reason, so it can be fixed and sent from there.
-  if (form.get("underSchool") === "on") {
-    const { error: lErr } = await supabase.rpc("request_school_link", {
-      p_cid: id, p_school: str(form.get("schoolName")), p_website: str(form.get("schoolWebsite")), p_evidence: str(form.get("schoolEvidence")),
-    });
-    if (lErr) {
-      const why = lErr.code === "P0001" || lErr.code === "42501" ? lErr.message : "The school request didn't go through. Try again here.";
-      redirect(`/c/${id}/manage?tab=school&schoolError=${encodeURIComponent(`Your club is created, but the school request wasn't sent. ${why}`)}`);
-    }
-  }
-  redirect(`/c/${id}?created=1`);
+  redirect(`/c/${made.id}?created=1`);
 }
 
 // Torch's "Start a club" card (lib/torch-club.ts): the same checks and the same insert as the page, but
@@ -227,7 +214,7 @@ export async function postInCommunity(cidRaw: string, body: string, kind: string
   const { error } = await supabase.from("posts").insert(row);
   if (error) return { ok: false, message: communityError(error) };
   revalidateCommunity(cid.data);
-  revalidatePath("/feed");
+  revalidatePath("/communities/feed");
   return { ok: true, message: verdict.note ?? "", held: verdict.status === "held" };
 }
 

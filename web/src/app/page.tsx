@@ -1,13 +1,14 @@
-import { BuildScene } from "@/components/home/build-scene";
 import { BW_FONTS } from "@/components/home/fonts";
-import { Finale, Pilot } from "@/components/home/closing";
-import { Hero } from "@/components/home/hero";
-import { ScrollTrack } from "@/components/home/scene-stack";
-import { HowScene } from "@/components/home/how-scene";
+import { Pilot } from "@/components/home/closing";
+import { ClosingFilm } from "@/components/home/closing-film";
+import { ForgeFilm } from "@/components/home/forge-film";
+import { KindsScene } from "@/components/home/kinds-scene";
+import { OpportunitiesScene } from "@/components/home/opportunities-scene";
+import { ReplyScene } from "@/components/home/reply-scene";
+import { SawScene } from "@/components/home/saw-scene";
 import { HomeNav } from "@/components/home/nav";
 import { Faq, HomeFooter, People } from "@/components/home/quiet";
-import { CompareScene, SchoolsScene } from "@/components/home/scenes";
-import { WorkScene } from "@/components/home/work-scene";
+import { What } from "@/components/home/what";
 import { WorksWith } from "@/components/home/works-with";
 import { LegacyLinks } from "@/components/landing/legacy-links";
 import { Torch } from "@/components/landing/torch";
@@ -15,13 +16,15 @@ import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
 import { ThemeChrome } from "@/components/theme-chrome";
 import "@/components/home/home.css";
 
-// The marketing page (redesign 2026-12). Brazework's own line, told as a journey: Build it (the 3D
-// build, with its proof), Prove it (the person who saw it approves it by typing their name, and it
-// becomes their signature), Own it (everything you build on one record), then Torch on the iPhone,
-// who it's for, schools, why it counts, the questions, the pilot, and the box to start again.
-// Engineering-led for the first schools, never closed to anyone. Brazework's colours (paper, ink,
-// brazed copper) and raised cards, laid out calmly in the manner of a modern fintech site. The page always
-// scrolls (BRA-118): scenes play their steps by themselves while on screen and hold once picked.
+// The homepage, as one journey (2026-12-29). It opens on the pain (applying and hearing
+// nothing) and a film the scroll plays (forge-film.tsx): pieces in the
+// fire become a machine (Build it), someone who saw it signs (Prove it), and it turns to light that answers for
+// you (Own it). Then the pain and its answer: applications nobody answered, and the one page to send (reply-scene.tsx); what Brazework is, to try with your own work (what.tsx); any kind of work (kinds-scene.tsx) from
+// any tool; Torch, the agent that gets it proven (landing/torch.tsx) and the opportunity it answers (opportunities-scene.tsx); who saw it
+// (saw-scene.tsx); who it's for, the questions, bringing a club or team, and the box to start: the
+// first film's other half, which ends on the finished machine (closing-film.tsx).
+// The page always scrolls freely (BRA-118): the scenes follow the scroll and never hold it. The words follow
+// docs/product.md.
 
 export default function Landing() {
   return (
@@ -31,18 +34,18 @@ export default function Landing() {
       <ThemeChrome landing />
       <main>
         <ProductHuntWelcome place="landing" />
-        <Hero />
+        <ForgeFilm />
+        <ReplyScene />
+        <What />
+        <KindsScene />
         <WorksWith />
-        <ScrollTrack><BuildScene /></ScrollTrack>
-        <ScrollTrack><HowScene /></ScrollTrack>
-        <ScrollTrack><WorkScene /></ScrollTrack>
-        <ScrollTrack><Torch /></ScrollTrack>
+        <Torch />
+        <OpportunitiesScene />
+        <SawScene />
         <People />
-        <ScrollTrack><SchoolsScene /></ScrollTrack>
-        <ScrollTrack><CompareScene /></ScrollTrack>
         <Faq />
         <Pilot />
-        <ScrollTrack><Finale /></ScrollTrack>
+        <ClosingFilm />
       </main>
       <HomeFooter />
     </div>

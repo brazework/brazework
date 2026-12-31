@@ -1,5 +1,7 @@
 # Words for proof (BRA-107)
 
+What the product and its places are called: [product.md](product.md#words).
+
 One word per level, on every screen, email and button. New copy follows this page.
 
 | Level | Who | The word | Say | Don't say |

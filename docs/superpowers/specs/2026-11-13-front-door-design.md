@@ -1,5 +1,7 @@
 # The front door: landing page, sign-up and first run
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-13 · Status: **approved by Josh in conversation ("keep going and push to production")** · Follows [the app redesign](2026-11-13-app-redesign-design.md) (stage 1 shipped in #56)
 
 ## Why

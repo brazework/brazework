@@ -88,7 +88,7 @@ export function Composer({ first, last, interests, userId, mediaEnabled = false,
     if (out === null) { setBody(original); setBefore(null); }
   };
 
-  // Arriving from Create → Post (/feed#composer): open the box, ready to type.
+  // Arriving from Create → Post (/communities/feed#composer): open the box, ready to type.
   // Also when you're already here: Next changes the hash with pushState, which fires no event, so
   // the Create sheet sends "forge:compose" instead.
   useEffect(() => {

@@ -7,7 +7,6 @@
 //    keeps private, and stops the emails.
 // 5. Talk to this team: the sponsor writes from the follow page; a student reads it and replies in
 //    Brazework; the professor sees both; the sponsor's page never shows a student's address.
-// 6. The class shows "Sponsors engaged"; the school's admin sees the company and counts only.
 // The sends are claimed straight in the database with known links (as the cron does), because the
 // real links only ever exist in the email.
 const crypto = require("crypto"), { execSync } = require("child_process");
@@ -19,7 +18,6 @@ const last = (out) => out.split("\n").pop();
 const tok = () => { const t = crypto.randomBytes(32).toString("base64url"); return [t, crypto.createHash("sha256").update(t).digest("hex")]; };
 const ben = psql("select id from auth.users where email = 'ben@forge.test'");
 const maya = psql("select id from auth.users where email = 'maya@forge.test'");
-const cara = psql("select id from auth.users where email = 'cara@forge.test'");
 const run = Date.now().toString(36);
 const cls = `cls-sponsor-${run}`, project = `pj-sponsor-${run}`, domain = `sponsor-${run}.edu`;
 const title = `Sponsor e2e: balance within 0.5% (${run})`, title2 = `Sponsor e2e: tunnel run at 30 m/s (${run})`, title3 = `Sponsor e2e: supplier test under NDA (${run})`;
@@ -164,30 +162,6 @@ const [signTok, signHash] = tok(), [followTok, followHash] = tok();
     await p.getByText("This link isn't valid any more.").waitFor({ timeout: 10000 });
     await ctx.close();
   });
-
-  await step("the class shows the sponsors engaged", async () => {
-    await go(page, `/c/${cls}`);
-    const s = page.locator("#sponsors");
-    await s.getByText("Sponsors engaged").waitFor({ timeout: 15000 });
-    await s.getByText("Acme Robotics").waitFor();
-    await s.getByText("1 sponsored project · 1 signed by sponsors").waitFor();
-  }, page);
-
-  await step("the school's admin sees the company and counts, never the work", async () => {
-    psql(`update auth.users set email = 'cara@${domain}', email_confirmed_at = now() where id = '${cara}';
-      insert into public.forge_admins (uid) values ('${cara}') on conflict do nothing;`);
-    const admin = await as(b, `cara@${domain}`);
-    try {
-      await go(admin, "/school");
-      const s = admin.locator("#sponsors");
-      await s.getByText("Acme Robotics").waitFor({ timeout: 20000 });
-      await s.getByText("1 project in 1 class").waitFor();
-      if (await s.getByText(title).count() || await s.getByText("Wind tunnel balance").count()) throw new Error("the school sees the work");
-    } finally {
-      psql(`delete from public.forge_admins where uid = '${cara}'; update auth.users set email = 'cara@forge.test' where id = '${cara}';`);
-      await admin.context().close();
-    }
-  }, page);
 
   psql(`delete from public.projects where id = '${project}'; delete from public.communities where id = '${cls}';`);
   await b.close();

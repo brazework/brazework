@@ -24,13 +24,14 @@ struct ClubsView: View {
       ScrollView {
         VStack(spacing: 14) {
           ClubsHero(mine: mine, eventsThisWeek: WeekEvents.thisWeek(events ?? []).count, section: $section)
+            .environment(\.placeParts, .opportunities)
           if section == .events { EventsList(events: events, going: going) } else { clubCards }
         }
         .padding(.horizontal, 16).padding(.bottom, 24)
         .animation(.snappy, value: section)
       }
-      .contentMargins(.top, 8, for: .scrollContent)
       .background(p.bg)
+      .placeRoot()
       .toolbarVisibility(.hidden, for: .navigationBar)
       .refreshable { await load() }
       .task {
@@ -125,7 +126,7 @@ private struct ClubsHero: View {
 
   var body: some View {
     let n = mine?.count ?? 0
-    ForgeHero(eyebrow: "Where you meet", title: "Clubs") { EmptyView() } content: {
+    ForgeHero(eyebrow: "Where you meet", title: "Groups") { EmptyView() } content: {
       VStack(alignment: .leading, spacing: 0) {
         Text(n == 1 ? "Your club" : "Your clubs").font(.footnote).foregroundStyle(p.muted)
         HStack(alignment: .center) {

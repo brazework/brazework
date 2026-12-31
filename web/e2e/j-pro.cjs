@@ -29,6 +29,8 @@ const { step, browser, as, go, hydrated, closeTour, summary } = require("./lib.c
   }, cara);
   await step("Ben's profile shows the Pro seal: who, their title and employer, and what they checked", async () => {
     await go(cara, `/u/${process.env.BEN_ID}`);
+    // The record opens on its brain; every signature, with who and what they checked, is under Signed.
+    await cara.getByRole("tab", { name: /^Signed/ }).click();
     const proof = cara.getByRole("region", { name: "Club-verified work" });
     await proof.getByText("Pro-verified by Cara Diaz").waitFor({ timeout: 15000 });
     await proof.getByText("Propulsion Engineer at Acme Aerospace").waitFor();

@@ -192,7 +192,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       {/* Tags written inline are already coloured in the text; only the rest get a line of their own. */}
       {!editing && extraTags.length > 0 && (
         <p className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[13px]">
-          {extraTags.map((t) => <Link prefetch={false} key={t} href={`/feed?tag=${encodeURIComponent(t)}`} className="text-muted transition hover:text-text">#{t}</Link>)}
+          {extraTags.map((t) => <Link prefetch={false} key={t} href={`/communities/feed?tag=${encodeURIComponent(t)}`} className="text-muted transition hover:text-text">#{t}</Link>)}
         </p>
       )}
       {post.media && post.media.length > 0 && <MediaGrid media={post.media} alt={`Shared by ${post.author_first} ${post.author_last}`} />}

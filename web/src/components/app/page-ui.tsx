@@ -31,8 +31,8 @@ export function PageHeader({ title, subtitle, actions, back, meta, tour }: { tit
   );
 }
 
-export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <section className={cn("panel-raised rounded-xl p-5", className)}>{children}</section>;
+export function Panel({ className, children, id }: { className?: string; children: React.ReactNode; id?: string }) {
+  return <section id={id} className={cn("panel-raised rounded-xl p-5", className)}>{children}</section>;
 }
 
 // An empty list (docs/design/app.md): on the drawing-sheet grid, it says what goes here and offers the

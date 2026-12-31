@@ -10,8 +10,6 @@ import { buildYears } from "@/lib/record-years";
 import { goalTitle } from "@/lib/goals";
 import { CommunityBadge } from "../../communities/_components/badge";
 import { requestTime } from "@/lib/forge";
-import { RecordCurve } from "@/components/app/record-curve";
-import { weeklySigned } from "@/lib/school-analytics";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -21,8 +19,9 @@ import { signersFor, type MemberRow } from "@/lib/signers";
 import { GoalCard, GoalLine } from "@/components/app/goal-card";
 import { loadGoal, loadRecord } from "@/lib/goal-load";
 import { EmptyState, Skeleton } from "@/components/app/page-ui";
+import { loadParts } from "@/lib/place-parts";
+import { barTabs } from "@/lib/places";
 import { PlaceBar, Properties, PropertyGroup, btnCls, btnPrimaryCls } from "@/components/app/workspace";
-import { Ember } from "@/components/ember/ember";
 import { MemberFaces } from "@/components/network/member-faces";
 import { classOf, openToLabel, type ProfileLink } from "@/lib/profile-meta";
 import { ExtrasCard } from "./extras-client";
@@ -35,6 +34,7 @@ import { type Post, type Profile } from "@/lib/forge";
 import { recordProfileView } from "@/lib/network";
 import { ShareProfileVisit } from "./share-profile-visit";
 import { dbFeatures, postSelect, milestoneCols } from "@/lib/db-features";
+import { runsCompany } from "@/lib/runs-company";
 import { getViewer } from "@/lib/supabase/server";
 import { cardReplies } from "@/lib/card-replies";
 import { cookies } from "next/headers";
@@ -44,12 +44,12 @@ import { PostCard } from "../../feed/post-card";
 import { PeopleStrip } from "../../feed/discover";
 import { StripSkeleton } from "@/components/app/discover-cards";
 import { CoverBanner, ProfilePhoto } from "@/components/media/profile-media";
-import { avatarSrc } from "@/lib/media";
 import { OnlineLabel, WithPresence } from "@/components/presence/presence";
 import { EditProfile, ProjectEditor, ProjectGrid, type ProjectView } from "./profile-client";
 import type { Club, Milestone } from "./milestones";
 import { FirstMilestoneWelcome } from "./welcome";
-import { ProofGraphCard } from "@/components/profile/proof-graph";
+import { RecordBrainCard } from "@/components/profile/record-brain-card";
+import { OpenQuestions } from "@/components/profile/open-questions";
 import { ProofGraphShare } from "@/components/profile/proof-graph-share";
 import type { GraphMilestone } from "@/lib/proof-graph";
 
@@ -133,7 +133,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   type Win = { challenge_id: string; placement: number; challenges: { title: string; status: string; organizations: { name: string } | null } | null };
   const wins = ((winsRes.data ?? []) as unknown as Win[]).filter((w) => w.challenges?.status === "closed").sort((a, b) => a.placement - b.placement);
   // Their LinkedIn, only if they chose to show it (supabase/linkedin-public.sql); an error before that step runs.
-  const [goal, record, liRes] = await Promise.all([goalP, recordP, supabase.rpc("profile_linkedin", { p_id: id })]);
+  const [goal, record, liRes, company] = await Promise.all([goalP, recordP, supabase.rpc("profile_linkedin", { p_id: id }), runsCompany(id)]);
   const linkedinUrl = !liRes.error && typeof liRes.data === "string" && liRes.data.startsWith("https://www.linkedin.com/in/") ? liRes.data : null;
   const liked = new Set(((likesRes.data ?? []) as { post_id: string }[]).map((l) => l.post_id));
   const details = new Map(((detailsRes.data ?? []) as unknown as { project_id: string; details: string; link: string; specs?: { label: string; value: string }[] }[]).map((d) => [d.project_id, d]));
@@ -152,14 +152,12 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   const projects: ProjectView[] = projectRows.map((r) => ({ ...r, details: details.get(r.id)?.details ?? null, link: details.get(r.id)?.link ?? null, specs: details.get(r.id)?.specs ?? [], milestones: msOn && (own || !r.private) ? ms.filter((m) => m.project_id === r.id) : undefined }));
   // Proof shows work on public projects (and your own private ones, to you), like the feed and résumé.
   const titles = new Map(projectRows.filter((r) => mine || !r.private).map((r) => [r.id, r.title]));
-  // Work verified in a class (supabase/school-portal.sql) says its term too: "ME 410 · Capstone Design · Fall 2026".
+  // Work a professor signed in a class before classes went away still reads as faculty-signed (lib/signed-result.ts).
   const signedIn = [...new Set(ms.filter((m) => m.status === "verified" && m.community_id).map((m) => m.community_id as string))];
-  const { data: classRows } = signedIn.length && f.schoolPortal ? await supabase.from("communities").select("id, term").eq("type", "class").in("id", signedIn) : { data: [] };
+  const { data: classRows } = signedIn.length ? await supabase.from("communities").select("id").eq("type", "class").in("id", signedIn) : { data: [] };
   const classIds = new Set(((classRows ?? []) as { id: string }[]).map((c) => c.id));
-  const termOf = new Map(((classRows ?? []) as { id: string; term: string }[]).filter((c) => c.term).map((c) => [c.id, c.term]));
-  const where = (m: { community_id: string | null; community_name: string }) => (m.community_id && termOf.has(m.community_id) ? `${m.community_name} · ${termOf.get(m.community_id)}` : m.community_name);
   const signedForRecord = signedRecordMilestones(ms, titles);
-  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: where(m), reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, reviewer_role: m.reviewer_role, in_class: !!m.community_id && classIds.has(m.community_id), reviewed_at: m.reviewed_at, private: m.private, project_private: byId[m.project_id] ? !!byId[m.project_id].private : true, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
+  const proofBase: ProofItem[] = signedForRecord.map((m) => ({ id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, community_id: m.community_id, community_name: m.community_name, reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, reviewer_role: m.reviewer_role, in_class: !!m.community_id && classIds.has(m.community_id), reviewed_at: m.reviewed_at, private: m.private, project_private: byId[m.project_id] ? !!byId[m.project_id].private : true, project: { id: m.project_id, title: titles.get(m.project_id)! } }));
   // Pro sign-offs (supabase/pro-verification.sql): an engineer's name, title, employer and note. Work
   // they signed comes first: Pro-verified, then club-verified (Linear FIX-72).
   type ProRow = { milestone_id: string; reviewer_name: string; reviewer_title: string; employer_name: string; note: string; created_at: string };
@@ -170,11 +168,11 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   // The proof graph (lib/proof-graph.ts): who signed their work and where those people are from. Only
   // public, signed work, for everyone (the owner too), so it's the same picture a shared link shows.
   // A milestone whose project isn't loaded here counts as private and stays out.
-  const graphMs: GraphMilestone[] = ms.filter((m) => m.status === "verified").map((m) => ({
-    id: m.id, title: m.title, achieved_on: m.achieved_on, status: m.status, private: m.private,
+  const graphMs: (GraphMilestone & { detail?: string })[] = ms.filter((m) => m.status === "verified").map((m) => ({
+    id: m.id, title: m.title, detail: m.detail, achieved_on: m.achieved_on, status: m.status, private: m.private,
     project: { id: m.project_id, title: byId[m.project_id]?.title ?? "", private: byId[m.project_id] ? byId[m.project_id].private : true },
     reviewer_name: m.reviewer_name, reviewer_role: m.reviewer_role, vouched_by: m.vouched_by,
-    community_id: m.community_id, community_name: m.community_name, community_kind: m.community_id && termOf.has(m.community_id) ? "class" : "club",
+    community_id: m.community_id, community_name: m.community_name, community_kind: m.community_id && classIds.has(m.community_id) ? "class" : "club",
     pro: proBy.get(m.id)?.map((r) => ({ name: r.name, title: r.title, employer: r.employer })),
   }));
   // Your share link, if you've shared your graph (supabase/proof-graph.sql; row-level security: yours only).
@@ -183,18 +181,12 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
   const { data: ledRows } = f.studyGroups ? await supabase.from("study_leads").select("community_id, leader, confirmed_by, created_at, communities(name, course, term)").eq("leader", id).limit(500) : { data: [] };
   const led = studyProof((ledRows ?? []) as unknown as Parameters<typeof studyProof>[0]);
   // The clubs behind the proof (vouched-for milestones have no club, so they're not counted here).
-  const verifiedBy = [...proof.filter((m): m is ProofItem & { community_id: string } => !!m.community_id).reduce((acc, m) => acc.set(m.community_id, { name: m.community_name, n: (acc.get(m.community_id)?.n ?? 0) + 1 }), new Map<string, { name: string; n: number }>())].sort((a, b) => b[1].n - a[1].n);
 
   const name = `${p.first_name} ${p.last_name}`.trim();
-  // Who signed, for the ledger's first cell: clubs first, then the people who signed outside one.
-  const signerNames = [...new Set([...verifiedBy.map(([, v]) => v.name), ...proof.filter((m) => !m.community_id).map((m) => m.vouched_by || m.reviewer_name)].filter(Boolean))].slice(0, 2);
   const joined = new Date(p.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   const openTo = p.open_to ?? [];
   const links = p.links ?? [];
-  const waiting = ms.filter((m) => m.status === "pending").length;
-  // Backed by GitHub with nobody asked to sign (supabase/backed.sql): its own count, in its own colour.
   const isBacked = (m: Milestone) => (Array.isArray(m.milestone_backings) ? m.milestone_backings.length > 0 : !!m.milestone_backings);
-  const backedCount = ms.filter((m) => m.status === "logged" && isBacked(m)).length;
   // The record over time (lib/record-timeline.ts): projects as lanes, signed work on its dates. Built
   // from what this viewer may see: visitors get public projects and verified work only.
   const timeline = msOn ? buildTimeline({ now: requestTime(), own: mine, projects: projectRows.filter((r) => mine || !r.private), milestones: ms.map((m) => ({ ...m, backed: isBacked(m) })), posts }) : null;
@@ -219,7 +211,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
     ...(msOn ? [{ done: proof.length > 0, label: "Get a milestone verified", href: "#proof" }] : []),
     ...(extrasOn ? [{ done: openTo.length > 0, label: "Say what you're open to", href: "#open-to" }, { done: links.length > 0, label: "Add your GitHub or a link", href: "#open-to" }] : []),
     { done: clubs.length > 0, label: "Join a club", href: "/communities?tab=discover" },
-    { done: posts.length > 0, label: "Share your first post", href: "/feed#composer" },
+    { done: posts.length > 0, label: "Share your first post", href: "/communities/feed#composer" },
   ];
 
   return (
@@ -230,7 +222,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
       <PlaceBar
         place="record" label="Record"
         crumbs={mine ? [] : [{ label: preview ? "Preview as a visitor" : name || "Member" }]}
-        tabs={mine ? [{ id: "profile", label: "Profile", href: "/profile" }, { id: "analytics", label: "Progress", href: "/dashboard" }] : undefined}
+        tabs={mine ? barTabs("record", "profile", await loadParts()) : undefined}
         active="profile"
         actions={
           <div data-tour={mine ? "share" : undefined} className="flex flex-wrap items-center gap-1.5">
@@ -252,7 +244,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           </div>
         }
       />
-      {mine && sp.welcome === "1" && <FirstMilestoneWelcome supabase={supabase} userId={user.id} milestone={typeof sp.result === "string" ? ms.find((m) => m.id === sp.result) : ms[0]} student={p.account_type === "student"} />}
+      {mine && sp.welcome === "1" && <FirstMilestoneWelcome supabase={supabase} userId={user.id} milestone={typeof sp.result === "string" ? ms.find((m) => m.id === sp.result) : ms[0]} student={p.account_type === "student"} goal={goal?.status === "active" ? goal.target : ""} />}
       {preview && (
         <p role="status" className="mb-4 flex items-start gap-2 rounded-xl border border-line bg-surface-2/70 px-4 py-2.5 text-[13px] text-text-2">
           <Eye className="mt-0.5 size-4 shrink-0" /> This is how other members see your profile. Private projects, private milestones and anything not yet verified are left out.
@@ -285,6 +277,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
           {p.headline && <p className="mt-0.5 text-[15px] text-text-2">{p.headline}</p>}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted">
             {p.account_type === "student" ? "Student" : "Professional"}
+            {company && <> · Runs {company}</>}
             {p.grad_year && <> · {classOf(p.grad_year)}</>}
             {p.field && <> · {p.field}</>}
             {p.location && <> · <MapPin className="size-3.5" /> {p.location}</>}
@@ -304,21 +297,15 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
         {!own && !preview && rel && <div className="shrink-0"><ConnectButtons personId={p.id} firstName={p.first_name} relationship={rel} /></div>}
       </header>
 
-      {/* BRA-84: the record as a balance, the same card as Home's (components/app/record-curve.tsx):
-          what's signed in large light type, twelve weeks of it as a line you can scrub, what waits, and
-          the rest of the record (projects, posts, GitHub) as quiet pills that open their place. */}
-      {msOn ? (
-        <RecordCurve className="mt-7" ghost={mine} weeks={weeklySigned(signedForRecord.map((m) => m.reviewed_at), requestTime())}
-          total={proof.length + led.length} waiting={mine ? waiting : 0}
-          label={mine ? "Signed results on your record" : "Signed results"}
-          note={signerNames.length ? `Signed by ${signerNames.join(", ")}` : mine ? (waiting ? `${waiting} waiting to be signed` : "Ask someone who saw your work to sign it") : undefined}
-          actions={<>
-            <Link href={mine ? "/projects" : "#projects"} className={recordPill}><FolderGit2 className="size-4" /> {projects.length} project{projects.length === 1 ? "" : "s"}</Link>
-            <Link href="#posts" className={recordPill}>{posts.length} post{posts.length === 1 ? "" : "s"}</Link>
-            {backedCount > 0 && <Link href="#projects" className={recordPill}>{backedCount} backed by GitHub</Link>}
-            {mine && record && <Link href="/dashboard" className={recordPill}>{record.looked ?? 0} looked this month</Link>}
-          </>} />
-      ) : null}
+      {/* The record itself, first: a brain anyone can question (components/profile/record-brain.tsx). It
+          took the place of the balance card and the proof graph, which only showed that work was signed. */}
+      {msOn && (
+        <div data-tour="proof" className="mt-7">
+          <RecordBrainCard member={{ id: p.id, name, first: p.first_name }} milestones={graphMs} own={mine} initialQuestion={typeof sp.ask === "string" ? sp.ask.slice(0, 300) : ""}
+            action={mine && f.proofGraph ? <ProofGraphShare token={(graphShare as { token?: string } | null)?.token ?? null} /> : undefined} />
+        </div>
+      )}
+      {mine && f.opportunities && <Suspense fallback={null}><OpenQuestions /></Suspense>}
       {wins.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Challenge wins">
           {wins.slice(0, 3).map((w) => (
@@ -331,13 +318,6 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-4">
-          {/* Proof leads: the work someone signed comes before everything else on the page. */}
-          {/* The record as one card: the last twelve months, or by year (components/profile/record-card.tsx). */}
-          {(timeline || recordYears) && <RecordCard timeline={timeline} years={recordYears} own={mine} goal={mine ? goalText : null} ember={!!copilotOn} />}
-          {msOn && <div id="proof" data-tour="proof" className="scroll-mt-24"><ProofTimeline items={proof} own={mine} led={led} /></div>}
-          {/* Who stands behind the work, as a picture, with the same facts as a list (BRA-11). */}
-          {msOn && <ProofGraphCard member={{ id: p.id, name, photo: avatarSrc(p) }} milestones={graphMs} own={mine} action={mine && f.proofGraph ? <ProofGraphShare token={(graphShare as { token?: string } | null)?.token ?? null} /> : undefined} />}
-          {/* Projects, with their milestones, straight after the proof (they sat below everything else). */}
           <section id="projects" data-tour="projects-tab" className="scroll-mt-24">
             <SwitchTabs
               name="Profile"
@@ -354,12 +334,18 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
                     </>
                   ),
                 },
+                ...(msOn && (proof.length + led.length > 0 || mine) ? [{
+                  id: "proof", label: "Signed", count: proof.length + led.length,
+                  content: <div id="proof"><ProofTimeline items={proof} own={mine} led={led} /></div>,
+                }] : []),
+                // The record over time: the last twelve months, or by year (components/profile/record-card.tsx).
+                ...(timeline || recordYears ? [{ id: "time", label: "Over time", content: <RecordCard timeline={timeline} years={recordYears} own={mine} goal={mine ? goalText : null} ember={!!copilotOn} /> }] : []),
                 {
                   id: "posts", label: "Posts", count: posts.length,
                   content: (
                     <div className="flex flex-col gap-4">
                       {posts.map((post, i) => <PostCard key={post.id} post={post} liked={liked.has(post.id)} own={mine} index={i} project={post.project_id ? byId[post.project_id] ?? null : null} replies={replies.get(post.id) ?? []} viewer={viewer} />)}
-                      {!posts.length && <EmptyState icon={<MessageSquare className="size-6" />} title={mine ? "You haven't posted yet" : "No posts yet"} body={mine ? "Share an update, a question or a result from the feed." : undefined} action={mine ? <Link href="/feed" className="text-sm underline underline-offset-4">Go to the feed</Link> : undefined} />}
+                      {!posts.length && <EmptyState icon={<MessageSquare className="size-6" />} title={mine ? "You haven't posted yet" : "No posts yet"} body={mine ? "Share an update, a question or a result with your clubs." : undefined} action={mine ? <Link href="/communities/feed#composer" className="text-sm underline underline-offset-4">Write a post</Link> : undefined} />}
                     </div>
                   ),
                 },
@@ -402,12 +388,12 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
             {(followers.length > 0 || (counts.followers ?? 0) + (counts.following ?? 0) + (counts.connections ?? 0) > 0) && (
               <PropertyGroup title="Network">
                 {followers.length > 0 && <div className="mb-2"><MemberFaces faces={followers.map((x) => ({ uid: x.id, first: x.first, last: x.last }))} ids={followers.map((x) => x.id)} total={counts.followers ?? followers.length} size={24} /></div>}
-                <dl className="space-y-0.5 text-[13px]">
+                <ul className="space-y-0.5 text-[13px]">
                   {([["followers", counts.followers, "Followers"], ["following", counts.following, "Following"], ["connections", counts.connections, "Connections"]] as const).map(([tab, n, label]) => {
-                    const inner = <><dt className="text-muted">{label}</dt><dd className="font-medium tabular-nums">{n ?? "—"}</dd></>;
-                    return mine ? <Link key={tab} href={`/network?tab=${tab}`} className="-mx-1.5 flex items-center justify-between rounded-md px-1.5 py-1 transition hover:bg-hover">{inner}</Link> : <div key={tab} className="flex items-center justify-between py-1">{inner}</div>;
+                    const inner = <><span className="text-muted">{label}</span><span className="font-medium tabular-nums">{n ?? "—"}</span></>;
+                    return <li key={tab}>{mine ? <Link href={`/network?tab=${tab}`} className="-mx-1.5 flex items-center justify-between rounded-md px-1.5 py-1 transition hover:bg-hover">{inner}</Link> : <div className="flex items-center justify-between py-1">{inner}</div>}</li>;
                   })}
-                </dl>
+                </ul>
               </PropertyGroup>
             )}
             {p.interests?.length > 0 && (
@@ -416,18 +402,6 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
               </PropertyGroup>
             )}
           </Properties>
-          )}
-          {/* Where to go next, from here: the other places of the workspace. */}
-          {mine && (
-            <Properties label="Jump to">
-              <PropertyGroup title="From your record">
-                <ul className="-mx-1.5 space-y-0.5 text-[13px]">
-                  <li><Link href="/projects" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><FolderGit2 className="size-3.5 text-muted" /> Log work on a project</Link></li>
-                  {copilotOn && <li><Link href={`/copilot?q=${encodeURIComponent("What should I get signed next?")}`} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><Ember size={14} /> Ask Torch what to get signed next</Link></li>}
-                  <li><Link href="/messages" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><MessageSquare className="size-3.5 text-muted" /> Chats</Link></li>
-                </ul>
-              </PropertyGroup>
-            </Properties>
           )}
         </div>
       </div>
@@ -463,4 +437,3 @@ function LinkedinMark() {
   );
 }
 
-const recordPill = "inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-medium text-text-2 tabular-nums transition hover:border-line-strong hover:bg-hover/60 hover:text-text";

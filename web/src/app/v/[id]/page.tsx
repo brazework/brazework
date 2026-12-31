@@ -5,14 +5,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { QrCode } from "@/components/qr-code";
 import { Logo } from "@/components/ui";
+import { TorchMark } from "@/components/work/torch-mark";
 import { env } from "@/lib/env";
-import { mediaUrl } from "@/lib/media";
+import { dbFeatures } from "@/lib/db-features";
+import { getViewer } from "@/lib/supabase/server";
+import { IntroAnswer } from "./intro-answer";
+import { splitProof } from "@/lib/proof-media";
 import { loadVerify } from "@/lib/verify-load";
 import { parseVouch } from "@/lib/proof-graph";
-import { evidenceLinks, roleLabel, signerLine, stateLine, verifyDay, verifyUrl } from "@/lib/verify-public";
+import { evidenceLinks, roleLabel, signerFacts, signerLine, stateLine, verifyDay, verifyUrl } from "@/lib/verify-public";
 
 // A résumé verify link (supabase/verify-links.sql): one signed milestone as a recruiter checks it,
-// signed in or not. What was built, the evidence, who signed it, their role and when, and whether it
+// signed in or not, as three questions (supabase/proof-page.sql): is it real, who saw it, and, when the
+// member chose to show their answers to Torch, can they explain it. What was built, the evidence, who signed it, their role and when, and whether it
 // still stands. Only public milestones; a revoked one says so. Not indexed by search engines.
 // It's also the proof behind a LinkedIn profile (BRA-10): the credential and media links on LinkedIn
 // carry ?src=li, so a visitor from LinkedIn is told what they're looking at, and a recruiter gets a
@@ -27,16 +32,26 @@ export async function generateMetadata({ params }: PageProps<"/v/[id]">): Promis
 export default function VerifyPage({ params, searchParams }: PageProps<"/v/[id]">) {
   return (
     <main className="min-h-dvh bg-bg text-text print:bg-white">
-      <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 py-8 sm:px-6 sm:py-12">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" prefetch={false} aria-label="Brazework home"><Logo /></Link>
-          <span className="text-xs font-medium tracking-wide text-faint uppercase">Verification record</span>
+          <span className="text-sm text-muted">Verification record</span>
         </div>
         <Suspense fallback={<div className="mt-10 h-[28rem] shimmer rounded-3xl" aria-busy="true" />}>
           <Verify params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
+  );
+}
+
+/** One of the page's three questions, with its answer beside it. */
+function Check({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="grid gap-x-8 gap-y-3 border-t border-line px-6 py-6 sm:grid-cols-[10.5rem_1fr] sm:px-8 sm:py-7">
+      <h2 className="text-[1.05rem] font-medium tracking-[-0.015em]">{title}</h2>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 
@@ -48,7 +63,7 @@ const TONE = {
 
 async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["params"]; searchParams: PageProps<"/v/[id]">["searchParams"] }) {
   const { id } = await params;
-  const fromLinkedin = (await searchParams).src === "li";
+  const sp = await searchParams, fromLinkedin = sp.src === "li", token = typeof sp.for === "string" ? sp.for : "";
   const v = await loadVerify(id);
   if (!v) {
     return (
@@ -60,13 +75,25 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
     );
   }
   const who = `${v.member.first} ${v.member.last}`.trim() || "A Brazework member";
+  // Sent to a company by the member (supabase/career.sql): it says so, and they can ask to talk.
+  let intro: { company: string; first: string; mine: boolean; answered: boolean } | null = null;
+  if (/^[0-9a-f-]{36}$/i.test(token) && v.state === "valid" && (await dbFeatures()).career) intro = (await (await getViewer()).supabase.rpc("career_intro_for", { p_token: token, p_milestone: v.id })).data;
   const state = stateLine(v);
   const tone = TONE[state.tone];
-  const links = evidenceLinks(v);
-  const images = v.evidence.filter((e): e is { type: "image"; path: string } => e.type === "image");
+  const { media, links } = splitProof(v.evidence, evidenceLinks(v));
+  // Picture, one plain line, then a name. The first photo or video leads and the rest stay with the
+  // evidence. Nothing added after signing leads (lib/proof-media.ts), so the signer could see it.
+  const [lead, ...more] = media;
+  const valid = v.state === "valid";
   const url = verifyUrl(env.siteUrl, v.id);
   const role = roleLabel(v.signer.role);
   const hand = (v.signer.kind === "vouch" && v.signer.vouched_by ? parseVouch(v.signer.vouched_by).name : v.signer.name || "").trim();
+
+  const facts = signerFacts(v);
+  // Their role is on the line under this one, so a vouch prints as it was signed, without the role again.
+  const printed = v.signer.kind === "vouch" && v.signer.vouched_by ? v.signer.vouched_by : signerLine(v);
+
+  const status = <p role="status" className={`flex items-center gap-2 px-6 py-3 text-sm font-semibold sm:px-8 ${tone.cls}`}><tone.Icon className="size-4 shrink-0" />{state.text}</p>;
 
   return (
     <>
@@ -76,56 +103,88 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
         </p>
       )}
       <article data-verify={v.state} className="mt-8 overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-float)] print:shadow-none">
-        <p role="status" className={`flex items-center gap-2 px-6 py-3 text-sm font-semibold sm:px-8 ${tone.cls}`}><tone.Icon className="size-4 shrink-0" />{state.text}</p>
+        {/* A withdrawn signature is the first thing to know, so then the status goes above the picture. */}
+        {!valid && status}
+        {lead?.type === "video" && (
+          <video data-lead-media src={lead.url} poster={lead.poster} controls playsInline preload="none" aria-label={`Video of the work: ${v.title}`} className="block aspect-[16/9] w-full bg-black object-contain" />
+        )}
+        {lead?.type === "image" && (
+          <a data-lead-media href={lead.url} target="_blank" rel="noopener noreferrer" className="relative block aspect-[16/9] bg-surface-2">
+            <Image src={lead.url} alt={`Photo of the work: ${v.title}`} fill sizes="(min-width: 768px) 720px, 100vw" loading="eager" fetchPriority="high" className="object-cover" />
+          </a>
+        )}
         <div className="p-6 sm:p-8">
-          <p className="text-sm text-muted">{who}{v.member.headline && ` · ${v.member.headline}`}</p>
-          <h1 className="mt-2 text-[clamp(1.6rem,5vw,2.4rem)] leading-[1.08] font-semibold tracking-[-0.03em] text-balance">{v.title}</h1>
-          <p className="mt-2 text-sm text-muted">{v.project}{v.achieved_on && ` · ${verifyDay(v.achieved_on)}`}</p>
+          <h1 className="text-[clamp(1.75rem,5.4vw,2.75rem)] leading-[1.06] font-[420] tracking-[-0.035em] text-balance">{v.title}</h1>
+          {valid && <p data-signed-by className="mt-3 text-[17px] leading-snug break-words text-text-2">{v.signer.kind === "vouch" ? "Signed" : "Verified"} by <span className="font-medium text-text">{printed}</span></p>}
+          <p className="mt-4 text-sm text-muted">{who}{v.member.headline && ` · ${v.member.headline}`}</p>
+          <p className="mt-0.5 text-sm text-muted">{v.project}{v.achieved_on && ` · ${verifyDay(v.achieved_on)}`}</p>
           {v.detail && <p className="mt-4 text-[15px] leading-relaxed text-text-2">{v.detail}</p>}
-
-          <dl className="mt-6 grid gap-4 border-t border-line pt-6 text-sm sm:grid-cols-[9rem_1fr]">
-            <dt className="text-muted">{v.signer.kind === "vouch" ? "Signed by" : "Verified by"}</dt>
-            <dd>
-              {/* The signer's hand over the printed line, as on the landing page's signed cards (BRA-79). Only
-                  while the signature stands: a revoked one keeps the printed line alone. */}
-              {v.state === "valid" && hand && <span aria-hidden="true" className="sig block truncate text-[30px] leading-none text-text">{hand}</span>}
-              <span className={`block font-medium${v.state === "valid" && hand ? " mt-1.5" : ""}`}>{signerLine(v)}</span>
-            </dd>
-            {role && <><dt className="text-muted">Their role</dt><dd className="capitalize">{role}</dd></>}
-            <dt className="text-muted">When</dt>
-            <dd>{verifyDay(v.signer.at) || "Not recorded"}</dd>
-            {v.pro.length > 0 && <>
-              <dt className="text-muted">Also signed off by</dt>
-              <dd><ul className="space-y-1">{v.pro.map((p) => <li key={`${p.name}-${p.at}`}>{p.name}{p.title && `, ${p.title}`}{p.employer && ` at ${p.employer}`} · {verifyDay(p.at)}</li>)}</ul></dd>
-            </>}
-            <dt className="text-muted">Status</dt>
-            <dd>{v.state === "valid" ? "Valid" : v.state === "disputed" ? "Revoked, under dispute" : "Revoked"}{v.revoked_at && ` (${verifyDay(v.revoked_at)})`}</dd>
-          </dl>
-
-          {(links.length > 0 || images.length > 0 || v.kept_private > 0) && (
-            <section aria-labelledby="ev-h" className="mt-6 border-t border-line pt-6">
-              <h2 id="ev-h" className="text-sm font-semibold">Evidence</h2>
-              {links.length > 0 && (
-                <ul className="mt-3 space-y-2">
-                  {links.map((e) => (
-                    <li key={e.url} className="flex min-w-0 items-center gap-2 text-sm">
-                      {e.type === "commit" ? <GitCommit className="size-4 shrink-0 text-muted" /> : <Link2 className="size-4 shrink-0 text-muted" />}
-                      <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="truncate underline-offset-4 hover:underline">{e.label}</a>
-                      {e.after_signing && <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted">added after signing{e.added_at ? `, ${verifyDay(e.added_at)}` : ""}</span>}
-                      <ExternalLink className="size-3 shrink-0 text-faint print:hidden" />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {images.length > 0 && (
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {images.slice(0, 6).map((im) => <div key={im.path} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-2"><Image src={mediaUrl(im.path)} alt="Evidence photo" fill sizes="200px" className="object-cover" /></div>)}
-                </div>
-              )}
-              {v.kept_private > 0 && <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted"><Lock className="size-3" />{v.kept_private} more {v.kept_private === 1 ? "item" : "items"} (files, videos or club events) seen by the signer, not shown publicly.</p>}
-            </section>
-          )}
         </div>
+        {valid && status}
+
+        <Check title="Is it real?">
+          {links.length === 0 && media.length === 0 && v.kept_private === 0 && <p className="text-sm text-muted">No evidence is shown publicly.</p>}
+          {lead && more.length === 0 && links.length === 0 && <p className="text-sm text-text-2">The {lead.type === "video" ? "video" : "photo"} at the top is the evidence shown here.</p>}
+          {links.length > 0 && (
+            <ul className="space-y-2.5">
+              {links.map((e) => (
+                <li key={e.url} className="flex min-w-0 items-center gap-2 text-sm">
+                  {e.type === "commit" ? <GitCommit className="size-4 shrink-0 text-muted" /> : <Link2 className="size-4 shrink-0 text-muted" />}
+                  <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="truncate underline-offset-4 hover:underline">{e.label}</a>
+                  {e.after_signing && <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted">added after signing{e.added_at ? `, ${verifyDay(e.added_at)}` : ""}</span>}
+                  <ExternalLink className="size-3 shrink-0 text-faint print:hidden" />
+                </li>
+              ))}
+            </ul>
+          )}
+          {more.length > 0 && (
+            <div className="mt-3 grid grid-cols-3 gap-2 first:mt-0">
+              {more.slice(0, 6).map((m) => (
+                <div key={m.url} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-2">
+                  {m.type === "video"
+                    ? <video src={m.url} poster={m.poster} controls playsInline preload="none" aria-label="Evidence video" className="size-full bg-black object-contain" />
+                    : <Image src={m.url} alt="Evidence photo" fill sizes="200px" className="object-cover" />}
+                </div>
+              ))}
+            </div>
+          )}
+          {v.kept_private > 0 && <p className="mt-3 flex items-start gap-1.5 text-[13px] text-muted first:mt-0"><Lock className="mt-[3px] size-3 shrink-0" />{v.kept_private} more {v.kept_private === 1 ? "item" : "items"} (files, videos or club events) seen by the signer, not shown publicly.</p>}
+        </Check>
+
+        <Check title="Who saw it?">
+          {/* The signer's hand over the printed line, as on the landing page's signed cards (BRA-79). Only
+              while the signature stands: a revoked one keeps the printed line alone. */}
+          {v.state === "valid" && hand && <span aria-hidden="true" className="sig block truncate border-b-[1.5px] border-text pb-1.5 text-[36px] leading-none text-text">{hand}</span>}
+          <p className={`font-medium break-words${v.state === "valid" && hand ? " mt-2.5" : ""}`}>{printed}</p>
+          <p className="mt-0.5 text-sm text-muted">{[role && role[0].toUpperCase() + role.slice(1), verifyDay(v.signer.at)].filter(Boolean).join(", ") || "Date not recorded"}</p>
+          {facts.length > 0 && (
+            <ul data-signer-facts className="mt-3 space-y-1.5 text-sm">
+              {facts.map((f) => <li key={f.text} className={f.weigh ? "text-wait" : "text-text-2"}>{f.text}</li>)}
+            </ul>
+          )}
+          {v.pro.length > 0 && (
+            <div className="mt-4 text-sm">
+              <p className="text-muted">Also signed off by</p>
+              <ul className="mt-1 space-y-1">{v.pro.map((p) => <li key={`${p.name}-${p.at}`}>{p.name}{p.title && `, ${p.title}`}{p.employer && ` at ${p.employer}`} · {verifyDay(p.at)}</li>)}</ul>
+            </div>
+          )}
+        </Check>
+
+        {/* Only the answers the member chose. With none, this says nothing at all: a missing answer isn't a mark
+            against anyone, and what stayed unclear is never public (supabase/proof-page.sql). */}
+        {v.explained && v.explained.answers.length > 0 && (
+          <Check title={`Can ${v.member.first || "they"} explain it?`}>
+            <ol data-explained className="space-y-6">
+              {v.explained.answers.map((a) => (
+                <li key={a.q}>
+                  <p className="flex gap-2 text-sm leading-relaxed text-muted"><TorchMark size={20} className="mt-px shrink-0" /><span><span className="sr-only">Torch asked: </span>{a.q}</span></p>
+                  <blockquote className="mt-2 text-[1.15rem] leading-snug tracking-[-0.012em] break-words whitespace-pre-line text-text">{a.a}</blockquote>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-5 text-[13px] leading-relaxed text-muted">{v.member.first || "They"} told Torch, Brazework&apos;s AI interviewer, on {verifyDay(v.explained.at)}, and chose what to show here. Torch never scores anyone, and the answers aren&apos;t part of the signature.</p>
+          </Check>
+        )}
         <footer className="flex flex-wrap items-center gap-4 border-t border-line bg-surface-2/50 px-6 py-4 sm:px-8">
           <div className="rounded-lg bg-white p-1"><QrCode value={url} size={88} label="QR code for this verification page" /></div>
           <div className="min-w-0 flex-1 text-xs leading-relaxed text-muted">
@@ -134,13 +193,14 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
           </div>
         </footer>
       </article>
+      {intro && <IntroAnswer token={token} {...intro} />}
       <p className="mt-4 text-sm leading-relaxed text-muted print:hidden">
-        Brazework is the record of what people build, signed by the people who saw it. A club officer verifies work from their club; a professor, coworker or mentor signs from their university or work email, and the signature says when the company isn&apos;t verified here. The member can&apos;t sign their own work or edit it after it&apos;s signed.
+        Brazework is the record of what people build, signed by the people who saw it. A club officer verifies work from their club; a professor, coworker, mentor or anyone else who saw it signs by email, and this page says what kind of address it was. The member can&apos;t sign their own work or edit it after it&apos;s signed.
       </p>
       <section aria-label="What next" className="mt-auto grid gap-3 pt-12 sm:grid-cols-2 print:hidden">
         <div className="rounded-2xl border border-line bg-surface p-5">
           <p className="text-[15px] font-semibold">Hiring?</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted">Find more people by work someone verified, in their field and class year, and message them.</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">Find more people by signed work in their field, and message them.</p>
           <Link href="/book?kind=talent" prefetch={false} className="mt-4 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90">Find builders</Link>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-5">

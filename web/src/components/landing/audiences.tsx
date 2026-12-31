@@ -1,5 +1,6 @@
 import { FileText, Lock, Megaphone, CalendarDays, Link2, Eye, Check } from "lucide-react";
 import { Seal } from "@/components/app/verified-seal";
+import { BuildScene } from "@/components/home/build-scene";
 import type { Audience } from "./audience-page";
 import { Bubble, Face, Pill, Row, Screen } from "./screens";
 
@@ -9,29 +10,48 @@ import { Bubble, Face, Pill, Row, Screen } from "./screens";
 
 export const STUDENTS: Audience = {
   id: "students",
-  promise: "Free with your school email",
-  title: "Keep proof of what you built in school.",
-  lead: "Save your projects, research and club work in one record. Ask a professor or club officer who saw it to verify your part. Share the signed result when you apply for what’s next.",
+  promise: "Free for every student, always.",
+  film: {
+    build: "rover",
+    callouts: { path: "Finds its own way", lidar: "Sees 900 points a turn", cost: "Mapped the whole yard" },
+    beats: [
+      { say: "It worked. Then the semester ended.", more: "The rover crossed the yard on its own, 48 times out of 50. A month later the parts were back in a drawer." },
+      { say: "So get it signed while they remember.", more: "The professor who stood in that yard reads what you did and signs their name to it.", sheet: { where: "CS 485 Mobile Robotics, Fall 2026", work: "The rover’s planner reached 48 of 50 goals in a cluttered yard, with no collisions", signer: "Prof. Iyer", role: "CS 485 professor", date: "Nov 14, 2026" } },
+      { say: "Two years on, it still works for you.", more: "Your record answers questions about it, and shows you the openings it fits." },
+    ],
+  },
+  title: "Keep proof of what you built.",
+  lead: "Save your projects, research and club work in one record. Ask a professor or club officer who saw it to sign. Share the signed result when you apply for what’s next.",
   cta: { label: "Start your record", href: "/signup" },
   second: { label: "See how it works", href: "/#how" },
-  storyH: "From school project to signed result",
+  storyH: "From class project to signed result",
   steps: [
-    { title: "Join with your school email", body: "Use your school email to connect to your campus and find your classes and clubs.",
-      screen: <Screen title="Welcome, Maya" sub="Demo University"><div className="flex flex-col gap-2"><Row><span className="flex-1">ME 482 Robotics</span><Pill>Class</Pill></Row><Row><span className="flex-1">CS 485 Mobile Robotics</span><Pill>Class</Pill></Row><Row><span className="flex-1">Rocketry Club</span><Pill on>Joined</Pill></Row></div></Screen> },
+    { title: "Start your record", body: "Add a project with a link, a photo or one sentence.",
+      screen: <Screen title="Welcome, Maya" sub="Your record"><div className="flex flex-col gap-2"><Row><span className="flex-1">ME 482 Robotics</span><Pill>Project</Pill></Row><Row><span className="flex-1">CS 485 Mobile Robotics</span><Pill>Project</Pill></Row><Row><span className="flex-1">Rocketry flight computer</span><Pill on>Signed</Pill></Row></div></Screen> },
     { title: "Log the milestone", island: { lead: <FileText />, trail: "Asked" }, body: "Describe what you contributed and attach a file that shows the result.",
-      screen: <Screen title="New milestone" sub="ME 482 Robotics"><p className="text-[15px] leading-snug font-semibold">Cut the pick-and-place cycle from 9.4 to 7.1 seconds</p><Row className="mt-3"><FileText className="size-4 text-muted" aria-hidden="true" /><span>cycle-test-500-runs.csv</span></Row><span className="mt-4 inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-[13px] font-semibold text-on-accent">Ask Prof. Dana Ruiz to verify</span></Screen> },
-    { title: "Your professor verifies it", island: { lead: <Seal size={20} />, title: "Prof. Dana Ruiz verified it", sub: "ME 482 · now on your record", trail: "Verified" }, body: "Your professor reviews the evidence and confirms your contribution. The signed result goes on your record.",
-      screen: <Screen title="Verified" sub="ME 482 Robotics"><div className="flex flex-col items-start gap-3"><Seal size={44} /><p className="text-[15px] leading-snug font-semibold">Cut the pick-and-place cycle from 9.4 to 7.1 seconds</p><p className="text-[13px] text-muted">Verified by Prof. Dana Ruiz, ME 482, Fall 2026</p><Row className="w-full"><Check className="size-4 text-ok" aria-hidden="true" /><span>Your part: trajectory planning</span></Row></div></Screen> },
-    { title: "Take it everywhere", island: { lead: <Eye />, title: "Pratt & Whitney viewed your work", sub: "Found searching “robotics, verified”", trail: "1 view" }, body: "Share a signed result on LinkedIn, your résumé or a job application. Verified work can also help recruiters find you.",
-      screen: <Screen title="Your record"><Row><Link2 className="size-4 text-muted" aria-hidden="true" /><span className="font-mono text-[12px]">brazework.com/v/8f2k4q</span></Row><Row className="mt-2"><Check className="size-4 text-ok" aria-hidden="true" /><span>Added to LinkedIn</span></Row><Row className="mt-2"><Eye className="size-4 text-muted" aria-hidden="true" /><span>Viewed by Pratt &amp; Whitney</span></Row></Screen> },
+      screen: <Screen title="New milestone" sub="ME 482 Robotics"><p className="text-[15px] leading-snug font-semibold">Made our robot arm 2.3 seconds faster per part</p><Row className="mt-3"><FileText className="size-4 text-muted" aria-hidden="true" /><span>cycle-test-500-runs.csv</span></Row><span className="mt-4 inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-[13px] font-semibold text-on-accent">Ask Prof. Dana Ruiz to sign</span></Screen> },
+    { title: "Your professor signs it", island: { lead: <Seal size={20} />, title: "Prof. Dana Ruiz signed it", sub: "ME 482 · now on your record", trail: "Signed" }, body: "Your professor reviews the evidence and signs for your part. The signed result goes on your record.",
+      screen: <Screen title="Signed" sub="ME 482 Robotics"><div className="flex flex-col items-start gap-3"><Seal size={44} /><p className="text-[15px] leading-snug font-semibold">Made our robot arm 2.3 seconds faster per part</p><p className="text-[13px] text-muted">Signed by Prof. Dana Ruiz, ME 482, Fall 2026</p><Row className="w-full"><Check className="size-4 text-ok" aria-hidden="true" /><span>Your part: trajectory planning</span></Row></div></Screen> },
+    { title: "Take it everywhere", island: { lead: <Eye />, title: "Northwind Aero viewed your work", sub: "Found searching “robotics, signed”", trail: "1 view" }, body: "Share a signed result on LinkedIn, your résumé or a job application. Signed work can also help recruiters find you.",
+      screen: <Screen title="Your record"><Row><Link2 className="size-4 text-muted" aria-hidden="true" /><span className="font-mono text-[12px]">brazework.com/v/8f2k4q</span></Row><Row className="mt-2"><Check className="size-4 text-ok" aria-hidden="true" /><span>Added to LinkedIn</span></Row><Row className="mt-2"><Eye className="size-4 text-muted" aria-hidden="true" /><span>Viewed by Northwind Aero</span></Row></Screen> },
   ],
-  facts: ["Free with your school email, always.", "Class work stays private to the class until you choose to share it.", "Your record is yours after you graduate. Move your sign-in to a personal email and keep it."],
-  close: "Start with one school project you’re proud of.",
+  facts: ["Your record and every signature are free, always.", "You choose what others can see.", "Your record is yours after you graduate. Move your sign-in to a personal email and keep it."],
+  extra: <BuildScene />,
+  close: "Start with one project you’re proud of.",
 };
 
 export const PROFESSIONALS: Audience = {
   id: "professionals",
-  promise: "Free to start",
+  promise: "Free to start.",
+  film: {
+    build: "cluster",
+    callouts: { lb: "No downtime on launch day", p99: "118 ms at 5,000 requests a second", db: "Moved without losing a row" },
+    beats: [
+      { say: "You shipped it. The ticket closed.", more: "Nobody writes down who kept the site up, or whose idea it was. Six months later you’re trying to remember for a review." },
+      { say: "Someone on your team saw it.", more: "They sign from their work email, with no account. You choose what’s ever public.", sheet: { where: "Northwind Aero, platform team", work: "Cut CI from 22 to 9 minutes with a shared build cache", signer: "R. Okoro", role: "Staff engineer", date: "Aug 22, 2026" } },
+      { say: "Change jobs. Keep the proof.", more: "Your next review, your next raise and your next company all start from work somebody signed." },
+    ],
+  },
   title: "Keep a record of what you shipped.",
   lead: "Save the work you can share and ask a coworker, lead or client who saw it to sign by email. Bring signed results to a review, promotion conversation or your next job.",
   cta: { label: "Start as a professional", href: "/signup?goal=job" },
@@ -53,7 +73,16 @@ export const PROFESSIONALS: Audience = {
 
 export const CLUBS: Audience = {
   id: "clubs",
-  promise: "Free for every club and member",
+  promise: "Free for every club and member, always.",
+  film: {
+    build: "avionics",
+    callouts: { imu: "Ben wrote the flight code", pyro: "Maya wired the charges", frame: "Cara laid up the airframe" },
+    beats: [
+      { say: "Thirty people. One rocket.", more: "Everybody saw it fly. Hardly anybody knows who did what." },
+      { say: "Officers sign for each part.", more: "Every member leaves with proof of the piece that was theirs.", sheet: { where: "Rocketry Club, Spring 2026", work: "The flight computer fired both parachutes on all four test flights", signer: "A. Novak", role: "Club president", date: "May 9, 2026" } },
+      { say: "Members graduate. The work stays.", more: "Next year’s team can see what was built, and who to ask about it." },
+    ],
+  },
   title: "Give club members credit for what they build.",
   lead: "Plan events, share announcements and chat with members in one place. Officers can sign project contributions, giving members proof of their work to keep when the project ends.",
   cta: { label: "Bring your club", href: "/#pilot" },
@@ -68,8 +97,8 @@ export const CLUBS: Audience = {
       screen: <Screen title="Asked to verify" sub="From Maya Chen"><p className="text-[15px] leading-snug font-semibold">Level 1 flight: 1,140 m apogee, both charges fired on time</p><Row className="mt-3"><FileText className="size-4 text-muted" aria-hidden="true" /><span>flight-log-0412.csv</span></Row><Row className="mt-2"><Seal size={18} /><span>Verified by J. Reyes, safety officer</span></Row></Screen> },
     { title: "Torch drafts the busywork", body: "See activity, signed work and upcoming events in one weekly brief. Torch can draft an update for an officer to review and publish.",
       screen: <Screen title="Weekly brief" sub="Rocketry Club"><div className="grid grid-cols-3 gap-2 text-center">{[["9", "verified builds"], ["21", "active members"], ["2", "events"]].map(([n, l]) => <div key={l} className="rounded-xl border border-line bg-surface-2/50 px-1 py-2.5"><p className="text-xl font-semibold tabular-nums">{n}</p><p className="text-[10px] leading-tight text-muted">{l}</p></div>)}</div><div className="mt-3"><Bubble>Draft: Great week, nine builds verified. Static fire on Saturday!</Bubble></div><span className="mt-2.5 inline-flex h-8 items-center rounded-lg bg-accent px-3 text-[12px] font-semibold text-on-accent">Publish</span></Screen> },
-    { title: "Sponsors and your school see it", body: "Sponsorships and challenge prizes go to the club and its winners in full. Your school sees what the club does, and companies meet the members who win.",
-      screen: <Screen title="Challenge" sub="Sponsored by Northwind Aero"><p className="text-[15px] leading-snug font-semibold">Lightest airframe to survive a 20 g landing</p><Row className="mt-3"><Check className="size-4 text-ok" aria-hidden="true" /><span>Prizes go to the winners in full</span></Row><Row className="mt-2"><Eye className="size-4 text-muted" aria-hidden="true" /><span>Your school sees 9 verified builds this term</span></Row></Screen> },
+    { title: "Sponsors and companies see it", body: "Sponsorships and challenge prizes go to the club and its winners in full. Companies meet the members who win.",
+      screen: <Screen title="Challenge" sub="Sponsored by Northwind Aero"><p className="text-[15px] leading-snug font-semibold">Lightest airframe to survive a 20 g landing</p><Row className="mt-3"><Check className="size-4 text-ok" aria-hidden="true" /><span>Prizes go to the winners in full</span></Row><Row className="mt-2"><Eye className="size-4 text-muted" aria-hidden="true" /><span>Northwind Aero sees 9 verified builds</span></Row></Screen> },
   ],
   facts: ["Free for every club and member, always.", "Sponsorships and prizes go to the club and its winners in full.", "Nothing is verified without an officer's name on it."],
   close: "Bring your next club project to Brazework.",

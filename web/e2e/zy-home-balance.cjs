@@ -31,15 +31,18 @@ async function newcomer() {
   try {
     await step("nothing signed yet: the greeting, 'Your record starts here', a 0, and no line", async () => {
       await go(page, "/feed");
-      await hero.getByRole("heading", { name: "Welcome back, Hana" }).waitFor({ timeout: 15000 });
-      await hero.getByRole("heading", { name: "Your record starts here" }).waitFor();
+      await hero.getByRole("heading", { name: "Welcome, Hana" }).waitFor({ timeout: 15000 });
+      await hero.getByText("Your record starts here", { exact: true }).waitFor();
       await hero.getByText(/Each signature adds one here/).waitFor();
       if (await hero.locator(".curve-svg").count()) throw new Error("an empty record still draws a line");
       // In its place, a faint dashed outline of a record to come, which can't be read like data.
       await hero.locator(".curve-ghost").waitFor();
       await hero.getByText("Your first signature starts the line").waitFor();
       if (await hero.getByRole("link", { name: /Ask for a signature|Ask to sign/ }).count()) throw new Error("'Ask for a signature' shows with nothing to ask about");
-      await hero.getByRole("link", { name: /Log work/ }).waitFor();
+      // One place to put work in, not a second button here: Torch's box above, or the first-build box
+      // where Torch is off (feed/page.tsx).
+      await page.locator("#forge-search:visible, #first-build:visible").first().waitFor();
+      if (await hero.getByRole("link", { name: /Log work/ }).count()) throw new Error("the band still has its own Log work button");
     }, page);
 
     await step("someone else's empty record shows no outline: it's addressed to its owner", async () => {
@@ -47,7 +50,9 @@ async function newcomer() {
       const other = await as(b, "josh@forge.test");
       try {
         await go(other, `/u/${id}`);
-        await other.getByText("Signed results", { exact: true }).waitFor({ timeout: 15000 });
+        await other.getByRole("heading", { name: /Hana/ }).first().waitFor({ timeout: 15000 });
+        await other.getByRole("tab", { name: /^Projects/ }).waitFor();
+        if (await other.locator("[data-record-brain]").count()) throw new Error("another member's empty record offers questions nobody can answer");
         if (await other.locator(".curve-ghost").count()) throw new Error("another member's empty record shows the outline");
         if (await other.getByText("Your first signature starts the line").count()) throw new Error("a visitor sees 'Your first signature…'");
       } finally { await other.context().close(); }

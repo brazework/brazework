@@ -1,5 +1,7 @@
 # Backed by GitHub: the second level of proof
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-17 · Status: **approved by Josh ("build this", 2026-11-17)**; reviewed by a fresh builder check, whose questions are settled below as Claude's calls · Follows the three-levels plan in the doc "Brazework: the whole picture"
 
 ## Why

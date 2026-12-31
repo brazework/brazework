@@ -6,7 +6,7 @@ import { cn } from "@/lib/forge";
 // A student's record as a balance (BRA-79), in the manner of a bank's home: the signed total in
 // large light type, and under it the record growing week by week as one smooth line. Hover, touch or
 // the arrow keys scrub the line, and the number above reads that week. Draws itself in once; still
-// with reduced motion. Every point is a real week (lib/school-analytics.ts weekly()).
+// with reduced motion. Every point is a real week (lib/weekly.ts weekly()).
 
 export type CurveWeek = { start: string; signed: number; waiting: number };
 
@@ -20,7 +20,7 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
   note?: React.ReactNode;
   /** A shorter line, for a page where the card isn't the whole point (Home). */
   compact?: boolean;
-  /** Drawn inside another card (Home's hero): no edge, corners or fill of its own. */
+  /** Standing on a page's stage (Home): no edge, corners or fill of its own. */
   flush?: boolean;
   /** With nothing signed, a faint outline of the line to come, addressed to the member. Only on their
    *  own record: someone else's empty record stays a plain 0. */
@@ -53,8 +53,8 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
   const scrub = (clientX: number, box: DOMRect) => setAt(Math.max(0, Math.min(n - 1, Math.round(((clientX - box.left) / box.width) * (n - 1)))));
 
   return (
-    <section aria-labelledby={`${id}-h`} className={cn("relative overflow-hidden", flush ? "record-flush" : "record-balance rounded-3xl border border-line bg-surface", className)}>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 pt-6 sm:px-8 sm:pt-7">
+    <section aria-labelledby={`${id}-h`} className={cn("relative overflow-hidden", flush ? "" : "record-balance rounded-3xl border border-line bg-surface", className)}>
+      <div className={cn("flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 sm:px-8", !flush && "pt-6 sm:pt-7")}>
         {/* Reading the line never moves anything around it: this column's width doesn't depend on
             its text (flex-1 from a fixed basis), the week's reading stays on one line and is cut
             short rather than wrapping, and the number keeps the width of its widest value. Before,
@@ -63,7 +63,7 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
         <div className="min-w-0 flex-1 basis-[15rem]">
           <h2 id={`${id}-h`} className="text-[13px] text-muted">{label}</h2>
           <p className="mt-2 flex min-w-0 items-baseline gap-3">
-            <span style={{ minWidth: `${String(Math.max(hi, total)).length * 0.6}em` }} className="shrink-0 text-[3.5rem] leading-[0.9] font-[300] tracking-[-0.055em] text-text tabular-nums sm:text-[4.5rem]">
+            <span style={{ minWidth: `${String(Math.max(hi, total)).length * 0.6}em` }} className="shrink-0 text-[2.75rem] leading-none font-semibold tracking-[-0.035em] text-text tabular-nums sm:text-[3.25rem]">
               {at === null ? <CountUp to={points[n - 1] ?? total} /> : points[at]}
             </span>
             <span aria-live="polite" className="min-w-0 truncate text-[13px] whitespace-nowrap text-muted">
@@ -94,7 +94,7 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
             </svg>
             <p className="pointer-events-none absolute top-[12%] left-6 max-w-[80%] text-[13px] whitespace-nowrap text-muted sm:left-8">Your first signature starts the line</p>
           </div>
-          <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 font-mono text-[11px] text-faint sm:px-8">
+          <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 text-[12px] tabular-nums text-faint sm:px-8">
             <span>{weeks[0] ? fmt(weeks[0].start) : "12 weeks ago"}</span>
             <span>This week</span>
           </div>
@@ -132,7 +132,7 @@ export function RecordCurve({ weeks, total, waiting, label = "Signed results on 
           <span aria-hidden="true" className="curve-dot pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-ok shadow-[0_0_0_4px_color-mix(in_oklab,var(--ok)_18%,transparent)] transition-[left,top] duration-150 ease-out"
             style={{ left: `${(x(shown) / W) * 100}%`, top: `${(y(points[shown] ?? 0) / H) * 100}%` }} />
         </div>
-        <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 font-mono text-[11px] text-faint sm:px-8">
+        <div aria-hidden="true" className="flex justify-between px-6 pt-2 pb-5 text-[12px] tabular-nums text-faint sm:px-8">
           <span>{weeks[0] ? fmt(weeks[0].start) : ""}</span>
           <span>{weeks[Math.floor(n / 2)] ? fmt(weeks[Math.floor(n / 2)].start) : ""}</span>
           <span>This week</span>

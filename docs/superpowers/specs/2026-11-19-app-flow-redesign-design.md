@@ -1,5 +1,7 @@
 # App flow redesign, stage 1: work first, Ember on every page
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Approved 2026-11-19 ("Yes, build it"). Ships before the Product Hunt launch (merged into `main` by
 Saturday 2026-11-21, 6 pm Eastern).
 

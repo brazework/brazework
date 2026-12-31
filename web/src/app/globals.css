@@ -102,6 +102,18 @@
   --shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 2px 6px rgba(0, 0, 0, 0.4), 0 24px 48px -16px rgba(0, 0, 0, 0.7);
 }
 
+/* The forge's light by day and by night, for the site's films. */
+:root {
+  --film-text: #1b120d; --film-soft: #6a4c3b; --film-link: #4a2413; --film-hot: #a8491f; --film-ok: #15703a;
+  --film-line: rgb(120 60 28 / 0.24); --film-ghost: rgb(27 18 13 / 0.13); --film-rgb: 247 247 245; --film-shade: rgb(110 52 20 / 0.45);
+  --film-glow-1: rgb(255 168 104 / 0.6); --film-glow-2: rgb(255 196 150 / 0.55); --pp-ground: #f4e9e0;
+}
+:root[data-theme="dark"] {
+  --film-text: #fff8f1; --film-soft: #e8c3a6; --film-link: #ffe9d6; --film-hot: #ffb67a; --film-ok: #8fd6ab;
+  --film-line: rgb(255 215 168 / 0.26); --film-ghost: rgb(255 248 241 / 0.16); --film-rgb: 11 7 5; --film-shade: rgb(0 0 0 / 0.8);
+  --film-glow-1: rgb(255 120 36 / 0.55); --film-glow-2: rgb(196 58 16 / 0.55); --pp-ground: #0c0705;
+}
+
 @theme inline {
   --color-accent: var(--accent);
   --color-glow: var(--glow);
@@ -250,11 +262,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground-light: rgba(255, 255, 255, 0.05); } }
 :root[data-theme="dark"] { --ground-light: rgba(255, 255, 255, 0.05); }
 @utility app-backdrop {
-  /* Sleek pass (2026-11-30): a plain, calm ground. BRA-79: the landing page's paper, with the faint
-     copper light its hero has, falling from the top of the page and gone by the first fold. */
+  /* A plain, calm ground (2026-12-29): no copper light behind the work. */
   background-color: var(--bg);
-  background-image: radial-gradient(60rem 26rem at 50% -8rem, color-mix(in oklab, var(--brand) 9%, transparent), transparent 70%);
-  background-repeat: no-repeat;
 }
 
 /* A soft light that follows the cursor across a card (position set by SpotlightTracker). */
@@ -368,6 +377,13 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 /* The feed's two columns (posts, then the rail), widening with the screen. The search row above the
    page takes the same frame on the feed, so the search bar lines up with the posts. */
+/* One box on Home: where Torch is off, the first-build box is it, so the bar above the page steps aside. */
+main:has(#first-build) .search-row { display: none; }
+
+/* Torch's page fills the window beside the sidebar, edge to edge, with its own box: no bar above it. */
+main:has(.torch-room) { padding: var(--m-top) 0 var(--m-bottom); }
+main:has(.torch-room) :is(.search-row, .place-row) { display: none; }
+@media (width >= 48rem) { main:has(.torch-room) { padding: 0; } }
 /* Home redesign (2026-12-01): the frame stops growing at a reading width. Before, it widened with the
    screen up to 1840px, so on a big monitor a post was 1,300px wide, a video filled the screen and the
    page read as empty space. Now the posts stay at about 700px and the rail at 320-340px, centred. */
@@ -467,12 +483,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 }
 .cover-blueprint[style*="--cover-tint"] { --cover-strength: 30%; }
 /* A profile with no cover yet: the same banked forge. */
-.cover-empty {
-  background:
-    radial-gradient(55% 110% at 84% 150%, rgb(255 132 44 / 0.5), transparent 70%),
-    radial-gradient(45% 100% at 16% 155%, rgb(214 72 22 / 0.4), transparent 70%),
-    linear-gradient(180deg, #0f0a08 0%, #170f0b 55%, #2a140a 100%);
-}
+.cover-empty { background: linear-gradient(180deg, var(--surface-2), var(--raised)); }
 /* How bright a glass edge catches the light: strong on light pages, a hint on dark ones. */
 :root { --glass-hi: rgba(255, 255, 255, 0.75); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass-hi: rgba(255, 255, 255, 0.1); } }
@@ -637,7 +648,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 /* The current page's row: a faint wash (its glowing icon tile carries the emphasis). */
 /* The sidebar (sidebar.tsx, BRA-44): a faint sheet of its own; each place's icon on a lit tile, the
    current page's tile in ink with light on it. */
-.sidebar-sheet { background: linear-gradient(180deg, color-mix(in oklab, var(--surface-2) 70%, var(--bg)), color-mix(in oklab, var(--surface-2) 45%, var(--bg))); }
+.sidebar-sheet { background: color-mix(in oklab, var(--surface-2) 55%, var(--bg)); }
+/* Your record at the foot of the sidebar: the brain, small, with a light for each signed result. */
+.side-record { background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 94%, white), var(--surface)); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); }
 .nav-gem {
   background: radial-gradient(110% 90% at 28% 0%, color-mix(in oklab, var(--text) 10%, transparent), transparent 72%), linear-gradient(180deg, color-mix(in oklab, var(--text) 6%, var(--surface)), var(--surface));
   border: 1px solid var(--border);
@@ -894,8 +907,7 @@ select option { background-color: var(--surface); color: var(--text); }
   }
 }
 @keyframes landing-rise { from { opacity: 0; transform: translateY(28px); } }
-/* The band for schools: a warm tint of the page, so it stands apart in both themes. */
-.schools-band { background: color-mix(in oklab, var(--brand) 5%, var(--surface-2)); }
+
 /* The hero's product window (components/landing/hero.tsx): its five views share one body of a fixed
    size, so switching views never moves the page. On a laptop tall enough, the hero pins for a scroll
    run, one stretch per view (hero.tsx RUN is the same query); elsewhere the views are tabs. */
@@ -911,7 +923,7 @@ select option { background-color: var(--surface); color: var(--text); }
 /* The braze seam (premium landing, 2026-11-27): Brazework joins metal with heat, so the page's one
    signature is a seam that runs hot as you go. Behind it the joint has cooled to copper; at the head
    the filler is white-hot. --seam (0 to 1) is how far along: the hero's scroll run when it pins, the
-   chosen view otherwise (components/landing/hero.tsx), and the steps on /schools (scroll-story.tsx). */
+   chosen view otherwise (components/landing/hero.tsx), and the steps that follow it. */
 .landing { --heat-white: #fff6e3; --heat-amber: #ffc06a; --heat-cool: color-mix(in oklab, var(--brand) 55%, var(--text) 10%); }
 .seam { position: relative; height: 2px; background: color-mix(in oklab, var(--text) 8%, transparent); }
 .seam-fill {
@@ -943,7 +955,7 @@ select option { background-color: var(--surface); color: var(--text); }
 }
 @keyframes weld-pass { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
-/* A panel that changes on a click settles in (the office previews on /schools). */
+/* A panel that changes on a click settles in. */
 .hero-rise { animation: hero-rise 0.5s var(--ease) both; }
 @keyframes hero-rise { from { opacity: 0.4; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* A work light follows the pointer across the window (devices with a mouse). */
@@ -955,14 +967,9 @@ select option { background-color: var(--surface); color: var(--text); }
   }
 }
 
-/* /schools: the report builds as you scroll (components/landing/scroll-story.tsx). */
-.story-run[data-pinned] { height: 300svh; }
-.story-run[data-pinned] .story-pin { position: sticky; top: 0; min-height: 100svh; display: flex; align-items: center; }
-.bar-grow { transform-origin: bottom; transform: scaleY(var(--h, 0)); transition: transform 0.9s var(--ease); transition-delay: calc(var(--d, 0) * 70ms); }
-
 @media (prefers-reduced-motion: reduce) {
   .seam-head, .hero-run .weld-line[data-state="hot"], .hero-rise { animation: none; }
-  .seam-fill, .seam-head, .bar-grow { transition: none; }
+  .seam-fill, .seam-head { transition: none; }
 }
 /* The hero's example builds take turns (hero.tsx CYCLE_MS): a hairline fills under the one showing. */
 .chip-timer { animation: chip-timer 5.5s linear both; }
@@ -971,8 +978,7 @@ select option { background-color: var(--surface); color: var(--text); }
 /* The comparison, pinned (compare.tsx): three panels in one space. As the rows play, the profiles
    and the LMS step back and dim, and Brazework comes forward on its own light. */
 .cmp-run[data-pinned] { height: 240svh; }
-/* Pinned, the comparison must fit one laptop screen under the nav. */
-.cmp-run[data-pinned] .story-pin { padding-top: calc(env(safe-area-inset-top) + 5rem); padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+
 .cmp-run[data-pinned] .cmp-cell { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .cmp-stage { perspective: 1800px; }
 .cmp-run[data-pinned] .cmp-col { transition: transform 0.2s linear, opacity 0.2s linear; will-change: transform; }
@@ -1044,9 +1050,6 @@ select option { background-color: var(--surface); color: var(--text); }
   .story-step > div { position: sticky; top: calc(var(--story-top) + var(--iphone-w) * 2.0853 + 2.6rem); }
 }
 @media (min-width: 1024px) { .story { --iphone-w: min(20.5rem, calc(86svh * 0.4796)); } }
-/* The /schools portal's window. */
-.story-device { box-shadow: var(--shadow-float), inset 0 1px 0 var(--window-rim, transparent); }
-@media (min-width: 1024px) { .story-device { border-width: 7px; border-color: var(--border-strong); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.45), var(--shadow-float); } }
 
 
 /* ── Hero acts (components/landing/hero.tsx, 2026-11-30) ─────────────────────────────────────────
@@ -1282,7 +1285,7 @@ select option { background-color: var(--surface); color: var(--text); }
 @keyframes cmp-row { from { opacity: 0.15; transform: translateX(-8px); } }
 @keyframes cmp-tick { from { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } }
 
-/* ── Scroll-locked scenes (sections.tsx Audiences and ForSchools, finale.tsx) ───────────────────────
+/* ── Scroll-locked scenes (sections.tsx finale.tsx) ───────────────────────
    The landing page as a journey (2026-12-01): a scene is taller than the screen, its inside (.scene-pin)
    locks in place, and what happens on it follows how far you've scrolled through, on the compositor
    with no script (a named view timeline, --scene). Where a browser has no scroll timelines, the
@@ -1303,7 +1306,7 @@ select option { background-color: var(--surface); color: var(--text); }
       position: sticky; top: 0; height: 100svh; overflow: clip; display: flex; flex-direction: column; justify-content: center;
       padding-top: calc(env(safe-area-inset-top) + 5.5rem); padding-bottom: 1.5rem;
     }
-    .scene :is(h2, .scene-rise, .for-card, .school-tile, .finale-line, .finale-seal, .seam-fill, .seam-head, .for-track) {
+    .scene :is(h2, .scene-rise, .for-card, .finale-line, .finale-seal, .seam-fill, .seam-head, .for-track) {
       animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --scene;
       /* The seam's head flickers on a 1.8 s loop elsewhere; on the scroll it plays once, the length of its range. */
       animation-duration: auto; animation-iteration-count: 1;
@@ -1317,12 +1320,6 @@ select option { background-color: var(--surface); color: var(--text); }
     .scene-for { --scene-len: 200svh; }
     .scene-for .scene-rise { animation-range: contain 60% contain 76%; }
     .scene-for .for-card { animation-name: for-deal; animation-range: contain calc(4% + var(--i) * 11%) contain calc(30% + var(--i) * 11%); }
-
-    /* For schools: a seam runs across the outcomes and each office's lights up as it passes. */
-    .scene-schools { --scene-len: 230svh; }
-    .scene-schools .seam-fill { animation-name: seam-run; animation-range: contain 4% contain 64%; }
-    .scene-schools .seam-head { animation-name: seam-head-run; animation-range: contain 4% contain 64%; }
-    .scene-schools .school-tile { animation-name: tile-light; animation-range: contain calc(4% + var(--i) * 15%) contain calc(20% + var(--i) * 15%); }
 
     /* The finale: the seam runs hot, each line welds from an outline in turn (a pass of heat, then
        solid), the seal comes down, and the box to start your own rises. */
@@ -1343,8 +1340,7 @@ select option { background-color: var(--surface); color: var(--text); }
        sideways scroller, so the focused card is always visible. */
     .scene-for .for-track:has(:focus-visible) { animation: none; width: auto; overflow-x: auto; scroll-snap-type: x mandatory; }
     .scene-for .for-track:has(:focus-visible) .for-card { animation: none; scale: 1; opacity: 1; scroll-snap-align: center; }
-    /* A phone holds less: the schools band keeps its heading, the outcomes and the buttons. */
-    .scene-schools .schools-lead { display: none; }
+    
   }
 }
 @keyframes scene-arrive { from { opacity: 0; transform: translateY(36px); } }
@@ -1433,53 +1429,6 @@ select option { background-color: var(--surface); color: var(--text); }
 @keyframes faq-in { from { opacity: 0; translate: 48px 0; } }
 @keyframes point-in { from { opacity: 0; translate: -16px 0; } }
 
-/* ── The /schools journey (portal.tsx PortalTour, schools-interactive.tsx OfficesTour) ───────────────
-   A tour pins on a phone or a laptop (useScrollRun's phone option: tall enough, motion allowed) and
-   the scroll walks it, one stop per stretch; --tour-len is set on the section for its stops. Clear of
-   the floating nav. Unpinned, it's the plain section. */
-.tour-run[data-pinned] { height: var(--tour-len, 400svh); padding-top: 0; padding-bottom: 0; }
-.tour-run[data-pinned] > .tour-pin {
-  position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center;
-  padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; overflow: clip;
-}
-@media (max-width: 1023px) {
-  .tour-run[data-pinned] .tour-lead { display: none; }
-  /* How it works at your school (scroll-story.tsx), pinned on a phone: clear of the nav. */
-  .story-run[data-pinned] .story-pin { padding-top: calc(env(safe-area-inset-top) + 5.25rem); padding-bottom: 1rem; }
-}
-/* What Brazework adds beside the LMS: each row arrives as you scroll. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .adds-row { animation: faq-in linear both; animation-timeline: view(); animation-range: entry 5% entry 70%; }
-  }
-}
-
-/* ── /pricing as a journey (pricing-tour.tsx) ──────────────────────────────────────────────────────
-   Each audience locks (the tour run above) and its plans pass one at a time: the plan you're on rises
-   into place, the one behind lifts away, and its lines check in. A plan taller than the stage rolls up
-   (the script moves `translate`), and the stage's foot fades while there's more below. */
-.tier-run[data-pinned] .tier-card {
-  grid-area: 1 / 1; align-self: start;
-  transition: opacity 0.45s var(--ease), transform 0.6s var(--ios), visibility 0s linear 0.6s;
-}
-.tier-run[data-pinned] .tier-card[data-state="ahead"] { opacity: 0; transform: translateY(56px) scale(0.98); visibility: hidden; }
-.tier-run[data-pinned] .tier-card[data-state="done"] { opacity: 0; transform: translateY(-36px) scale(0.96); visibility: hidden; }
-.tier-run[data-pinned] .tier-card[data-state="now"] { transition: opacity 0.45s var(--ease), transform 0.6s var(--ios), visibility 0s; }
-.tier-run[data-pinned] .tier-card[data-featured] {
-  border-color: color-mix(in oklab, var(--brand) 45%, var(--border));
-  box-shadow: inset 0 1px 0 var(--raised-top), 0 30px 60px -34px color-mix(in oklab, var(--brand) 65%, transparent), var(--raised-shadow);
-}
-.tier-run[data-pinned] .tier-tab[aria-selected="true"] { box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow); }
-.tier-stage { clip-path: inset(0 -2rem -3rem -2rem); }
-.tier-stage[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  .tier-run[data-pinned] .tier-card[data-state="now"] .tier-point { animation: point-in 0.5s var(--ease) both; animation-delay: calc(0.12s + var(--j) * 0.045s); }
-}
-@media (max-width: 767px) {
-  /* A phone holds less: the audience keeps its name, and the plans row says the rest. */
-  .tier-run[data-pinned] .tier-line { display: none; }
-}
-
 /* ── /plus as a journey (plus/page.tsx) ─────────────────────────────────────────────────────────────
    The buy card carries the copper glow of a featured plan. What Plus shows you locks (the scenes
    above, --scene): in each example the Free side dims as the Plus side lights up, then the second
@@ -1493,7 +1442,6 @@ select option { background-color: var(--surface); color: var(--text); }
   background: color-mix(in oklab, var(--brand) 7%, var(--surface-2));
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 40%, transparent), 0 18px 40px -24px color-mix(in oklab, var(--brand) 70%, transparent);
 }
-.free-weld { --ink: var(--text); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-height: 700px) {
     .scene-plus { --scene-len: 280svh; }
@@ -1508,9 +1456,6 @@ select option { background-color: var(--surface); color: var(--text); }
     .scene-plus .plus-free { animation-name: plus-dim; }
     .scene-plus .plus-lit { animation-name: plus-light; }
     .scene-plus .scene-rise { animation-range: contain 84% contain 96%; }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .free-weld { -webkit-text-stroke-width: 1.5px; animation: weld linear both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
   }
 }
 @keyframes plus-dim { to { opacity: 0.6; } }
@@ -1598,30 +1543,32 @@ select option { background-color: var(--surface); color: var(--text); }
   15% { opacity: 0.85; }
   100% { translate: var(--dx, 0) -5.5rem; opacity: 0; scale: 0.4; }
 }
-/* Under the seam, the record keeps a trace of the fire's warmth, then turns to paper. */
-.record-flush { background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 7%, var(--surface)), var(--surface) 46%); }
-.home-hero { box-shadow: inset 0 1px 0 var(--raised-top), var(--raised-shadow); }
+/* What a place opens on (components/app/stage.tsx): one raised sheet with the place's title and its picture. The
+   depth is light and shadow; the colour in it is the brain's and the proof's. */
+.stage {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 20px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--surface) 94%, white), var(--surface) 40%);
+  box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow);
+}
+/* The signed-in app's type (2026-12-29): each device's own system font, as LinkedIn's site does, numbers too. Brazework's
+   display face stays on the site. */
+:root:has(.app-type) body {
+  --font-bw: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-bw);
+}
 @media (prefers-reduced-motion: reduce) { .forge-heat, .forge-spark { animation: none; } .forge-spark { display: none; } }
-/* The sign-in pages (BRA-94, app/(auth)/layout.tsx): one entrance, in order. The band's words rise,
-   the record card rises, its line draws itself in, the dot lands on this week, then the result just
-   signed slides up under it and its seal settles. Still with reduced motion. */
-@keyframes auth-rise { from { opacity: 0; translate: 0 14px; } }
-@keyframes auth-band { from { opacity: 0.6; filter: brightness(0.6); } }
-.auth-forge { animation: auth-band 1.1s ease-out both; }
+/* The way in (components/auth/way-panel.tsx): dark in both themes, so the brain is what glows. The warmth under it is
+   the end of the homepage's forge. */
+.way-panel { background: radial-gradient(70% 38% at 50% 112%, rgb(226 104 42 / 0.42), transparent 72%), linear-gradient(180deg, #0b0909 0%, #100c0b 60%, #1b110c 100%); }
 /* The words are the page's largest paint, so they never start invisible (LCP): they settle up from 40%. */
 @keyframes auth-settle { from { opacity: 0.4; translate: 0 10px; } }
-.auth-words { animation: auth-settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.auth-card { animation: auth-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both; }
-.auth-line { animation: curve-wipe 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.6s both; }
-.auth-dot { animation: curve-dot 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1.8s both; }
-.auth-signed { animation: auth-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 2.05s both; }
-.auth-seal svg { animation: curve-dot 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 2.45s both; }
-@media (prefers-reduced-motion: reduce) { .auth-forge, .auth-words, .auth-card, .auth-line, .auth-dot, .auth-signed, .auth-seal svg { animation: none; } }
+.auth-words { animation: auth-settle 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .auth-words { animation: none; } }
 /* The menu on your photo (sidebar.tsx YouMenu, BRA-81): its head is a small raised card. */
 .you-card { background: color-mix(in oklab, var(--surface-2) 60%, var(--surface)); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in oklab, var(--border) 70%, transparent); }
 .you-card:hover { background: var(--hover); }
 
-/* A work check report prints as the report alone (BRA-133, app/(app)/org/checks/[id]): no sidebar,
+/* A work check report prints as the report alone (BRA-133, app/(company)/org/checks/[id]): no sidebar,
    search row or tabs, on white paper whatever the theme. */
 @media print {
   body:has([data-print-report]) { background: #fff; }
@@ -1630,3 +1577,21 @@ select option { background-color: var(--surface); color: var(--text); }
   [data-print-report] { position: absolute; inset: 0 auto auto 0; width: 100%; }
   [data-print-report] .panel-raised, [data-print-report] article { box-shadow: none; }
 }
+
+/* ---------- Torch interviews and the company side ---------- */
+.torch-sheet { padding: clamp(1.35rem, 4vw, 2.4rem); border-radius: 1.5rem; background: var(--surface) linear-gradient(180deg, color-mix(in oklab, var(--text) 2.5%, transparent), transparent 55%); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), 0 2px 4px rgb(15 16 18 / 0.04), 0 50px 90px -50px color-mix(in oklab, var(--brand) 38%, rgb(15 16 18 / 0.45)); }
+.torch-h { font-size: clamp(1.6rem, 4.4vw, 2rem); font-weight: 420; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; }
+@media (prefers-reduced-motion: no-preference) { .torch-stamp { animation: ms-seal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; } }
+.desk-invite[open] .desk-add { color: var(--text) !important; background: var(--surface-2) !important; box-shadow: none; }
+.role-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.6rem; border-radius: 0.8rem; transition: background 0.15s; }
+.role-row:hover { background: color-mix(in oklab, var(--brand) 6%, transparent); }
+.step-pill { display: block; height: 7px; border-radius: 99px; background: color-mix(in oklab, var(--text) 9%, transparent); box-shadow: inset 0 1px 2px rgb(60 28 10 / 0.12); transition: background 0.3s; }
+.step-pill.is-on { background: linear-gradient(180deg, rgb(255 255 255 / 0.4), transparent 55%), linear-gradient(90deg, #d4591f, #f59a50); box-shadow: 0 3px 8px -3px rgb(212 89 31 / 0.7); }
+.app-rail, .app-aside { display: grid; align-items: start; gap: 1.25rem; min-width: 0; }
+.app-rail > *, .app-aside > * { min-width: 0; }
+@media (min-width: 1280px) {
+  .app-rail { grid-template-columns: minmax(0, 1fr) clamp(20rem, 25vw, 27rem); gap: 1.5rem; }
+  .app-rail.is-even { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+/* The one thing to do on the desk, in brazed copper. White on it is 4.8:1 at its lightest. */
+.desk-add { color: #fff !important; background: linear-gradient(180deg, #bf4f1a, #9c3a10) !important; box-shadow: inset 0 1px 0 rgb(255 214 178 / 0.5), 0 1px 2px rgb(90 30 6 / 0.35), 0 10px 20px -10px rgb(176 72 26 / 0.75); }

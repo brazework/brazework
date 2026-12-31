@@ -162,7 +162,7 @@ export function MessagingSettings({ requestsOn, who }: { requestsOn: boolean; wh
   const [msg, setMsg] = useState<SettingsState>(init);
   const [pending, start] = useTransition();
   const save = (nextOn: boolean, nextWho: typeof w) => start(async () => setMsg(await saveMessageSettings(nextOn, nextWho)));
-  const whoOpts: [typeof w, string][] = [["everyone", "Anyone on Brazework"], ["communities", "Connections and people in your communities"], ["connections", "Connections only"]];
+  const whoOpts: [typeof w, string][] = [["everyone", "Anyone on Brazework"], ["communities", "Connections and people in your clubs"], ["connections", "Connections only"]];
   return (
     <div className="flex flex-col gap-5">
       <label className="flex items-start justify-between gap-4">
@@ -258,7 +258,7 @@ export function AiToolsSettings({ connected, total }: { connected: number; total
       <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-text text-surface"><Plug className="size-5" /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">Connect Claude Code, Cursor, Codex…</span>
-        <span className="block text-sm text-muted">{total ? `${connected} of ${total} ${total === 1 ? "tool" : "tools"} connected` : "Bring your Brazework into the agent you build with. Read-only."}</span>
+        <span className="block text-sm text-muted">{total ? `${connected} of ${total} ${total === 1 ? "tool" : "tools"} connected` : "Let the AI tool you already use draft updates for your record."}</span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
     </Link>

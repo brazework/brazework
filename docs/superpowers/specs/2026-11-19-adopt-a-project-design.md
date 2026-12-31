@@ -1,5 +1,7 @@
 # Adopt a project
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-19. From a brainstorm with Josh: make clubs collaborative for students and professionals,
 with a moment that makes both say "wow". The pick: a professional adopts one student project and
 follows it as it's built, and the signatures go both ways.

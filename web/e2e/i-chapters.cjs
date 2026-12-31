@@ -78,6 +78,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     const row = psql(`select m.status || '|' || m.community_id from public.milestones m join auth.users u on u.id = m.owner_id where u.email = 'cara@forge.test' and m.title = 'Fan mounted and the tunnel runs'`);
     if (row !== `pending|${cid}`) throw new Error("milestone: " + row);
     await cara.getByRole("status").getByRole("button", { name: "Done" }).click();
+    await go(cara, "/communities/feed");
     await cara.getByRole("group", { name: "Linked project" }).getByText("A wind tunnel for the regional competition").waitFor({ timeout: 15000 });
     // Posts go to the chapter unless you pick otherwise.
     await hydrated(cara.locator("#compose-club"));

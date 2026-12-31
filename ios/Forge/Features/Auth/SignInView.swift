@@ -27,7 +27,7 @@ struct SignInView: View {
               .font(.largeTitle.weight(.semibold))
               .foregroundStyle(p.text)
               .accessibilityAddTraits(.isHeader)
-            Text("Log your work, get it signed by someone who saw it, and keep the proof on your record.")
+            Text("Your work, signed by the people who saw it. Torch, your agent, takes it to the opportunities looking for it.")
               .font(.callout).foregroundStyle(p.muted)
           }
           VStack(spacing: 12) {

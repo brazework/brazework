@@ -11,9 +11,13 @@ export type PublicVerify = {
   signer: { kind: "club" | "vouch"; name: string; role: string; club: string; vouched_by: string; at: string | null };
   pro: { name: string; title: string; employer: string; at: string }[];
   // after_signing / added_at: a link the member added after it was signed (milestone-late-evidence.sql).
-  evidence: ({ type: "link" | "commit"; url: string; after_signing?: boolean; added_at?: string | null } | { type: "image"; path: string })[];
+  evidence: ({ type: "link" | "commit"; url: string; after_signing?: boolean; added_at?: string | null } | { type: "image" | "video"; path: string; poster?: string })[];
   legacy_evidence: string; kept_private: number; revoked_at: string | null; checked_at: string;
+  // One proof page (supabase/proof-page.sql); absent until that step has run.
+  signer_facts?: SignerFacts | null;
+  explained?: { at: string; answers: { q: string; a: string }[] } | null;
 };
+export type SignerFacts = { address: "school" | "company" | "work" | "personal" | null; people: number; swapped: boolean };
 
 const ROLES: Record<string, string> = {
   owner: "club president", admin: "club officer", moderator: "club officer", helper: "club helper",
@@ -32,6 +36,24 @@ export function signerLine(v: Pick<PublicVerify, "signer">): string {
   const role = roleLabel(s.role);
   if (s.kind === "vouch") return `${s.vouched_by || s.name}${role ? ` (${role})` : ""}`;
   return `${s.name || "A club officer"}${role ? `, ${role}` : ""}${s.club ? ` of ${s.club}` : ""}`;
+}
+
+const ADDRESS: Record<NonNullable<SignerFacts["address"]>, string> = {
+  school: "Signed from a university email",
+  company: "Signed from a verified company's email",
+  work: "Signed from a work email. The company isn't verified here",
+  personal: "Signed from a personal email",
+};
+/** What helps a reader weigh the signature: plain facts, never a score. The ones to weigh are marked. */
+export function signerFacts(v: Pick<PublicVerify, "signer_facts" | "member">): { text: string; weigh: boolean }[] {
+  const f = v.signer_facts;
+  if (!f) return [];
+  return [
+    f.address && { text: ADDRESS[f.address], weigh: f.address === "personal" },
+    f.people > 1 && { text: `Has signed public work for ${f.people} different people`, weigh: false },
+    f.people === 1 && { text: "Hasn't signed anyone else's public work yet", weigh: false },
+    f.swapped && { text: `${v.member.first || "This member"} has signed their work too`, weigh: true },
+  ].filter((x): x is { text: string; weigh: boolean } => !!x);
 }
 
 /** The status line at the top of the page. */
@@ -74,7 +96,7 @@ type EvidenceLink = { type: "link" | "commit"; url: string; after_signing?: bool
 /** Which links to show as evidence, in order: the milestone's first link, then the rest, each once.
  *  A link added after it was signed keeps `after_signing` and `added_at`, so the page can say so. */
 export function evidenceLinks(v: Pick<PublicVerify, "evidence" | "legacy_evidence">): (EvidenceLink & { label: string })[] {
-  const links = v.evidence.filter((e): e is EvidenceLink => e.type !== "image");
+  const links = v.evidence.filter((e): e is EvidenceLink => e.type === "link" || e.type === "commit");
   const first: EvidenceLink[] = v.legacy_evidence && !links.some((e) => e.url === v.legacy_evidence) ? [{ type: "link", url: v.legacy_evidence }] : [];
   return [...first, ...links].map((e) => ({ ...e, label: e.url.replace(/^https:\/\//, "").replace(/\/$/, "") }));
 }

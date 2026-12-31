@@ -8,11 +8,11 @@ import { dbFeatures } from "@/lib/db-features";
 import { LINKEDIN_ADD_HERE } from "@/lib/linkedin";
 import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
 import { requestVouch } from "@/lib/vouches";
-import { askClassResults } from "@/lib/class-signoff";
 import { backingMessage } from "@/lib/backing";
 import { checkBacking, recordBacking } from "@/lib/backing-check";
 import { mailer } from "@/lib/email";
 import { env } from "@/lib/env";
+import { parseProofMedia, savedMedia, type ProofMedia } from "@/lib/proof-media";
 import { evidenceItem, evidenceLinks } from "@/lib/proof-tools";
 import { proofUrl } from "@/lib/proof-card";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -56,15 +56,14 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
     detail: form.get("detail") ?? "", evidence: links[0] ?? String(form.get("evidence") ?? ""), achievedOn: form.get("achievedOn"),
     showOnProfile: form.get("showOnProfile") === "on",
   });
-  // "Your professor" (BRA-104): logged on the class, then the class's professor is emailed the ask
-  // (askClassResults). The student never types or sees the address; the database picks it.
-  const askProfessor = form.get("askProfessor") === "1";
   if (!v.success) return { ok: false, message: v.error.issues[0]?.message ?? "Check the form." };
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again to add milestones." };
   const d = v.data;
-  if (d.verifyBy !== "later" && !d.evidence) return { ok: false, message: "Add evidence: a link to a photo, video, file, commit or the club event where it happened." };
-  if (d.verifyBy === "later") return logForLater(d, links);
+  const media = parseProofMedia(form.get("evidenceMedia"), user.id);
+  if (d.verifyBy === "data" && !d.evidence) return { ok: false, message: "Add the GitHub link that backs it: your commit, merged pull request or release." };
+  if (d.verifyBy !== "later" && !d.evidence && !media.length) return { ok: false, message: "Add evidence: a photo, a video, or a link to a file, a commit or the club event where it happened." };
+  if (d.verifyBy === "later") return logForLater(d, links, media);
   if (d.verifyBy === "club" && !d.communityId) return { ok: false, message: "Pick the club that saw it happen." };
   if (d.verifyBy === "vouch" && !d.vouchEmail) return { ok: false, message: "Enter the email of the person who saw it." };
   // Asking a person to sign: a working account adds its LinkedIn link first. The form can carry it;
@@ -78,8 +77,10 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
   const backing = d.verifyBy === "data" ? await checkBacking(d.evidence, d.projectId, user.id) : null;
   if (backing && !backing.ok) return { ok: false, message: backingMessage(backing.reason) };
   const row: Record<string, unknown> = { project_id: d.projectId, community_id: d.verifyBy === "club" ? d.communityId : null, title: d.title, detail: d.detail, evidence: d.evidence, achieved_on: d.achievedOn };
-  // More than one link: the rest go with it, as evidence the signer sees (supabase/verification.sql).
-  if (links.length > 1) row.evidence_items = links.slice(1).map(evidenceItem);
+  // Photos and videos, then every link past the first, go with it as evidence the signer sees
+  // (supabase/verification.sql, at most eight).
+  const items = extraEvidence(links, media);
+  if (items.length) row.evidence_items = items;
   if (d.verifyBy === "data") row.status = "logged";
   // Private by default once verification.sql has run; showing it is the member's choice.
   if (d.showOnProfile) row.private = false;
@@ -107,12 +108,6 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
     revalidatePath(`/u/${user.id}`);
     return { ...asked, id: made.id };
   }
-  if (askProfessor && d.verifyBy === "club") {
-    const asked = await askClassResults({ supabase, user }, d.projectId, [made.id]);
-    revalidatePath(`/u/${user.id}`);
-    // The result stays on the class either way; the professor also sees it there.
-    return asked.ok ? { ok: true, message: asked.message, id: made.id } : { ok: true, message: `Logged on the class. ${asked.message}`, id: made.id };
-  }
   revalidatePath(`/u/${user.id}`);
   return { ok: true, message: "Sent to the club for verification.", id: made.id };
 }
@@ -120,11 +115,14 @@ export async function addMilestone(_: MilestoneState, form: FormData): Promise<M
 // "Just log it" from the Add milestone form (BRA-110): a draft, nobody asked, with whatever proof it has.
 // Only the member sees it until someone signs (supabase/backed.sql's read rule); "Show it on my profile"
 // is remembered for when it's signed.
-async function logForLater(d: z.infer<typeof add>, links: string[]): Promise<MilestoneState> {
+const extraEvidence = (links: string[], media: ProofMedia[]) => [...savedMedia(media), ...links.slice(1).map(evidenceItem)].slice(0, 8);
+
+async function logForLater(d: z.infer<typeof add>, links: string[], media: ProofMedia[]): Promise<MilestoneState> {
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again to add milestones." };
   const row: Record<string, unknown> = { project_id: d.projectId, community_id: null, title: d.title, detail: d.detail, evidence: d.evidence, achieved_on: d.achievedOn, status: "draft" };
-  if (links.length > 1) row.evidence_items = links.slice(1).map(evidenceItem);
+  const items = extraEvidence(links, media);
+  if (items.length) row.evidence_items = items;
   // Shown now, as not signed (unsigned-shown.sql, BRA-112): on a public project, anyone who can see the
   // project sees it labeled "Not signed". Before that step has run, it's shown once it's signed.
   const shownNow = d.showOnProfile && (await dbFeatures()).unsignedShown;
@@ -135,7 +133,7 @@ async function logForLater(d: z.infer<typeof add>, links: string[]): Promise<Mil
   if (error || !made) return { ok: false, message: error?.code === "42501" ? "You can only add milestones to your own project." : reason(error ?? {}) };
   revalidatePath(`/u/${user.id}`);
   const seen = shownNow ? "It's on your profile as not signed." : "Only you can see it until someone signs it.";
-  return { ok: true, message: d.evidence ? seen : `${seen} Add evidence before you ask someone to sign.`, id: made.id };
+  return { ok: true, message: d.evidence || media.length ? seen : `${seen} Add evidence before you ask someone to sign.`, id: made.id };
 }
 
 // Saved with nobody asked yet (Home's first-session card, Linear BRA-34; onboarding's wizard does the
@@ -163,7 +161,7 @@ export async function saveMilestoneDraft(input: { projectId: string; title: stri
 
 // More evidence after it's logged (FIX-238, supabase/milestone-late-evidence.sql): a link added to a
 // milestone that's already signed keeps the signature and says it came after signing.
-export type EvidenceItem = { type: string; url?: string; added_at?: string; after_signing?: boolean };
+export type EvidenceItem = { type: string; url?: string; path?: string; poster?: string; added_at?: string; after_signing?: boolean };
 export async function addMilestoneEvidence(id: string, url: string): Promise<MilestoneState & { item?: EvidenceItem }> {
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };

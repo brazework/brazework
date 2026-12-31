@@ -1,5 +1,7 @@
 # Torch follows a job through
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 The assistant is Torch. It was called Ember when this was written; the founders renamed it the same
 day (`docs/naming.md`). Code identifiers and file names still say `ember` and `copilot`.
 

@@ -1,5 +1,7 @@
 # Brazework today (26 November 2026)
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for what was live on 26 November and who pays.
+
 What Brazework is, what's live, who pays, how it's run, and what's next, in one page. Checked
 against `main` on 26 November 2026 (after #260 and #263). For how we got here, see [history.md](history.md);
 for how to run the company week to week, see [operating.md](operating.md).

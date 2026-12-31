@@ -39,14 +39,14 @@ test("welcome steps go to real places, open and close without a target", () => {
   assert.equal(steps[0].target, undefined);
   assert.equal(steps.at(-1)?.target, undefined);
   assert.match(steps[0].title, /Ada/);
-  const routes = new Set([...PLACES.map((p) => p.href), "/u/", "/settings/tools"]);
+  const routes = new Set([...PLACES.flatMap((p) => [p.href, ...p.tabs.map((t) => t.href)]), "/u/", "/settings/tools"]);
   for (const s of steps) assert.ok(!s.route || routes.has(s.route), `unknown route ${s.route}`);
 });
 
 test("the places step uses today's names, not the old ones", () => {
   const places = welcomeSteps("").find((s) => s.target === "menu")!;
   for (const p of PLACES) assert.match(places.body, new RegExp(`\\b${p.label}\\b`));
-  assert.doesNotMatch(places.body, /\b(Today|Build|Proof)\b/);
+  assert.doesNotMatch(places.body, /\b(Today|Build|Proof|Projects|Chats)\b/);
 });
 
 test("what's-new steps point at a real anchor or none", () => {

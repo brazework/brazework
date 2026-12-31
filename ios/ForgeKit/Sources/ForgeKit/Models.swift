@@ -170,6 +170,9 @@ struct ForgeNotification: Codable, Identifiable, Hashable, Sendable {
     case "milestone_request": "asked \(communityName.isEmpty ? "your club" : communityName) to verify a milestone"
     case "milestone_verified": "verified your milestone"
     case "milestone_declined": "didn't verify your milestone"
+    case "proof_sent": "sent you signed work for an opening"
+    case "proof_answered": "wants to talk about your proof"
+    case "record_asked": "asked your record something it can't answer yet"
     default: "sent you an update"
     }
   }

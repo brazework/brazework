@@ -1,5 +1,7 @@
 # App flow redesign, stage 1: implementation plan
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Rename the places to Home · Projects · Clubs · Record · Inbox, put an "Ask Ember" bar with in-page approve cards on every signed-in page, and give the project page a Next strip, an inline milestone timeline and inline drafts.

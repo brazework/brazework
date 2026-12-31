@@ -139,3 +139,28 @@ test("the refusal fallback goes through the beta endpoint with its header, only 
   assert.deepEqual(sent[0].betas, ["server-side-fallback-2026-07-01"]);
   assert.equal(sent[0].fallbacks, "default");
 });
+
+// The current models hide words written just before a tool call, so an answer could vanish in front of suggest_next.
+test("follow-ups called before any words are held: Torch writes the answer, then they show", async () => {
+  const { client, sent } = mock((n) => (n === 1 ? lookup(1)
+    : n === 2 ? { stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "tool_use", id: "n1", name: "suggest_next", input: { options: ["Get it signed"] } }] }
+    : { text: "Cut cycle time by 2.3 s.", stop_reason: "end_turn", content: [] }));
+  const seen: string[] = [];
+  await runAgent({ client, model: "m", system: "s", messages: [{ role: "user", content: "hi" }], tools: [], exec: async (name) => { seen.push(name); return { ok: true }; }, emit: (e) => { if (e.type === "text") seen.push(e.text.trim()); } });
+  assert.equal(sent.length, 3);
+  assert.deepEqual(seen, ["my_profile", "Cut cycle time by 2.3 s.", "suggest_next"]);
+});
+
+test("a web search is announced, a paused one carries on, and the pages it quoted are listed once", async () => {
+  let round = 0;
+  const cite = { type: "content_block_delta", delta: { type: "citations_delta", citation: { type: "web_search_result_location", url: "https://acme.com/cells", title: "Acme | Cells" } } };
+  const client = { messages: { stream: () => { round++; const first = round === 1; return {
+    async *[Symbol.asyncIterator]() { if (first) yield { type: "content_block_start", content_block: { type: "server_tool_use", name: "web_search" } }; else { yield { type: "content_block_delta", delta: { type: "text_delta", text: "They build cells." } }; yield cite; yield cite; } },
+    finalMessage: async () => ({ stop_reason: first ? "pause_turn" : "end_turn", content: [] }) }; } } } as never;
+  let text = "";
+  const tools: string[] = [];
+  await runAgent({ client, model: "m", system: "s", messages: [{ role: "user", content: "hi" }], tools: [], exec: async () => ({}), emit: (e) => { if (e.type === "text") text += e.text; else tools.push(e.name); } });
+  assert.equal(round, 2);
+  assert.deepEqual(tools, ["web_search"]);
+  assert.equal(text.trim(), "They build cells.\n\n**Sources**\n- Acme Cells: https://acme.com/cells");
+});
