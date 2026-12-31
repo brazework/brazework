@@ -38,7 +38,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
 
   await step("hero: it opens on the pain and the fix, and what you type goes with you to sign-up", async () => {
     await go(page, "/");
-    await page.getByRole("heading", { level: 1, name: "Applying and hearing nothing?" }).waitFor();
+    await page.getByRole("heading", { level: 1, name: "Interviews should be about the work." }).waitFor();
     await page.locator("#top").getByText("Send proof they can check.", { exact: true }).waitFor();
     // Not a learning platform (founders, 2026-11-29, BRA-8): no courses, grades, quizzes or attendance anywhere on the page.
     if (await page.locator("main").getByText(LEARNING).count()) throw new Error("the landing page still sells a learning platform");
@@ -81,7 +81,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("the film: the 3D draws, the scroll plays Build it, Prove it and Own it one at a time, and what isn't on screen can't be reached", async () => {
     await page.waitForFunction(() => ["ready", "failed"].includes(document.querySelector("#top .film-canvas")?.getAttribute("data-state") ?? ""), null, { timeout: 30000 });
     if ((await page.locator("#top .film-canvas").getAttribute("data-state")) === "ready" && !(await page.locator("#top .film-canvas canvas").count())) throw new Error("ready, but no canvas");
-    for (const [p, n, h] of [[0, 0, "Applying and hearing nothing?"], [0.245, 1, "Build it."], [0.6, 2, "Prove it."], [0.95, 3, "Own it."]]) {
+    for (const [p, n, h] of [[0, 0, "Interviews should be about the work."], [0.245, 1, "Build it."], [0.6, 2, "Prove it."], [0.95, 3, "Own it."]]) {
       await filmAt(page, "top", p);
       const on = await onNow(page, "top");
       if (on.join() !== String(n)) throw new Error(`at ${p} the acts showing are ${on.join() || "none"}, not ${n}`);

@@ -80,7 +80,7 @@ function Opening() {
     <Act from={0} to={0.12} aria-labelledby="top-h" role="region">
       <div className="film-in"><div className="ff-open">
         {/* components/front-page/words.ts PAIN, broken where it reads best */}
-        <h1 id="top-h" className="film-h ff-h1">Applying <br />and hearing <br />nothing?</h1>
+        <h1 id="top-h" className="film-h ff-h1">Interviews <br />should be <br />about the work.</h1>
         <p className="film-p"><strong className="ff-fix">{FIX}</strong> {HOME_LINE}</p>
         <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="ff-form">
           <label htmlFor="hero-build" className="sr-only">What did you build?</label>
