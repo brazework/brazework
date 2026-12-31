@@ -39,7 +39,7 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("hero: it opens on the pain and the fix, and what you type goes with you to sign-up", async () => {
     await go(page, "/");
     await page.getByRole("heading", { level: 1, name: "Interviews should be about the work." }).waitFor();
-    await page.locator("#top").getByText("Brazework tells your engineers what to ask a job candidate, based on work the candidate has already done.", { exact: true }).waitFor();
+    await page.locator("#top").getByText("Brazework starts the conversation with something a person really built.", { exact: true }).waitFor();
     // Not a learning platform (founders, 2026-11-29, BRA-8): no courses, grades, quizzes or attendance anywhere on the page.
     if (await page.locator("main").getByText(LEARNING).count()) throw new Error("the landing page still sells a learning platform");
     await page.locator("#top").getByText("Example work, people and answers").waitFor();

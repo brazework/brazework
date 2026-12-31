@@ -1,5 +1,5 @@
 "use client";
-import { FIX, HOME_LINE } from "@/components/front-page/words";
+import { BOTH } from "@/components/front-page/words";
 import { ArrowDown, ArrowRight, Box, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -81,10 +81,9 @@ function Opening() {
       <div className="film-in"><div className="ff-open">
         {/* components/front-page/words.ts PAIN, broken where it reads best */}
         <h1 id="top-h" className="film-h ff-h1">Interviews <br />should be <br />about the work.</h1>
-        <p className="film-p"><strong className="ff-fix">{FIX}</strong></p>
-        <div className="ff-doors"><Link href="/companies" className="bw-btn">Know what to ask <ArrowRight className="size-4" aria-hidden="true" /></Link><a href="#hero-build" className="bw-btn bw-btn-ghost">Get asked about what you built</a></div>
+        <p className="film-p"><strong className="ff-fix">{BOTH}</strong></p>
+        <div className="ff-doors"><a href="#hero-build" className="bw-btn">Get asked about what you built</a><Link href="/companies" className="bw-btn">Know what to ask <ArrowRight className="size-4" aria-hidden="true" /></Link></div>
         {/* The builder's door: the old opening line, now where builders start. */}
-        <p className="ff-you"><strong>Applying and hearing nothing?</strong> <span>{HOME_LINE}</span></p>
         <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="ff-form">
           <label htmlFor="hero-build" className="sr-only">What did you build?</label>
           <div className="bw-ask">

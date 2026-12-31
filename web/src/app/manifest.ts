@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Brazework",
     short_name: "Brazework",
-    description: "Interviews should be about the work. Brazework tells your engineers what to ask a job candidate, based on work the candidate has already done.",
+    description: "Interviews should be about the work. Brazework starts the conversation with something a person really built.",
     start_url: "/feed",
     scope: "/",
     display: "standalone",

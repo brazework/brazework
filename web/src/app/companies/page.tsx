@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Ban, Clock, FileSearch, GitCommitHorizontal, Link2, MessageSquareText, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { Gem } from "@/components/app/gem";
 import { WorkCheckReportView } from "@/components/check/report";
+import { FIX } from "@/components/front-page/words";
 import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { SAMPLE_REPORT } from "@/lib/work-check-sample";
@@ -47,8 +48,8 @@ export default function CompaniesPage() {
   return (
     <BwSite>
       <main>
-        <PageHero hid="companies-h" kicker="Brazework for hiring teams" title={<>Know they really did the work.</>}
-          lead="Send an applicant one link. In about five minutes they show a real project, someone who saw them build it can vouch, and Torch checks it. You get a clear report before you spend an interview on it."
+        <PageHero hid="companies-h" kicker="Brazework for hiring teams" title={<>Know what to ask.</>}
+          lead={FIX + " Send a candidate one link. In about five minutes they show something they built and someone who saw it can vouch. Your engineer gets one page with the questions to ask before the interview."}
           actions={<>
             <Link href="/book?kind=talent" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="/companies/sample" className="bw-btn bw-btn-ghost">See a sample report</Link>
