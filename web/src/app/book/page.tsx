@@ -9,12 +9,12 @@ import { getViewer } from "@/lib/supabase/server";
 import { BookForm } from "./book-form";
 import { GuestBookForm } from "./guest-form";
 
-export const metadata: Metadata = { title: "Book a pilot", description: "Talk to the Brazework founders about hiring tools, chapter sponsorships or challenges." };
+export const metadata: Metadata = { title: "Talk to us", description: "Talk to the Brazework founders about meeting builders, posting a practice problem or bringing your club." };
 
 // What a company can expect after it asks, in the plan's own terms (/pricing).
 const NEXT = [
   { title: "You tell us what you need", body: "Two sentences about the work. No job description." },
-  { title: "You meet three people", body: "Each has built something like it, and someone who saw it signed. Meeting them is free." },
+  { title: "You meet three people", body: "Each has built something like it, and you see what backs it up. Meeting them is free." },
   { title: "You pay when you hire", body: `${HIRE.line}, one flat fee, agreed in writing before your first introduction.` },
 ];
 

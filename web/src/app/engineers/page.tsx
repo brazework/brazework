@@ -8,22 +8,22 @@ import { Section } from "@/components/home/section";
 import { BwSite } from "@/components/home/site";
 
 export const metadata: Metadata = {
-  title: "For candidates",
+  title: "For builders",
   description: "Show your work once and use it for every opportunity you go after. Torch asks about one thing you built, and you keep a card to send to any company. Free.",
   alternates: { canonical: "/engineers" },
 };
 
-// /engineers: Torch interviews for someone with work to show: three questions, the card they keep, and where it
+// /engineers: what a builder can do with work to show: three questions, the card they keep, and where it
 // can take them. The signature is still the homepage's story. Companies have /companies.
 
 const TELL = [
-  { title: "Show what you built", body: "A photo, a report or a few sentences. A work problem, a class project, a repair or lab work. Pick something you really worked on." },
-  { title: "Answer three questions", body: "Torch, our career engine, asks about your decisions, one at a time. About ten minutes. It never scores or rejects anyone." },
+  { title: "Show what you built", body: "A photo, a report or a few sentences. Something from work, a side project, a repair or lab work. Pick something you really worked on." },
+  { title: "Answer three questions", body: "Torch, our AI agent, asks about your decisions, one at a time. About ten minutes. It never scores or rejects anyone." },
   { title: "Keep the card", body: "It shows what you explained. Send it to any company, and turn the link off whenever you like." },
 ];
 const BACK = [
-  { title: "Someone who saw it signs it", body: "The strongest proof on Brazework. Best when a lead, colleague or client is a quick email away.", href: "/#how", link: "How signing works" },
-  { title: "Torch interviews you about it", body: "Best when nobody can sign yet. Answer three questions about your own decisions, and keep the card.", href: "/companies#how", link: "See how it goes" },
+  { title: "Someone who was there confirms it", body: "The strongest thing your record can show. Best when a lead, colleague or client is a quick email away.", href: "/#builders", link: "See how it works" },
+  { title: "Torch asks you about it", body: "Best when nobody can sign yet. Answer three questions about your own decisions, and keep the card.", href: "/engineers#top", link: "See how it goes" },
 ];
 
 export default function EngineersPage() {
@@ -58,7 +58,7 @@ export default function EngineersPage() {
           </div>
         </Section>
 
-        <Cta title="What did you build?" body="Start with one thing. It&rsquo;s free for candidates and students, for good.">
+        <Cta title="What did you build?" body="Start with one thing. It&rsquo;s free for everyone who builds, for good.">
           <div className="w-full text-left sm:w-[32rem]"><StartBox cta="Show Torch" /></div>
         </Cta>
       </main>

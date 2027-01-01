@@ -25,7 +25,6 @@ import { Integrations } from "./integrations";
 import { loadClubReport } from "@/lib/club-report";
 import { Roster } from "./roster";
 import { copilotEnabled } from "@/lib/copilot";
-import { BadgeCheck } from "lucide-react";
 import { photosOf } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Manage community" };
@@ -100,7 +99,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
         {tab === "report" && report && <ReportView r={report} clubId={id} copilot={copilotOn} />}
         {tab === "report" && rank(role) >= 4 && <div className="mt-4"><ShareReport clubId={id} token={shareToken} /></div>}
         {tab === "verify" && (((queue.data ?? []) as unknown as QueueItem[]).length ? <VerifyQueue items={queueItems.map((m) => ({ ...m, photo: pics[m.owner_id] ?? null }))} /> : (
-          <EmptyState icon={<BadgeCheck className="size-6" />} title="Nothing to verify" body="When members ask the club to verify a milestone (a test, a build, a result), it shows up here. Members ask from a milestone on their project page." action={<Link href={`/c/${id}`} className="text-sm underline underline-offset-4">Remind the club in a post</Link>} />
+          <EmptyState title="Nothing to verify" body="When members ask the club to verify a milestone (a test, a build, a result), it shows up here. Members ask from a milestone on their project page." action={<Link href={`/c/${id}`} className="text-sm underline underline-offset-4">Remind the club in a post</Link>} />
         ))}
         {tab === "verify" && <RecentReviews items={(reviewed.data ?? []) as unknown as QueueItem[]} isOwner={rank(role) >= 5} />}
         {tab === "invite" && <Panel className="p-6"><InviteLinks cid={id} clubName={c.name} origin={env.siteUrl} invites={(invites.data ?? []) as Invite[]} /></Panel>}

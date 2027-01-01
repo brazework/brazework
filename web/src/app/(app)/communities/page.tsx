@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, BookOpen, Flame, Plus, Search, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, Flame, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -145,7 +145,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
         {tab === "mine" && (
           <CommunityGrid
             items={joined.map((j) => ({ c: j.c, role: j.role, pulse: pulse[j.c.id] }))}
-            empty={<EmptyState icon={<Users className="size-6" />} title="You haven't joined a community yet" body="Find your club, or start the one your field is missing." action={<Link href="/communities?tab=discover" className="text-sm underline underline-offset-4">Discover communities</Link>} />}
+            empty={<EmptyState title="You haven't joined a community yet" body="Find your club, or start the one your field is missing." action={<Link href="/communities?tab=discover" className="text-sm underline underline-offset-4">Discover communities</Link>} />}
           />
         )}
         {/* A study group is a smaller kind of club: a quiet line, not a third button up top. */}
@@ -163,7 +163,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
             discover
             initialQuery={q}
             items={discover.map((c) => ({ c, pulse: pulse[c.id] }))}
-            empty={<EmptyState icon={<Users className="size-6" />} title="No other communities yet" body="Start the one your field is missing." action={<Link href="/communities?tab=create" className="text-sm underline underline-offset-4">Create a community</Link>} />}
+            empty={<EmptyState title="No other communities yet" body="Start the one your field is missing." action={<Link href="/communities?tab=create" className="text-sm underline underline-offset-4">Create a community</Link>} />}
           />
         )}
         {tab === "create" && <Suspense fallback={null}><StartChapterCard className="mb-4" /></Suspense>}

@@ -5,25 +5,6 @@ const BUTTON = "display:inline-block;background:#111;color:#fff;padding:12px 22p
 const wrap = (body: string) => `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">${body}</div>`;
 
 /** How long an invite's link works (supabase/torch-interviews.sql: 14 days). */
-export const INVITE_DAYS = 14;
-
-export function buildInviteEmail(p: { company: string; role: string; link: string }) {
-  const company = p.company || "A company";
-  const subject = `${company} would like to hear about your work for ${p.role}`;
-  const text = [
-    "Hi,", "",
-    `${company} is considering you for ${p.role} and would like to hear about something you built, fixed or figured out.`, "",
-    "Show Torch a photo or a file, or describe it in a few sentences. Then answer three questions about it. It takes about ten minutes, and you don't need an account.", "",
-    `Start here: ${p.link}`, "",
-    `The link works for ${INVITE_DAYS} days. ${company} sees whether you've opened or started it, and nothing you share or write until you press Send. You keep a card of your own. If you didn't apply there, ignore this email and nothing happens.`,
-  ].join("\n");
-  const html = wrap(`<p>Hi,</p>
-<p><b>${esc(company)}</b> is considering you for <b>${esc(p.role)}</b> and would like to hear about something you built, fixed or figured out.</p>
-<p>Show Torch a photo or a file, or describe it in a few sentences. Then answer three questions about it. About ten minutes, no account needed.</p>
-<p><a href="${esc(p.link)}" style="${BUTTON}">Show your work</a></p>
-<p style="font-size:12px;color:#666">The link works for ${INVITE_DAYS} days. ${esc(company)} sees whether you've opened or started it, and nothing you share or write until you press Send. You keep a card of your own. If you didn't apply there, ignore this email.</p>`);
-  return { subject, text, html };
-}
 
 export function buildReceiptShareEmail(p: { from: string; title: string; link: string }) {
   const subject = `${p.from} shared their work with you: ${p.title}`;

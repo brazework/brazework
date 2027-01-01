@@ -49,7 +49,7 @@ export const MCP_TOOLS: Tool[] = [
 MCP_TOOLS.push(
   {
     name: "log_milestone", writes: true, title: "Log a milestone for your club to verify",
-    description: "Record a milestone on one of the member's projects (ids from my_projects) and ask one of their clubs (ids from my_clubs) to verify it, or leave the club out when no club saw it: it then waits for a signature (request_signature). It needs evidence: 1 to 8 https links such as the commit, the pull request, a test run, a video or a doc. It shows on the member's profile only once verified or signed. Write the title as what was achieved, with numbers where possible; ask the member before submitting. The result has the milestone's id, a next step and a link to open it.",
+    description: "Record a milestone on one of the member's projects (ids from my_projects) and ask one of their clubs (ids from my_clubs) to verify it, or leave the club out when no club saw it: it then waits for a signature (request_signature). It needs evidence: 1 to 8 https links such as the commit, the pull request, a test run, a video or a doc. It starts private: once verified or signed, the member shows it on their profile from Brazework. Write the title as what was achieved, with numbers where possible; ask the member before submitting. The result has the milestone's id, a next step and a link to open it.",
     inputSchema: {
       type: "object",
       properties: {

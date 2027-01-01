@@ -1,4 +1,5 @@
 "use client";
+import { useWay } from "@/components/auth/way-panel";
 import { BadgeCheck, Building2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -9,11 +10,12 @@ import { rememberWayIn } from "@/lib/signup-path";
 import { startCompany } from "./actions";
 
 const SIZES = ["1–10", "11–50", "51–200", "201–1,000", "1,001–5,000", "5,000+"];
-const FIELDS = ["Aerospace", "Defense", "Robotics", "Automotive", "Energy", "Semiconductors", "Medical devices", "Manufacturing", "Civil & structures", "Research lab"];
+const FIELDS = ["Software", "AI & data", "Cloud & infrastructure", "Aerospace", "Defense", "Robotics", "Automotive", "Energy", "Semiconductors", "Medical devices", "Manufacturing", "Civil & structures", "Research lab"];
 
 // `inline` is the sign-up's third step (app/onboarding): the same form inside the way-in card, under its
 // step bar, instead of a card of its own in the app.
-export function StartForm({ domain, personal, inline = false }: { domain: string; personal: boolean; inline?: boolean }) {
+export function StartForm({ domain, personal, next, inline = false }: { domain: string; personal: boolean; /** Where a new company starts. */ next: string; inline?: boolean }) {
+  useWay({ wake: 0, say: "hiring" }); // the company's own words beside the form, as at sign-up
   const Card = inline ? Bare : Framed;
   const router = useRouter();
   const [name, setName] = useState("");
@@ -41,12 +43,12 @@ export function StartForm({ domain, personal, inline = false }: { domain: string
   const go = () => start(async () => {
     const r = await startCompany(name, site, size, fields);
     if (!r.ok) { setMsg(r.message); return; }
-    router.push("/employers/roles");
+    router.push(next);
   });
   return (
     <Card step="About two minutes">
       <h1 className="text-[1.75rem] leading-tight font-[440] tracking-[-0.03em] text-text">Set up your company</h1>
-      <p className="mt-2 text-muted">Then send your first candidate a link.</p>
+      <p className="mt-2 text-muted">Then say what you need, and see who has built something like it.</p>
       <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-ok/10 px-3 py-1.5 text-sm text-ok"><BadgeCheck className="size-4" /> Verified automatically through your @{domain} email</p>
       <div className="mt-6 grid gap-4">
         <Field label="Company name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Northwind Aero" autoFocus /></Field>

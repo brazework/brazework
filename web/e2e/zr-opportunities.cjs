@@ -19,7 +19,7 @@ const org = psql("select o.id from public.organizations o join public.organizati
       await cara.getByRole("heading", { name: "Opportunity e2e tester" }).waitFor({ timeout: 20000 });
       if (await cara.getByRole("button", { name: "List this role" }).count()) throw new Error("a role can still be listed");
       await go(page, "/opportunities");
-      await page.getByRole("heading", { name: "Openings", level: 1 }).waitFor({ timeout: 30000 });
+      await page.getByRole("heading", { name: "Opportunities", level: 1 }).waitFor({ timeout: 30000 });
       if (await page.getByText("Opportunity e2e tester").count()) throw new Error("a role shows as a job post");
       const site = page.getByRole("link", { name: /Read it on their site/ }).first();
       await site.waitFor({ timeout: 45000 });

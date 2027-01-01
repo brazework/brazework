@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { byWords } from "@/lib/matching";
-import { areaOf, skillsIn, type Area, type Outside } from "@/lib/outside";
+import { areaOf, kindsOfSkills, skillsIn, type Area, type Outside } from "@/lib/outside";
+import { KINDS, type WorkKind } from "@/lib/work-kinds";
 
 // What Torch gets done on its own after someone shows a piece of work (supabase/torch-work.sql). It reads what they wrote
 // and their photos once, and leaves drafts: a write-up, the result worth signing, the one thing that's missing, who they
@@ -94,7 +95,7 @@ export type OpenNeed = { id: string; company: string; title: string; needs: stri
 /** What a piece of work fits, and which of its own words say so. A company that's looking first, then an opening, then
  *  another way forward: at most one of each kind before a second of any. */
 export function fitsOf(text: string, from: { needs: OpenNeed[]; open: Outside[]; ways: Outside[] }, n = 3): Fit[] {
-  const skills = skillsIn(text), sides = new Set(skills.map(areaOf));
+  const skills = skillsIn(text), sides = new Set(skills.map(areaOf)), kinds = kindsOfSkills(skills);
   const needs = from.needs.flatMap((x) => {
     const shows = byWords(x.needs, [{ id: "w", title: text, detail: "" }]).filter((r) => r.result).map((r) => r.need);
     const said = shows.length ? saidOf(text, (part) => byWords([shows[0]], [{ id: "w", title: part, detail: "" }])[0].result !== null) : "";
@@ -103,8 +104,8 @@ export function fitsOf(text: string, from: { needs: OpenNeed[]; open: Outside[];
   const asFit = (o: Outside, kind: Fit["kind"], why: string): Fit => ({ ref: o.ref, kind, title: o.title, by: o.company, url: o.url, closes: o.closes, why });
   const open = from.open.flatMap((o) => { const hit = o.asks.filter((a) => skills.includes(a)); const said = hit.length ? saidOf(text, (part) => skillsIn(part).includes(hit[0])) : "";
     return said ? [{ k: hit.length, fit: asFit(o, "opening", `It asks for ${hit[0]}. You wrote “${said}”.`) }] : []; }).sort((a, b) => b.k - a.k);
-  const ways = from.ways.flatMap((o) => { const hit = (o.sides ?? []).filter((s) => sides.has(s)); const said = hit.length ? saidOf(text, (part) => skillsIn(part).some((x) => areaOf(x) === hit[0])) : "";
-    return said ? [{ k: hit.length, fit: asFit(o, "way", `It's for ${WORD[hit[0]]} work. You wrote “${said}”.`) }] : []; }).sort((a, b) => b.k - a.k);
+  const ways = from.ways.flatMap((o) => { const hit = o.kinds ? o.kinds.filter((k) => kinds.includes(k)) : (o.sides ?? []).filter((s) => sides.has(s)); const said = hit.length ? saidOf(text, (part) => (o.kinds ? kindsOfSkills(skillsIn(part)).includes(hit[0] as WorkKind) : skillsIn(part).some((x) => areaOf(x) === hit[0]))) : "";
+    return said ? [{ k: hit.length, fit: asFit(o, "way", `It's for ${o.kinds ? KINDS[hit[0] as WorkKind].label : WORD[hit[0] as Area]} work. You wrote “${said}”.`) }] : []; }).sort((a, b) => b.k - a.k);
   const out: Fit[] = [];
   for (let i = 0; out.length < n && i < Math.max(needs.length, open.length, ways.length); i++) for (const l of [needs, open, ways]) if (l[i] && out.length < n) out.push(l[i].fit);
   return out;

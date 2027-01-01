@@ -31,10 +31,9 @@ export const GROUPS: Group[] = [
     { name: "Canvas, Handshake", how: "later", does: "These need the school to agree first." },
   ] },
   { id: "company", name: "Companies", items: [
-    { name: "Google, Outlook and Apple calendars", how: "copy", does: "Download the interview with the questions already in the invite, and open it in your calendar." },
-    { name: "Greenhouse, Lever, Ashby, Workday", how: "copy", does: "Copy the brief and paste it in the candidate's notes, or print it as a PDF. Nothing syncs by itself." },
+    { name: "Greenhouse, Lever, Ashby, Workday", how: "copy", does: "Paste a person's Brazework link in their candidate notes. Nothing syncs by itself." },
     { name: "Email", how: "connects", does: "We email each candidate their private link. No account needed." },
-    { name: "Hiring system sync, Slack, Teams", how: "later", does: "Sending candidates and briefs back and forth by itself isn't built." },
+    { name: "Hiring system sync, Slack, Teams", how: "later", does: "Sending candidates back and forth by itself isn't built." },
   ] },
 ];
 export const accepts = (w: Works) => (w.exts ?? []).every((e) => ACCEPTED_EXTS.includes(e));

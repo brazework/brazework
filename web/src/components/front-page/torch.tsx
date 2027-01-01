@@ -2,110 +2,139 @@
 import { ArrowRight, Check, FileText, Link2, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Ember, type EmberMood } from "@/components/ember/ember";
 import { Act } from "@/components/front-page/film";
 import { FILM_PLAYS, usePlay } from "@/components/front-page/play";
 import { SignSheet } from "@/components/front-page/sign-sheet";
 import { ramp } from "@/lib/film";
-import { createOrb, type OrbLook } from "./torch-orb";
+import { createSparks, pageShape, pathsShape, peopleShape, wordsShape, type Shape, type Sparks } from "./sparks";
 
-// Torch, the agent, as a scroll film (2026-12-29): a repo, its README and a sentence fall into the orb; it heats up as it
-// finds the proof in them; what comes out is the result, signed by the person who saw it; then what else it can do.
-// Everything it does here it does in the app today. The words are ordinary HTML (film.tsx Act);
-// the light behind them is torch-orb.ts, which follows the same scroll.
+// Torch, the agent, as a flame you can play with (2027-01-01). It leans away from the pointer; the work you give it burns
+// brighter and comes back as words, in sparks, and so does anything the visitor types; the same sparks write the signature,
+// which a person gives and Torch can't; then each thing you ask for is a shape they take. The scroll says which moment it is
+// (play.ts) and the sparks move by themselves (sparks.ts). Everything it does here it does in the app today. The words are
+// ordinary HTML (film.tsx Act), so nothing is lost where the light can't play.
 
 const GIVEN = [
-  { icon: Link2, kind: "A public repo", what: "github.com/mrivera/arm-planner" },
-  { icon: FileText, kind: "Its README", what: "Cycle test, 500 runs" },
-  { icon: MessageSquareText, kind: "Or one sentence", what: "“The arm is way faster now”" },
+  { icon: Link2, kind: "A public repo", what: "github.com/mrivera/deploy-cache" },
+  { icon: FileText, kind: "Its history", what: "212 deploys, timed" },
+  { icon: MessageSquareText, kind: "Or one sentence", what: "“Deploys are way faster now”" },
 ];
-const FOUND = ["Robot arm planner, ME 482", "2.3 seconds faster per part", "Timed over 500 test runs", "Last commit, Dec 9"];
+const RESULT = "Cut our deploys from 40 minutes to 6", SIGNER = "Dana Ruiz";
+const ENDS = [{ x: -0.62, y: 1.02 }, { x: 0.4, y: 0.82 }, { x: -0.72, y: 0.55 }];
+// Examples, like the rest of this scene: no real company is named (2027-01-01).
+const FITS = [{ title: "Platform engineer", by: "A hospital network" }, { title: "Maintainer", by: "An open source project" }, { title: "Reliability prize", by: "A funded competition" }];
 // Things Torch does in the app today (lib/copilot-tools.ts), with what each step did.
 const JOBS = [
-  { title: "Ask someone to sign", steps: ["Found what isn’t signed", "Wrote the email"], yes: "Your yes sends it", a: "Your test rig is finished and nobody has signed it. I wrote the ask for the sponsor engineer who used it in October." },
-  { title: "Write up a project", steps: ["Read the repo", "Wrote the page"], yes: "Your yes adds it", a: "Robot arm planner. Made the arm 2.3 seconds faster per part, timed over 500 test runs." },
-  { title: "Find a club", steps: ["Searched clubs", "Checked events"], yes: "Your yes joins it", a: "The Robotics Society builds arms like yours and has an open build night on Thursday." },
+  { title: "Find where it fits", steps: ["Read your verified work", "Checked what each one asks for"], yes: "You choose where it goes", a: "Your deploy work shows software that holds up in production. These want that." },
+  { title: "Get it verified", steps: ["Found what isn’t backed up", "Wrote the email"], yes: "Your yes sends it", a: "Your rollback is live and nobody has confirmed it. I wrote to the engineer who was on call when it ran." },
+  { title: "Write up a project", steps: ["Read the repo", "Wrote the page"], yes: "Your yes adds it", a: "Deploy cache. Cut deploys from 40 minutes to 6, timed over 212 of them." },
+  { title: "Find a club", steps: ["Searched clubs", "Checked events"], yes: "Your yes joins it", a: "The Robotics Society writes the software for its own robots and has an open build night on Thursday." },
 ];
 
 /** Where the scroll asks each job. */
-const ASKED = [0.77, 0.85, 0.93];
-const STAGES: EmberMood[] = ["idle", "thinking", "happy", "idle"];
+const ASKED = [0.74, 0.81, 0.88, 0.94];
 
-function lookAt(p: number, small: boolean): OrbLook {
-  const gather = ramp(p, 0.08, 0.27), page = ramp(p, 0.45, 0.54) - ramp(p, 0.68, 0.76);
-  const heat = 0.18 + 0.82 * ramp(p, 0.2, 0.34) - 0.62 * ramp(p, 0.47, 0.58);
-  const low = small ? 0.68 - 0.4 * ramp(p, 0.17, 0.27) - 0.055 * ramp(p, 0.7, 0.76) : 0.51;
-  return { cx: small ? 0.5 : 0.73, cy: low, gather, page: small ? 0 : page, heat, size: small ? 0.86 - 0.2 * ramp(p, 0.7, 0.76) : 1 + 0.08 * page };
+/** Where the flame stands, in shares of the stage, and how tall it is. On a phone it makes room for the words below it. */
+function standAt(p: number, small: boolean, w: number, h: number) {
+  if (!small) return { x: w * 0.72, y: h * 0.84, tall: Math.min(h * 0.66, w * 0.44) };
+  const up = ramp(p, 0.15, 0.25), top = ramp(p, 0.7, 0.76);
+  return { x: w * 0.5, y: h * (0.9 - 0.42 * up - 0.12 * top), tall: h * (0.48 - 0.17 * up - 0.07 * top) };
 }
 
 export function Torch() {
   const track = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), heart = useRef<HTMLDivElement>(null);
-  const at = useRef(0), small = useRef(false);
+  const at = useRef(0), sparks = useRef<Sparks | null>(null);
   const [stage, setStage] = useState(0);
   const [ask, setAsk] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [turn, setTurn] = useState(0);
 
   const was = useRef({ stage: 0, ask: 0 });
   const follow = useCallback((p: number) => {
     at.current = p;
-    const L = lookAt(p, small.current), h = heart.current;
-    if (h) { h.style.setProperty("--cx", `${(L.cx * 100).toFixed(2)}%`); h.style.setProperty("--cy", `${(L.cy * 100).toFixed(2)}%`); h.style.setProperty("--orb", (ramp(p, 0.1, 0.24) * (1 - L.page) * (small.current ? L.size / 0.86 : 1)).toFixed(3)); }
-    const s = p < 0.17 ? 0 : p < 0.45 ? 1 : p < 0.73 ? 2 : 3, a = Math.max(0, ASKED.filter((x) => p >= x).length - 1);
+    const s = p < 0.17 ? 0 : p < 0.32 ? 1 : p < 0.465 ? 2 : p < 0.735 ? 3 : 4, a = Math.max(0, ASKED.filter((x) => p >= x).length - 1);
     if (s !== was.current.stage) { was.current.stage = s; setStage(s); }
     if (a !== was.current.ask) { was.current.ask = a; setAsk(a); }
   }, []);
   usePlay(track, follow);
 
   useEffect(() => {
-    const c = canvas.current;
-    if (!c) return;
+    const c = canvas.current, h = heart.current;
+    if (!c || !h) return;
     const narrow = matchMedia("(max-width: 899px)"), still = !matchMedia(FILM_PLAYS).matches;
-    small.current = narrow.matches;
-    const turn = () => { small.current = narrow.matches; };
-    narrow.addEventListener("change", turn);
-    // Held still, it's the orb with your work already in it.
-    const hold: OrbLook = { cx: narrow.matches ? 0.5 : 0.73, cy: narrow.matches ? 0.72 : 0.51, gather: 1, page: 0, heat: 0.45, size: 0.9 };
-    const stop = createOrb(c, { still, small: narrow.matches, look: () => (still ? hold : lookAt(at.current, small.current)) });
-    return () => { narrow.removeEventListener("change", turn); stop?.(); };
+    const made = createSparks(c, { count: narrow.matches ? 6000 : 15000, still, place: (w, hi) => {
+      const f = still ? { x: w * (narrow.matches ? 0.5 : 0.72), y: hi * 0.9, tall: hi * (narrow.matches ? 0.46 : 0.66) } : standAt(at.current, narrow.matches, w, hi);
+      h.style.setProperty("--fx", `${f.x.toFixed(1)}px`); h.style.setProperty("--fy", `${f.y.toFixed(1)}px`); h.style.setProperty("--tall", `${f.tall.toFixed(1)}px`);
+      return f;
+    } });
+    sparks.current = made;
+    // A new size asks for the shape again, set to fit.
+    let w = c.clientWidth, t = 0;
+    const ro = new ResizeObserver(() => { if (Math.abs(c.clientWidth - w) > 8) { w = c.clientWidth; window.clearTimeout(t); t = window.setTimeout(() => setTurn((n) => n + 1), 200); } });
+    ro.observe(c);
+    return () => { window.clearTimeout(t); ro.disconnect(); made?.stop(); sparks.current = null; };
   }, []);
+
+  const own = typed.replace(/\s+/g, " ").trim();
+  useEffect(() => {
+    const c = canvas.current, s = sparks.current;
+    if (!c || !s || !matchMedia(FILM_PLAYS).matches) return;
+    const wait = window.setTimeout(() => {
+      const small = matchMedia("(max-width: 899px)").matches, w = c.clientWidth, h = c.clientHeight, N = small ? 6000 : 15000;
+      // Measured where it will stand, not where it's passing.
+      const f = standAt([0, 0.25, 0.4, 0.6, 0.9][stage], small, w, h), wide = small ? w * 0.84 : Math.min(w * 0.42, 620), T = f.tall;
+      const face = getComputedStyle(c.parentElement!).fontFamily, pen = getComputedStyle(c).fontFamily;
+      const words = (text: string, lines: number): Shape => wordsShape(N, text, (px) => `600 ${px}px ${face}`, { x: 0, y: T * (small ? 0.62 : 0.56), wide, px: small ? 34 : 58, lines, share: 0.86 });
+      if (stage === 0) s.to(null);
+      else if (stage === 1) { s.to(null); s.feed(1); }
+      else if (stage === 2) { s.to(words(own || RESULT, 4)); s.feed(0.5); }
+      else if (stage === 3) s.to(wordsShape(N, SIGNER, (px) => `600 ${px}px ${pen}`, { x: 0, y: T * (small ? 0.66 : 0.86), wide, px: small ? 84 : 150, lines: 1, share: 0.8, pen: true }));
+      else if (ask === 0) s.to(pathsShape(N, ENDS.map((e) => ({ x: small ? Math.sign(e.x) * w * 0.24 : e.x * 290, y: e.y * T })), { from: { x: 0, y: T * 0.12 } }));
+      else if (ask === 1) s.to(wordsShape(N, "Did you see it work?", (px) => `600 ${px}px ${face}`, { x: 0, y: T * 0.6, wide, px: small ? 40 : 76, lines: 2, share: 0.84 }));
+      else if (ask === 2) s.to(pageShape(N, { x: 0, y: T * 0.55, w: Math.min(wide * 0.6, T * 0.78), h: T * 0.9 }));
+      else s.to(peopleShape(N, { x: 0, y: T * 0.54, r: T * 0.36 }));
+    }, own && stage === 2 ? 320 : 0);
+    return () => window.clearTimeout(wait);
+  }, [stage, ask, own, turn]);
 
   const now = JOBS[ask];
   return (
-    <section id="torch" ref={track} aria-label="Torch" className="film tf" style={{ "--screens": 4.4 } as React.CSSProperties}>
+    <section id="torch" ref={track} aria-label="Torch" className="film tf" style={{ "--screens": 3.7 } as React.CSSProperties}>
       <div className="film-stage">
         <canvas ref={canvas} aria-hidden="true" className="tf-canvas" />
-        <div ref={heart} aria-hidden="true" className="tf-heart">
-          <span className="tf-orb"><Ember size={176} mood={STAGES[stage]} /></span>
+        <div ref={heart} className="tf-heart">
           {GIVEN.map((g, i) => (
-            <span key={g.kind} data-fill={`${0.06 + i * 0.035} ${0.17 + i * 0.035}`} className="tf-given" data-n={i}><g.icon className="size-[18px]" /><span><b>{g.kind}</b>{g.what}</span></span>
+            <span key={g.kind} aria-hidden="true" data-fill={`${0.14 + i * 0.03} ${0.25 + i * 0.03}`} className="tf-given" data-n={i}><g.icon className="size-[18px]" /><span><b>{g.kind}</b>{g.what}</span></span>
           ))}
-          {FOUND.map((f, i) => <span key={f} data-in={0.27 + i * 0.03} data-out={0.445} data-rise="14" className="tf-found" data-n={i}>{f}</span>)}
+          {stage === 4 && ask === 0 && FITS.map((w, i) => <p key={w.title} className="tf-fit" style={{ "--x": ENDS[i].x, "--y": ENDS[i].y, "--i": i } as React.CSSProperties}><b>{w.title}</b>{w.by}</p>)}
         </div>
 
-        <Act from={0} to={0.19}>
+        <Act from={0} to={0.165}>
           <div className="film-in"><div className="film-col">
-            <h2 id="torch-h" className="film-h">Meet Torch, your career engine.</h2>
-            <p className="film-p">You build. Torch does the writing and the asking, and stops for your yes.</p>
+            <h2 id="torch-h" className="film-h">Meet Torch.</h2>
+            <p className="film-p">Your AI agent. You build; Torch does the writing, the checking and the looking, and stops for your yes.</p>
           </div></div>
         </Act>
-        <Act from={0.19} to={0.465}>
+        <Act from={0.165} to={0.465}>
           <div className="film-in"><div className="film-col">
-            <h3 className="film-h">It finds the proof.</h3>
-            <p className="film-p">Give it a public GitHub link or one sentence. Torch pulls out what you did and the numbers behind it.</p>
+            <h3 className="film-h">It finds what you really did.</h3>
+            <p className="film-p">Give it a public GitHub link or one sentence. Torch pulls out the result and the numbers behind it.</p>
+            <div className="bw-ask tf-try"><input value={typed} maxLength={80} autoComplete="off" aria-label="Type something you built, and Torch spells it out" placeholder="Try it: type something you built" onChange={(e) => { setTyped(e.target.value); sparks.current?.feed(0.2); }} /></div>
           </div></div>
         </Act>
         <Act from={0.465} to={0.735}>
           <div className="film-in tf-sign">
             <div className="film-col">
-              <h3 className="film-h">It gets it signed.</h3>
-              <p className="film-p">Torch writes up the result and the email to the person who saw it. You send it, and they sign their own name.</p>
+              <h3 className="film-h">Then a person confirms it.</h3>
+              <p className="film-p">Torch writes to someone who was there, and you send it. They check it and sign their own name. Torch never can.</p>
             </div>
-            <SignSheet at={[0.56, 0.63]} where="ME 482 Robotics, Fall 2026" work="Made our robot arm 2.3 seconds faster per part" signer="Prof. Dana Ruiz" role="Robotics professor" date="Dec 11, 2026" />
+            <SignSheet at={[0.5, 0.6]} where="Platform team, December 2026" work={RESULT} signer="Dana Ruiz" role="Staff engineer" date="Dec 11, 2026" />
           </div>
         </Act>
         <Act from={0.735} to={1.2}>
           <div className="film-in"><div className="film-col">
-            <h3 className="film-h">It keeps things moving.</h3>
-            <p className="film-p">Ask for what you need next. Torch looks it up, prepares it, and nothing happens until you say yes.</p>
+            <h3 className="film-h">Then it finds where it can take you.</h3>
+            <p className="film-p">Ask for what you need next. Nothing happens until you say yes.</p>
             <div className="ff-ask" role="group" aria-label="Ask Torch (example)">
               {JOBS.map((j, i) => <button key={j.title} type="button" aria-pressed={i === ask} onClick={() => setAsk(i)}>{j.title}</button>)}
             </div>

@@ -12,7 +12,7 @@ import { readCareer } from "@/lib/career-load";
 import { loadCompanies } from "@/lib/come-to-you";
 import { loadGoal } from "@/lib/goal-load";
 import type { BrainFact } from "@/lib/record-brain";
-import { whatYouHave } from "@/lib/outside";
+import { fitsYou, whatYouHave, whoYouAre } from "@/lib/outside";
 import { waysFor } from "@/lib/ways";
 import { readOpportunities } from "@/lib/opportunities";
 import { MAX_NOTE, STATE_LINE, proofIds, shown } from "@/lib/role-match";
@@ -259,7 +259,7 @@ async function comeToYou(db: Awaited<ReturnType<typeof createClient>>, uid: stri
     companies_asking_to_talk: c?.asks.filter((a) => a.state === "asked").map((a) => ({ company: a.company, working_on: snip(a.working_on, 240), note: snip(a.note, 300) })) ?? [],
     companies_their_work_fits: c?.fits.map((f) => ({ company: f.company, working_on: snip(f.working_on, 240), shown_by: f.shows, missing: f.missing })) ?? [],
     companies_can_find_them: c?.findable ?? false,
-    ways_forward: waysFor(goal?.status === "active" ? goal : null, (me as { account_type: "student" | "professional" } | null)?.account_type, have, new Date().toISOString().slice(0, 10)).slice(0, 8).map((w) => ({ title: w.title, by: w.company, kind: w.way, due: w.closes ?? "no date found, check the page", about: w.note, link: w.url })),
+    ways_forward: waysFor(goal?.status === "active" ? goal : null, (me as { account_type: "student" | "professional" } | null)?.account_type, have, new Date().toISOString().slice(0, 10)).filter((w) => fitsYou(w, whoYouAre(goal?.status === "active" ? goal : null, "", have), have, goal?.status === "active" ? goal.kind : null)).slice(0, 8).map((w) => ({ title: w.title, by: w.company, kind: w.way, due: w.closes ?? "no date found, check the page", about: w.note, link: w.url })),
   };
 }
 
@@ -601,7 +601,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
       }
       case "find_opportunities": {
         const o = await readOpportunities(db, userId);
-        if (!o.on) return { error: "Openings aren't switched on yet." };
+        if (!o.on) return { error: "Opportunities aren't switched on yet." };
         const by = new Map(o.facts.map((f) => [f.id, f.title]));
         return {
           openings: o.list.slice(0, 12).map(({ role, match }) => ({
@@ -612,7 +612,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
           })),
           ...(await comeToYou(db, userId, o.facts)),
           link: "/opportunities",
-          note: o.list.length ? "Name the signed result behind each need. A need with nothing in shown_by is a gap: offer to help them get it signed, never call it covered. Don't say how likely they are to get it." : "Lead with a company asking to talk, then one that fits, then the way forward that adds most. Give each its link and due date as they are here. Only the member can answer a company, from /opportunities. A need in missing is a gap: offer to help them get it signed.",
+          note: o.list.length ? "Name the signed result behind each need. A need with nothing in shown_by is a gap: offer to help them get it verified, never call it covered. Don't say how likely they are to get it." : "Lead with a company asking to talk, then one that fits, then the way forward that adds most. Give each its link and due date as they are here. Only the member can answer a company, from /opportunities. A need in missing is a gap: offer to help them get it verified.",
         };
       }
       case "record_questions": {

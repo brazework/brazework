@@ -32,7 +32,7 @@ const psqlFile = (f) => execSync(`docker exec -i ${db} psql -U postgres -h local
       const text = await p.locator("main").innerText();
       const bad = text.match(/\b\d+% (of|complete|done|signed|verified)|streak|rank|top \d+/i);
       if (bad) throw new Error(`Progress scores the person: "${bad[0]}"`);
-      if (await p.locator("main svg.recharts-surface, main canvas, main [role=progressbar]").count()) throw new Error("there's a chart on Progress");
+      if (await p.locator("main svg.recharts-surface, main canvas:not(.ember *), main [role=progressbar]").count()) throw new Error("there's a chart on Progress");
     };
     const maya = await as(b, "maya@forge.test");
     await step("a student: how many results are signed and by whom, one next step, and the work by month", async () => {

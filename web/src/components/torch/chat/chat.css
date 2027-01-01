@@ -1,5 +1,5 @@
-/* The conversation with Torch (thread.tsx, 2026-12-31): the same bubbles on Torch's page and over any other page.
-   Torch's are white on the left, yours are ink on the right; photos, 3D parts and cards stand between them. */
+/* The conversation with Torch (thread.tsx, 2026-12-31): the same on Torch's page and over any other page.
+   Torch speaks straight onto the page beside its flame, yours sit in a soft block on the right (no bubbles, 2027-01-01); photos, 3D parts and cards stand between them. */
 .tc { --lit: var(--text); --bub: var(--surface); --ring: var(--border); --drop: 0 1px 2px rgb(15 16 18 / 0.04); --chip: var(--surface); position: relative; min-height: 0; }
 .tc-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--text) 22%, transparent) transparent; }
 .tc-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--lit); }
@@ -9,8 +9,8 @@
 .tc-mark { flex: none; width: 1.875rem; padding-top: 0.35rem; }
 .tc-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; max-width: min(100% - 2.5rem, 37rem); }
 .tc-turn[data-wide] .tc-side { flex: 1; } .tc-turn[data-who="me"] .tc-side { align-items: flex-end; max-width: min(86%, 33rem); }
-.tc-b { max-width: 100%; padding: 0.7rem 1.05rem; border-radius: 0.35rem 1.15rem 1.15rem; font-size: 0.9688rem; line-height: 1.55; letter-spacing: -0.006em; color: var(--text); background: var(--bub); box-shadow: 0 0 0 1px var(--ring), var(--drop); overflow-wrap: anywhere; }
-.tc-turn[data-who="me"] .tc-b { border-radius:  1.15rem 1.15rem 0.35rem; color: var(--on-mine); background: var(--mine); box-shadow: none; }
+.tc-b { max-width: 100%; padding: 0.3rem 0; border-radius: 0; font-size: 0.9688rem; line-height: 1.55; letter-spacing: -0.006em; color: var(--text); overflow-wrap: anywhere; }
+.tc-turn[data-who="me"] .tc-b { padding: 0.65rem 1rem; border-radius: 0.9rem; color: var(--text); background: color-mix(in oklab, var(--text) 8%, var(--surface)); }
 .tc-reply { display: flex; flex-direction: column; align-items: flex-start; width: 100%; } .tc-reply:empty { display: none; } .tc-reply > div { display: flex; flex-direction: column; align-items: flex-start; gap: 0.55rem; } .tc-reply > div > :not(.tc-b) { width: 100%; }
 .tc-heard { margin-bottom: 0.35rem; color: var(--text-2); } .tc-q { font-size: 1rem; line-height: 1.42; font-weight: 550; letter-spacing: -0.014em; text-wrap: pretty; } .tc-more { margin-top: 0.3rem; color: var(--text-2); } .tc-count { margin-top: 0.45rem; font-size: max(12px, 0.8125rem); color: var(--muted); }
 .tc-busy { display: flex; align-items: center; gap: 0.6rem; color: var(--text-2); } p.tc-busy { font-size: 0.9375rem; } .tc-trail { width: 100%; font-size: 0.9375rem; }

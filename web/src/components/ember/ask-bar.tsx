@@ -58,7 +58,7 @@ export function AskBar() {
   if (/^\/(copilot|messages)\b/.test(path)) return null;
   const last = msgs.at(-1), answering = !busy && open && (!!taker || (last?.role === "assistant" && !last.proposals?.length && endsAsking(last.content)));
   const company = /^\/(employers|talent|org|company)\b/.test(path);
-  const now = here?.path === path ? here : null, folded = small && !at && !open, hint = folded ? "Ask Torch" : taker ? taker.hint : now?.title ? `Ask about ${now.title}` : company ? "Ask Torch about your interviews…" : "";
+  const now = here?.path === path ? here : null, folded = small && !at && !open, hint = folded ? "Ask Torch" : taker ? taker.hint : now?.title ? `Ask about ${now.title}` : company ? "Ask Torch…" : "";
   const say = (q: string) => { setShown(true); if (taker && open) taker.take(q, []); else void chat.ask(q, { page: hereOf(path) }); };
   return (
     <div className="dock" data-at={at || open || undefined} data-open={open || undefined} data-small={folded || undefined} role="region" aria-label="Torch"

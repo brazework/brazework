@@ -269,7 +269,7 @@ function Talk({ m, before, last }: { m: Msg; before: string; last: boolean }) {
       )}
       {stage === "done" && v && last && m.work && flows.facts && !flows.sign && <>
         <Turn who="torch" mark><Said text="Now the part I can't do: someone who saw it work puts their name on it." /></Turn>
-        <Chips label="Answer Torch"><button type="button" data-next-move="" onClick={() => flows.startSign({ step: "milestone", project: { id: m.work!, title: v.title } }, { ...flows.facts!, told: saidResults([...turns.filter((t) => t.speaker === "person").map((t) => t.body), told]) })}>Get it signed</button></Chips>
+        <Chips label="Answer Torch"><button type="button" data-next-move="" onClick={() => flows.startSign({ step: "milestone", project: { id: m.work!, title: v.title } }, { ...flows.facts!, told: saidResults([...turns.filter((t) => t.speaker === "person").map((t) => t.body), told]) })}>Get it verified</button></Chips>
       </>}
     </>
   );

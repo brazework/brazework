@@ -69,13 +69,12 @@ test("Plus leads with the review packet, says plainly it's free during launch, a
 test("meeting people is free, a company pays when it hires, and no plan sells a builder being found", async () => {
   const { HIRE } = await import("@/lib/pricing");
   const companies = tiersFor("companies");
-  assert.deepEqual(companies.map((t) => t.id), ["talent", "problems", "interviews", "sponsor"]);
+  assert.deepEqual(companies.map((t) => t.id), ["talent", "problems", "sponsor"]);
   assert.ok(companies[0].featured && companies[0].price.includes(HIRE.line), "hiring leads, with its fee");
   assert.equal(HIRE.line, "$3,000 to $5,000");
   assert.match(companies[0].points.join(" "), /Meeting people is free/);
   assert.match(companies[0].points.join(" "), /agreed in writing before your first introduction/);
   assert.equal(AUDIENCES.find((a) => a.id === "companies")!.line, "Meeting people is free. You pay when you hire.");
-  assert.equal(TIERS.find((t) => t.id === "interviews")!.price, "3 free, then $250 a role");
   // Employment agency law and the promise: a builder is never charged to be found, matched or introduced.
   assert.match(tiersFor("builders")[0].points.join(" "), /Found, matched and introduced to companies, always free/);
   assert.doesNotMatch(PLUS_TIER.points.filter((p) => p !== "Everything in Free").join(" "), /match|introduc|be found|opening/i);

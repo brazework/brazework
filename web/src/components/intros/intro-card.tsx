@@ -47,7 +47,7 @@ export function IntroCard({ i, move, inChat = false, pic }: { i: Intro; move: Mo
 
       <div className="in-foot">
         {i.conversation_id && !inChat && <Link href={`/messages/${i.conversation_id}`}>Open the chat <ArrowRight aria-hidden="true" /></Link>}
-        {i.state === "yes" && move !== "say" && move !== "done" && (i.side === "person" ? <Link href={`/copilot?q=${encodeURIComponent(ready)}`}>Get ready with Torch</Link> : <Link href="/employers/matches">Questions and the brief</Link>)}
+        {i.state === "yes" && move !== "say" && move !== "done" && (i.side === "person" ? <Link href={`/copilot?q=${encodeURIComponent(ready)}`}>Get ready with Torch</Link> : <Link href="/employers/matches">See their work</Link>)}
       </div>
       {move === "answer" && <p className="in-fine">{i.side === "person" ? "Until you say yes they don’t know who you are. Torch is an AI: it suggested this from your signed work and what they asked for. A person there decides." : "A yes opens one chat for you both. A not now just says not now."}</p>}
       {move === "say" && <p className="in-fine">Only you see your answer until you both say you talked.</p>}

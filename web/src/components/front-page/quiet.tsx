@@ -1,5 +1,6 @@
 import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { Plus } from "lucide-react";
+import { LINE } from "@/components/front-page/words";
 import Image from "next/image";
 import { Pipeline } from "@/components/front-page/pipeline";
 import Link from "next/link";
@@ -9,9 +10,9 @@ import { Logo } from "@/components/ui";
 // questions and the footer. No pinning here; the scenes around them carry the motion.
 
 const PEOPLE = [
-  { who: "Students", pic: "/open/soarm-0.jpg", at: "50% 45%", body: "Your projects outlive the semester. Get them signed while your professor still remembers.", cta: "Start your record", href: "/signup", eg: ["The robot arm copied 48 of 50 moves", "Prof. Iyer", "CS 485 professor"] },
-  { who: "Professionals", pic: "", at: "", body: "The ticket closes and the credit fades. Keep what you shipped, signed by the people you shipped it with.", cta: "Start as a professional", href: "/signup?goal=job", eg: ["Cut deploys from 40 minutes to 6", "R. Okoro", "Tech lead"] },
-  { who: "Clubs", pic: "/front/rocket-launch.jpg", at: "50% 33%", body: "Everybody saw it fly. Officers sign for who did what, and every member leaves with proof.", cta: "Bring your club", href: "#pilot", eg: ["The flight computer fired both parachutes", "A. Novak", "Club president"] },
+  { who: "Professionals", pic: "", at: "", body: "The ticket closes and the credit fades. Keep what you shipped, confirmed by the people you shipped it with.", cta: "Start as a professional", href: "/signup?goal=job", eg: ["Cut deploys from 40 minutes to 6", "R. Okoro", "Tech lead"] },
+  { who: "Students", pic: "/open/zinnia-2.jpg", at: "50% 55%", body: "Your projects shouldn’t end with the term. Get them verified while people still remember.", cta: "Start your record", href: "/signup", eg: ["38 of 40 plants flowered", "Dr. Iyer", "Lab lead"] },
+  { who: "Clubs", pic: "/open/rover-0.jpg", at: "50% 50%", body: "Everybody saw it drive. Officers confirm who did what, and every member leaves with it on their record.", cta: "Bring your club", href: "#pilot", eg: ["The rover ran three hours on one battery", "A. Novak", "Club president"] },
 ] as const;
 
 export function People() {
@@ -25,32 +26,32 @@ export function People() {
         <ul className="pp">
           {PEOPLE.map((p) => (
             <li key={p.who} className="pp-one">
-<span className="pp-shot">{p.pic ? <Image src={p.pic} alt="" fill sizes="(min-width: 900px) 24rem, 100vw" style={{ objectPosition: p.at }} /> : <Pipeline />}</span>
+<span className="pp-shot">{p.pic ? <Image src={p.pic} alt="" fill sizes="(min-width: 900px) 24rem, 100vw" quality={90} style={{ objectPosition: p.at }} /> : <Pipeline />}</span>
               <h3 className="bw-person-name">{p.who}</h3>
               <p className="pp-say">{p.body}</p>
-              <p className="pp-eg"><span className="sr-only">Example: </span>{p.eg[0]}<small>Example, signed by {p.eg[1]}, {p.eg[2].toLowerCase().replace("cs", "CS")}</small></p>
+              <p className="pp-eg"><span className="sr-only">Example: </span>{p.eg[0]}<small>Example, confirmed by {p.eg[1]}, {p.eg[2].toLowerCase()}</small></p>
               <p className="pp-go">
                 <Link href={p.href} className="pp-start">{p.cta}</Link>
               </p>
             </li>
           ))}
         </ul>
-        <p className="kw-eg">Photos: SO-100 robot arms by TheRobotStudio; NASA/Emmett Given (the launch). Nobody in them is a Brazework member.</p>
+        <p className="kw-eg">Photos: NASA (the flowers); NASA JPL Open Source Rover, Apache 2.0. Nobody in them is a Brazework member.</p>
       </div>
     </section>
   );
 }
 
 const FAQ: [string, React.ReactNode][] = [
-  ["What is Brazework, in one line?", "The signed record of what people actually built. Companies meet builders through it, and pay when they hire."],
-  ["Who is it for?", "Anyone who builds, in any field: students, professionals and founders. Start with a result you helped deliver and someone who can confirm your part."],
-  ["Will this get me a reply?", "Nobody can promise that. What you send is easier to believe, because they can open the evidence and see who signed it, with no account."],
-  ["Who can sign my work?", "Someone who saw it happen: a professor, capstone sponsor, PI, club officer, manager or coworker. A work or university email carries the most weight, and the signature says which kind it came from. You can't sign your own work."],
+  ["What is Brazework, in one line?", LINE],
+  ["Who is it for?", "Anyone who builds, in any field: working engineers, founders and students. Start with one thing you made."],
+  ["Will this get me a reply?", "Nobody can promise that. What you send is easier to believe, because they can open the evidence and see who confirmed it, with no account."],
+  ["How does work get verified?", "You attach the evidence: files, photos, numbers, code. Then someone who was there confirms it and signs their name: a professor, capstone sponsor, PI, club officer, manager or coworker. A work or university email carries the most weight, and the signature says which kind it came from. You can't sign your own, and the record shows anything that isn't backed up yet."],
   ["What about private or confidential work?", "Describe your contribution using details you have permission to share. Leave confidential names, files and numbers out. You choose what appears on your public profile."],
-  ["I already have a job. Is this for me?", "Yes. Log what you ship, and a coworker, manager or client signs it from their work email, with no account. Nothing shows on your profile until you choose, so work for your employer is never public by accident."],
-  ["What does Torch do?", "Torch is your AI agent. It reads a public GitHub project or your own words, writes up the result, finds what isn't signed yet and drafts the email to the person who saw it. It can find clubs, events and people too. It shows you each step, and nothing is posted or sent until you say yes. It never signs or verifies work."],
+  ["I already have a job. Is this for me?", "Yes. Log what you ship, and a coworker, manager or client confirms it from their work email, with no account. Nothing shows on your profile until you choose, so work for your employer is never public by accident."],
+  ["What does Torch do?", "Torch is your AI agent. It reads a public GitHub project or your own words, writes up the result, finds what isn't backed up yet and drafts the email to someone who can confirm it. It can find clubs, events and people too. It shows you each step, and nothing is posted or sent until you say yes. It never signs or verifies work."],
   ["What is a signature worth?", "It’s one person’s word that they saw the work, with their name, their role and the kind of email they signed from. You can open the evidence and judge it yourself."],
-  ["How do I meet a company?", !introductionsOn() ? `${NOT_YET.builders} You’ll talk only if you both say yes, and a company never sees what you told Torch.` : "Turn on being found. When your signed work fits what a company needs, Torch tells you both. You talk only if you both say yes, and a company never sees what you told Torch."],
+  ["How do I meet a company?", !introductionsOn() ? `${NOT_YET.builders} You’ll talk only if you both say yes, and a company never sees what you told Torch.` : "Turn on being found. When your verified work fits what a company needs, Torch tells you both. You talk only if you both say yes, and a company never sees what you told Torch."],
   ["What does it cost?", <>{introductionsOn() ? "Your record, signatures, clubs and introductions are free." : "Your record, signatures and clubs are free, and introductions will be when they open."} Nobody pays to be found. Companies meet people for free and pay when they hire. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
 ];
 
@@ -95,11 +96,11 @@ export function HomeFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-14 pb-[calc(env(safe-area-inset-bottom)+3.5rem)] sm:px-6 md:flex-row md:justify-between">
         <div className="max-w-xs">
           <Logo />
-          <p className="mt-4 text-[max(13px,0.875rem)] leading-relaxed text-[var(--bw-muted)]">The signed record of what people actually built.</p>
+          <p className="mt-4 text-[max(13px,0.875rem)] leading-relaxed text-[var(--bw-muted)]">Build real work. Get it verified. Get the opportunities it earns.</p>
           <p className="mt-6 text-[max(12px,0.8125rem)] text-[var(--bw-muted)]">© <Year /> Brazework, Inc.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[max(13px,0.875rem)] text-[var(--bw-muted)] sm:grid-cols-3">
-          {[["/#kinds", "What counts"], ["/#record", "How it works"], ["/companies", "For companies"], ["/#pilot", "For schools"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (
+          {[["/#kinds", "What counts"], ["/#builders", "How it works"], ["/companies", "For companies"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Bring your club"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (
             <a key={h} href={h} className="hover:text-[var(--bw-text)]">{l}</a>
           ))}
         </nav>

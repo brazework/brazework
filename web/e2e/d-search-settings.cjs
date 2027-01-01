@@ -104,7 +104,7 @@ const pw = require("playwright-core");
   }, josh);
   const cara = await as(b, "cara@forge.test");
   await step("a company's admin reaches the company from the sidebar, and Find builders from Matches in the company's own menu; others see no Company group (BRA-125)", async () => {
-    // Cara has a verified company and nothing of her own yet, so she opens on its interviews; "Your own
+    // Cara has a verified company and nothing of her own yet, so she opens on its Torch; "Your own
     // side" takes her to Home, and Home stays hers from then on (BRA-164).
     // An earlier journey may have had her join a club, and someone in a club keeps their own Home.
     require("child_process").execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -qtA`, { input: "delete from public.community_members where uid = (select id from auth.users where email = 'cara@forge.test')" });
@@ -118,7 +118,7 @@ const pw = require("playwright-core");
     // One door in her own sidebar; the company's pages are on its own side (2026-12-29).
     if (await group.getByRole("link").count() !== 1) throw new Error("the company has more than one row in her own sidebar");
     await group.getByRole("link", { name: "Acme Aerospace" }).click();
-    await cara.waitForURL(/\/employers\/roles$/, { timeout: 15000 });
+    await cara.waitForURL(/\/employers\/torch$/, { timeout: 15000 }); // the company's side opens on Torch, not its interviews (2027-01-01)
     const side = cara.getByRole("navigation", { name: "Company", exact: true });
     await side.getByRole("link", { name: "Company page" }).click();
     await cara.waitForURL(/\/org$/, { timeout: 15000 });

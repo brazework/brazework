@@ -11,7 +11,7 @@ import { FirstPost } from "./first-post";
 import { loadDay } from "./load";
 import { TourLink } from "@/components/tour/tour-link";
 import { OpenCard } from "@/components/open/open-card";
-import { OPEN_PROJECTS, openProjectsOn } from "@/lib/open-projects";
+import { OPEN_PROJECTS, nearest, openProjectsOn } from "@/lib/open-projects";
 import { NextStrip } from "./next-strip";
 import { aboutWork, askAbout, nextWords, unsigned } from "./next-words";
 import { openingCards } from "./opening-card";
@@ -56,7 +56,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   // What they said they'd do next comes before anything Brazework would suggest.
   const mineNext = left as unknown as { body: string; project_id: string; projects: { title: string } | null } | null;
   const bare = unsigned(move, work);
-  const next = mineNext ? { ask: mineNext.body, body: "", href: `/projects/${mineNext.project_id}#workspace`, go: "Pick it up" } : bare ? askAbout(bare) : work.length ? nextWords(move) : posted ? { ask: "Did someone see it work?", body: "", href: "/copilot#log", go: "Get it signed" } : null, about = bare ?? work.find((w) => w.id === aboutWork(move));
+  const next = mineNext ? { ask: mineNext.body, body: "", href: `/projects/${mineNext.project_id}#workspace`, go: "Pick it up" } : bare ? askAbout(bare) : work.length ? nextWords(move) : posted ? { ask: "Did someone see it work?", body: "", href: "/copilot#log", go: "Get it verified" } : null, about = bare ?? work.find((w) => w.id === aboutWork(move));
   const photo = avatarSrc(profile);
   const openings = await openingCards();
   const spot = (alone: boolean) => <FirstPost first={profile.first_name} last={profile.last_name} avatar={photo} alone={alone} />;
@@ -64,13 +64,13 @@ async function Home({ searchParams }: { searchParams: PageProps<"/feed">["search
   // comes early, until there is one. A slot is the row a card goes after; -1 is the top,
   // which someone who has posted gets back: their newest post comes first.
   const slots: Record<number, React.ReactNode> = {};
-  if (openProjectsOn()) OPEN_PROJECTS.forEach((p, i) => { slots[silent ? i - 1 : i] = <OpenCard key={p.slug} p={p} />; });
+  if (openProjectsOn()) nearest(OPEN_PROJECTS, [profile.headline, profile.field, ...(profile.interests ?? [])].join(". ")).forEach((p, i) => { slots[silent ? i - 1 : i] = <OpenCard key={p.slug} p={p} />; });
   if (silent) slots[1] = <>{spot(false)}{slots[1]}</>;
   openings.slice(0, 3).forEach((n, i) => { const at = 3 + i * 4; slots[at] = slots[at] ? <>{slots[at]}{n}</> : n; });
   return (
     <>
       {fresh ? (
-        <header className="hf-hi"><h1>People show their work here. The people who saw it sign it.</h1><p>Look around, then show one thing you made. <TourLink /></p></header>
+        <header className="hf-hi"><h1>See what people are building. Show what you built.</h1><p>Look around, then show one thing you made. <TourLink /></p></header>
       ) : <h1 className="sr-only">Home</h1>}
       <div id="composer" className="scroll-mt-24"><Composer fresh={fresh} first={profile.first_name} last={profile.last_name} interests={profile.interests ?? []} userId={user.id} mediaEnabled={media} captionsEnabled={videoCaptions} avatarSrc={photo} copilot={copilot} mentionsEnabled={mentions} projects={(mine ?? []) as { id: string; title: string }[]} clubs={clubs} defaultShareTo={chapter?.id} initialProject={typeof sp.project === "string" ? sp.project : undefined} /></div>
       <Suspense fallback={null}><Since /></Suspense>

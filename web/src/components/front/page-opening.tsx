@@ -1,6 +1,7 @@
 "use client";
 import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { ArrowRight, Check, Circle, Link2, Paperclip, RotateCcw } from "lucide-react";
+import { Fire } from "@/components/front/fire";
 import { Seal } from "@/components/home/braid";
 import Link from "next/link";
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { SUGGESTS, TO_COMPANIES } from "@/components/front-page/words";
 import { HIRE, PLUS } from "@/lib/pricing";
 import { JORDAN } from "./cases";
 
-// How /companies and /pricing open (Josh, 2027-01-01: no 3D render, but a good design): the words on the left and the
+// How /companies and /pricing open (2027-01-01: no 3D render, but a good design): the words on the left and the
 // product itself on the right, as the homepage opens. On /companies the visitor walks one candidate through the loop
 // a company sees: send the link, Torch asks, the brief, the interview. On /pricing the card is the bill for one role, or
 // what a person pays (nothing), with the numbers from lib/pricing.ts so the page can't drift from the list below it.
@@ -24,20 +25,20 @@ function Rail({ steps, at, go, label }: { steps: readonly string[]; at: number; 
 
 const CO_STEPS = ["Your need", "Three people", "They say yes", "You hire"] as const;
 const THREE = [
-  { who: "Priya N.", did: "Moved 30 services onto one pipeline, one team at a time", by: "Signed by the staff engineer who reviewed it" },
-  { who: "Marcus T.", did: "Cut deploys from 40 minutes to 6", by: "Signed by their tech lead" },
-  { who: "Sam O.", did: "Built the rollback that runs when a canary fails", by: "Signed by the engineer on call that night" },
+  { who: "Priya N.", did: "Moved 30 services onto one pipeline, one team at a time", by: "Confirmed by the staff engineer who reviewed it" },
+  { who: "Marcus T.", did: "Cut deploys from 40 minutes to 6", by: "Confirmed by their tech lead" },
+  { who: "Sam O.", did: "Built the rollback that runs when a canary fails", by: "Confirmed by the engineer on call that night" },
 ] as const;
 
 export function CompanyOpening() {
   const [step, setStep] = useState(0), [who, setWho] = useState(0);
   const next = () => setStep((s) => Math.min(3, s + 1)), one = THREE[who], first = one.who.split(" ")[0];
   return (
-    <section id="top" aria-labelledby="top-h" className="po">
+    <section id="top" aria-labelledby="top-h" className="nt po">
       <div className="po-in">
         <div className="po-words">
           <h1 id="top-h" className="bw-display po-h po-h-long">{TO_COMPANIES}</h1>
-          <p className="po-lead">Someone who saw each piece of work signed it. Meeting people is free. You pay {HIRE.line} when you hire, agreed before your first introduction.</p>
+          <p className="po-lead">Every piece of work shows what’s backed up and what isn’t. Meeting people is free. You pay {HIRE.line} when you hire, agreed before your first introduction.</p>
           {!introductionsOn() && <p className="po-soon">{NOT_YET.companies}</p>}
           <div className="po-doors">
             <Link href="/signup?as=hiring" className="bw-btn">Tell us what you need <ArrowRight className="size-4" aria-hidden="true" /></Link>
@@ -47,7 +48,7 @@ export function CompanyOpening() {
         </div>
 
         <div className="po-stage" role="group" aria-label="From what you need to a hire">
-          <Rail steps={CO_STEPS} at={step} go={setStep} label="Steps" />
+          <Fire say={["Your need", "Three people", "They said yes", "You hire"][step]} />
           <article className="po-card" data-step={step}>
             <header className="po-head">
               <div><p className="po-who">Platform engineer</p><p className="po-work">We’re moving forty services to one deploy pipeline</p></div>
@@ -70,7 +71,7 @@ export function CompanyOpening() {
               <div className="po-act" key="s2">
                 <p className="po-q"><span className="po-you" aria-hidden="true">You</span><span>We’d like to talk about the time you {one.did[0].toLowerCase()}{one.did.slice(1)}.</span></p>
                 <p className="po-said">Happy to. Tuesday at 2 works.</p>
-                <p>{one.who} said yes, so now you know who it is and one chat opens. Before the call, your engineer gets one page on what to ask.</p>
+                <p>{one.who} said yes, so now you know who it is and one chat opens. You talk about the work they showed you.</p>
                 <button type="button" onClick={next} className="bw-btn">You hire {first} <ArrowRight className="size-4" aria-hidden="true" /></button>
               </div>
             )}
@@ -85,6 +86,7 @@ export function CompanyOpening() {
               </div>
             )}
           </article>
+          <Rail steps={CO_STEPS} at={step} go={setStep} label="Steps" />
           <p className="po-eg">Example need, builders and signers.</p>
         </div>
       </div>
@@ -96,12 +98,12 @@ const WHO = ["Companies", "People"] as const;
 const BILL: Record<(typeof WHO)[number], { title: string; sub: string; rows: [string, string, string?][]; foot: string }> = {
   Companies: {
     title: "You pay when you hire", sub: "Meeting people is free",
-    rows: [["Meet people who’ve built it", "Free"], ["Hire one of them", HIRE.line], ["Post a practice problem", "Free"], ["Brief on your own candidate", `${HIRE.briefsFree} free, then $${HIRE.brief}`]],
-    foot: "One flat fee a hire, agreed in writing before your first introduction. A brief covers the whole role.",
+    rows: [["Meet people who’ve built it", "Free"], ["Hire one of them", HIRE.line], ["Post a practice problem", "Free"]],
+    foot: "One flat fee a hire, agreed in writing before your first introduction.",
   },
   People: {
-    title: "Your record", sub: "Students, professionals and clubs",
-    rows: [["Your record, every project", "Free"], ["Every signature", "Free"], ["Being found and introduced", "Free"], [`${PLUS.name}, for more of Torch`, `$${PLUS.everyone}/mo`]],
+    title: "Your record", sub: "Everyone who builds, and clubs",
+    rows: [["Your record, every project", "Free"], ["Getting it verified", "Free"], ["Being found and introduced", "Free"], [`${PLUS.name}, for more of Torch`, `$${PLUS.everyone}/mo`]],
     foot: "Nobody pays to be found. Introductions wait while you have Plus.",
   },
 };
@@ -110,12 +112,12 @@ export function PricingOpening() {
   const [who, setWho] = useState<(typeof WHO)[number]>("Companies");
   const bill = BILL[who];
   return (
-    <section aria-labelledby="pricing-h" className="po">
+    <section aria-labelledby="pricing-h" className="nt po">
       <div className="po-in">
         <div className="po-words">
           <h1 id="pricing-h" className="bw-display po-h po-h-long">Meeting people is free. You pay when you hire.</h1>
-          <p className="po-lead">Builders never pay to be found. Your record, every signature and every introduction are free.</p>
-          {!introductionsOn() && <p className="po-soon">Introductions aren’t open yet. The record, signing, practice problems and briefs are.</p>}
+          <p className="po-lead">Builders never pay to be found. Your record, getting it verified and every introduction are free.</p>
+          {!introductionsOn() && <p className="po-soon">Introductions aren’t open yet. Your record, getting it verified and practice problems are.</p>}
           <div className="po-doors">
             <Link href="/signup?as=hiring" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="/signup" className="bw-btn bw-btn-quiet">Start your record</Link>
@@ -123,7 +125,7 @@ export function PricingOpening() {
           <p className="po-note">No contract. Nothing is charged until it&apos;s agreed in writing.</p>
         </div>
         <div className="po-stage" aria-label="What it costs">
-          <Rail steps={WHO} at={WHO.indexOf(who)} go={(i) => setWho(WHO[i])} label="Who pays" />
+          <Fire say={who === "Companies" ? "Free to meet" : "Free to build"} />
           <article className="po-card po-bill" key={who}>
             <header className="po-head">
               <div>
@@ -137,6 +139,7 @@ export function PricingOpening() {
             </dl>
             <p className="po-foot">{bill.foot}</p>
           </article>
+          <Rail steps={WHO} at={WHO.indexOf(who)} go={(i) => setWho(WHO[i])} label="Who pays" />
           <p className="po-eg">The whole list is below, with every plan and its button.</p>
         </div>
       </div>
@@ -151,19 +154,19 @@ export function EngineerOpening() {
   const [step, setStep] = useState(0);
   const next = () => setStep((s) => Math.min(3, s + 1));
   return (
-    <section id="top" aria-labelledby="eng-h" className="po">
+    <section id="top" aria-labelledby="eng-h" className="nt po">
       <div className="po-in">
         <div className="po-words">
           <h1 id="eng-h" className="bw-display po-h">Show your work once. Use it everywhere.</h1>
-          <p className="po-lead">Torch, our career engine, asks about one thing you built, and you keep the card. Use it for any job or internship you go after. It&rsquo;s always free.</p>
+          <p className="po-lead">Torch, our AI agent, helps you explain one thing you built, and you keep the card. Use it for any internship, lab, competition or job. It&rsquo;s always free.</p>
           <div className="po-doors">
             <Link href="/signup" className="bw-btn">Show Torch what you built <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <Link href="/#build" className="bw-btn bw-btn-quiet">Get it signed</Link>
+            <Link href="/#builders" className="bw-btn bw-btn-quiet">See how it works</Link>
           </div>
           <p className="po-note">About ten minutes. Torch never scores you, and nothing reaches a company until you press Send.</p>
         </div>
         <div className="po-stage" aria-label="One piece of work, from showing it to sending it">
-          <Rail steps={ENG_STEPS} at={step} go={setStep} label="Steps" />
+          <Fire say={["Show it", "Explain it", "Your card", "Send it"][step]} />
           <article className="po-card" data-step={step}>
             <header className="po-head">
               <div>
@@ -175,7 +178,7 @@ export function EngineerOpening() {
             <p className="po-files">{JORDAN.files.map((f) => <span key={f}><Paperclip aria-hidden="true" />{f}</span>)}</p>
             {step === 0 && (
               <div className="po-act" key="s0">
-                <p>Pick something you really worked on: a work problem, a class project, a repair or lab work. A photo, a report or a few sentences is enough.</p>
+                <p>Pick something you really worked on: something from work, a side project, a repair or lab work. A photo, a report or a few sentences is enough.</p>
                 <p className="po-said">{JORDAN.said}</p>
                 <button type="button" onClick={next} className="bw-btn">Torch asks about it <ArrowRight className="size-4" aria-hidden="true" /></button>
               </div>
@@ -209,6 +212,7 @@ export function EngineerOpening() {
               </div>
             )}
           </article>
+          <Rail steps={ENG_STEPS} at={step} go={setStep} label="Steps" />
           <p className="po-eg">Example person, work and answers.</p>
         </div>
       </div>
@@ -217,7 +221,7 @@ export function EngineerOpening() {
 }
 
 // /ai: your assistant drafts the result from evidence, you say yes, a person who saw it signs.
-const AI_STEPS = ["Ask", "Draft", "Your yes", "Signed"] as const;
+const AI_STEPS = ["Ask", "Draft", "Your yes", "Verified"] as const;
 const AI = {
   ask: "Draft a result for the analysis I finished.",
   draft: "Cut the nightly report from 3 hours to 40 minutes by batching the reads. Checked against the run logs from the last two weeks.",
@@ -229,19 +233,19 @@ export function AiOpening() {
   const [step, setStep] = useState(0);
   const next = () => setStep((s) => Math.min(3, s + 1));
   return (
-    <section id="top" aria-labelledby="ai-h" className="po">
+    <section id="top" aria-labelledby="ai-h" className="nt po">
       <div className="po-in">
         <div className="po-words">
-          <h1 id="ai-h" className="bw-display po-h">Let your AI draft the result. Ask a person to sign it.</h1>
-          <p className="po-lead">Ask in your own words, like &ldquo;draft a result for the analysis I finished&rdquo;. Your assistant can use evidence you give it or tools you connect. Review the draft, save it, and choose who to ask for a signature.</p>
+          <h1 id="ai-h" className="bw-display po-h">Build with your AI. It writes up what you did.</h1>
+          <p className="po-lead">Ask in your own words, like &ldquo;draft a result for the analysis I finished&rdquo;. Your assistant can use evidence you give it or tools you connect. Review the draft, save it, and choose who can confirm it.</p>
           <div className="po-doors">
             <a href="#setup" className="bw-btn">Set it up <ArrowRight className="size-4" aria-hidden="true" /></a>
             <Link href="/signup" className="bw-btn bw-btn-quiet">Sign up free</Link>
           </div>
           <p className="po-note">Works with Claude, ChatGPT, Cursor and more. It can write. It can&rsquo;t say it saw you.</p>
         </div>
-        <div className="po-stage" aria-label="From your ask to a signed result">
-          <Rail steps={AI_STEPS} at={step} go={setStep} label="Steps" />
+        <div className="po-stage" aria-label="From your ask to a verified result">
+          <Fire say={["Ask for it", "A draft", "Your yes", "Verified"][step]} />
           <article className="po-card" data-step={step}>
             <header className="po-head">
               <div>
@@ -269,7 +273,7 @@ export function AiOpening() {
               <div className="po-act" key="s2">
                 <ul className="po-brief" aria-label="Before anything goes out">
                   <li data-clear><Check aria-hidden="true" /><span>You read the draft and change anything you like</span></li>
-                  <li data-clear><Check aria-hidden="true" /><span>You pick who saw the work and should sign it</span></li>
+                  <li data-clear><Check aria-hidden="true" /><span>You pick who can confirm it</span></li>
                   <li><Circle aria-hidden="true" /><span>Nothing is posted, sent or changed without your yes</span></li>
                 </ul>
                 <button type="button" onClick={next} className="bw-btn">Yes, ask {AI.signer.split(" ")[0]} to sign <ArrowRight className="size-4" aria-hidden="true" /></button>
@@ -286,6 +290,7 @@ export function AiOpening() {
               </div>
             )}
           </article>
+          <Rail steps={AI_STEPS} at={step} go={setStep} label="Steps" />
           <p className="po-eg">Example ask, draft and signer. Your assistant only does what you say yes to.</p>
         </div>
       </div>

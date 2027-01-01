@@ -8,7 +8,7 @@ import "./who-saw.css";
 
 const WHO = { professor: "My professor", ta: "My TA", pi: "My lab's PI", manager: "Someone I work with", mentor: "My mentor", other: "Someone who saw it" } satisfies Record<keyof typeof RELATIONSHIPS, string>;
 
-/** The moment after a build goes up (Josh, 2027-01-01: "everything easy, and match the flow"): who saw it? What happened and
+/** The moment after a build goes up (2027-01-01): who saw it? What happened and
  *  the photo are already here, so it takes an email and one tap. `more` is the full form: a club, a link, or no one yet. */
 export function WhoSaw({ projectId, waiting = false, photo, link = "", line, name = "", professional, more }: { projectId: string; /** It has a photo to send. Without one, a link is the proof. */ photo: boolean; link?: string; /** Asked already, and nobody has answered yet. */ waiting?: boolean; /** What they already said, as the thing to sign. */ line: string; /** Who they wrote saw it. */ name?: string; professional: boolean; more: React.ReactNode }) {
   const [state, ask, busy] = useActionState(askWhoSaw, { ok: false, message: "" }), [to, setTo] = useState("");

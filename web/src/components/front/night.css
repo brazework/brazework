@@ -1,0 +1,24 @@
+/* One ground, top to bottom (2027-01-01). Every section of a public page stands on it and has none of its own, so there are
+   no joins to see (ground.tsx). */
+html:root[data-site], html:root[data-site][data-theme] { background-color: light-dark(#f4f4f2, #070709); } html:root[data-site] .lit { display: none; } html:root[data-site] body { background: none; }
+/* The opening of every public page, and the homepage's ground (2027-01-01). By night it's neutral black and the fire is the only
+   light; by day it's one clean light ground and the fire is deep metal with a shadow (sparks.ts). light-dark() follows the theme:
+   the root says which (globals.css color-scheme). A page is light all the way down or dark all the way down. */
+.nt, .front .tf, .front .tf.film, .front .hv { --bw-card: light-dark(#fff, #15161a); --bw-text: light-dark(#111214, #f5f5f7); --bw-muted: light-dark(#55575f, #b3b5bd); --bw-faint: light-dark(#666871, #9a9ca5); --bw-hair: light-dark(rgb(17 18 20 / 0.13), rgb(255 255 255 / 0.13)); --bw-wash: light-dark(rgb(17 18 20 / 0.05), rgb(255 255 255 / 0.08)); --bw-paper: light-dark(#f4f4f2, #0c0d10); --bw-bg: var(--bw-paper); --hot: light-dark(#8a4420, #ffb07a); --accent-bw: var(--hot); --raised-top: light-dark(#fff, rgb(255 255 255 / 0.1)); --ok: light-dark(#14743f, #5fd696);
+  --film-text: var(--bw-text); --film-soft: var(--bw-muted); --film-link: var(--bw-text); --film-hot: var(--hot); --film-ok: var(--ok); --film-line: light-dark(rgb(17 18 20 / 0.24), rgb(255 255 255 / 0.28)); --film-ghost: light-dark(rgb(17 18 20 / 0.14), rgb(255 255 255 / 0.16)); --film-shade: light-dark(rgb(30 26 22 / 0.3), rgb(0 0 0 / 0.8));
+  --bw-shadow: 0 0 0 1px var(--bw-hair), 0 30px 60px -30px light-dark(rgb(30 26 22 / 0.34), #000); --text: var(--bw-text); --text-2: light-dark(#33353b, #d5d7dd); --muted: var(--bw-muted); --faint: var(--bw-faint); --surface: var(--bw-card); --surface-2: light-dark(#f1f1ee, #1c1d22); --bg: var(--bw-paper); --border: var(--bw-hair); --border-strong: light-dark(rgb(17 18 20 / 0.28), rgb(255 255 255 / 0.28)); --line: var(--bw-hair); --hover: var(--bw-wash); --accent: light-dark(#111214, #fff); --on-accent: light-dark(#fff, #0f1012); }
+.nt { position: relative; isolation: isolate; color: var(--bw-text); }
+.nt::before { content: ""; position: absolute; z-index: -2; inset: 0; pointer-events: none; background: radial-gradient(30rem 24rem at var(--fire, 72%) 36%, light-dark(rgb(146 92 58 / 0.07), rgb(255 138 76 / 0.055)), transparent 70%); }
+.nt .bw-btn { color: var(--on-accent); background: var(--accent); box-shadow: none; } .nt .bw-btn:hover { background: light-dark(#2b2d33, #e9eaee); }
+.nt .bw-btn.bw-btn-quiet, .nt .bw-btn.bw-btn-ghost-ink { color: var(--bw-text); background: var(--bw-wash); box-shadow: inset 0 0 0 1px light-dark(rgb(17 18 20 / 0.18), rgb(255 255 255 / 0.18)); } .nt .bw-btn.bw-btn-quiet:hover, .nt .bw-btn.bw-btn-ghost-ink:hover { background: light-dark(rgb(17 18 20 / 0.09), rgb(255 255 255 / 0.13)); }
+.nt .bw-ask { background: #fff; color: #0f1012; box-shadow: 0 0 0 1px light-dark(rgb(17 18 20 / 0.16), rgb(255 255 255 / 0.2)), 0 24px 60px -18px light-dark(rgb(60 36 20 / 0.4), rgb(255 140 70 / 0.5)); } .nt .bw-ask input::placeholder { color: #5f6169; } .nt .bw-ask .bw-btn { color: #fff; background: #0f1012; }
+.nt :is(a, button, input):focus-visible { outline-color: var(--hot); }
+.nt-fire { position: relative; height: clamp(9.5rem, 25svh, 15rem); } .nt-fire canvas { position: absolute; inset: -5rem -5rem -1.6rem; width: calc(100% + 10rem); height: calc(100% + 6.6rem); font-family: inherit; pointer-events: none; }
+@media (max-width: 899px) { .nt-fire { height: 8.5rem; } .nt-fire canvas { inset: -3rem -1.25rem -1.2rem; width: calc(100% + 2.5rem); height: calc(100% + 4.2rem); } }
+/* The end of a page: the last words over the fire. */
+.nt-end { --fire: 50%; margin: 4rem 0 0; padding: 3rem 1.25rem 2rem; text-align: center; }
+.nt-end::before { inset: -14rem 0 0; }
+.nt-end .nt-fire { z-index: -1; width: min(100%, 34rem); margin: 0 auto; }
+.nt-top { width: min(100% - 2.5rem, 26rem); height: 7.5rem; margin: 0 auto; padding-top: 0; top: calc(4.6rem + env(safe-area-inset-top)); margin-bottom: calc(4.6rem + env(safe-area-inset-top)); } .bw-page-hero.nt { --fire: 50%; } .bw-page-hero .bw-display { font-size: clamp(2.4rem, 5vw, 4.2rem); }
+.px-page .nt { padding-bottom: 3rem; }
+.bw-page-hero.nt .bw-page-lift { margin-top: 1rem; } .bw-page-hero.nt .bw-step-num { color: var(--bw-text); background: var(--bw-wash); }

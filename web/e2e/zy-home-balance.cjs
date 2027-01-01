@@ -30,7 +30,7 @@ async function newcomer() {
   try {
     await step("nothing of theirs yet: Home says what this is, shows real work, and no 0 stands in for a record", async () => {
       await go(page, "/feed");
-      await page.getByRole("heading", { name: "People show their work here. The people who saw it sign it." }).waitFor({ timeout: 15000 });
+      await page.getByRole("heading", { name: "See what people are building. Show what you built." }).waitFor({ timeout: 15000 });
       await page.getByRole("region", { name: "What people are building" }).locator("article").first().waitFor({ timeout: 15000 });
       await page.getByRole("region", { name: "Your first post" }).waitFor();
       if (await next.count()) throw new Error("someone with no work is given a next step for it");

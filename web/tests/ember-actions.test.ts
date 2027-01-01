@@ -6,7 +6,7 @@ import { emberActions, emberGreeting } from "@/lib/ember-actions";
 
 test("someone who works is never sent to a club to get work signed", () => {
   const pro = emberActions({ field: "Software", student: false });
-  assert.equal(pro.find((a) => a.id === "sign")?.label, "Get it signed");
+  assert.equal(pro.find((a) => a.id === "sign")?.label, "Get it verified");
   for (const a of pro) assert.doesNotMatch(`${a.label} ${a.text} ${a.finish ?? ""}`, /club|semester/i);
   assert.match(emberActions({ field: "Software", student: true }).find((a) => a.id === "sign")!.text, /verified by my club/);
 });

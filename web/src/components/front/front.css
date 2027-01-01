@@ -22,7 +22,7 @@
 /* How /companies and /pricing open (front/page-opening.tsx): the words on the left, the product on the right, in the
    homepage's manner. The card holds the example with depth; the rail above it is the steps. */
 .po { position: relative; isolation: isolate; }
-.po-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; width: 100%; max-width: 76rem; margin-inline: auto; padding: calc(6.5rem + env(safe-area-inset-top)) 1.25rem 3rem; }
+.po-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; width: 100%; max-width: 76rem; margin-inline: auto; padding: calc(6rem + env(safe-area-inset-top)) 1.25rem 3rem; }
 .po-words { width: 100%; max-width: 35rem; }
 .po-h { font-size: clamp(2.75rem, min(7vw, 12vh), 5.6rem); }
 .po-lead { margin-top: 1.2rem; max-width: 30rem; font-size: clamp(1.05rem, 1.35vw, 1.2rem); line-height: 1.55; color: var(--bw-muted); text-wrap: pretty; }
@@ -30,11 +30,9 @@
 .po-soon { margin-top: 1rem; max-width: 30rem; padding-left: 0.9rem; border-left: 2px solid var(--bw-text); font-weight: 550; line-height: 1.5; text-wrap: pretty; }
 .po-note { margin-top: 1rem; font-size: 13.5px; line-height: 1.5; color: var(--bw-faint); }
 .po-stage { position: relative; }
-.po-steps { display: flex; gap: 0.35rem; margin: 0 0 0.9rem; padding: 0; list-style: none; }
-.po-steps li { position: relative; flex: 1; }
-.po-steps button { display: block; width: 100%; padding: 0.55rem 0 0.4rem; border-top: 2px solid var(--bw-hair); font-size: max(12px, 0.8125rem); font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--bw-faint); text-align: left; transition: color 0.3s, border-color 0.3s; }
-.po-steps li[data-on] button { border-top-color: var(--accent-bw); color: var(--bw-muted); }
-.po-steps li[data-now] button { color: var(--bw-text); }
+.po-steps { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.po-steps button { min-height: 2.75rem; font-size: 14px; color: var(--bw-muted); cursor: pointer; }
+.po-steps button:hover { color: var(--bw-text); } .po-steps li[data-now] button { color: var(--bw-text); text-decoration: underline; text-decoration-color: var(--hot, currentColor); text-decoration-thickness: 2px; text-underline-offset: 8px; }
 .po-card { overflow: hidden; padding: 1.35rem 1.4rem 1.4rem; border-radius: 1.6rem; background: var(--bw-card); color: var(--bw-text); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--bw-hair), 0 2px 4px rgb(15 16 18 / 0.04), 0 60px 110px -50px color-mix(in oklab, var(--accent-bw) 45%, rgb(15 16 18 / 0.3)); animation: po-in 0.45s ease both; }
 .po-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .po-who { font-size: 13px; color: var(--bw-muted); }
@@ -60,9 +58,9 @@
 .po-brief b { display: block; font-weight: 550; color: var(--bw-text); }
 .po-brief b::first-letter { text-transform: uppercase; }
 .po-next { display: flex; flex-direction: column; gap: 0.3rem; width: 100%; padding: 0.8rem 1rem; border-radius: 1rem; background: var(--bw-wash); font-size: 0.9375rem; color: var(--bw-text); }
-.po-next b { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--bw-muted); }
+.po-next b { font-size: 12px; font-weight: 500;  color: var(--bw-muted); }
 .po-hear { display: grid; gap: 0.6rem; width: 100%; margin: 0; }
-.po-hear dt { display: flex; align-items: center; gap: 0.4rem; font-size: 12px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--bw-muted); }
+.po-hear dt { display: flex; align-items: center; gap: 0.4rem; font-size: 12px; font-weight: 500;  color: var(--bw-muted); }
 .po-hear dt svg { width: 0.9rem; height: 0.9rem; }
 .po-hear div:first-child dt svg { color: var(--ok, #2f8f5b); }
 .po-hear dd { margin: 0.15rem 0 0; color: var(--bw-text); }
@@ -75,12 +73,11 @@
 .po-rows div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid var(--bw-hair); }
 .po-rows dt { color: var(--bw-muted); }
 .po-rows dd { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font-size: 1.1rem; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; }
-.po-rows small { padding: 0.1rem 0.5rem; border-radius: 99px; background: var(--bw-wash); font-size: 11.5px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--bw-muted); }
+.po-rows small { padding: 0.1rem 0.5rem; border-radius: 99px; background: var(--bw-wash); font-size: 11.5px; font-weight: 500;  color: var(--bw-muted); }
 .po-foot { margin-top: 1rem; font-size: 0.9375rem; line-height: 1.5; color: var(--bw-muted); }
 @keyframes po-in { from { opacity: 0; transform: translateY(8px); } }
 @media (min-width: 60rem) {
-  .po-in { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); align-items: start; gap: 4rem; padding-top: calc(7.5rem + env(safe-area-inset-top)); padding-bottom: 4rem; }
-  .po-words { padding-top: 3rem; }
+  .po-in { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); align-items: center; gap: clamp(2.5rem, 5vw, 5.5rem); min-height: min(100svh, 60rem); padding-top: calc(5rem + env(safe-area-inset-top)); padding-bottom: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .po-card, .po-act { animation: none; } }
 

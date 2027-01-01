@@ -252,11 +252,11 @@ export const WELCOME_TARGETS = ["menu", "search", "projects", "share", "opportun
 export function welcomeSteps(firstName: string): TourStep[] {
   return [
     { route: ROUTES.feed, title: `A quick look around${firstName ? `, ${firstName}` : ""}`, body: "Five stops: where things are, Torch, your work, your portfolio and openings. Close this at any time." },
-    { route: ROUTES.feed, target: "menu", title: "Three places", body: "Home is what people are building. Portfolio is everything you've made, and who signed it. Openings is what your work fits." },
+    { route: ROUTES.feed, target: "menu", title: "Three places", body: "Home is what people are building. Portfolio is everything you've made, and who signed it. Opportunities is what your work fits." },
     { route: ROUTES.feed, target: "search", title: "Torch", body: "On every page. Tell it what you did or ask it anything. It tidies your write-up and finds the result worth signing. Nothing is sent until you say so." },
     { route: "/projects", target: "projects", title: "Your work", body: "Drop in a photo, a file, code or a link and it becomes a project. Keep it to yourself until you're ready to show it." },
     { route: ROUTES.profile, target: "share", title: "Your portfolio", body: "Ask someone who saw a result to sign it. Then send people one link: the work, and who stood behind it." },
-    { route: "/opportunities", target: "opportunities", title: "Openings", body: "Internships, competitions, funding and teams picked from what you've built, each with your work that fits it." },
+    { route: "/opportunities", target: "opportunities", title: "Opportunities", body: "Internships, competitions, funding and teams picked from what you've built, each with your work that fits it." },
     { route: ROUTES.feed, title: "That's it", body: "Show one thing you made. You can take this tour again from the menu on your photo." },
   ];
 }

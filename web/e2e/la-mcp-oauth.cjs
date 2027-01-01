@@ -27,6 +27,10 @@ const b64url = (buf) => buf.toString("base64url");
     meta = await (await fetch(`${BASE}/.well-known/oauth-protected-resource/api/mcp`)).json();
     if (meta.resource !== `${BASE}/api/mcp` || meta.authorization_servers?.[0] !== AUTH) throw new Error(`metadata: ${JSON.stringify(meta)}`);
     const as_ = await (await fetch(`${BASE}/.well-known/oauth-authorization-server`)).json();
+    // Whole addresses from the sign-in server itself (the site's copy above is cached for a few minutes), so a real
+    // assistant like Claude Code can follow them. Relative ones stopped it locally (2027-01-01).
+    const own = await (await fetch(`${AUTH}/.well-known/oauth-authorization-server`)).json();
+    if (own.issuer !== AUTH || !String(own.authorization_endpoint).startsWith("http")) throw new Error(`relative sign-in addresses: ${own.issuer} ${own.authorization_endpoint}`);
     if (!as_.registration_endpoint || !as_.authorization_endpoint) throw new Error(`server metadata: ${JSON.stringify(as_).slice(0, 200)}`);
   });
 

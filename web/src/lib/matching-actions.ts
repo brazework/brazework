@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { createRole, sendInvite } from "@/app/(company)/employers/roles/actions";
 import { friendlyError } from "@/lib/forge";
 import { NEEDS_FORMAT, NEEDS_SYSTEM, READ_FORMAT, READ_SYSTEM, needsPrompt, parseNeeds, parseReading, readPrompt, readingPrint, type Need, type Person } from "@/lib/matching";
 import { skillsIn } from "@/lib/outside";
@@ -47,27 +46,6 @@ export async function readNeed(id: string): Promise<boolean> {
 export async function askPerson(need: string, uid: string, note: string, results: string[]): Promise<Done> {
   return end((await (await getViewer()).supabase.rpc("ask_match", { p_need: need, p_uid: uid, p_note: String(note), p_results: results.map(String).slice(0, 6) })).error);
 }
-/** Sends Torch's questions to someone who said yes, so their brief is ready before the call. */
-export async function sendQuestions(needId: string, uid: string): Promise<Done> {
-  const { viewer: { supabase }, company } = await torchCompany();
-  if (!company) return { ok: false, message: "Set up your company first." };
-  const [{ data: needs }, { data: email }, { data: roles }] = await Promise.all([supabase.rpc("org_needs", { p_org: company.id }), supabase.rpc("match_email", { p_need: needId, p_uid: uid }), supabase.rpc("org_roles", { p_org: company.id })]);
-  const need = ((needs ?? []) as Need[]).find((n) => n.id === needId);
-  if (!need || typeof email !== "string") return { ok: false, message: "They haven't said yes to this one." };
-  const form = new FormData();
-  let role = ((roles ?? []) as { id: string; title: string; state: string }[]).find((r) => r.state === "open" && r.title === need.title)?.id;
-  if (!role) {
-    form.set("org", company.id); form.set("title", need.title); form.set("field", need.field); form.set("skills", need.needs.slice(0, 4).map((n) => n.replace(/,/g, " ")).join(","));
-    const made = await createRole({ ok: false, message: "" }, form);
-    if (!made.ok || !made.id) return made;
-    role = made.id;
-  }
-  form.set("role", role); form.set("email", email);
-  const sent = await sendInvite({ ok: false, message: "" }, form);
-  revalidatePath(PAGE);
-  return sent.ok ? { ok: true, message: "Sent. Their brief shows up under Briefs when they've answered." } : sent;
-}
-
 // The person's side.
 export async function setFindable(on: boolean): Promise<Done> {
   return end((await (await getViewer()).supabase.rpc("set_findable", { p_on: !!on })).error, "/opportunities");

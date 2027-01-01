@@ -39,10 +39,10 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   await step("a visitor from Product Hunt is welcomed on the landing page", async () => {
     await go(page, "/?ref=producthunt");
     await page.getByRole("status", { name: "Welcome from Product Hunt" }).waitFor({ timeout: 15000 });
-    const box = page.locator("#hero-build");
+    const box = page.locator("#start-build");
     await hydrated(box);
     await box.fill(BUILD);
-    await page.locator("#top").getByRole("button", { name: "Start your record" }).click();
+    await page.locator("#finale").getByRole("button", { name: "Start your record" }).click();
     await page.waitForURL((u) => u.pathname === "/signup", { timeout: 20000 });
     await page.getByRole("status", { name: "Welcome from Product Hunt" }).waitFor({ timeout: 15000 });
   }, page);
@@ -196,7 +196,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   await step("/pricing is public: companies pay when they hire, then people (free, and Plus for anyone who wants more)", async () => {
     await go(p3, "/pricing");
     await p3.getByRole("heading", { name: /Meeting people is free/ }).waitFor({ timeout: 15000 });
-    for (const t of ["Companies", "People", "$3,000 to $5,000", "First one free", "Briefs", "3 free, then $250 a role", "Bring your club"]) await p3.getByText(t, { exact: false }).first().waitFor();
+    for (const t of ["Companies", "People", "$3,000 to $5,000", "First one free", "Bring your club"]) await p3.getByText(t, { exact: false }).first().waitFor();
     const order = await p3.locator("h2[id^=pricing-]").evaluateAll((els) => els.map((el) => el.id));
     if (order.join() !== "pricing-companies,pricing-builders,pricing-questions") throw new Error(`price list order: ${order.join()}`);
     // Plus is on the list, open to anyone, and nobody needs it.

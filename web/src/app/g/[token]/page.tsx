@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/g/[token]">): Pro
 
 export default function GraphPage({ params }: PageProps<"/g/[token]">) {
   return (
-    <main className="min-h-dvh bg-bg text-text">
+    <main className="min-h-dvh text-text">
       <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 py-8 sm:px-6 sm:py-12">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" prefetch={false} aria-label="Brazework home"><Logo /></Link>

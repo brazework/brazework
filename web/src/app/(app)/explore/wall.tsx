@@ -59,7 +59,7 @@ export function Wall({ pieces, open: web, me, today, demo }: { pieces: Piece[]; 
   );
   const big = list.length === 1 || list.length > 3, wide = spare(tiles.length);
   const signed = list.length > 0 && (
-    <section key="signed" aria-labelledby="ex-signed"><h2 id="ex-signed" className="ex-h">Signed on Brazework</h2><p>Someone who saw each one work put their name on it. Open any signature and check it.{demo && " These are test accounts, so the people here are made up."}</p>
+    <section key="signed" aria-labelledby="ex-signed"><h2 id="ex-signed" className="ex-h">Verified on Brazework</h2><p>Each one shows its evidence and who confirmed it. Open any of them and check.{demo && " These are test accounts, so the people here are made up."}</p>
       <ul className="ex-wall">
         <AnimatePresence mode="popLayout" initial={false}>
           {list.map((p, i) => { const look = p.looks[0], what = sentences(withoutTitle(p.title, p.summary))[0] ?? ""; return (

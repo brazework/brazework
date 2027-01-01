@@ -22,7 +22,7 @@ export function askTorch(text: string): void {
   window.dispatchEvent(new CustomEvent<string>(TORCH_ASK, { detail: text.trim() }));
 }
 
-export type PageKind = "project" | "club" | "event" | "person" | "card" | "brief" | "place";
+export type PageKind = "project" | "club" | "event" | "person" | "card" | "place";
 export type PageRef = { kind: PageKind; id: string };
 
 /** Ids as they appear in a path: anything else (spaces, encoded characters, too long) is no page. */
@@ -46,16 +46,16 @@ export function pageContext(path: string): PageRef | null {
 
 const LISTS: [string, string][] = [
   ["/projects", "projects"], ["/opportunities", "openings"], ["/profile", "profile"], ["/work/receipts", "cards"], ["/dashboard", "progress"], ["/communities", "groups"],
-  ["/events", "events"], ["/notifications", "notifications"], ["/network", "people"], ["/talent", "builders"], ["/employers/roles", "company-interviews"], ["/org", "company"],
+  ["/events", "events"], ["/notifications", "notifications"], ["/network", "people"], ["/talent", "builders"], ["/org", "company"],
 ];
 
-/** Everything Torch's box can know it's looking at: the pages above, a person, a card, a company's brief, and the lists. */
+/** Everything Torch's box can know it's looking at: the pages above, a person, a card, and the lists. */
 export function hereOf(path: string): PageRef | null {
   const at = path.replace(/[?#].*$/, "").replace(/(.)\/$/, "$1");
   const one = pageContext(at);
   if (one) return one;
-  const m = /^\/(u|work\/receipts|employers\/interviews)\/([A-Za-z0-9_-]{8,64})$/.exec(at);
-  if (m) return { kind: m[1] === "u" ? "person" : m[1] === "work/receipts" ? "card" : "brief", id: m[2] };
+  const m = /^\/(u|work\/receipts)\/([A-Za-z0-9_-]{8,64})$/.exec(at);
+  if (m) return { kind: m[1] === "u" ? "person" : "card", id: m[2] };
   const list = LISTS.find(([p]) => at === p);
   return list ? { kind: "place", id: list[1] } : null;
 }

@@ -46,7 +46,15 @@ async function Check({ params }: { params: PageProps<"/check/[token]">["params"]
   // Not a work check: it may be a Torch interview a company sent for one of its roles (BRA-162).
   if (!c && f.torchInterviews && f.torchFlow) {
     const v = await torchOpen({ token });
-    if (v) return <Interview who={{ token }} initial={v} />;
+    // Companies don't send these any more, and nobody there reads the answers. Someone who already finished still gets their card.
+    if (v && (v.state === "submitted" || v.state === "reported")) return <Interview who={{ token }} initial={v} />;
+    if (v) return (
+      <section className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow)]">
+        <h1 className="text-xl font-semibold tracking-tight">You don&apos;t need to do this one.</h1>
+        <p className="mt-2 text-sm text-muted">{v.company || "The company"} sent this link before we stopped offering it. Nothing you wrote here was sent to them. If you&apos;re still talking, write to them directly.</p>
+        <p className="mt-4 text-sm"><Link href="/signup" className="font-medium underline underline-offset-4">Start your own record</Link>, free.</p>
+      </section>
+    );
   }
   if (!c || c.state === "withdrawn") {
     return (

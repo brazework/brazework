@@ -35,13 +35,14 @@ const KEY = "brazework-first-build";
 const today = () => localDay();
 const isLink = (s: string) => /^https:\/\/\S+\.\S+/i.test(s.trim()) && s.trim().length <= 300;
 
-function initial(student: boolean): State {
-  return { step: "build", text: "", field: TOPICS[0].name, fieldTouched: false, achievedOn: today(), proof: "link", link: "", photo: "", signer: "email", email: "", relationship: student ? "professor" : "manager", clubId: "", linkedin: "" };
+function initial(student: boolean, target = ""): State {
+  // Until they say what they built, the field comes from what they're going for ("platform engineering").
+  return { step: "build", text: "", field: guessField(target) ?? TOPICS[0].name, fieldTouched: false, achievedOn: today(), proof: "link", link: "", photo: "", signer: "email", email: "", relationship: student ? "professor" : "manager", clubId: "", linkedin: "" };
 }
 
 // Where they left off in this tab, or else the build they typed on the landing page (browser only).
-function load(student: boolean): State {
-  const base = initial(student);
+function load(student: boolean, target = ""): State {
+  const base = initial(student, target);
   if (typeof window === "undefined") return base;
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Partial<State> | null;
@@ -57,7 +58,7 @@ const noStore = () => () => {};
 export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedin = false, goal = null }: { goal?: PickedGoal | null; firstName: string; student: boolean; userId: string; clubs: WizardClub[]; askLinkedin?: boolean }) {
   // The server renders a placeholder; the browser renders the wizard, from what this tab remembers.
   const ready = useSyncExternalStore(noStore, () => true, () => false);
-  const [s, setS] = useState<State>(() => load(student));
+  const [s, setS] = useState<State>(() => load(student, goal?.target));
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const [uploading, setUploading] = useState(false);
@@ -131,7 +132,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
             <form onSubmit={(e) => { e.preventDefault(); if (cleanBuild(s.text).length >= 3) go("proof"); }} className="flex flex-col gap-5 sm:gap-7">
               <div>
                 <h1 ref={stepHeading} tabIndex={-1} className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance outline-none">Welcome{firstName ? `, ${firstName}` : ""}. What did you build?</h1>
-                <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-muted">Start with one thing you made, ran, wrote, or shipped. A class project counts. You can add evidence and ask someone to sign when you’re ready.</p>
+                <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-muted">Start with one thing you made, ran, wrote, or shipped. {student ? "A class project counts." : "Something from work counts."} You can add evidence and ask someone to sign when you’re ready.</p>
               </div>
               <Field label="What you built" count={s.text.length} max={300}>
                 <textarea id="first-build-text" value={s.text} onChange={(e) => setText(e.target.value)} maxLength={300} rows={2}
@@ -223,7 +224,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
               <div>
                 <h1 ref={stepHeading} tabIndex={-1} className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance outline-none">Who saw it?</h1>
                 <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-muted">{hasProof
-                  ? "A signature from someone who saw it is what makes it count. They get one email with your proof, and sign in a minute. No account needed."
+                  ? "Someone who was there confirms it, and it’s verified. They get one email with your evidence, and it takes a minute. No account needed."
                   : "A signature needs proof to look at, so this one waits as a draft. Add proof from your profile, then ask."}</p>
               </div>
               {hasProof && (

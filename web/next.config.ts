@@ -92,6 +92,8 @@ const nextConfig: NextConfig = {
     // SSRF guard). Allowed only when Supabase itself is local; remotePatterns still limits it to these.
     dangerouslyAllowLocalIP: isLocal,
     // 1280 added so a 640 px feed photo on a 2x laptop gets exactly 2x, not 1920 (Linear FIX-77).
+    // 90 for the homepage's photos (2027-01-01: crisp), 75 for the rest.
+    qualities: [75, 90],
     deviceSizes: [640, 750, 828, 1080, 1280, 1920, 2048],
   },
   partialPrefetching: true,

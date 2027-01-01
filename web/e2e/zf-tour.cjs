@@ -22,7 +22,7 @@ const STEPS = [
   ["Torch", "search"],
   ["Your work", "projects"],
   ["Your portfolio", "share"],
-  ["Openings", "opportunities"],
+  ["Opportunities", "opportunities"],
   ["That's it", null],
 ];
 

@@ -6,9 +6,9 @@ import { readWayIn, type WayIn } from "@/lib/signup-path";
 
 // The promise beside the sign-in forms. It follows who is signing up: a company (?as=hiring) or a person.
 const SAY = {
-  person: { h: "Your work, signed by the people who saw it.", p: "Log what you finished, with the proof. A professor, a client, a coworker or your club signs it, and it goes with you wherever you go next." },
+  person: { h: "Build real work. Get it verified. Get the opportunities it earns.", p: "Show something you made. Brazework shows what’s backed up and what isn’t, and Torch, our AI agent, finds where it can take you." },
   goal: { h: "Start with where you want to go.", p: "Torch helps you show it with work someone signed, and tells you what to build next." },
-  hiring: { h: "Tell us what you need. Meet three people who’ve built something like it.", p: "Someone who saw each piece of work signed it. Meeting people is free. You pay when you hire." },
+  hiring: { h: "Tell us what you need. Meet three people who’ve built something like it.", p: "Every piece of work shows what backs it up. Meeting people is free. You pay when you hire." },
 };
 
 export function AuthWords({ way }: { way?: keyof typeof SAY }) {
@@ -16,7 +16,7 @@ export function AuthWords({ way }: { way?: keyof typeof SAY }) {
   return (
     <div key={s.h} className="auth-words relative max-w-[15.5rem] sm:max-w-[24rem] lg:max-w-[30rem]">
       <p className="text-[1.5rem] leading-[1.1] font-[380] tracking-[-0.035em] text-balance lg:text-[2.75rem] lg:leading-[1.04] xl:text-[3.25rem]">{s.h}</p>
-      <p className="mt-4 hidden max-w-[27rem] text-[1rem] leading-relaxed text-[#e0c8b8] lg:block">{s.p}</p>
+      <p className="mt-4 hidden max-w-[27rem] text-[1rem] leading-relaxed text-[#b9bbc3] lg:block">{s.p}</p>
       {way === "hiring" && !introductionsOn() && <p className="mt-2 max-w-[27rem] text-[0.875rem] leading-snug font-medium lg:mt-4 lg:text-[1rem]">{NOT_YET.companies}</p>}
     </div>
   );

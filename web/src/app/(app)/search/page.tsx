@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, FolderGit2, Hash, MessageSquare, Search, Sparkles, Users, UserRound } from "lucide-react";
+import { CalendarDays, FolderGit2, Hash, MessageSquare, Sparkles, Users, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Search" };
 
 // Before anything is typed: a box, words that find real work, and the three places to browse.
 const TRY = ["Robot", "Rocket", "Circuit board", "Drone", "Bridge", "Python"];
-const LOOK = [["/explore", "Explore", "What people are building, by field."], ["/communities", "Groups", "Clubs and teams that sign each other’s work."], ["/opportunities", "Openings", "Roles and programs that fit what you made."]] as const;
+const LOOK = [["/explore", "Explore", "What people are building, by field."], ["/communities", "Groups", "Clubs and teams that sign each other’s work."], ["/opportunities", "Opportunities", "Roles and programs that fit what you made."]] as const;
 
 // Full results for the search bar: up to 20 people and 20 communities, people and clubs that share
 // your interests first. Connect, follow and join straight from here.
@@ -64,7 +64,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
       )}
       {!total && (
         <div className="mt-6">
-          <EmptyState icon={<Search className="size-6" />} title="Nothing matches that yet" body="Try a name, a field like Aerospace, a topic like robotics, or part of a club's or project's name." action={<Link href="/network?tab=suggested" className="text-sm underline underline-offset-4">See people in your fields</Link>} />
+          <EmptyState title="Nothing matches that yet" body="Try a name, a field like Aerospace, a topic like robotics, or part of a club's or project's name." action={<Link href="/network?tab=suggested" className="text-sm underline underline-offset-4">See people in your fields</Link>} />
         </div>
       )}
 

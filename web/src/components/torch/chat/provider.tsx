@@ -31,10 +31,6 @@ function useTorchState() {
   const show = useCallback((c: { id: string; messages: SavedMsg[] }) => { reset(); adopt(c); }, [reset, adopt]);
   const openChat = async (id: string) => { if (id !== chat.chatId) reset(); return open(id); };
 
-  // A company's brief is about someone else's work: what's said over it stays with it.
-  const brief = hereOf(path)?.kind === "brief" ? path : "", last = useRef(brief);
-  useEffect(() => { if (last.current && last.current !== brief) startOver(); last.current = brief; }, [brief, startOver]);
-
   // A card on the page asked Torch something, or the Torch button on a phone: it opens right here.
   const now = useRef({ ask: chat.ask, openChat, path });
   useEffect(() => { now.current = { ask: chat.ask, openChat, path }; });

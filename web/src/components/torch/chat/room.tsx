@@ -1,4 +1,5 @@
 "use client";
+import { Flame } from "@/components/light/flame";
 import { ChevronDown, SquarePen } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -53,7 +54,7 @@ export function TorchRoom({ me, move, facts, chats, initial, q, preset, drafts, 
     spent(); setHint("");
     // Something they made: it's saved as a project first, and Torch asks about it.
     if (!how && ((files.length && !(me.torch && talking && pictures)) || (!files.length && !asks && !talking && (logging || me.fresh || move.step === "show")) || (!me.torch && !ASKS.test(text)))) { setLogging(false); return flows.addWork(text, files, me.torch, facts.field); }
-    if (!me.torch) { chat.add({ role: "user", content: text }, { role: "assistant", content: "I can't answer questions here yet, because I'm not connected to Claude. I can still save your work and help you get it signed." }); return ""; }
+    if (!me.torch) { chat.add({ role: "user", content: text }, { role: "assistant", content: "I can't answer questions here yet, because I'm not connected to Claude. I can still save your work and help you get it verified." }); return ""; }
     if (files.length) { const got = await chat.up.add(files); if (!got.length) return "Those didn't upload. Try again."; void chat.ask(text || "Here's a picture of it.", { talk: true, media: [...chat.up.media, ...got], shots: shotsOf(files) }); return ""; }
     void chat.ask(text, { talk: true, preset: how });
     return "";
@@ -120,7 +121,7 @@ export function TorchRoom({ me, move, facts, chats, initial, q, preset, drafts, 
       </>}
       {empty ? (
         <div className="tr-open">
-          {!logging && (did.length > 0 || news.length > 0) ? <Board first={me.first} did={did} news={news} facts={facts} /> : <Ember size={64} mood={t.working ? "thinking" : "idle"} label="Torch, your agent" />}
+          {!logging && (did.length > 0 || news.length > 0) ? <Board first={me.first} did={did} news={news} facts={facts} /> : <Flame size={136} busy={t.working} label="Torch, your agent" />}
           <Opening quiet={!logging && (did.length > 0 || news.length > 0)} move={logging ? { step: "show" } : move} first={me.first} facts={facts} onWay={(eg) => { setHint(eg); setGive((g) => ({ text: "", n: g.n + 1 })); }}
             onStart={(text) => setGive((g) => ({ text, n: g.n + 1 }))} />
           {!logging && !!chats.length && <div className="tr-recent"><p id="torch-recent">Carry on with</p><ul aria-labelledby="torch-recent">{chats.slice(0, 3).map((c) => <li key={c.id}><button type="button" onClick={() => void t.openChat(c.id)}>{c.title || "A conversation"}</button></li>)}</ul></div>}
@@ -145,7 +146,7 @@ function useNext(move: Move, facts: SignFacts) {
       case "talk": return { say: m.title, body: m.body, chips: [{ label: m.go, href: m.href }] };
       case "resume": return { say: `We stopped partway through ${m.title}. Want to pick it up?`, body: "Everything you said is saved.", chips: [{ label: "Pick it up", go: () => void flows.startTalk({ id: "", title: m.title }, { id: m.id }) }] };
       case "explain": return { say: "Let's talk through your work.", body: `Three questions about “${m.project.title}” and why you did it that way. You get a card you can send.`, chips: [{ label: "Ask me", go: () => void flows.startTalk(m.project, { field: m.field }) }] };
-      case "sign": return { say: m.session.step === "ask" ? `Who saw “${m.session.milestone.title}” happen?` : `Did someone see ${m.session.project.title} work?`, body: "Their name on it is what makes other people believe it.", chips: [{ label: "Get it signed", go: () => flows.startSign(m.session, facts) }] };
+      case "sign": return { say: m.session.step === "ask" ? `Who saw “${m.session.milestone.title}” happen?` : `Did someone see ${m.session.project.title} work?`, body: "Their name on it is what makes other people believe it.", chips: [{ label: "Get it verified", go: () => flows.startSign(m.session, facts) }] };
       case "aim": return { say: "Where do you want this to take you?", body: "I'll line your work up with it. Only you see this.", chips: choose };
       case "opening": return { say: `${m.org} needs what you've had signed.`, body: `“${m.result}” shows ${m.need}${m.more ? ` and ${m.more} more they ask for` : ""}. I wrote the note. You read it and decide.`, chips: [{ label: "Read the note", href: `/opportunities#role-${m.roleId}` }] };
       case "plan": return { say: `You're aiming for ${m.goal}. Want me to find who's asking for work like yours?`, chips: [{ label: "Find them", href: "/opportunities" }] };
@@ -174,7 +175,7 @@ function Board({ first, did, news, facts }: { first: string; did: Did[]; news: N
   const live = news.filter((x) => x.kind === "intro").length;
   return (
     <div className="tw">
-      <div className="tw-top"><h2>{did.length ? `${first}, I went over ${did.length === 1 ? did[0].title : `${did.length} of your projects`}.` : live ? `${first}, there's news on your introductions.` : `${first}, I found who'd want to see your work.`}</h2>
+      <div className="tw-top"><Flame size={112} className="tw-flame" /><h2>{did.length ? `${first}, I went over ${did.length === 1 ? did[0].title : `${did.length} of your projects`}.` : live ? `${first}, there's news on your introductions.` : `${first}, I found who'd want to see your work.`}</h2>
         <p>{[left ? `${left} ${left === 1 ? "thing" : "things"} to check` : "", live ? `${live} ${live === 1 ? "introduction" : "introductions"} moving` : ""].filter(Boolean).join(", ") || "Nothing needs you right now"}. Nothing goes out until you say so.</p></div>
       {did.length + news.length > 1 && <div className="tw-row" role="group" aria-label="What Torch did">
         {news.map((x) => <Link key={x.id} href={x.href}><i>{x.pic && <Image src={x.pic} alt="" fill unoptimized sizes="5rem" />}</i><span><b>{x.title}</b><em>{x.says}</em></span></Link>)}

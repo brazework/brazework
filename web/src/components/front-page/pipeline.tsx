@@ -3,7 +3,7 @@
 const BEFORE = [["build", 9], ["test", 25], ["ship", 6]] as const, AFTER = [["build", 2], ["test", 2], ["ship", 2]] as const;
 
 function Run({ when, total, steps }: { when: string; total: string; steps: readonly (readonly [string, number])[] }) {
-  return <div className="pl-run"><p><span>{when}</span><b>{total}</b></p><div className="pl-bar" aria-hidden="true">{steps.map(([s, m]) => <i key={s} data-step={s} style={{ width: `${(m / 40) * 100}%` }}>{m > 5 ? s : ""}</i>)}</div></div>;
+  return <div className="pl-run"><p><span>{when}</span><b>{total}</b></p><div className="pl-bar" aria-hidden="true">{steps.map(([s, m]) => <i key={s} data-step={s} style={{ width: `${(m / 40) * 100}%` }}>{m > 8 ? s : ""}</i>)}</div></div>;
 }
 
 export function Pipeline() {

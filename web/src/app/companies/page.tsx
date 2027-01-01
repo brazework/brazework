@@ -4,14 +4,13 @@ import Link from "next/link";
 import { CompanyOpening } from "@/components/front/page-opening";
 import { Cta } from "@/components/front/cta";
 import { CardPanel } from "@/components/front/panels";
-import { SampleBrief } from "@/components/front/report";
 import { Questions } from "@/components/home/quiet";
 import { Section } from "@/components/home/section";
 import { BwSite } from "@/components/home/site";
 import { HIRE } from "@/lib/pricing";
 
 // /companies: the front door for companies (2027-01-01). One need walked from two sentences to a hire (page-opening.tsx), then
-// the two other ways in, a real problem and a brief, what the builder gets, and the questions companies ask.
+// the other way in, a practice problem, what the builder gets, and the questions companies ask.
 // Every person and company here is made up, and the page says so. Job seekers have /engineers.
 
 export const metadata: Metadata = {
@@ -27,11 +26,11 @@ const GETS = [
 ];
 
 const FAQ: [string, React.ReactNode][] = [
-  ["How do you pick the three people?", (introductionsOn() ? "" : `${NOT_YET.companies} `) + "Torch, our AI agent, reads the signed work of builders who asked to be found and looks for what you said you need. It shows three at a time, those whose signed work shows more of it first, and you can open everyone who fits. You see the work and the role of whoever signed it. The name comes when that person says yes to you. Torch suggests. People decide."],
-  ["What does a signature mean?", "It’s one person’s word that they saw the work, with their name, role and the kind of email they signed from. Open the evidence and judge it yourself."],
+  ["How do you pick the three people?", (introductionsOn() ? "" : `${NOT_YET.companies} `) + "Torch, our AI agent, reads the verified work of builders who asked to be found and looks for what you said you need. It shows three at a time, those whose work shows more of it first, and you can open everyone who fits. You see the work, what backs it up and the role of whoever confirmed it. The name comes when that person says yes to you. Torch suggests. People decide."],
+  ["What does verified mean?", "The evidence is attached, and someone who was there confirmed it, with their name, role and the kind of email they used. The page shows anything that isn’t backed up. Open it and judge it yourself."],
   ["What does it cost?", <>{!introductionsOn() && `${NOT_YET.companies} `}Meeting people is free. You pay {HIRE.line} when you hire one, and we agree the amount in writing before your first introduction. Hire nobody, pay nothing. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
-  ["What if nobody fits yet?", "We’ll say so. The record is new and grows one signature at a time, so some needs will wait. Post a problem meanwhile, or send a brief to a candidate you already have."],
-  ["What if someone used AI to build it?", "Good. Build with AI, and be able to explain it. Your engineer gets one page on what to ask, and hears how they answer."],
+  ["What if nobody fits yet?", "We’ll say so. Brazework is new, so some needs will wait. Post a practice problem meanwhile."],
+  ["What if someone used AI to build it?", "Good. Build with AI, and be able to explain it. You see the work and what backs it up, and hear the rest from them."],
   ["Who owns what a builder makes for our problem?", "They do, all of it. A free problem is practice: one you’ve already solved or made up, and you agree not to use the answers. If you want work you can use, pay for it."],
 ];
 
@@ -45,13 +44,9 @@ export default function CompaniesPage() {
           <ol className="co-prob">
             <li><small>You post</small><b>Get our service to start in under two seconds</b><p>What happened, what it should do, and how you’ll know it works. Your first open problem is free.</p></li>
             <li><small>A builder ships</small><b>Start-up is down from 9 seconds to 1.6</b><p>A few hours, their own way. They send you the pull request, and keep what they made.</p></li>
-            <li data-signed><small>Your engineer signs</small><b>“Five cold starts in a row, all under two seconds.”</b><p>Ana Reyes, platform lead. Now it’s on the builder’s record, with your company’s name.</p></li>
+            <li data-signed><small>Your engineer confirms it</small><b>“Five cold starts in a row, all under two seconds.”</b><p>Ana Reyes, platform lead. Now it’s on the builder’s record, with your company’s name.</p></li>
           </ol>
           <p className="mt-6 text-center text-[max(13px,0.875rem)] text-[var(--bw-muted)]">Example problem, builder and signer.</p>
-        </Section>
-
-        <Section id="brief" hid="brief-h" title="Already have a candidate? Send a brief." lead="They show Torch something they built, and your engineer gets this page before the call. Three are free, then $250 covers the whole role.">
-          <SampleBrief />
         </Section>
 
         <section id="candidates" aria-labelledby="candidates-h" className="bw-paper bw-paper-2 py-20 md:py-28">

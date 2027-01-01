@@ -2,6 +2,7 @@ import { BW_FONTS } from "@/components/home/fonts";
 import { Pilot } from "@/components/front-page/pilot";
 import { Finale } from "@/components/front-page/finale";
 import { Opening } from "@/components/front-page/opening";
+import { OpeningsScene } from "@/components/front-page/openings";
 import { KindsScene } from "@/components/front-page/kinds-scene";
 import { SawScene } from "@/components/front-page/saw-scene";
 import { BuilderStory, CompanyStory } from "@/components/front-page/story";
@@ -13,29 +14,31 @@ import { ProductHuntWelcome } from "@/components/launch/product-hunt-welcome";
 import { ThemeChrome } from "@/components/theme-chrome";
 import { Ground } from "@/components/front-page/ground";
 import "@/components/front-page/front-page.css";
+import "@/components/front/night.css";
 
-// The homepage, as one journey (2026-12-31 night: the whole engine, not only the brief). It opens on the pain and one piece
-// of work growing (opening.tsx): built with Torch, signed, asked about, introduced. Then why a signature
-// counts (saw-scene.tsx); each door told all the way through, builders
-// then companies, where the brief is one chapter (story.tsx); Torch (torch.tsx); any kind of work, on real open projects
-// (kinds-scene.tsx); who it's for, the questions, bringing a club or team, and the box to start (finale.tsx).
+// The homepage, as one journey (2027-01-01: building and opportunities lead; a signature and Torch are why they work; hiring
+// is one part). It opens on one piece of work growing (opening.tsx); three builders, and what their work opened up
+// (openings.tsx); why a signature counts (saw-scene.tsx); a builder's way through (story.tsx); Torch (torch.tsx); any kind of
+// work, on real open projects (kinds-scene.tsx); the company's side (story.tsx); who it's for, the questions, bringing a club
+// or team, and the box to start (finale.tsx).
 // The page always scrolls freely (BRA-118): the scenes follow the scroll and never hold it.
 
 export default function Landing() {
   return (
     <div id="site-top" className={`front bw ${BW_FONTS} flex min-h-dvh flex-col`}>
-      <Ground />
+      <Ground front />
       <LegacyLinks />
       <HomeNav home />
       <ThemeChrome landing />
       <main>
         <ProductHuntWelcome place="landing" />
         <Opening />
+        <OpeningsScene />
         <SawScene />
         <BuilderStory />
-        <CompanyStory />
         <Torch />
         <KindsScene />
+        <CompanyStory />
         <People />
         <Faq />
         <Pilot />

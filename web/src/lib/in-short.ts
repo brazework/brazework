@@ -11,6 +11,8 @@ const end = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const sentences = (s: string) => s.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z0-9“"])/).filter(Boolean);
 
+/** Two lines that say the same thing. */
+export const same = (a: string, b: string) => plain(a) === plain(b);
 /** The write-up without a first sentence that only repeats the title. */
 export function withoutTitle(title: string, words: string): string {
   const all = sentences(words);

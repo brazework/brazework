@@ -1,3 +1,4 @@
+import { companyHome } from "@/app/(company)/employers/roles/company";
 import "@/components/app/ground.css";
 import { ThemeChrome } from "@/components/theme-chrome";
 import { ReportDialog } from "@/components/report/report-dialog";
@@ -72,8 +73,8 @@ async function SignedInShell() {
   type OrgRef = { name: string; verification_status: string };
   const orgRow = ((og.data ?? []) as unknown as { organizations: OrgRef | OrgRef[] | null }[])[0]?.organizations;
   const org = Array.isArray(orgRow) ? orgRow[0] : orgRow;
-  // It opens on interviews where they're on, as the company menu does; on its page otherwise.
-  const company = org ? { name: org.name, home: torch && org.verification_status === "verified" ? "/employers/roles" : "/org" } : null;
+  // It opens where the company menu does; on its page otherwise.
+  const company = org ? { name: org.name, home: torch && org.verification_status === "verified" ? await companyHome() : "/org" } : null;
   type ClubRef = { id: string; name: string; logo_path?: string | null; cover_path?: string | null };
   const myClubs = ((cl.data ?? []) as unknown as { communities: ClubRef | ClubRef[] | null }[])
     .flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []))

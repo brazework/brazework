@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { KIND_IDS, type BriefInput, type BriefQuestion } from "./brief";
 import { PROMPT_VERSION, type Evidence, type Finding, type Question, type Spot, type Turn } from "./rules";
 
 // Torch's prompts (Linear BRA-161), versioned with PROMPT_VERSION and kept in one file so a change shows
@@ -165,43 +164,6 @@ Shape: {"answers":[{"question":1,"claim":"...","explained":true,"also":"","evide
     return all.map((a) => ({ kind: a.explained ? "finding" as const : "doubt" as const, claim: a.explained ? cardLine(a.claim) : a.claim, evidence: a.evidence, turns: a.turns, question: a.question }))
       // What they explained on the way to a question they missed goes on the card too, once they've answered one.
       .concat(all.some((a) => a.explained) ? all.filter((a) => !a.explained && a.also.trim().length >= 15 && !a.also.trim().split(/(?<=[.!?])\s+/).every((x) => SILENT.test(x))).map((a) => ({ kind: "finding" as const, claim: cardLine(a.also.trim()), evidence: a.evidence, turns: a.turns, question: a.question, also: true as const })) : []);
-  },
-};
-
-export const REPORTER = {
-  agent: "reporter" as const,
-  system: `${RULES}
-Task: an engineer at the company is about to interview this person, live. They may work in a different field and have two minutes to prepare. Write the two questions that would tell them most about whether this person did the work, using what was said to Torch.
-Start with what was left unclear. If everything was explained, go one level deeper on the parts that mattered most. Typed answers can be prepared, so ask for what is easy to say if you were there and hard to make up: what they saw, what came first, what surprised them, what they'd check, what would happen if something changed.
-For each question:
-- "ask": the question, in words the engineer can say out loud. One or two short sentences. It must make sense to someone who hasn't read the interview, and must not repeat a question Torch asked.
-- "why": one sentence: what the person said or left out that makes this worth asking.
-- "good": what a strong answer sounds like for this work, in plain words an engineer from another field can recognise. Concrete, not "they explain clearly".
-- "worry": what a weak answer sounds like. Describe the answer, never the person.
-- "deeper": one thing to say after they answer. It changes one real condition of this work and asks what happens, like "Now it's slow, not down. What changes?" A prepared answer doesn't cover it; someone who did the work can think it through. One or two short sentences, never a repeat of "ask".
-- "show": one thing to ask to see on the call: a photo, a graph, a screen, or a sketch they draw there and then. If the work was described, not uploaded, only ask for a sketch with the private parts left out. Never ask for confidential files.
-- "kind": problem (what went wrong), measure (how they know), choice (why this way), steps (how it was done) or change (what if something changed). Use two different kinds.
-- "about": the number of Torch's question it follows up, 1 to 3.
-People may use any tool to write their answers, and that isn't a fault. Never guess or say whether an answer was written by AI.
-"good" and "worry" are things to listen for, not facts about what happened. Never state something about the work that isn't in the evidence or the answers.
-Each of "why", "good", "worry", "deeper" and "show" is under 200 characters.
-Shape: {"questions":[{"ask":"...","why":"...","good":"...","worry":"...","deeper":"...","show":"...","kind":"problem","about":3}]}`,
-  format: {
-    type: "json_schema" as const,
-    schema: {
-      type: "object", additionalProperties: false, required: ["questions"],
-      properties: { questions: { type: "array", items: {
-        type: "object", additionalProperties: false, required: ["ask", "why", "good", "worry", "deeper", "show", "kind", "about"],
-        properties: { ask: { type: "string" }, why: { type: "string" }, good: { type: "string" }, worry: { type: "string" }, deeper: { type: "string" }, show: { type: "string" }, kind: { type: "string", enum: KIND_IDS }, about: { type: "integer" } },
-      } } },
-    },
-  },
-  user: (b: BriefInput) =>
-    `${b.field ? `Field: ${b.field}\n` : ""}${b.described ? "This work is confidential: described, not uploaded.\n" : ""}Skills the role needs: ${b.skills.map(fence).join(", ") || "none named"}\n${EVALUATOR.user(b.evidence, b.turns)}\nWhat was explained:\n${b.answers.map((a, i) => `Question ${i + 1} (${fence(a.topic)}): ${a.clear === null ? "not judged" : a.clear ? "explained" : "unclear"}. ${fence(a.line)}`).join("\n")}`,
-  parse(raw: string): BriefQuestion[] | null {
-    const line = z.string().trim().min(10).max(320);
-    const v = z.object({ questions: z.array(z.object({ ask: line, why: line, good: line, worry: line, deeper: line, show: line, kind: z.enum(KIND_IDS as [string, ...string[]]), about: z.number().int().min(1).max(3) })).length(2) }).safeParse(json(raw));
-    return v.success ? (v.data.questions as BriefQuestion[]) : null;
   },
 };
 

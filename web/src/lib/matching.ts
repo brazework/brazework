@@ -89,7 +89,7 @@ export function matchesFor(need: Pick<Need, "needs" | "reading">, people: Person
   return people.map((person): Match => {
     const s = saved.get(person.uid), ids = new Set(person.results.map((r) => r.id));
     return { person, reasons: s && s.length === need.needs.length && s.every((r, i) => r.need === need.needs[i] && (!r.result || ids.has(r.result))) ? s : byWords(need.needs, person.results) };
-  }).filter((m) => shows(m) > 0 || m.person.ask).sort((a, b) => first(b) - first(a) || shows(b) - shows(a));
+  }).filter((m) => shows(m) > 0 || m.person.ask).sort((a, b) => first(b) - first(a) || shows(b) - shows(a) || a.reasons.findIndex((r) => r.result) - b.reasons.findIndex((r) => r.result));
 }
 export const firstNote = (company: string, m: Match) => {
   const r = m.reasons.find((x) => x.result), hit = m.person.results.find((x) => x.id === r?.result);

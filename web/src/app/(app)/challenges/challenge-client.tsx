@@ -155,7 +155,7 @@ export function CreateChallengeForm({ orgId }: { orgId: string }) {
       <Field label="The problem, in a line"><input id="challenge-title" name="title" maxLength={120} className={inputCls} required placeholder="Get our service to start in under two seconds" /></Field>
       <Field label="The details" hint="What happens now, what it should do instead, and how you'll know it works. Keep it to a few hours. Leave out anything private."><textarea id="challenge-brief" name="brief" rows={6} maxLength={4000} className={`${inputCls} min-h-36`} required /></Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Prize" optional hint="Free without one. A prize needs a sponsorship."><input id="challenge-prize" name="prize" maxLength={200} className={inputCls} placeholder="$1,000 + interviews" value={prize} onChange={(e) => setPrize(e.target.value)} /></Field>
+        <Field label="Prize" optional hint="Free without one. A prize needs a sponsorship."><input id="challenge-prize" name="prize" maxLength={200} className={inputCls} placeholder="$500 + interviews" value={prize} onChange={(e) => setPrize(e.target.value)} /></Field>
         <Field label="Topic" optional><select name="topic" className={inputCls} defaultValue=""><option value="">Any</option>{ALL_TOPICS.map((t) => <option key={t}>{t}</option>)}</select></Field>
         <Field label="Deadline"><input id="challenge-deadline" name="deadline" type="datetime-local" className={inputCls} required /></Field>
       </div>

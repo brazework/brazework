@@ -25,7 +25,7 @@ export async function registerOrgInterest(_: OrgInterestState, form: FormData): 
   if (isBot(form) && parsed.success) return { ok: true, message: "", contact: parsed.data.contact.split(" ")[0], name: parsed.data.name };
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form." };
   const { type, name, contact, email, role } = parsed.data;
-  if (FREE_MAIL.includes(email.split("@")[1] ?? "")) return { ok: false, message: "Please use your work or university email, not a personal address." };
+  if (FREE_MAIL.includes(email.split("@")[1] ?? "")) return { ok: false, message: "Please use your club or work email, not a personal address." };
 
   const supabase = await createClient();
   const { error } = await supabase

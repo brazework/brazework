@@ -2,7 +2,7 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui";
-import { Ember } from "@/components/ember/ember";
+import { Flame } from "@/components/light/flame";
 import { reportError } from "@/lib/sentry";
 
 // A section that failed to load (redesign 2026-11): the error stays inside the page, under the
@@ -22,7 +22,7 @@ export default function SectionError({ error, reset }: { error: Error & { digest
   }, [error]);
   return (
     <div role="alert" className="mx-auto mt-6 flex max-w-xl flex-col items-start gap-4 rounded-xl border border-line bg-surface p-6 sm:flex-row sm:items-center">
-      <Ember size={52} mood="sleepy" />
+      <Flame size={112} />
       <div className="min-w-0 flex-1">
         <h1 className="font-semibold">This part didn&apos;t load.</h1>
         <p className="mt-1 text-sm text-muted">Nothing you saved is lost. Try again, or open another section from the sidebar.</p>

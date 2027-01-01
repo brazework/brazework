@@ -13,6 +13,7 @@ import { oauthMessage, type ProviderId } from "@/lib/oauth";
 import { ProviderButtons } from "./provider-buttons";
 import { readWayIn, rememberWayIn, type WayIn } from "@/lib/signup-path";
 import { goalFromCookie, readGoalCookie } from "@/lib/way";
+import { whoJustSigned } from "@/lib/signer-ease";
 import { useWay } from "@/components/auth/way-panel";
 
 function ErrorLine({ message }: { message: string }) {
@@ -199,11 +200,12 @@ const noSubscribe = () => () => {};
 
 // `way`: someone hiring (?as=hiring) signs up with a work email and sets up their company next. `card`: a
 // candidate keeping the card from a company's interview.
-export function SignupForm({ invite, clubName, providers = [], oauth, build, card, way = "person" }: { card?: { title: string; email: string; company: string }; way?: WayIn; invite?: string; clubName?: string; providers?: ProviderId[]; oauth?: string; build?: string } = {}) {
+export function SignupForm({ invite, clubName, providers = [], oauth, build, card, way = "person", signer = false }: { /** They just signed someone's work, so their address is already here. */ signer?: boolean; card?: { title: string; email: string; company: string }; way?: WayIn; invite?: string; clubName?: string; providers?: ProviderId[]; oauth?: string; build?: string } = {}) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, { message: "" });
   // The way in survives the confirmation email (lib/signup-path.ts).
   useEffect(() => { rememberWayIn(way); }, [way]);
   const hiring = way === "hiring";
+  const signed = useSyncExternalStore(noSubscribe, whoJustSigned, () => ""), mine = signer ? signed : "";
   const goal = useMyGoal(!hiring && !card);
   useWay(goal ? { wake: 0.24, goal } : null);
   return (
@@ -211,7 +213,7 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build, car
       <SignupSteps at="account" path={hiring ? "hiring" : "build"} />
       <div>
         <h1 className="text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">{card ? "Keep your card" : hiring ? "Set up your company" : "Create your account"}</h1>
-        <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">{card ? "Make a free account and it will be there, ready to send to the next company." : hiring ? "Start with your own account. Then name your company and send your first candidate a link." : "Free, and it takes a minute. Then add the first thing you built."}</p>
+        <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">{card ? "Make a free account and it will be there, ready to send to the next company." : hiring ? "Start with your own account. Then name your company and say what you need." : "Free, and it takes a minute. Then add the first thing you built."}</p>
       </div>
       {invite && <input type="hidden" name="invite" value={invite} />}
       {clubName && <p className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-sm">You&apos;re joining <strong className="font-medium">{clubName}</strong>. Create your account and you&apos;ll land in the club once you&apos;re set up.</p>}
@@ -230,13 +232,13 @@ export function SignupForm({ invite, clubName, providers = [], oauth, build, car
       {oauthMessage(oauth) && <Notice tone="danger">{oauthMessage(oauth)}</Notice>}
       {!hiring && <ProviderButtons providers={providers} from="signup" invite={invite} />}
       <Field label={hiring ? "Work email" : "Email"} hint={card ? "Where your invite came. A different one works too." : hiring ? "Your company address is how we verify your company. No paperwork." : "Use a personal, work, or school email."}>
-        <input name="email" type="email" autoComplete="email" defaultValue={card?.email} className={inputCls} required />
+        <input key={mine} name="email" type="email" autoComplete="email" defaultValue={card?.email ?? mine} className={inputCls} required />
       </Field>
       <Field label="Password" hint="At least 8 characters. Longer, with a mix of letters and numbers, is stronger."><PasswordInput name="password" autoComplete="new-password" meter /></Field>
       <ErrorLine message={state.message} />
       <Button type="submit" size="lg" disabled={pending}>{pending && <Loader2 className="size-4 animate-spin" />} {pending ? "Creating your account…" : "Create account"}</Button>
       <p className="text-xs text-faint">Next: a confirmation email, then {hiring ? "your name and your company" : "a minute about you and your work"}. By creating an account you agree to the <Link href="/terms" prefetch={false} className="underline hover:text-text">Terms</Link>. <Link href="/privacy" prefetch={false} className="underline hover:text-text">How we handle your data</Link></p>
-      <p className="text-sm text-muted">Already have an account? <Link href={card ? "/login?next=/work/receipts/keep" : hiring ? "/login?next=/employers/roles" : "/login"} className="text-accent underline underline-offset-4">Log in</Link></p>
+      <p className="text-sm text-muted">Already have an account? <Link href={card ? "/login?next=/work/receipts/keep" : hiring ? "/login?next=/employers/torch" : "/login"} className="text-accent underline underline-offset-4">Log in</Link></p>
       {!card && !invite && <p className="-mt-3 text-sm text-muted">{hiring ? <>Here for your own work? <Link href="/signup" className="text-accent hover:underline">Create a personal account</Link></> : <>Hiring? <Link href="/signup?as=hiring" className="text-accent hover:underline">Set up your company</Link></>}</p>}
     </form>
   );

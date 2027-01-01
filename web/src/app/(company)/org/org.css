@@ -8,3 +8,4 @@
 .cp-one .btn-ink { display: inline-flex; align-items: center; min-height: 2.85rem; padding-inline: 1.4rem; border-radius: 99px; font-weight: 580; } .cp-one ul { display: grid; gap: 0.25rem; }
 .cp-one li a { display: block; padding: 0.9rem 1rem; border-radius: 1.1rem; } .cp-one li a:hover { background: var(--hover); } .cp-one li :is(b, span) { display: block; } .cp-one li b { font-weight: 600; } .cp-one li span { margin-top: 0.15rem; font-size: max(13px, 0.9062rem); line-height: 1.45; color: var(--text-2); }
 @media (max-width: 48rem) { .cp-one { grid-template-columns: minmax(0, 1fr); } .cp-one ul { margin-inline: -1rem; } }
+.cp .cp-say { position: absolute; top: 1.4rem; left: 1.5rem; right: 1.5rem; font-size: 1.75rem; font-weight: 600; line-height: 1.12; letter-spacing: -0.035em; text-wrap: balance; }

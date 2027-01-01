@@ -5,6 +5,7 @@ import { splitProof } from "@/lib/proof-media";
 import { ExternalLink, FileCheck2 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { same } from "@/lib/in-short";
 import { StageTop } from "@/components/torch/stage/top";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
@@ -48,7 +49,7 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
     const why = !v ? "This link isn't valid." : v.state === "expired" ? "This link has expired." : v.state === "vouched" ? "You've already signed this. Thank you." : v.state === "declined" ? "You declined this one." : "This ask was closed.";
     return (
       <>
-        <StageTop title={why}><p className="ts-p">If they still need a signature, they can send you a new link from Brazework.</p></StageTop>
+        <StageTop title={why}><p className="ts-p">If they still need a signature, they can send you a new link from Brazework.</p>{v?.state === "vouched" && <p className="ts-p"><Link href="/signed">See what you&apos;ve signed</Link> or <Link href="/signup?ref=signer">start your own record</Link>.</p>}</StageTop>
         {more.length > 0 && <div className="mx-auto max-w-2xl"><MoreAsks token={token} asks={more} domain={domain} /></div>}
       </>
     );
@@ -60,7 +61,7 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
   return (
     <>
     <div className="sign-grid">
-      <StageTop title={v.title} top={<p className="ts-who">{v.project || "Something they made"}</p>}>
+      <StageTop title={v.title} top={same(v.project ?? "", v.title) ? undefined : <p className="ts-who">{v.project || "Something they made"}</p>}>
       {v.class
         ? <p className="ts-p"><b>{v.member || "A student"}</b> asked you, as the professor of {v.class}, to sign the result of their class project. Sign it if you saw it.</p>
         : v.relationship === "sponsor"
@@ -82,7 +83,7 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
         <p className="ts-fine">It takes {SIGN_TIME}. No account needed: this link is how we know it&apos;s you.</p>
       </StageTop>
       <section aria-label="Your answer" className="ts-sheet">
-        <AnswerForm token={token} domain={domain} email={v.email} />
+        <AnswerForm token={token} domain={domain} email={v.email} member={v.member} work={v.title} />
       </section>
     </div>
     {more.length > 0 && <div className="mx-auto max-w-2xl"><MoreAsks token={token} asks={more} domain={domain} /></div>}

@@ -23,10 +23,11 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
   return (
     <BwSite>
       <main className="px-page">
+        <div className="nt">
         <div className="px-top">
           <div className="px-say">
-            <h1>Torch works for you.</h1>
-            <p>Torch keeps your record up to date while you build: it writes up what you shipped, drafts the ask to the person who saw it, and gathers it for your next review. Plus gives it {EMBER_DAILY_LIMIT.plus} jobs a day in place of {EMBER_DAILY_LIMIT.free}.</p>
+            <h1>Torch keeps your record up to date.</h1>
+            <p>You keep building. It writes up what you shipped, drafts the ask to someone who can confirm it, and gathers it for your next review. Plus gives it {EMBER_DAILY_LIMIT.plus} jobs a day in place of {EMBER_DAILY_LIMIT.free}.</p>
           </div>
           <div id="get" className="px-buy">
             <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
@@ -34,6 +35,7 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
             </Suspense>
           </div>
           <Shows />
+        </div>
         </div>
         <div aria-hidden="true" className="h-20 sm:h-28" />
         <Cta title="Nobody pays to be found." body="Your record, every signature and every introduction are free. Plus is Torch doing more on your record, and introductions wait while you have it.">

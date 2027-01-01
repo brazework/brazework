@@ -45,7 +45,7 @@ export function buildVouchEmail(p: VouchEmailInput) {
     `It takes ${SIGN_TIME}: check the evidence, then sign it or decline. No account needed.`, "",
     `See it and sign: ${p.link}`, "",
     "The link works once and expires in 14 days. If you don't know them, ignore this email and nothing happens.", "",
-    "Brazework is where people keep a record of what they build, signed by people who saw it.",
+    "Brazework is where people in STEM build real work, get it verified, and get the opportunities it earns.",
   ].join("\n");
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">
 <p>Hi,</p>

@@ -29,6 +29,7 @@ import { resultIn } from "@/lib/add-work";
 import { buildLog, lastActivity, liveStatus, type BuildEvent } from "@/lib/build-log";
 import { AboutBuild, BuildLogTimeline } from "./build-log-view";
 import { DeleteProject, MakePublic, TeamList } from "./team";
+import { WhereNext } from "./where-next";
 import { WhoSaw } from "./who-saw";
 import { withoutTitle } from "@/lib/in-short";
 import { EditProject } from "@/app/(app)/u/[id]/profile-client";
@@ -205,7 +206,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const cover = gallery.find((m) => m.type === "image");
   const owner = p.profiles;
   const ownerName = `${owner?.first_name ?? ""} ${owner?.last_name ?? ""}`.trim() || "Brazework member";
-  const ask = `Tell me about the project "${p.title}" by ${ownerName} on Brazework: what it is in plain words, what's impressive about it, and three good questions to ask the builder.`;
+  const ask = `Tell me about the project "${p.title}" by ${ownerName} on Brazework: what it is in plain words, what's impressive about it, and what it shows they can do.`;
 
   // The live build log (FIX-92): momentum over 12 weeks, where it stands now, one timeline, and the
   // 30-second version for someone hiring (lib/build-log.ts).
@@ -224,11 +225,13 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const made = madeWith({ repos: repos.map((r) => ({ ...r, events: repos.length === 1 ? events.length : 0 })), files: fileRows, link, specs, tools, photos: gallery.filter((m) => m.type === "image").length });
   // Just made, by its owner: nothing logged, signed or planned. One thing to do, and room to keep building; the rest comes as it fills.
   const bare = own && !milestones.length && !log.length && !noteRows?.length && !drafts.length && !progress.length;
+  // Started from an opening or a plan, with nothing made yet: the plan leads, and who saw it comes once there's something to see.
+  const planning = own && !milestones.length && !log.length && !fileRows.length && (noteRows ?? []).some((n) => n.kind === "plan" && n.state === "open");
   const pic = gallery.some((m) => m.type === "image") || fileRows.some((x) => x.path && /\.(jpe?g|png|webp)$/i.test(x.name)) ? look : null;
   // Once asked, the same card says so and stays put until it is signed.
   const young = own && !log.length && milestones.length < 2, asked = young && milestones[0]?.status === "pending" && !milestones[0].community_id;
   const proofLink = [link, ...events.map((e) => e.url ?? ""), p.summary.match(/https:\/\/\S+/)?.[0] ?? ""].find((u) => /^https:\/\/\S+$/.test(u)) ?? "";
-  const whoSaw = own && f.vouches && (asked || next?.kind === "first_milestone")
+  const whoSaw = own && !planning && f.vouches && (asked || next?.kind === "first_milestone")
     ? <WhoSaw waiting={asked} photo={pic?.kind === "image"} link={proofLink} projectId={p.id} line={(found || (withoutTitle(p.title, p.summary) || p.title).split(/\n|(?<=[.!?])\s/)[0].replace(/[.\s]+$/, "")).slice(0, 120)} name={saw} professional={p.profiles?.account_type === "professional"} more={<AddMilestone {...milestoneForm} label="A club, a link or later" />} /> : null;
   const about = <AboutBuild link="" specs={[]} tools={made.length ? [] : tools} uses={uses} details={details.details} />;
   // Torch's read of the project sits in the main column at full width (the side column made it a tall, narrow strip, 2026-12-31).
@@ -264,9 +267,10 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
         {/* The build as they left it, for the people building it, then what happened since, waiting for its owner's yes. */}
         {builder && f.buildWorkspace && <Workspace project={p.id} title={p.title} owner={own} now={now} last={posts.find((x) => x.body?.trim()) ? { text: posts.find((x) => x.body?.trim())!.body, at: Date.parse(posts.find((x) => x.body?.trim())!.created_at) } : null} start={(noteRows ?? []) as BuildNote[]} />}
         {progress.length > 0 && <div id="drafts" className="flex scroll-mt-24 flex-col gap-4">{progress.map((d) => <ProgressCard key={d.id} draft={d} isPrivate={p.private} photos={Object.fromEntries(files.flatMap((x) => (x.src && kindOfFile(x.name) === "image" ? [[x.id, x.src]] : [])))} />)}</div>}
-        {!bare && !asked && torchRead}
+        {own && verified.length > 0 && f.opportunities && <Suspense fallback={null}><WhereNext signed={verified.map((m) => m.id)} now={now} /></Suspense>}
+        {!bare && !asked && !planning && torchRead}
         {/* Next: the one most useful step for whoever builds it (lib/next-step.ts). */}
-        {whoSaw ? !young && whoSaw : next && !(next.kind === "ask_sign" && !asker && !next.toward) && <ProjectNext step={next} add={addMilestone} found={found} message={asker ? { id: asker.uid, name: `${asker.first_name} ${asker.last_name ? `${asker.last_name[0]}.` : ""}`.trim() } : null} shared={next.kind === "share_signed" && !!milestones.find((m) => m.id === next.milestoneId)?.shared_at} />}
+        {planning ? null : whoSaw ? !young && whoSaw : next && !(next.kind === "ask_sign" && !asker && !next.toward) && <ProjectNext step={next} add={addMilestone} found={found} message={asker ? { id: asker.uid, name: `${asker.first_name} ${asker.last_name ? `${asker.last_name[0]}.` : ""}`.trim() } : null} shared={next.kind === "share_signed" && !!milestones.find((m) => m.id === next.milestoneId)?.shared_at} />}
 
         {/* Their own merged pull requests from the last 90 days, one tap from the record (lib/recent-work-pick.ts). */}
         {recent.length > 0 && <RecentWork projectId={p.id} items={recent} />}
@@ -354,7 +358,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
         )}
         {!own && <Link href={`/copilot?q=${encodeURIComponent(ask)}`} className="glass-card flex items-center gap-3 rounded-3xl p-4 transition">
           <Ember size={36} />
-          <span className="min-w-0"><span className="block text-sm font-medium">Ask Torch about this project</span><span className="block text-xs text-muted">What it is, what&apos;s impressive, what to ask.</span></span>
+          <span className="min-w-0"><span className="block text-sm font-medium">Ask Torch about this project</span><span className="block text-xs text-muted">What it is, and what it shows they can do.</span></span>
         </Link>}
         {(more.data ?? []).length > 0 && (
           <Panel>

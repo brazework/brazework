@@ -47,7 +47,7 @@ test("there is no report until a result is recorded", () => {
   assert.equal(reportFrom({ ...base, status: "started", result: null, questions: null, answers: null }), null);
 });
 
-test("a report pairs each question with its answer and Torch's note, and keeps the follow-ups", () => {
+test("a report pairs each question with its answer and Torch's note, and suggests no questions", () => {
   const r = reportFrom(base)!;
   assert.equal(r.report.applicant, "ava@example.com");
   assert.equal(r.report.checkedOn, "Dec 8, 2026");
@@ -57,7 +57,7 @@ test("a report pairs each question with its answer and Torch's note, and keeps t
   assert.equal(r.report.questions[1].answer, "Polling missed ticks at top speed.");
   assert.deepEqual(r.report.authorship, { theirs: 9, total: 10, from: "2026-01-05", to: "2026-03-01", proven: false });
   assert.equal(r.report.vouch, null);
-  assert.deepEqual(r.followUps, ["What gear ratio did you pick?"]);
+  assert.ok(!("followUps" in r), "questions kept on an old report aren't shown");
   assert.equal(r.repoUrl, "https://github.com/demo/rover");
   assert.equal(r.report.project.name, "Rover");
 });
@@ -68,7 +68,6 @@ test("a sparse report still renders, and a link that isn't a GitHub project is n
   assert.equal(r.report.project.name, "Their project");
   assert.deepEqual(r.report.questions, [{ q: "Why?", answer: "", matches: null, note: "" }]);
   assert.equal(r.report.authorship.proven, false);
-  assert.deepEqual(r.followUps, []);
   assert.equal(repoName("https://github.com/demo/rover"), "demo/rover");
   assert.equal(shortDate("nope"), "");
   assert.equal(shortDate("2026-12-08T23:30:00Z", false), "Dec 8");

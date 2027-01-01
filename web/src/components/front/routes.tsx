@@ -5,9 +5,9 @@ import { Seal } from "@/components/home/braid";
 // send (/work/receipts), and a company's search of signed work (/talent).
 // Challenges, hackathons and sponsorships for everyone aren't open yet, and the line under it says so.
 const ROUTES = [
-  { title: "A company invites you", body: "You applied for a job or an internship. Their link lets you show one piece of work, so the interview is about that." },
+  { title: "A company invites you", body: "You applied for a job or an internship. Their link lets you show one piece of work, so you talk about that." },
   { title: "You send your card", body: "You found something you want. Send the card to any company, and turn the link off whenever you like." },
-  { title: "A company finds you", body: "Ask someone who saw the work to sign it, and choose to show it. Companies search signed work, and can message you about it." },
+  { title: "A company finds you", body: "Get the work verified, and choose to be found. Torch tells you when it fits what a company needs." },
 ];
 
 export function Routes() {
@@ -25,7 +25,7 @@ export function Routes() {
         </svg>
         <ol className="routes-to">{ROUTES.map((r) => <li key={r.title}><h3>{r.title}</h3><p>{r.body}</p></li>)}</ol>
       </figure>
-      <p className="mx-auto mt-8 max-w-[42rem] text-center text-[14px] leading-relaxed text-pretty text-[var(--bw-muted)]">Example card. We&rsquo;re starting with jobs and internships. Challenges, hackathons and sponsorships open to everyone next.</p>
+      <p className="mx-auto mt-8 max-w-[42rem] text-center text-[14px] leading-relaxed text-pretty text-[var(--bw-muted)]">Example card. Internships, labs, competitions, open source and jobs are all under Opportunities once you&rsquo;re in.</p>
     </>
   );
 }

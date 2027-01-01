@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 import { BrandMark } from "@/components/brand-mark";
-import { PAIN } from "@/lib/product";
+import { HEADLINE } from "@/lib/product";
 
-export const alt = `${PAIN} Brazework: the signed record of what people actually built.`;
+export const alt = `Brazework. ${HEADLINE}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -26,8 +26,8 @@ export default function OpengraphImage() {
           Brazework
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -3, lineHeight: 1.1 }}>{PAIN}</div>
-          <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -3, lineHeight: 1.15, color: "#e8946a" }}>The signed record of what people actually built.</div>
+          <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -3, lineHeight: 1.1 }}>Build real work. Get it verified.</div>
+          <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -3, lineHeight: 1.15, color: "#e8946a" }}>Get the opportunities it earns.</div>
         </div>
         <div style={{ display: "flex", fontSize: 30, color: "#a1a1aa" }}>brazework.com</div>
       </div>

@@ -186,7 +186,7 @@ function MoveButtons({ done, help, torch }: { done: boolean; help: string; torch
     <>
       <div className="mt-6 flex flex-wrap items-center gap-2">
         {done ? (
-          <><Link href={`/copilot?q=${encodeURIComponent("I finished this week's work. Help me log it and get it signed.")}`} className={ink}>Log it and get it signed</Link><button type="button" disabled={pending} onClick={() => mark(false)} className={quiet}>Not done yet</button></>
+          <><Link href={`/copilot?q=${encodeURIComponent("I finished this week's work. Help me log it and get it verified.")}`} className={ink}>Log it and get it verified</Link><button type="button" disabled={pending} onClick={() => mark(false)} className={quiet}>Not done yet</button></>
         ) : (
           <>{torch && <Link href={`/copilot?q=${encodeURIComponent(help)}`} className={ink}>Start it with Torch</Link>}<button type="button" disabled={pending} onClick={() => mark(true)} className={quiet}><Check className="size-4" aria-hidden="true" /> I did it</button></>
         )}

@@ -3,7 +3,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { loadVerify } from "@/lib/verify-load";
 import { signerLine, stateLine } from "@/lib/verify-public";
 
-export const alt = "Work signed on Brazework by someone who saw it";
+export const alt = "Verified work on Brazework";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -13,7 +13,7 @@ export default async function VerifyImage({ params }: { params: Promise<{ id: st
   const v = await loadVerify((await params).id);
   const ok = v?.state === "valid";
   const tone = ok ? { bg: "#e7f4ea", fg: "#15803d" } : { bg: "#fbeaea", fg: "#b42318" };
-  const title = v ? (v.title.length > 80 ? `${v.title.slice(0, 79)}…` : v.title) : "Your work, signed by the people who saw it.";
+  const title = v ? (v.title.length > 80 ? `${v.title.slice(0, 79)}…` : v.title) : "Build real work. Get it verified.";
   const fs = title.length > 50 ? 64 : 78;
   const who = v ? `${v.member.first} ${v.member.last}`.trim() : "";
   return new ImageResponse(

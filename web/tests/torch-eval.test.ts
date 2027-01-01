@@ -192,7 +192,7 @@ test("private info: code, links and keys block; part numbers warn", () => {
 });
 
 import { EVALUATOR, INTERVIEWER, PLANNER, READER, json } from "../src/lib/torch/prompts";
-import { buildInviteEmail, buildReceiptShareEmail } from "../src/lib/torch/copy";
+import { buildReceiptShareEmail } from "../src/lib/torch/copy";
 
 test("Claude's replies are checked: bad shapes and made-up evidence fall back to the rules", () => {
   const ev: Evidence[] = [{ label: "E1", artifact_id: "a1", kind: "decision", location: "x", summary: "We chose steel." }];
@@ -207,11 +207,7 @@ test("Claude's replies are checked: bad shapes and made-up evidence fall back to
   assert.equal(EVALUATOR.parse(JSON.stringify({ findings: [{ kind: "verdict", claim: "x", evidence: [], turns: [] }] }), 3), null);
 });
 
-test("the emails name who asked and what for, and say the person stays in control", () => {
-  const inv = buildInviteEmail({ company: "Acme <Robotics>", role: "Test Engineer", link: "https://x.test/check/abc" });
-  assert.match(inv.subject, /Acme <Robotics> would like to hear about your work for Test Engineer/);
-  assert.match(inv.html, /Acme &lt;Robotics&gt;/);
-  assert.match(inv.text, /14 days/);
+test("the email sharing a card says the person stays in control", () => {
   const sh = buildReceiptShareEmail({ from: "Sam", title: "Billing migration", link: "https://x.test/receipt/t" });
   assert.match(sh.text, /turn this link off/);
 });

@@ -105,7 +105,7 @@ export function MakePublic({ projectId }: { projectId: string }) {
   );
 }
 
-// In the project's own "⋯" menu (Josh, 2027-01-01: "it doesn't give you an option to delete the project"). It asks first,
+// In the project's own "⋯" menu (2027-01-01). It asks first,
 // says what goes with it, and offers nothing it can't do: there is no undo.
 export function DeleteProject({ projectId, title, signed, isPrivate }: { projectId: string; title: string; signed: number; isPrivate: boolean }) {
   const router = useRouter();

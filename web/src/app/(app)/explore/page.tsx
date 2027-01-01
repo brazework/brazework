@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Explore" };
 export default function ExplorePage() {
   return (
     <div className="ex">
-      <header className="ex-top"><h1>Explore</h1><p>What people are building across science, engineering and medicine. Signed by the people who saw it.</p></header>
+      <header className="ex-top"><h1>Explore</h1><p>What people in STEM are building, with what backs it up.</p></header>
       <Suspense fallback={<Skeleton className="h-[30rem] rounded-2xl" />}><Body /></Suspense>
     </div>
   );

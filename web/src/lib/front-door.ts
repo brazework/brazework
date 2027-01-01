@@ -1,4 +1,6 @@
 import { TOPICS } from "@/lib/forge";
+import { kindsOf } from "@/lib/outside";
+import { fieldOfKind, topicsOfKinds } from "@/lib/work-kinds";
 
 // The front door (landing → sign-up → first run). A visitor types what they're building on the
 // landing page; that line rides into sign-up in the link, is kept in this browser (like the goal,
@@ -25,10 +27,11 @@ export function signupHref(goal: string, build: string): string {
   return s ? `/signup?${s}` : "/signup";
 }
 
-/** Onboarding: a field starts with its first three interests picked (three are needed to continue),
- *  until the member changes one themselves. */
-export function starterInterests(field: string): string[] {
-  return [...(TOPICS.find((t) => t.name === field)?.topics ?? [])].slice(0, 3);
+/** Onboarding: a field starts with three interests picked (three are needed to continue), the ones nearest what they said
+ *  they do or made (`about`) first, until the member changes one themselves. */
+export function starterInterests(field: string, about = ""): string[] {
+  const all: readonly string[] = TOPICS.find((t) => t.name === field)?.topics ?? [], near = topicsOfKinds(kindsOf(about)).filter((t) => all.includes(t));
+  return [...new Set([...near, ...all])].slice(0, 3);
 }
 
 // Build-first onboarding: the field is guessed from the line they typed, so the first screen is one
@@ -63,7 +66,8 @@ export function guessField(text: string): string | null {
     const s = words.reduce((n, w) => n + (new RegExp(`(^|[^a-z0-9])${escapeRe(w)}s?([^a-z0-9]|$)`).test(t) ? 1 : 0), 0);
     if (s > score) { best = field; score = s; }
   }
-  return best;
+  // Nothing by name: the kind of work it is, read the same way openings are ("Cut our Postgres failover" is software).
+  return best ?? fieldOfKind(kindsOf(text)[0]);
 }
 
 /** The line under a new member's name, until they write their own: "Engineering student". */

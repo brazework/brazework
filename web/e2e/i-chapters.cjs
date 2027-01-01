@@ -58,7 +58,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await cara.getByRole("button", { name: "Ask me", exact: true }).click();
     await cara.getByText("What problem were you solving here, and what did you do?").waitFor({ timeout: 30000 });
     await cara.getByRole("button", { name: "Skip the questions" }).click();
-    await cara.getByRole("button", { name: "Get it signed" }).first().click();
+    await cara.getByRole("button", { name: "Get it verified" }).first().click();
     await cara.getByLabel("What happened", { exact: true }).fill("Fan mounted and the tunnel runs");
     await cara.keyboard.press("Enter");
     await cara.getByLabel("A link that shows it", { exact: true }).fill("https://github.com/cara/wind-tunnel/pull/1");

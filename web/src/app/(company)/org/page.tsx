@@ -53,28 +53,36 @@ async function Org() {
   const upcoming = events.filter((e) => !inLog(e, now)).reverse();
   const log = events.filter((e) => inLog(e, now));
   const { workChecks } = await dbFeatures();
-  // Work checks (BRA-133): a verified company's admins send them from /org/checks, beside the brief.
+  // Work checks (BRA-133): a verified company's admins send them from /org/checks.
   const checksOn = workChecks && org.type === "company" && org.verification_status === "verified";
 
   const f = await dbFeatures(), matching = f.matches && org.type === "company" && org.verification_status === "verified";
   const needs = matching ? (((await supabase.rpc("org_needs", { p_org: org.id })).data ?? []) as Need[]).filter((n) => n.state === "open").slice(0, 5) : [];
+  // Roles a company listed before matching: what people sent to them is still here to read.
+  const roles = f.opportunities && f.torchInterviews && f.torchFlow && org.type === "company" && org.verification_status === "verified" ? ((await supabase.rpc("org_roles", { p_org: org.id })).data ?? []) as { id: string; title: string }[] : [];
+  const answered = (await Promise.all(roles.slice(0, 30).map(async (r) => ({ id: r.id, title: r.title, n: ((await supabase.rpc("role_proofs_for", { p_role: r.id })).data ?? []).length })))).filter((r) => r.n);
   const hiring = f.hiringLoop && org.type === "company" && org.verification_status === "verified";
   const [hires, terms] = hiring ? await Promise.all([supabase.rpc("org_hires", { p_org: org.id }), supabase.rpc("org_hire_terms", { p_org: org.id })]).then(([h, t]) => [(h.data ?? []) as Hire[], (t.data as HireTerms[] | null)?.[0]] as const) : [[] as Hire[], undefined] as const;
   return (
     <>
       <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{checksOn && <Link href="/org/checks" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><ClipboardCheck className="size-4" /> Work checks</Link>}<EventEditor orgId={org.id} /></>} />
-      {/* One thing to do (2027-01-01): say what you need. Posting a problem and sending a brief sit beside it. */}
+      {/* One thing to do (2027-01-01): say what you need. Posting a problem sits beside it. */}
       {org.type === "company" && (
         <section aria-labelledby="one" className="cp-one">
           <div>
             <h2 id="one">Tell us what you need. Meet three people who’ve built something like it.</h2>
-            <p>Someone who saw each piece of work signed it. Meeting people is free. You pay {HIRE.line} when you hire.</p>
+            <p>Every piece of work shows what backs it up. Meeting people is free. You pay {HIRE.line} when you hire.</p>
             <Link href={matching ? "/employers/matches" : "/book?kind=talent"} className="btn-ink">{matching ? "Meet people" : "Talk to us"}</Link>
           </div>
           <ul>
             <li><Link href="/challenges/new"><b>Post a practice problem</b><span>One you’ve already solved. See how builders do it, and sign what works.</span></Link></li>
-            <li><Link href="/employers/roles"><b>Send a brief</b><span>Already have a candidate? Get one page before the call.</span></Link></li>
           </ul>
+        </section>
+      )}
+      {answered.length > 0 && (
+        <section aria-labelledby="sent" className="mt-8">
+          <h2 id="sent" className="text-[1.25rem] font-semibold tracking-[-0.02em]">Signed work sent to your roles</h2>
+          <ul className="mt-3 grid gap-2">{answered.map((r) => <li key={r.id}><Link href={`/employers/roles/${r.id}`} className="flex items-baseline justify-between gap-4 rounded-xl border border-line px-5 py-4 transition hover:bg-hover"><b className="font-medium">{r.title}</b><span className="shrink-0 text-sm text-muted">{r.n} {r.n === 1 ? "person" : "people"}</span></Link></li>)}</ul>
         </section>
       )}
       {hires.length > 0 && (
@@ -89,7 +97,8 @@ async function Org() {
           {needs.map((n) => { const like = openProjectsOn() ? workLike([n.title, n.working_on, ...n.needs].join(" "), n.field) : undefined; return (
             <li key={n.id}><Link href={`/employers/matches?n=${n.id}`} data-plain={like ? undefined : ""}>
               {like && <Image src={like.photos[0].src} alt="" fill unoptimized sizes="(min-width: 60rem) 24rem, 100vw" style={{ objectPosition: like.focus }} />}
-              <span className="glass-over"><b>{n.title}</b><em>{n.yes ? `${n.yes} said yes to talking` : n.asked ? `${n.asked} asked` : "Nobody asked yet"}</em></span>
+              {!like && <strong className="cp-say">{n.title}</strong>}
+              <span className="glass-over">{like && <b>{n.title}</b>}<em>{n.yes ? `${n.yes} said yes to talking` : n.asked ? `${n.asked} asked` : "Nobody asked yet"}</em></span>
               {like && <small className="glass-over">Work like this: {like.name}</small>}
             </Link></li>); })}
           <li><Link href="/employers/matches" className="cp-add"><b>{needs.length ? "Something else" : "Tell Torch what you need"}</b><em>It finds people who have already done it</em></Link></li>

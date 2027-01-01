@@ -37,3 +37,9 @@
 .ya-open summary { display: inline-flex; align-items: center; min-height: 2.6rem; margin-left: 3.5rem; font-weight: 560; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; } .ya-open summary::-webkit-details-marker { display: none; } .ya-open[open] { padding-bottom: 0.75rem; } .ya-open .ya-work { margin-top: 0.4rem; }
 @media (width < 40rem) { .ya-open summary { margin-left: 0; } .ya[data-quiet] .ya-top { flex-wrap: nowrap; } }
 @media (max-width: 40rem) { .ya-top { flex-wrap: wrap; } .ya-top > div { flex-basis: calc(100% - 5rem); } .ya-top > .btn-ink { margin-left: 3.4rem; } }
+/* It stands on a dark stage in both themes, so the flame is the brightest thing on the page; off, it burns low. */
+.ya.on-dark { --text: #f5f5f7; --text-2: #d5d7dd; --muted: #b3b5bd; --border: rgb(255 255 255 / 0.16); --border-strong: rgb(255 255 255 / 0.36); --surface: #151519; --ok: #8fd6ab; --accent: #fff4ea; --on-accent: #111214; position: relative; isolation: isolate; border-radius: 1.75rem; color: var(--text); background: radial-gradient(26rem 15rem at 4.5rem 7.5rem, rgb(196 92 40 / 0.34), transparent 72%), linear-gradient(170deg, #16171a, #08080a); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 40px 70px -36px rgb(48 20 6 / 0.75); }
+.ya-top { align-items: center; } .ya-flame { margin: -1.6rem -0.4rem -0.5rem -0.9rem; transition: opacity 0.8s, filter 0.8s; } .ya:not([data-on]) .ya-flame { opacity: 0.62; } .ya-top h2 { font-size: 1.5rem; font-weight: 520; letter-spacing: -0.03em; }
+.ya [aria-checked="true"] { background: #d27740; } .ya [aria-checked="false"] { background: rgb(255 255 255 / 0.24); } .ya .ya-fine { color: #9a9ca5; }
+@media (width < 40rem) { .ya-flame { width: 76px !important; height: 76px !important; } }
+.ya.on-dark .glass-over { color: #f5f5f7; background: rgb(12 13 16 / 0.84); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2); }

@@ -7,7 +7,7 @@ import { TorchProvider } from "@/components/torch/chat/provider";
 import { CompanyShell } from "./company-nav";
 import { torchCompany } from "./employers/roles/company";
 
-// The company's side: interviews, the cards people send them, finding builders and the company page. The people's app
+// The company's side: Torch, the cards people send them, finding builders and the company page. The people's app
 // (app/(app)) is one tap away under "Your own side". Each page checks who may see it.
 export default function CompanyLayout({ children }: { children: React.ReactNode }) {
   return (

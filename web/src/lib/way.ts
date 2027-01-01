@@ -24,7 +24,7 @@ export const readGoalCookie = () => document.cookie.match(new RegExp(`(?:^|; )${
 
 // What the dark panel beside the forms shows (components/auth/way-panel.tsx). Each step says how awake the brain is
 // and, once there's a goal or a build, puts it there. One small store, because the panel and the form are apart.
-export type Way = { wake: number; goal?: PickedGoal | null; say?: "goal"; build?: { text: string; hasProof: boolean } };
+export type Way = { wake: number; goal?: PickedGoal | null; say?: "goal" | "hiring"; build?: { text: string; hasProof: boolean } };
 let now: Way | null = null;
 const heard = new Set<() => void>();
 export const way = {

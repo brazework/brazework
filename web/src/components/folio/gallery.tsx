@@ -8,7 +8,7 @@ import { Seam } from "@/components/app/seam";
 import { WorkLook } from "@/components/app/work-look";
 import { LostFile } from "@/components/work/lost-file";
 import { WorkCover } from "@/components/work/cover";
-import { inShort, sentences, withoutTitle, worthAsking } from "@/lib/in-short";
+import { inShort, same, sentences, withoutTitle, worthAsking } from "@/lib/in-short";
 import { LOG_OPEN } from "@/lib/log-box";
 import type { Arranged } from "@/lib/portfolio";
 import { savePortfolio } from "@/lib/portfolio-actions";
@@ -23,7 +23,7 @@ import "./gallery.css";
 export type Piece = Build & { takes: Take[]; moments: Moment[]; /** What it shows, by name. */ does: string[]; /** The owner's own: what's open that it fits. */ fits?: { title: string; by: string; url: string }[]; /** Checked with GitHub: theirs, and it landed. Never called signed. */ backed?: { id: string; title: string; url: string; what: string; approved: string }[] };
 const log = (detail: { project?: string; files?: File[] }) => window.dispatchEvent(new CustomEvent(LOG_OPEN, { cancelable: true, detail }));
 /** What to say under the name of work with no photo: their own next sentence, or the result it had. */
-const lineOf = (p: Piece) => (sentences(withoutTitle(p.title, p.summary)).find((x) => !x.toLowerCase().includes(p.title.toLowerCase())) ?? p.signed[0]?.title ?? "").slice(0, 170);
+const lineOf = (p: Piece) => (sentences(withoutTitle(p.title, p.summary)).find((x) => !x.toLowerCase().includes(p.title.toLowerCase())) ?? p.signed.find((r) => !same(r.title, p.title))?.title ?? "").slice(0, 170);
 /** How wide each piece after the first sits, out of twelve: rows lean one way, then the other, and always fill. */
 const spans = (n: number): number[] => { const out: number[] = []; let left = n, turn = 0; while (left > 0) { const row = left === 1 ? [12] : left === 3 ? [4, 4, 4] : left === 2 || left === 4 || turn % 2 === 0 ? (turn % 4 === 0 ? [7, 5] : [5, 7]) : [4, 4, 4]; out.push(...row); left -= row.length; turn++; } return out; };
 
@@ -71,7 +71,7 @@ function Tile({ p, size, own, gone, move, dragging, first, last, onOpen, onDrag,
   const state = p.backed?.length ? "Backed by GitHub" : p.hidden ? "Only you can see this" : "";
   const words = <div className={lead && look ? "ga-say glass-over" : "ga-say"}>
     <h3>{p.title}</h3>{line && <p>{line}</p>}
-    {r ? <Seam title={r.title} by={r.by} role={lead ? r.role : ""} href={evidenceHref(r.id)} /> : p.waiting[0] ? <p className="ga-wait"><i aria-hidden="true" /><span><b>{p.waiting[0].title}</b>Waiting for a signature</span></p> : state && <em>{state}</em>}
+    {r ? <Seam title={same(r.title, p.title) ? "" : r.title} by={r.by} role={lead ? r.role : ""} href={evidenceHref(r.id)} /> : p.waiting[0] ? <p className="ga-wait"><i aria-hidden="true" /><span>{!same(p.waiting[0].title, p.title) && <b>{p.waiting[0].title}</b>}Waiting for a signature</span></p> : state && <em>{state}</em>}
     {p.signed.length > 1 && <em data-ok="">{p.signed.length - 1} more signed</em>}
   </div>;
   return (

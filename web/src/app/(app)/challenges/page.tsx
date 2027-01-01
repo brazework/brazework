@@ -29,7 +29,7 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
     return (
       <>
         <PageHeader title="Challenges" />
-        <EmptyState title="Challenges aren't switched on yet" body="Real competitions you can enter now are in Openings." action={<Link href="/opportunities?kind=Competition" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">See competitions</Link>} />
+        <EmptyState title="Challenges aren't switched on yet" body="Real competitions you can enter now are in Opportunities." action={<Link href="/opportunities?kind=Competition" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">See competitions</Link>} />
       </>
     );
   }
@@ -93,9 +93,8 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
       </div>
       {!list.length && (
         <EmptyState
-          icon={<Trophy className="size-5" />}
           title={tab === "open" ? "No open challenges right now" : tab === "past" ? "No past challenges yet" : canPost ? "You haven't posted a challenge" : "You haven't entered a challenge"}
-          body={canPost ? "Post a problem your team has already solved. Your first open one is free." : "Companies post these, and none is open today. Real competitions you can enter now are in Openings."}
+          body={canPost ? "Post a problem your team has already solved. Your first open one is free." : "Companies post these, and none is open today. Real competitions you can enter now are in Opportunities."}
           action={canPost ? <Link href="/challenges/new" className="text-sm font-medium underline">Post a challenge</Link> : <Link href="/opportunities?kind=Competition" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">See competitions</Link>}
         />
       )}

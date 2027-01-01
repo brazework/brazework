@@ -1,17 +1,19 @@
 "use client";
 
 import { ArrowRight, Briefcase, Check, GraduationCap, Loader2 } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { GoalAsk } from "@/components/auth/goal-start";
 import { useWay } from "@/components/auth/way-panel";
 import { SignupSteps } from "@/components/signup-steps";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cn } from "@/lib/forge";
+import { signerLine } from "@/lib/signer-ease";
 import { submitWithoutReset } from "@/lib/submit";
 import type { WayIn } from "@/lib/signup-path";
 import type { PickedGoal } from "@/lib/way";
 import { finishSignup, type FinishState } from "./actions";
 
+const noSubscribe = () => () => {};
 const CHOICES = [
   { id: "student", label: "Student", hint: "Coursework, research, clubs, or personal projects.", icon: GraduationCap },
   { id: "professional", label: "Professional", hint: "Work, freelance, or independent projects.", icon: Briefcase },
@@ -22,8 +24,10 @@ export function FinishSignupForm({ email, provider, firstName, lastName, way = "
   // Someone hiring is a working account, so they aren't asked which.
   const hiring = way === "hiring";
   const [type, setType] = useState<(typeof CHOICES)[number]["id"] | "">(hiring ? "professional" : "");
+  // They signed someone's work from this device: the name they signed with is already here.
+  const kept = useSyncExternalStore(noSubscribe, () => signerLine(email), () => ""), [keptFirst = "", keptLast = ""] = kept.split("|");
   const [goal, setGoal] = useState<PickedGoal | null>(picked);
-  useWay({ wake: 0.45, goal });
+  useWay({ wake: hiring ? 0 : 0.45, goal, say: hiring ? "hiring" : undefined });
 
   return (
     <div className="flex flex-col gap-6">
@@ -57,8 +61,8 @@ export function FinishSignupForm({ email, provider, firstName, lastName, way = "
           ))}
         </fieldset>}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="First name"><input name="firstName" autoComplete="given-name" maxLength={80} required defaultValue={firstName} className={inputCls} /></Field>
-          <Field label="Last name"><input name="lastName" autoComplete="family-name" maxLength={80} required defaultValue={lastName} className={inputCls} /></Field>
+          <Field label="First name"><input key={kept} name="firstName" autoComplete="given-name" maxLength={80} required defaultValue={firstName || keptFirst} className={inputCls} /></Field>
+          <Field label="Last name"><input key={kept} name="lastName" autoComplete="family-name" maxLength={80} required defaultValue={lastName || keptLast} className={inputCls} /></Field>
         </div>
         {hiring && <p className="-mt-2 text-sm text-muted">This is the name candidates see.</p>}
         {!hiring && <GoalAsk goal={goal} onGoal={setGoal} />}

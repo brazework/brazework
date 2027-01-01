@@ -19,7 +19,7 @@ import { Matches, NewNeed } from "./matches";
 import "./matches.css";
 
 // Company matching (supabase/matches.sql): the company says what it's working on, and sees people whose signed work fits,
-// with the result that shows each need. It asks to talk; the person decides. Then Torch's questions, and the brief.
+// with the result that shows each need. It asks to talk; the person decides.
 export const metadata: Metadata = { title: "Meet people", robots: { index: false, follow: false } };
 
 export default function MatchesPage({ searchParams }: PageProps<"/employers/matches">) {
@@ -37,16 +37,9 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
   const open = needs.filter((n) => n.state === "open"), want = (await searchParams).n;
   if (!open.length) return <>{top}<NewNeed first /></>;
   const need = open.find((n) => n.id === want) ?? open[0];
-  const [{ data: pool }, torch, { data: desk }, { data: said }] = await Promise.all([db.rpc("match_pool", { p_need: need.id }), copilotEnabled(), db.rpc("org_desk", { p_org: company.id }), db.rpc("org_hire_terms", { p_org: company.id })]);
+  const [{ data: pool }, torch, { data: said }] = await Promise.all([db.rpc("match_pool", { p_need: need.id }), copilotEnabled(), db.rpc("org_hire_terms", { p_org: company.id })]);
   const terms = (said as HireTerms[] | null)?.[0];
   const people = (pool ?? []) as Person[];
-  // Who already has Torch's questions, so they aren't offered twice: the brief's page, by person.
-  const sent: Record<string, { id: string; ready: boolean }> = {};
-  for (const p of people.filter((x) => x.ask?.state === "yes")) {
-    const { data: email } = await db.rpc("match_email", { p_need: need.id, p_uid: p.ask!.uid });
-    const i = ((desk ?? []) as { id: string; email: string; status: string; has_brief: boolean }[]).find((d) => d.email === String(email ?? "").toLowerCase() && d.status !== "expired");
-    if (i) sent[p.uid] = { id: i.id, ready: i.has_brief };
-  }
   // What Torch is carrying for this company: people who put themselves forward, and introductions that need a time or an answer.
   const live = (await dbFeatures()).intros ? inOrder(await markSamples(db, ((await db.rpc("my_intros")).data ?? []) as Intro[]), requestTime()).filter((l) => l.i.side === "company" && !["done", "wait_answer", "wait_times"].includes(l.move)) : [];
   const list = matchesFor(need, people);
@@ -55,14 +48,13 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
   const intros = live.length > 0 && <section id="intros" aria-label="Introductions" className="ins mt-intros">{live.map((l) => <IntroCard key={l.i.id} i={l.i} move={l.move} pic={pics[l.i.results[0]?.id ?? ""]?.[0]} />)}</section>;
   return (
     <>
-      {top}
       {!want && intros}
       <div className="mt-cols">
         <nav aria-label="What you're working on" className="mt-side">
           <ul>{open.map((n) => <li key={n.id}><Link href={`/employers/matches?n=${n.id}`} scroll={false} aria-current={n.id === need.id ? "page" : undefined}><b>{n.title}</b><span>{n.yes ? `${n.yes} said yes` : n.asked ? `${n.asked} asked` : "Nobody asked yet"}</span></Link></li>)}</ul>
-          <NewNeed />
+          <NewNeed /><Link href="/talent" className="mt-find"><Search aria-hidden="true" /> Search everyone</Link>
         </nav>
-        <Matches key={need.id} terms={terms && !terms.agreed_at ? terms : undefined} waiting={live.some((l) => l.move === "answer")} need={need} list={list} pics={pics} like={openProjectsOn() ? workLike([need.title, need.working_on, ...need.needs].join(" "), need.field) : undefined} company={company.name} sent={sent} found={people.length} read={torch && people.length > 0 && need.fingerprint !== readingPrint(need.needs, people)} />
+        <Matches key={need.id} terms={terms && !terms.agreed_at ? terms : undefined} waiting={live.some((l) => l.move === "answer")} need={need} list={list} pics={pics} like={openProjectsOn() ? workLike([need.title, need.working_on, ...need.needs].join(" "), need.field) : undefined} company={company.name} found={people.length} read={torch && people.length > 0 && need.fingerprint !== readingPrint(need.needs, people)} />
       </div>
       {want && intros}
     </>

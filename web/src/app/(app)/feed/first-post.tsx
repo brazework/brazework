@@ -18,7 +18,7 @@ export function FirstPost({ first, last, avatar, alone }: { first: string; last:
         <b>{over ? "Let go" : alone ? "Be the first to show something" : "Show something you made"}</b>
         <span>A photo, a video or a 3D part. A fix counts. So does a first try that broke.</span>
       </button>
-      <p className="fp-sign">Build, sign, show, get asked. Someone who saw it can put their name on it.</p>
+      <p className="fp-sign">Build it, get it verified, and see where it can take you.</p>
     </section>
   );
 }

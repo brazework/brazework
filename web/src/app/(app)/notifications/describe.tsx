@@ -75,7 +75,7 @@ export function describe(items: N[]) {
     case "match_yes": if (!n.actor_first) return { icon: MessageSquare, href: "/messages", text: <><strong className="font-medium text-text">{n.community_name}</strong> said yes to talking with you</>, quote: n.snippet, cta: "Open the chat" };
       return { icon: MessageSquare, href: "/employers/matches", text: <><strong className="font-medium text-text">{`${n.actor_first ?? ""} ${n.actor_last ?? ""}`.trim() || "Someone"}</strong> said yes to talking about {n.community_name}</>, cta: "See the match" };
     case "intro_answered": return { icon: MessageSquare, href: "/opportunities#show", text: <>{n.snippet || "Someone"} at <strong className="font-medium text-text">{n.community_name}</strong> opened your work and wants to talk</>, cta: "Read it" };
-    case "record_asked": return { icon: MessageSquare, href: "/profile#brain", text: <>Someone asked your record something it couldn&apos;t answer yet</>, quote: n.snippet, cta: "Get it signed" };
+    case "record_asked": return { icon: MessageSquare, href: "/profile#brain", text: <>Someone asked your record something it couldn&apos;t answer yet</>, quote: n.snippet, cta: "Get it verified" };
     // A kind this page no longer shows (Brazework Courses' class_announcement, assignment_posted and
     // grade_released, cut in BRA-12) stays in the table until it ages out; skip it instead of failing.
     default: return null;

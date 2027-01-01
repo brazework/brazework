@@ -8,7 +8,7 @@
 // 3. The applicant's side (its page is BRA-132) is simulated with the service-role functions: open,
 //    start (a project and three questions), submit, and Torch's result.
 // 4. The list shows the result; the report opens with the result and three reasons first, each answer
-//    marked, Torch's follow-ups and the project, reads in under 2 minutes, isn't indexed, and prints alone.
+//    marked, and the project, with no suggested questions, reads in under 2 minutes, isn't indexed, and prints alone.
 // 5. Nobody else opens it: Ben (not an admin) gets the 404 for the report and the Checks page. An open
 //    check can be withdrawn.
 const crypto = require("crypto"), fs = require("fs"), { execSync } = require("child_process");
@@ -127,8 +127,8 @@ const sendAsCara = (email, role) => last(psql(`begin; set local role authenticat
       for (const h of ["Is the work theirs?", "Who saw them do it", "Can they explain it?", "Warning signs"]) await r.getByRole("heading", { name: h }).waitFor();
       await r.getByText("Wrote 87% of the commits (212 of 244), Oct 2025 to Mar 2026.").waitFor();
       if ((await r.getByText("Matches the code").count()) !== 2 || (await r.getByText("Thin", { exact: true }).count()) !== 1) throw new Error("answers aren't marked as matching the code or thin");
-      const ask = page.getByRole("region", { name: "Ask in the interview" });
-      await ask.getByText("Walk me through the timer change.").waitFor();
+      // Old reports still hold suggested questions. No page shows them (2027-01-01).
+      if (await page.getByText("Walk me through the timer change.").count() || await page.getByText("Ask in the interview").count()) throw new Error("the report suggests interview questions");
       if ((await page.getByRole("link", { name: /Open on GitHub/ }).getAttribute("href")) !== `https://github.com/demo/rover-${run}`) throw new Error("the project link is wrong");
       await page.getByRole("button", { name: "Share with my team" }).waitFor();
       const words = (await r.innerText()).split(/\s+/).filter(Boolean).length;

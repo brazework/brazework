@@ -59,7 +59,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
 
   await step("Home starts with work, and nothing says to join a club first", async () => {
     await hydrated(page.locator("#create-box"));
-    await page.getByRole("heading", { name: "People show their work here. The people who saw it sign it." }).waitFor();
+    await page.getByRole("heading", { name: "See what people are building. Show what you built." }).waitFor();
     if (/Join your club/.test(await page.locator("main:visible").innerText())) throw new Error("Home told a professional to join a club first");
     const spot = await page.getByRole("region", { name: "Your first post" }).innerText();
     if (/semester|club/i.test(spot)) throw new Error("the place for a first post talks about a semester or a club: " + spot);
@@ -78,7 +78,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await page.getByRole("button", { name: "Ask me", exact: true }).click();
     await page.getByText("What problem were you solving here, and what did you do?").waitFor({ timeout: 30000 });
     await page.getByRole("button", { name: "Skip the questions" }).click();
-    await page.getByRole("button", { name: "Get it signed" }).first().click();
+    await page.getByRole("button", { name: "Get it verified" }).first().click();
     await page.getByLabel("What happened", { exact: true }).fill("Cell picked its first 100 parts");
     await page.keyboard.press("Enter");
     await page.getByLabel("A link that shows it", { exact: true }).fill("https://github.com/voltline/cell/pull/3");

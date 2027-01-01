@@ -351,7 +351,7 @@ const initial: MilestoneState = { ok: false, message: "" };
 // `startOpen`: the
 // form opens on arrival, from Home's "Ask for a signature" (/ask, BRA-103).
 const noStore = () => () => {};
-export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, startOpen = false, showUnsigned = false, startWith = "", startDetail = "", saw = "", label }: { /** What the button says, where "Add milestone" isn't clear enough. */ label?: string; /** Their own words for a result, already in the title: "Get it signed". */ startWith?: string; startDetail?: string; /** Who they wrote saw it: the form starts on asking them. */ saw?: string; projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; startOpen?: boolean; showUnsigned?: boolean }) {
+export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, startOpen = false, showUnsigned = false, startWith = "", startDetail = "", saw = "", label }: { /** What the button says, where "Add milestone" isn't clear enough. */ label?: string; /** Their own words for a result, already in the title: "Get it verified". */ startWith?: string; startDetail?: string; /** Who they wrote saw it: the form starts on asking them. */ saw?: string; projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; startOpen?: boolean; showUnsigned?: boolean }) {
   // Opened after the page mounts, not on the server: the form's date is the member's own day, which the
   // server (in UTC) doesn't know (BRA-106).
   const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
@@ -363,7 +363,7 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
     <>
       <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-[max(13px,0.875rem)] font-medium transition hover:bg-hover">
         {sent && <Celebrate pieces={16} />}
-        <Flag className="size-4" /> {label ?? (startWith ? "Get it signed" : "Add milestone")}
+        <Flag className="size-4" /> {label ?? (startWith ? "Get it verified" : "Add milestone")}
       </button>
       {shown && <MilestoneDialog startWith={startWith} startDetail={startDetail} saw={saw} projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} showUnsigned={showUnsigned} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
     </>
@@ -437,7 +437,7 @@ function MilestoneDialog({ projectId, projectTitle, clubs, vouches, backing, fie
         <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 id="ms-h" className="text-[1.375rem] leading-tight font-[420] tracking-[-0.03em]">{startWith ? "Get it signed" : "Add a milestone"}</h2>
+              <h2 id="ms-h" className="text-[1.375rem] leading-tight font-[420] tracking-[-0.03em]">{startWith ? "Get it verified" : "Add a milestone"}</h2>
               <p className="mt-1 text-sm text-muted">On <span className="font-medium text-text-2">{projectTitle}</span>. Three short parts. Someone who saw it signs, now or later.</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 shrink-0 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>

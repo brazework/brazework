@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, ExternalLink, MessageCircleQuestion } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,7 +10,7 @@ import { ReportTools } from "../checks-client";
 import { myCompany } from "../company";
 
 // One work check's report (Linear BRA-133): the shared report view (components/check/report.tsx) with a
-// side panel for the interview. Only the company's admins can open it (org_work_check refuses anyone
+// side panel for the project. Only the company's admins can open it (org_work_check refuses anyone
 // else), it is never indexed, and it prints as the report alone (globals.css, [data-print-report]).
 export const metadata: Metadata = { title: "Work check report", robots: { index: false, follow: false } };
 
@@ -54,21 +54,14 @@ async function CheckReport({ params }: { params: PageProps<"/org/checks/[id]">["
     );
   }
 
-  const { report, followUps, repoUrl } = done;
+  const { report, repoUrl } = done;
   return (
     <div data-print-report>
       {/* The report carries its own heading (the applicant and the role), so the page adds only the way back. */}
       <Link href={back.href} className="mt-2 mb-3 inline-flex h-8 items-center gap-1.5 text-sm text-muted transition hover:text-text print:hidden"><ArrowLeft className="size-4" /> {back.label}</Link>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] print:block">
         <WorkCheckReportView report={report} />
-        <aside aria-label="For the interview" className="flex flex-col gap-4 print:mt-6">
-          {followUps.length > 0 && (
-            <section aria-label="Ask in the interview" className="rounded-xl bg-brand-soft p-5 print:border print:border-line">
-              <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold"><MessageCircleQuestion className="size-4" aria-hidden="true" /> Ask in the interview</h2>
-              <p className="mt-1.5 text-sm text-text-2">Torch&apos;s follow-ups, aimed at the thinnest answer:</p>
-              <ul className="mt-2.5 flex list-disc flex-col gap-2 pl-5 text-sm leading-snug">{followUps.map((f) => <li key={f}>{f}</li>)}</ul>
-            </section>
-          )}
+        <aside aria-label="The project" className="flex flex-col gap-4 print:mt-6">
           <Panel className="text-sm">
             <h2 className="text-[max(12px,0.8125rem)] font-medium text-muted">The project</h2>
             <p className="mt-1.5 font-medium">{report.project.name}</p>

@@ -53,6 +53,8 @@ const TITLE = `Stepped rig ${Date.now() % 100000}`;
       if ((await dialog.getByLabel("Title").inputValue()) !== TITLE) throw new Error("Back lost the title");
       await dialog.getByRole("button", { name: "Next" }).click();
       await dialog.getByRole("button", { name: "Next" }).click();
+      // Each step puts the cursor in its first field on the next frame; typing before that would land there.
+      await page.waitForFunction(() => document.activeElement?.getAttribute("name") === "details");
       await dialog.locator('input[name="link"]').fill("https://example.com/stepped-rig");
       await dialog.getByRole("button", { name: "Add project" }).click();
       await page.getByText(TITLE).first().waitFor({ timeout: 15000 });

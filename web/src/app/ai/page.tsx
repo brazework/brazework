@@ -12,7 +12,7 @@ import { OpenOnHash } from "./open-on-hash";
 
 export const metadata: Metadata = {
   title: "Connect your AI",
-  description: "Connect your AI assistant to Brazework to draft a result from evidence you can access. You review the draft and ask someone who saw the work to sign it.",
+  description: "Connect your AI assistant to Brazework to draft a result from evidence you can access. You review the draft, then get it verified.",
   alternates: { canonical: "/ai" },
 };
 

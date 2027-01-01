@@ -307,7 +307,7 @@ begin
   insert into public.match_settings (uid, findable) values (auth.uid(), coalesce(p_on, false)) on conflict (uid) do update set findable = excluded.findable, updated_at = now();
 end $$;
 
--- Plus or introductions, never both at once (Josh, 2027-01-01: Torch stays paid). Several states treat charging someone for
+-- Plus or introductions, never both at once (2027-01-01: Torch stays paid). Several states treat charging someone for
 -- a service while introducing them to employers as charging a job seeker, so a person on Plus isn't introduced until it ends.
 -- Their switch is kept, so it picks up again by itself. The same test as has_plus() (plus-plans.sql), for anyone.
 create or replace function public.plus_on(p_uid uuid) returns boolean

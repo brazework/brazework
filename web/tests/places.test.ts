@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { MENU_PAGES, PLACES, barTabs, placeFor, placeIdFor, placeTabsFor, sideList, sideRows, waiting } from "@/lib/places";
 
 test("three places, in order, on the same routes as before", () => {
-  assert.deepEqual(PLACES.map((p) => p.label), ["Home", "Portfolio", "Openings"]);
+  assert.deepEqual(PLACES.map((p) => p.label), ["Home", "Portfolio", "Opportunities"]);
   assert.deepEqual(PLACES.map((p) => p.id), ["home", "record", "opportunities"]);
   // Renamed, not moved: every link, bookmark and email keeps working. Clubs is a tab of Opportunities now.
   assert.deepEqual(PLACES.map((p) => p.href), ["/feed", "/profile", "/opportunities"]);
@@ -66,7 +66,7 @@ function tabs(path: string) {
 }
 
 test("schools aren't part of the app: no place, tab or menu page points at one", () => {
-  assert.deepEqual(PLACES.map((p) => p.label), ["Home", "Portfolio", "Openings"]);
+  assert.deepEqual(PLACES.map((p) => p.label), ["Home", "Portfolio", "Opportunities"]);
   assert.ok(![...PLACES.flatMap((p) => [p.href, ...p.tabs.map((x) => x.href)]), ...MENU_PAGES.map((m) => m.href)].some((h) => /school/.test(h)));
   assert.equal(placeIdFor("/c/club1"), "opportunities");
 });
@@ -81,8 +81,8 @@ test("chats and events stay out of sight until they're used, or you're on one", 
 
 test("what's waiting is counted once on the row, and said in words", () => {
   const opps = PLACES.find((p) => p.id === "opportunities")!;
-  assert.deepEqual(waiting(opps, { signing: 1, messages: 2, notifications: 9 }), { count: 3, label: "Openings, 1 to sign, 2 new" });
-  assert.deepEqual(waiting(opps, {}), { count: 0, label: "Openings" });
+  assert.deepEqual(waiting(opps, { signing: 1, messages: 2, notifications: 9 }), { count: 3, label: "Opportunities, 1 to sign, 2 new" });
+  assert.deepEqual(waiting(opps, {}), { count: 0, label: "Opportunities" });
 });
 
 test("the sidebar keeps a row for the places you go often, and shows the rest beneath them while you're there", () => {
@@ -97,6 +97,6 @@ test("the sidebar keeps a row for the places you go often, and shows the rest be
 
 test("the sidebar is five places and a quiet end", () => {
   const { main, quiet } = sideList({ chats: true }, "home/home");
-  assert.deepEqual(main.map((t) => t.label), ["Home", "Explore", "Torch", "Portfolio", "Openings"]);
+  assert.deepEqual(main.map((t) => t.label), ["Home", "Explore", "Torch", "Portfolio", "Opportunities"]);
   assert.deepEqual(quiet.map((t) => t.label), ["Groups", "Chats"]);
 });

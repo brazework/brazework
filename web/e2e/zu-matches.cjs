@@ -32,7 +32,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await go(cara, "/employers/matches");
     await row.getByText("Flight computer passed vibration test").first().waitFor({ timeout: 30000 });
     // The work first: who it is comes with his yes, and the page's own data doesn't carry it either.
-    await row.getByText("You see who they are when they say yes.").waitFor();
+    await row.getByText("Named when they say yes").waitFor();
     if (/Ben Cho/.test(await cara.content())) throw new Error("his name reached the company before his yes");
     const his = psql("select id from auth.users where email = 'ben@forge.test'");
     if ((await cara.content()).includes(his)) throw new Error("the page carries the id of his profile before his yes");
@@ -63,12 +63,17 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await ben.waitForURL(/\/messages\/[^/]+$/, { timeout: 30000 });
     await ben.getByText(/Shake table/).first().waitFor({ timeout: 20000 });
   }, ben);
-  await step("they hear his yes, and can send Torch's questions", async () => {
+  await step("they hear his yes, and can write to him, with no brief to order", async () => {
     await go(cara, "/notifications");
     await cara.getByRole("link", { name: /said yes to talking about Shake table/ }).first().click();
     await cara.waitForURL(/\/employers\/matches/, { timeout: 20000 });
     await row.getByRole("link", { name: "Ben Cho" }).waitFor({ timeout: 20000 });
-    await row.getByRole("button", { name: "Send Torch's questions" }).waitFor({ timeout: 20000 });
+    await row.getByRole("link", { name: "Message" }).waitFor({ timeout: 20000 });
+    if (await cara.getByText(/get me ready|get ready for/i).count()) throw new Error("the brief is still offered");
+    const nav = cara.getByRole("navigation", { name: "Company", exact: true });
+    if (await nav.getByText("Your calls").count()) throw new Error("the calls desk is still in the menu");
+    await go(cara, "/employers/roles"); // an old link lands on the company page
+    await cara.waitForURL(/\/org$/, { timeout: 20000 });
   }, cara);
   psql("delete from public.company_needs; delete from public.match_settings; delete from public.hire_terms;");
   await b.close();

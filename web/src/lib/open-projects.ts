@@ -1,3 +1,4 @@
+import { kindsOf } from "@/lib/outside";
 import type { Made } from "@/lib/made-with";
 import type { StemId } from "@/lib/stem";
 
@@ -225,4 +226,11 @@ export function workLike(text: string, field = ""): OpenProject | undefined {
   const want = [...words(text)].filter((w) => !plain.has(w));
   const best = OPEN_PROJECTS.map((p) => { const has = words([p.title, p.name, p.what, p.line, ...p.tools, ...p.story.map((s) => s.text)].join(" ")); const name = words(`${p.title} ${p.name}`); return { p, n: want.reduce((k, w) => k + (name.has(w) ? 3 : has.has(w) ? 1 : 0), 0) }; }).sort((a, b) => b.n - a.n)[0];
   return best.n >= 4 ? best.p : undefined;
+}
+
+/** The projects nearest the work someone does, first: the ones mainly in their field, then the ones that touch it. The rest keep their order. */
+export function nearest(list: OpenProject[], about: string): OpenProject[] {
+  const mine = kindsOf(about), has = (words: string) => kindsOf(words).some((k) => mine.includes(k));
+  const near = (p: OpenProject) => (has(p.areas[0] ?? "") ? 2 : has([p.field, p.title, p.what, ...p.areas, ...p.tools].join(". ")) ? 1 : 0);
+  return list.map((p) => ({ p, n: near(p) })).sort((a, b) => b.n - a.n).map((x) => x.p);
 }

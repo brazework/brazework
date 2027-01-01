@@ -1,18 +1,20 @@
 "use client";
+import { spark } from "@/components/light/backdrop";
+import { Flame } from "@/components/light/flame";
 import { BadgeCheck } from "lucide-react";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { answerVouch } from "@/lib/vouches";
-import { KNOWS_STARTERS, OWN_WORDS_MIN, SAW_STARTERS, ownWords, recallSigner, rememberSigner, startWith } from "@/lib/signer-ease";
+import { KNOWS_STARTERS, OWN_WORDS_MIN, SAW_STARTERS, ownWords, justSigned, recallSigner, rememberSigner, startWith } from "@/lib/signer-ease";
 
 // The two questions that make a signature mean something (what you saw, how you know their work), then
 // sign or decline. What they write is shown on the member's record with their name and domain.
 // Easier without being emptier (2026-11-29): your name and role are remembered on this device for the
 // next ask to the same address (filled in when you reach the name field), and a tap starts each answer with a phrase you finish in your own
 // words. The database still asks for a real sentence (20+ characters of what you saw).
-export function AnswerForm({ token, domain, email }: { token: string; domain: string; email: string }) {
-  const [done, setDone] = useState<{ ok: boolean; message: string } | null>(null);
+export function AnswerForm({ token, domain, email, member = "", work = "" }: { token: string; domain: string; email: string; /** Whose work it is, and which result. */ member?: string; work?: string }) {
+  const [done, setDone] = useState<{ ok: boolean; message: string; signed?: boolean } | null>(null);
   const [pending, start] = useTransition();
   const [f, setF] = useState({ name: "", title: "", saw: "", knowsFrom: "" });
   // Signed from this device before: the name and role fill in when you reach the first field (on focus,
@@ -27,8 +29,8 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
     // A starter is only the first words: what they saw has to be theirs.
     if (vouch && ownWords(f.saw) < OWN_WORDS_MIN) { setDone({ ok: false, message: "Finish what you saw in your own words: what they did, and what showed it worked." }); return; }
     const r = await answerVouch({ token, vouch, ...f });
-    if (r.ok && vouch) rememberSigner(email, f.name, f.title);
-    setDone(r);
+    if (r.ok && vouch) { rememberSigner(email, f.name, f.title); justSigned(email); }
+    setDone({ ...r, signed: r.ok && vouch });
   });
   // A chip fills its own field and puts the cursor at the end of it, ready to finish the sentence
   // (BRA-105). Focus moves inside the tap itself, so a phone keeps its keyboard up on that field (focus
@@ -49,18 +51,24 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
   }, [f]);
 
+  const who = member.split(" ")[0] || "They";
+  useEffect(() => { if (done?.signed) spark(); }, [done]);
   if (done?.ok) return (
-    <>
-      <p role="status" className="flex items-start gap-2 rounded-xl border border-line bg-surface-2/60 p-4 text-sm"><BadgeCheck className="mt-0.5 size-4 shrink-0" /> {done.message}</p>
-      {/* Signer tools (signer-tools.sql): everything signed from this address, for letters and reviews. */}
-      <p className="mt-4 text-sm text-muted">Keep a list of everything you sign, for recommendation letters and reviews: sign in to Brazework with <b className="font-medium text-text-2">{email}</b> and open <Link href="/signed" className="font-medium text-text underline underline-offset-4">What you&apos;ve signed</Link>.</p>
-      {/* Witness invitations (FIX-129): the people who sign are builders too. */}
-      <div className="mt-6 rounded-xl border border-line p-4">
-        <p className="text-sm font-medium">Want a record like this for your own work?</p>
-        <p className="mt-1 text-sm text-muted">Your AI drafts the proof from the tools you already use; the people who saw it sign. Free, always.</p>
-        <Link href="/signup?ref=signer" className="mt-3 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90">Start your record</Link>
-      </div>
-    </>
+    <div className="vd">
+      {done.signed ? <>
+        <Flame size={120} className="vd-flame" />
+        <p className="vd-work">{work}</p>
+        <p className="vd-ink bw-script" aria-hidden="true">{f.name}</p>
+        <p role="status" className="vd-by"><BadgeCheck aria-hidden="true" /> {done.message}</p>
+        <h2>What your name does now</h2>
+        <p>{who} can send this with anything they go for: an internship, a lab, a job. Whoever opens it sees your name, your role and {domain}, and what you wrote. Nobody gets your email address from it.</p>
+      </> : <p role="status" className="vd-by">{done.message}</p>}
+      {/* Signer tools (signer-tools.sql), and the people who sign are builders too (FIX-129). */}
+      <ul>
+        <li><Link href="/signed"><b>Keep a list of what you&apos;ve signed</b><span>For recommendation letters and reviews. Sign in with {email}.</span></Link></li>
+        <li><Link href="/signup?ref=signer"><b>Start your own record</b><span>Build real work, get it verified, and see where it can take you. Free to start, and your name is already filled in.</span></Link></li>
+      </ul>
+    </div>
   );
   const field = "mt-1.5 w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-base outline-none transition focus:border-line-strong";
   const chip = "min-h-9 rounded-full border border-line px-3 py-1 text-[max(12px,0.8125rem)] text-text-2 transition hover:border-line-strong hover:text-text";
@@ -68,18 +76,18 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); send(true); }}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">Your name<input required minLength={2} maxLength={80} autoComplete="name" value={f.name} onFocus={recall} onChange={set("name")} className={field} /></label>
-        <label className="text-sm font-medium">Your role <span className="font-normal text-faint">(optional)</span><input maxLength={80} placeholder="e.g. Assistant Professor" autoComplete="organization-title" value={f.title} onChange={set("title")} className={field} /></label>
+        <label className="text-sm font-medium">Your role <span className="font-normal text-faint">(optional)</span><input maxLength={80} placeholder="e.g. Staff Engineer" autoComplete="organization-title" value={f.title} onChange={set("title")} className={field} /></label>
       </div>
       <div>
         <label className="text-sm font-medium" htmlFor="vouch-saw">What did you see them do?</label>
-        <textarea id="vouch-saw" required minLength={20} maxLength={600} rows={3} placeholder="e.g. I watched the calibration run in the lab; the readings matched the reference." value={f.saw} onChange={set("saw")} className={field} />
+        <textarea id="vouch-saw" required minLength={20} maxLength={600} rows={3} placeholder="e.g. I reviewed the change and watched the test. It did what this says." value={f.saw} onChange={set("saw")} className={field} />
         <div role="group" aria-label="Start your answer" className="mt-2 flex flex-wrap gap-1.5">
           {SAW_STARTERS.map((p) => <button key={p} type="button" onMouseDown={(e) => e.preventDefault()} onClick={starter("saw", p)} className={chip}>{p}…</button>)}
         </div>
       </div>
       <div>
         <label className="text-sm font-medium" htmlFor="vouch-knowsFrom">How do you know their work?</label>
-        <input id="vouch-knowsFrom" required minLength={3} maxLength={300} placeholder="e.g. I'm their research advisor" value={f.knowsFrom} onChange={set("knowsFrom")} className={field} />
+        <input id="vouch-knowsFrom" required minLength={3} maxLength={300} placeholder="e.g. We're on the same team" value={f.knowsFrom} onChange={set("knowsFrom")} className={field} />
         <div role="group" aria-label="Start your answer" className="mt-2 flex flex-wrap gap-1.5">
           {KNOWS_STARTERS.map((p) => <button key={p} type="button" onMouseDown={(e) => e.preventDefault()} onClick={starter("knowsFrom", p)} className={chip}>{p}…</button>)}
         </div>

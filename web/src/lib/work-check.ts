@@ -50,7 +50,7 @@ export function buildWorkCheckEmail(p: { company: string; role: string; link: st
     "You pick one public GitHub project and answer three short questions about it. It takes about five minutes, and you don't need an account.", "",
     `Start here: ${p.link}`, "",
     `The link works for ${LINK_DAYS} days. ${company} sees only what you choose to share. If you didn't apply there, ignore this email and nothing happens.`, "",
-    "Brazework is where people keep a record of what they build, signed by people who saw it.",
+    "Brazework is where people in STEM build real work, get it verified, and get the opportunities it earns.",
   ].join("\n");
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">
 <p>Hi,</p>
@@ -80,7 +80,6 @@ export type OrgWorkCheck = {
 //   notes: [{ matches, note }]         one per question, in order: does the answer match the code (an
 //                                      answer with no note shows no label, and the "n of m" line is left out)
 //   vouch: { name, role, org, domain, saw }   once someone who saw the work confirmed it
-//   follow_ups: string[]               "Ask in the interview": Torch's follow-ups, aimed at the thinnest answer
 // authorship (start_work_check): { theirs, total, from, to, proven }.
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -129,7 +128,7 @@ function questionsFrom(qs: unknown, as: unknown, notes: unknown): Question[] {
 }
 
 /** The report a company reads, or null while there's no result yet (the page shows where it stands). */
-export function reportFrom(c: OrgWorkCheck): { report: WorkCheckReport; followUps: string[]; repoUrl: string } | null {
+export function reportFrom(c: OrgWorkCheck): { report: WorkCheckReport; repoUrl: string } | null {
   if (c.status !== "reported" || !c.result) return null;
   const extra = obj(c.report);
   const project = obj(extra.project);
@@ -151,7 +150,6 @@ export function reportFrom(c: OrgWorkCheck): { report: WorkCheckReport; followUp
       questions: questionsFrom(c.questions, c.answers, extra.notes),
       flags: strings(c.flags, 10),
     },
-    followUps: strings(extra.follow_ups, 5),
     repoUrl: repo ? `https://github.com/${repo}` : "",
   };
 }
