@@ -30,7 +30,7 @@ test("one year is enough when its work is older than the 12-month chart reaches"
   const y = buildYears({ now, own: false, projects, milestones: [ms("a", "p1", "2023-05-01", "verified")] })!;
   assert.deepEqual(y.years.map((x) => x.year), [2023]);
   // Alone, it isn't called the start of anything.
-  assert.equal(y.years[0].line, "1 result proven on Line follower. Signed by Maya Patel.");
+  assert.equal(y.years[0].line, "1 result confirmed on Line follower. Signed by Maya Patel.");
 });
 
 test("each year's sentence comes from the record", () => {
@@ -44,9 +44,9 @@ test("each year's sentence comes from the record", () => {
       ms("e", "p2", "2026-01-15", "verified", { vouched_by: "Dr. Elena Ruiz, Professor · hartford.edu" }),
     ],
   })!;
-  assert.equal(y.years[0].line, "The record starts here: 1 result proven on Line follower. Signed by Maya Patel.");
-  assert.equal(y.years[1].line, "3 results proven across 2 projects. Signed by Maya Patel and Sam Okafor. 1 backed by GitHub.");
-  assert.equal(y.years[2].line, "So far this year: 1 result proven on Clinic scheduling. Signed by Dr. Elena Ruiz.");
+  assert.equal(y.years[0].line, "The record starts here: 1 result confirmed on Line follower. Signed by Maya Patel.");
+  assert.equal(y.years[1].line, "3 results confirmed across 2 projects. Signed by Maya Patel and Sam Okafor. 1 backed by GitHub.");
+  assert.equal(y.years[2].line, "So far this year: 1 result confirmed on Clinic scheduling. Signed by Dr. Elena Ruiz.");
   assert.deepEqual([y.years[1].signed, y.years[1].backed], [2, 1]);
   // The full "who signed" stays on the result; only the sentence shortens it.
   assert.equal(y.years[1].results[1].by, "Sam Okafor, Operations Manager · northclinic.org");

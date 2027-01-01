@@ -193,15 +193,15 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   // 5: pricing.
   const ctx3 = await b.newContext();
   const p3 = await ctx3.newPage(); p3.errs = [];
-  await step("/pricing is public: companies start with a pilot, then people (free, and Plus for anyone who wants more)", async () => {
+  await step("/pricing is public: companies pay when they hire, then people (free, and Plus for anyone who wants more)", async () => {
     await go(p3, "/pricing");
-    await p3.getByRole("heading", { name: /Free for the people who do the work/ }).waitFor({ timeout: 15000 });
-    for (const t of ["Companies", "People", "Briefs", "3 free, then $250 a role", "We find them", "Bring your club"]) await p3.getByText(t, { exact: false }).first().waitFor();
+    await p3.getByRole("heading", { name: /Meeting people is free/ }).waitFor({ timeout: 15000 });
+    for (const t of ["Companies", "People", "$3,000 to $5,000", "First one free", "Briefs", "3 free, then $250 a role", "Bring your club"]) await p3.getByText(t, { exact: false }).first().waitFor();
     const order = await p3.locator("h2[id^=pricing-]").evaluateAll((els) => els.map((el) => el.id));
     if (order.join() !== "pricing-companies,pricing-builders,pricing-questions") throw new Error(`price list order: ${order.join()}`);
     // Plus is on the list, open to anyone, and nobody needs it.
     if ((await p3.getByRole("link", { name: "See Plus" }).getAttribute("href")) !== "/plus") throw new Error("Plus isn't on the price list");
-    await p3.getByText(/For anyone who wants more.*You never need it/).waitFor();
+    await p3.getByText(/introductions are free and wait while you have Plus/).waitFor();
     if (await p3.getByText(/\bPro\b/).count()) throw new Error("the price list says Pro, which means pro verification");
     const allowance = p3.getByText(/Free includes 15 Torch a day/);
     // The questions are folded under each other: open this one, as a visitor would.
@@ -214,7 +214,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   }, p3);
   await step("Plus explains the waitlist and its Torch balance", async () => {
     await go(p3, "/plus");
-    await p3.getByText(/use Torch 50 times a day/).waitFor();
+    await p3.getByText(/50 jobs a day in place of 15/).waitFor();
     await p3.getByRole("link", { name: "Log in to join the waitlist" }).waitFor();
   }, p3);
   await ctx3.close();

@@ -90,7 +90,7 @@ async function Manage({ params, searchParams }: { params: PageProps<"/c/[id]/man
 
   return (
     <>
-      <Link href={`/c/${id}`} className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> {c.name}</Link>
+      <Link href={`/c/${id}`} className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text max-md:-mt-2.5 max-md:mb-2.5 max-md:py-2.5"><ArrowLeft className="size-4" /> {c.name}</Link>
       <h1 className={pageTitleCls}>Manage</h1>
       <p className="mt-1.5 text-sm text-muted">You&apos;re {/^[aeiou]/i.test(ROLE_LABEL[role!]) ? "an" : "a"} {ROLE_LABEL[role!].toLowerCase()}. You can act on people below your own role.</p>
       <div className="mt-6"><Tabs active={tab} tabs={tabs.map((t) => ({ id: t.id, label: t.label, href: `/c/${id}/manage?tab=${t.id}`, count: "count" in t ? (t.count as number) : undefined }))} /></div>

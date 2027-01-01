@@ -15,7 +15,7 @@ export function Pilot() {
   const [type, setType] = useState<(typeof TYPES)[number]["id"]>("club");
   const [state, action, pending] = useActionState<OrgInterestState, FormData>(registerOrgInterest, { ok: false, message: "" });
   return (
-    <section id="pilot" aria-labelledby="pilot-h" className="bw-paper scroll-mt-16 pb-24 md:pb-32">
+    <section id="pilot" aria-labelledby="pilot-h" className="bw-paper scroll-mt-16 pb-16 md:pb-20">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="bw-pilot grid grid-cols-1 gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 lg:p-14">
           <div>

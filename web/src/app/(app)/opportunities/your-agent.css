@@ -29,7 +29,11 @@
 .ya-why em { font-style: normal; font-weight: 600; color: var(--ok); }
 .ya-go { flex: none; max-width: 16rem; }
 .ya-go p { font-size: max(12px, 0.8125rem); color: var(--text-2); line-height: 1.4; }
-.ya-quiet { margin-top: 1rem; color: var(--text-2); line-height: 1.5; }
 .ya-fine { margin-top: 1rem; font-size: max(12px, 0.8125rem); line-height: 1.5; color: var(--muted); }
 @media (width < 40rem) { .ya { padding: 1.1rem 1.1rem 1rem; } .ya-top { flex-wrap: wrap; } .ya-found li { flex-direction: column; align-items: stretch; } .ya-go { max-width: none; } }
 .ya-work .wp { min-height: 0; }
+/* Nothing new: one line, and the rest opens. */
+.ya[data-quiet] { margin-top: 0; padding: 1rem 1.25rem 0.5rem; } .ya[data-quiet] h2 { font-size: 1.0312rem; } .ya[data-quiet] .ya-top p { margin-top: 0.1rem; }
+.ya-open summary { display: inline-flex; align-items: center; min-height: 2.6rem; margin-left: 3.5rem; font-weight: 560; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; } .ya-open summary::-webkit-details-marker { display: none; } .ya-open[open] { padding-bottom: 0.75rem; } .ya-open .ya-work { margin-top: 0.4rem; }
+@media (width < 40rem) { .ya-open summary { margin-left: 0; } .ya[data-quiet] .ya-top { flex-wrap: nowrap; } }
+@media (max-width: 40rem) { .ya-top { flex-wrap: wrap; } .ya-top > div { flex-basis: calc(100% - 5rem); } .ya-top > .btn-ink { margin-left: 3.4rem; } }

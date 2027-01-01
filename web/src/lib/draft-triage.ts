@@ -39,7 +39,7 @@ export function triageDone(action: Exclude<TriageAction, "sign">, kind: "post" |
 const OTHER: Record<string, string> = {
   project: "a new project", project_edit: "a change to a project", teammate: "a teammate to add", rsvp: "an RSVP",
   join: "a club to join", invite: "an invite to accept", message: "a reply", event: "a club event",
-  club_post: "a club announcement", follow: "someone to follow",
+  club_post: "a club announcement", follow: "someone to follow", progress: "an update for a build",
 };
 /** What the newest of the other drafts is, in words: "a new project". */
 export const otherDraftLabel = (kind: string) => OTHER[kind] ?? "a draft";

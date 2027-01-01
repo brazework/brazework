@@ -71,9 +71,9 @@ async function Opportunities() {
       const pics = await picturesOfResults(supabase, live.map((l) => l.i.results[0]?.id));
       return live.length ? <section id="asked" aria-label="Introductions" className="ins scroll-mt-24">{live.map((l) => <IntroCard key={l.i.id} i={l.i} move={l.move} pic={pics[l.i.results[0]?.id ?? ""]?.[0]} />)}</section> : null;
     }
-    const pics = await picturesOfResults(supabase, me.results.slice(0, 3).map((r) => r.id));
-    if (f.intros) return <YourAgent findable={x.findable} fits={x.fits} me={me} pics={pics} />;
-    return part === "asked" ? <Asked asks={x.asks} me={me} /> : <YourAgent findable={x.findable} fits={x.fits} me={me} pics={pics} />;
+    const pics = await picturesOfResults(supabase, me.results.slice(0, 3).map((r) => r.id)), plus = f.money && f.hiringLoop ? Boolean((await supabase.rpc("has_plus")).data) : false;
+    if (f.intros) return <YourAgent findable={x.findable} fits={x.fits} me={me} pics={pics} plus={plus} />;
+    return part === "asked" ? <Asked asks={x.asks} me={me} /> : <YourAgent findable={x.findable} fits={x.fits} me={me} pics={pics} plus={plus} />;
   }
   async function Challenges() {
     const { count } = await supabase.from("challenges").select("id", { count: "exact", head: true }).eq("status", "open");

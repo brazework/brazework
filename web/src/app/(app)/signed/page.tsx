@@ -34,7 +34,8 @@ async function Signed() {
     return (
       <div className="mt-6">
         <EmptyState icon={<BadgeCheck className="size-5" />} title="Nothing signed yet"
-          body={`When you sign someone's work from an email sent to ${user.email ?? "your address"}, verify a milestone for your club, or sign off as a Pro, it's listed here.`} />
+          body={`When you sign someone's work from an email sent to ${user.email ?? "your address"}, verify a milestone for your club, or sign off as a Pro, it's listed here.`}
+          action={<Link href="/communities" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">See your groups’ work</Link>} />
       </div>
     );
   }

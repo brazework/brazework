@@ -59,6 +59,7 @@ async function Yours({ searchParams }: { searchParams: PageProps<"/projects">["s
     return {
       id: r.id, title: r.title, summary: r.summary, private: r.private, look: looks[r.id] ?? null,
       signed: s ? { id: s.id, title: s.title, by: (v?.name || s.reviewer_name || "Someone who saw it").trim(), role: (v && vouchRole(v)) || [signerRole(s.reviewer_role, !!s.community_id && classes.has(s.community_id)), s.community_name].filter(Boolean).join(", "), open: !s.private && !r.private } : null,
+      signedCount: here.filter((m) => m.status === "verified").length,
       waiting: here.find((m) => m.status === "pending" || m.status === "disputed")?.title ?? null,
       latest: (((ups ?? []) as { project_id: string; body: string }[]).find((u) => u.project_id === r.id)?.body ?? "").split(/\n|(?<=[.!?])\s/)[0].slice(0, 140),
     };

@@ -148,7 +148,9 @@ from (values
   (143, 'torch-via', to_regprocedure('public.vouch_via(text)') is not null and to_regprocedure('public.mark_drafted_with_torch(text, text)') is not null),
   (144, 'mcp-allowance', to_regprocedure('public.mcp_take(text)') is not null and to_regprocedure('public.torch_allowance()') is not null),
   (145, 'edit-milestone', to_regprocedure('public.edit_milestone(text, text, text, date)') is not null),
-  (146, 'torch-checks', to_regprocedure('public.take_torch_check(text)') is not null and to_regprocedure('public.vouch_torch_check(text)') is not null)
+  (146, 'torch-checks', to_regprocedure('public.take_torch_check(text)') is not null and to_regprocedure('public.vouch_torch_check(text)') is not null),
+  (147, 'build-workspace', to_regprocedure('public.build_workspace_ready()') is not null),
+  (148, 'hiring-loop', to_regprocedure('public.hiring_loop_ready()') is not null)
 ) as s(step, file, present)
 order by step;
 

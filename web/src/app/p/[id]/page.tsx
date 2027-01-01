@@ -37,7 +37,7 @@ async function Proof({ params }: { params: PageProps<"/p/[id]">["params"] }) {
     return (
       <section className="mt-16 flex flex-1 flex-col items-start">
         <h1 className="text-3xl font-semibold tracking-tight">This proof isn&apos;t shared</h1>
-        <p className="mt-3 max-w-md text-muted">Its owner stopped sharing it, or the link is wrong.</p>
+        <p className="mt-3 max-w-md text-muted">Its owner stopped sharing it, or the link is wrong. If someone sent it to you, ask them for a new one.</p>
         <Link href="/" prefetch={false} className="mt-8 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">See what Brazework is</Link>
       </section>
     );

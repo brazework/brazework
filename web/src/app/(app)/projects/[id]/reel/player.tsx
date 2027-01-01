@@ -174,6 +174,7 @@ function SceneView({ scene, reel, reduce, paused, onVideoEnd }: { scene: Scene; 
         <div className="absolute inset-0">
           {scene.cover
             ? <motion.div className="absolute inset-0" {...drift}><Image src={mediaUrl(scene.cover.path)} alt={scene.cover.alt || ""} fill sizes="100vw" className="object-cover" priority /></motion.div>
+            : scene.pic ? <motion.div className="absolute inset-0" {...drift}><Image src={scene.pic} alt="" fill unoptimized sizes="100vw" className="object-cover" priority /></motion.div>
             : <div className={backdrop} />}
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent" />
           <div className={bottom}>
@@ -193,7 +194,7 @@ function SceneView({ scene, reel, reduce, paused, onVideoEnd }: { scene: Scene; 
     case "goal":
       return (
         <div className="absolute inset-0 flex flex-col justify-center px-8">
-          <div className={backdrop} />
+          {scene.pic ? <><Image src={scene.pic} alt="" fill unoptimized sizes="100vw" className="object-cover" /><div className="absolute inset-0 bg-black/70" /></> : <div className={backdrop} />}
           <motion.div {...stagger(0)} className="relative"><Kicker>The goal</Kicker></motion.div>
           <motion.p {...stagger(1)} className="relative mt-4 text-[1.7rem] leading-snug font-semibold tracking-tight">{scene.text}</motion.p>
         </div>
@@ -224,14 +225,14 @@ function SceneView({ scene, reel, reduce, paused, onVideoEnd }: { scene: Scene; 
           {/* The moment: a burst of light behind the stamp. */}
           <motion.div aria-hidden className="absolute top-[38%] left-1/2 size-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(52_211_153/0.35),transparent)]"
             initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.6, duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
-          <motion.div {...stagger(0)} className="relative"><Kicker>Week {scene.week} · Club-verified</Kicker></motion.div>
+          <motion.div {...stagger(0)} className="relative"><Kicker>Week {scene.week} · {scene.club ? "Club-verified" : "Signed"}</Kicker></motion.div>
           <motion.h2 {...stagger(1)} className="relative mt-4 text-[1.9rem] leading-tight font-semibold tracking-tight">{scene.title}</motion.h2>
           {scene.detail && <motion.p {...stagger(2)} className="relative mt-3 text-base text-white/75">{scene.detail}</motion.p>}
           {/* The stamp: who signed it, for which club, when, and what they checked. */}
           <motion.div initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.7, rotate: -16 }} animate={{ opacity: 1, scale: 1, rotate: -4 }} transition={{ delay: 0.75, type: "spring", stiffness: 260, damping: 15 }}
             className="relative mt-8 inline-flex w-fit max-w-full flex-col gap-1 rounded-2xl border-2 border-emerald-400/85 bg-emerald-950/40 px-5 py-3.5 text-emerald-300 shadow-[0_0_50px_-8px_rgb(52_211_153/0.7)] backdrop-blur">
             <span className="inline-flex items-center gap-2 text-sm font-bold tracking-[0.2em] uppercase"><BadgeCheck className="size-5" /> Verified</span>
-            <span className="text-sm text-emerald-100/90">Signed by {scene.by} · {scene.club}</span>
+            <span className="text-sm text-emerald-100/90">Signed by {scene.by}{scene.club ? ` · ${scene.club}` : ""}</span>
             <span className="text-xs text-emerald-100/60">{fmt(scene.at, true)}</span>
             {scene.note && <span className="mt-1 max-w-xs text-xs leading-relaxed text-emerald-50/80">&ldquo;{scene.note}&rdquo;</span>}
           </motion.div>

@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { StageTop } from "@/components/torch/stage/top";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
-import { SIGNER_ROLES, SIGN_TIME } from "@/lib/vouch-email";
+import { asSigner, SIGN_TIME } from "@/lib/vouch-email";
 import { previewVouch, vouchInbox, vouchTorchCheck, vouchVia } from "@/lib/vouches";
 import { CheckedCard } from "@/components/torch/check/checked-card";
 import { AnswerForm } from "./answer-form";
@@ -65,7 +65,7 @@ async function Vouch({ params }: { params: PageProps<"/vouch/[token]">["params"]
         ? <p className="ts-p"><b>{v.member || "A student"}</b> asked you, as the professor of {v.class}, to sign the result of their class project. Sign it if you saw it.</p>
         : v.relationship === "sponsor"
         ? <p className="ts-p"><b>{v.member || "The team"}</b> logged this on the capstone project you sponsor. If you saw it, sign it off.</p>
-        : <p className="ts-p"><b>{v.member || "Someone"}</b> listed you as {SIGNER_ROLES[v.relationship] ?? SIGNER_ROLES.other} who saw this happen.</p>}
+        : <p className="ts-p"><b>{v.member || "Someone"}</b> listed you as {asSigner(v.relationship)} who saw this happen.</p>}
         {v.detail && <p className="ts-fine max-w-[31rem]">{v.detail}</p>}
         {via && <p className="ts-fine max-w-[31rem]">Logged with {via}. The words were drafted with an AI tool; the work, and the explaining, are theirs. Sign only what you saw.</p>}
         {/* Photos and videos uploaded to Brazework show as themselves, so the signer sees what they sign. */}

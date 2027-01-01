@@ -29,7 +29,7 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
     return (
       <>
         <PageHeader title="Challenges" />
-        <EmptyState title="Challenges aren't switched on yet" body="They turn on once the database update in supabase/challenges.sql is applied." />
+        <EmptyState title="Challenges aren't switched on yet" body="Real competitions you can enter now are in Openings." action={<Link href="/opportunities?kind=Competition" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">See competitions</Link>} />
       </>
     );
   }
@@ -55,7 +55,7 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
     <>
       <PageHeader
         title="Challenges"
-        subtitle="Build briefs from companies. Enter with a project, and the sponsor sees your verified work."
+        subtitle={canPost ? "Post a problem you’ve already solved. Builders solve it their way, and your engineer signs what works." : "Problems companies have already solved. Solve one your way, and their engineer signs it."}
         actions={canPost ? <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent shadow-[var(--shadow)] transition hover:opacity-90"><Plus className="size-4" /> Post a challenge</Link> : undefined}
       />
       <div className="mt-6">
@@ -83,8 +83,8 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
               <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-2">
                 {c.prize && <span className="inline-flex items-center gap-1 font-medium text-text"><Trophy className="size-3.5" /> {c.prize}</span>}
                 {c.topic && <span>{c.topic}</span>}
-                <span>{n.get(c.id) ?? 0} {(n.get(c.id) ?? 0) === 1 ? "entry" : "entries"}</span>
-                {entered.has(c.id) && <span className="rounded-full bg-ok/12 px-2 py-0.5 text-ok">You entered</span>}
+                <span>{n.get(c.id) ? `${n.get(c.id)} on it` : "Be the first on it"}</span>
+                {entered.has(c.id) && <span className="rounded-full bg-ok/12 px-2 py-0.5 text-ok">You’re on it</span>}
                 <ArrowRight className="ml-auto size-4 text-faint transition group-hover:translate-x-0.5 group-hover:text-text" />
               </div>
             </Link>
@@ -95,8 +95,8 @@ async function Challenges({ searchParams }: { searchParams: PageProps<"/challeng
         <EmptyState
           icon={<Trophy className="size-5" />}
           title={tab === "open" ? "No open challenges right now" : tab === "past" ? "No past challenges yet" : canPost ? "You haven't posted a challenge" : "You haven't entered a challenge"}
-          body={canPost ? "Post a brief, sponsor it, and every club on Brazework can enter." : "When a company sponsors a build challenge, it shows up here. Keep adding verified work to your projects so you're ready."}
-          action={canPost ? <Link href="/challenges/new" className="text-sm font-medium underline">Post a challenge</Link> : <Link href="/projects" className="text-sm font-medium underline">Add to your projects</Link>}
+          body={canPost ? "Post a problem your team has already solved. Your first open one is free." : "Companies post these, and none is open today. Real competitions you can enter now are in Openings."}
+          action={canPost ? <Link href="/challenges/new" className="text-sm font-medium underline">Post a challenge</Link> : <Link href="/opportunities?kind=Competition" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">See competitions</Link>}
         />
       )}
     </>

@@ -1,11 +1,12 @@
 "use client";
-import { Eye, Globe2, Loader2, UserPlus, X } from "lucide-react";
+import { Eye, Globe2, Loader2, Trash2, UserPlus, X } from "lucide-react";
 import { cn } from "@/lib/forge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Avatar, selectPillCls } from "@/components/ui";
-import { setProjectPrivate } from "@/lib/projects";
+import { askDeleteProject } from "@/components/projects/ask-delete";
+import { deleteProject, setProjectPrivate } from "@/lib/projects";
 import { addTeammate, removeTeammate, setTeamRole, type TeamRole } from "@/lib/project-team";
 
 type Person = { id: string; first: string; last: string; headline?: string; role?: TeamRole; photo?: string | null };
@@ -100,6 +101,23 @@ export function MakePublic({ projectId }: { projectId: string }) {
         {pending ? <Loader2 className="size-4 animate-spin" /> : <Globe2 className="size-4" />} Make public
       </button>
       {error && <span role="alert" className="text-xs text-danger">{error}</span>}
+    </>
+  );
+}
+
+// In the project's own "⋯" menu (Josh, 2027-01-01: "it doesn't give you an option to delete the project"). It asks first,
+// says what goes with it, and offers nothing it can't do: there is no undo.
+export function DeleteProject({ projectId, title, signed, isPrivate }: { projectId: string; title: string; signed: number; isPrivate: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition(), [error, setError] = useState("");
+  const ask = async () => {
+    if (await askDeleteProject(title, signed, isPrivate))
+      start(async () => { const r = await deleteProject(projectId); if (r.ok) router.replace("/projects"); else setError(r.message); });
+  };
+  return (
+    <>
+      <button type="button" data-danger disabled={pending} onClick={ask}>{pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Trash2 aria-hidden="true" />} Delete project</button>
+      {error && <span role="alert" className="px-3 text-xs text-danger">{error}</span>}
     </>
   );
 }

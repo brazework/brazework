@@ -26,7 +26,7 @@ export function ProjectHero({ title, summary, look, takes, live, last, isPrivate
   return (
     <section aria-label="Project" className="pj">
       <div className="pj-top pane">
-        <div className="pj-look">{takes.length > 1 ? <Scrub takes={takes} at={takes.at(-1)!.post} alt={title} /> : look && !lost ? <WorkLook look={look} alt={title} live={look.kind !== "image"} wide onLost={() => setLost(true)} /> : <><WorkCover title={title} big />{adding}</>}</div>
+        <div className="pj-look">{takes.length > 1 ? <Scrub takes={takes} at={takes.at(-1)!.post} alt={title} /> : look && !lost ? <WorkLook look={look} alt={title} live={look.kind !== "image"} wide onLost={() => setLost(true)} /> : <><WorkCover title={signed[0]?.title ?? title} seed={title} line={signed[0] ? `${signed[0].by} saw it and signed` : ""} big />{adding}</>}</div>
         <div className="pj-say">
           <p className="pj-state">
             {live === "shipped" ? <span><CheckCircle2 aria-hidden="true" /> Finished</span> : <span>{live === "building" && <i aria-hidden="true" />}{!last ? "Just started" : timeAgo(new Date(last).toISOString()) === "now" ? "Worked on just now" : `Last worked on ${timeAgo(new Date(last).toISOString())} ago`}</span>}

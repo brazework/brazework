@@ -2,6 +2,10 @@ import { cache } from "react";
 import { EVENT_COLS, EVENT_COLS_BASE, EVENT_WITH_HOST, EVENT_WITH_HOST_BASE } from "@/lib/events";
 import { createClient } from "@/lib/supabase/server";
 
+// Matching people with companies, and charging for a hire, stay off in production until INTRODUCTIONS=1, which is the
+// founders' call (2027-01-01). The hiring rules they follow are held in supabase/hiring-loop.sql. Locally and in tests it's on.
+export const introductionsOn = () => process.env.NODE_ENV !== "production" || process.env.INTRODUCTIONS === "1";
+
 // Which optional database updates this Supabase project has had: supabase/club-events.sql,
 // supabase/media.sql, supabase/invites.sql, supabase/copilot.sql, supabase/milestones.sql, supabase/group-chats.sql, supabase/project-stack.sql, supabase/club-profile.sql, supabase/mentions.sql, supabase/copilot-chats.sql, supabase/profile-extras.sql, supabase/mcp.sql and supabase/chat-extras.sql. The app runs on the same database before and after each one is applied, so
 // pages ask for the new columns only when they exist, instead of failing. Probed once per request.
@@ -14,20 +18,23 @@ const missing = (e: { code?: string } | null) => ["42703", "42P01", "42883", "PG
 type Features = Awaited<ReturnType<typeof probe>>;
 let known: { at: number; f: Features } | null = null;
 const RECHECK_MS = 60_000;
+// Time since this server started, not the date: it only measures the minute, and reading the date here made Next.js
+// stop a page it was preparing ahead of a visit (seen on /copilot, 2027-01-01).
+const tick = () => performance.now();
 
 export const dbFeatures = cache(async (): Promise<Features> => {
   const allOn = known && Object.values(known.f).every(Boolean);
-  if (known && (allOn || Date.now() - known.at < RECHECK_MS)) return known.f;
+  if (known && (allOn || tick() - known.at < RECHECK_MS)) return known.f;
   const f = await probe();
   // Never forget a feature we've seen (a failed probe mid-outage shouldn't switch it off).
   const merged = known ? (Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v || known!.f[k as keyof Features]])) as Features) : f;
-  known = { at: Date.now(), f: merged };
+  known = { at: tick(), f: merged };
   return merged;
 });
 
 async function probe() {
   const supabase = await createClient();
-  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, stg, bkd, pcd, mwf, wtc, mny, moa, tac, dtr, rdp, mop, act, apb, lkr, emm, fdm, psf, gcc, clp, pgr, tal, csp, fsf, vli, pvs, evs, uss, wck, tiv, tif, tbr, tkp, opp, car, lnp, pfl, mtc, twk, itr, wcd, tck] = await Promise.all([
+  const [ev, po, inv, cop, ms, gc, st, cp, mn, cc, px, mcp, cx, pp, vf, ho, chl, spc, gy, clm, vc, wl, pf, puf, chp, prv, fpg, mcw, mcm, wlk, ghb, vch, gol, cth, pax, stg, bkd, pcd, mwf, wtc, mny, moa, tac, dtr, rdp, mop, act, apb, lkr, emm, fdm, psf, gcc, clp, pgr, tal, csp, fsf, vli, pvs, evs, uss, wck, tiv, tif, tbr, tkp, opp, car, lnp, pfl, mtc, twk, itr, wcd, tck, bws, hlp] = await Promise.all([
     supabase.from("events").select("community_id").limit(1),
     supabase.from("posts").select("media").limit(1),
     supabase.from("community_invites").select("code").limit(1),
@@ -113,8 +120,12 @@ async function probe() {
     supabase.rpc("work_cards_ready"),
     // torch-checks.sql (step 146): Torch checks the work against its evidence before anyone signs.
     supabase.rpc("torch_checks_ready"),
+    // build-workspace.sql (step 147): each build remembers its plan and next step, and its log gathers itself.
+    supabase.rpc("build_workspace_ready"),
+    // hiring-loop.sql (step 148): a hire both sides confirm, and a company signing work built on its own problem.
+    supabase.rpc("hiring_loop_ready"),
   ]);
-  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error), mcpWorkflows: !missing(mwf.error), waitingCards: !missing(wtc.error), money: !missing(mny.error), mcpOauth: !missing(moa.error), toolActions: !missing(tac.error), dailyTriage: !missing(dtr.error), redactedProof: !missing(rdp.error), mcpOauthPost: !missing(mop.error), accountType: !missing(act.error), approvedBy: !missing(apb.error), linkedinRequired: !missing(lkr.error), emberMemory: !missing(emm.error), foundingMembers: !missing(fdm.error), postFiles: !missing(psf.error), groupChatControls: gcc.data === true, clubProjects: !missing(clp.error), proofGraph: !missing(pgr.error), talentAlerts: !missing(tal.error), capstoneSponsors: !missing(csp.error), firstSessionFunnel: !missing(fsf.error), vouchLinks: !missing(vli.error), profileViewSharing: !pvs.error, evidenceScoped: !missing(evs.error), unsignedShown: !missing(uss.error), workChecks: !missing(wck.error), torchInterviews: !missing(tiv.error), torchFlow: !missing(tif.error), torchBrief: !missing(tbr.error), torchKeep: !missing(tkp.error), opportunities: !missing(opp.error), career: !missing(car.error), lineup: !missing(lnp.error), portfolio: !missing(pfl.error), matches: !missing(mtc.error), torchWork: !missing(twk.error), intros: !missing(itr.error), workCards: !missing(wcd.error), torchChecks: !missing(tck.error) };
+  return { clubEvents: !missing(ev.error), media: !missing(po.error), invites: !missing(inv.error), copilot: !missing(cop.error), milestones: !missing(ms.error), groupChats: !missing(gc.error), projectTools: !missing(st.error), clubProfile: !missing(cp.error), mentions: !missing(mn.error), copilotChats: !missing(cc.error), profileExtras: !missing(px.error), mcp: !missing(mcp.error), chatExtras: !missing(cx.error), projectPosts: !missing(pp.error), verification: !missing(vf.error), handoff: !missing(ho.error), challenges: !missing(chl.error), projectSpecs: !missing(spc.error), gradYear: !missing(gy.error), clubClaims: !missing(clm.error), videoCaptions: !missing(vc.error), weeklyLoop: !missing(wl.error), projectFiles: !missing(pf.error), updateFiles: !missing(puf.error), chapters: !missing(chp.error), proVerification: !missing(prv.error), feedPages: !missing(fpg.error), mcpWrites: !missing(mcw.error), mcpMilestones: !missing(mcm.error), whoLooked: !missing(wlk.error), github: !missing(ghb.error), vouches: !missing(vch.error), goals: !missing(gol.error), commentThreads: !missing(cth.error), projectAccess: !missing(pax.error), studyGroups: !missing(stg.error), backed: !missing(bkd.error), proofCards: !missing(pcd.error), mcpWorkflows: !missing(mwf.error), waitingCards: !missing(wtc.error), money: !missing(mny.error), mcpOauth: !missing(moa.error), toolActions: !missing(tac.error), dailyTriage: !missing(dtr.error), redactedProof: !missing(rdp.error), mcpOauthPost: !missing(mop.error), accountType: !missing(act.error), approvedBy: !missing(apb.error), linkedinRequired: !missing(lkr.error), emberMemory: !missing(emm.error), foundingMembers: !missing(fdm.error), postFiles: !missing(psf.error), groupChatControls: gcc.data === true, clubProjects: !missing(clp.error), proofGraph: !missing(pgr.error), talentAlerts: !missing(tal.error), capstoneSponsors: !missing(csp.error), firstSessionFunnel: !missing(fsf.error), vouchLinks: !missing(vli.error), profileViewSharing: !pvs.error, evidenceScoped: !missing(evs.error), unsignedShown: !missing(uss.error), workChecks: !missing(wck.error), torchInterviews: !missing(tiv.error), torchFlow: !missing(tif.error), torchBrief: !missing(tbr.error), torchKeep: !missing(tkp.error), opportunities: !missing(opp.error), career: !missing(car.error), lineup: !missing(lnp.error), portfolio: !missing(pfl.error), matches: introductionsOn() && !missing(mtc.error), torchWork: !missing(twk.error), intros: introductionsOn() && !missing(itr.error), workCards: !missing(wcd.error), torchChecks: !missing(tck.error), buildWorkspace: !missing(bws.error), hiringLoop: introductionsOn() && !missing(hlp.error) };
 }
 
 export async function eventCols(): Promise<string> {

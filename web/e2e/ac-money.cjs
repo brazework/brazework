@@ -17,10 +17,10 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   const b = await browser();
   const guest = await (await b.newContext()).newPage(); guest.errs = [];
 
-  await step("/pricing: companies start with a pilot; students and clubs start free", async () => {
+  await step("/pricing: companies can talk to us or set up; students and clubs start free", async () => {
     await go(guest, "/pricing");
-    for (const label of ["Set up your company", "Start your record", "Bring your club", "Book a pilot", "Sponsor a chapter"]) await guest.getByRole("link", { name: label }).first().waitFor({ timeout: 10000 });
-    if ((await guest.getByRole("link", { name: "Book a pilot" }).first().getAttribute("href")) !== "/book?kind=talent") throw new Error("Book a pilot goes to the wrong place");
+    for (const label of ["Set up your company", "Start your record", "Bring your club", "Talk to us", "Sponsor a chapter"]) await guest.getByRole("link", { name: label }).first().waitFor({ timeout: 10000 });
+    if ((await guest.getByRole("link", { name: "Talk to us" }).first().getAttribute("href")) !== "/book?kind=talent") throw new Error("Talk to us goes to the wrong place");
     if ((await guest.getByRole("link", { name: "Set up your company" }).first().getAttribute("href")) !== "/signup?as=hiring") throw new Error("Set up your company goes to the wrong place");
   }, guest);
 
@@ -105,7 +105,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
       await cara.getByRole("button", { name: "Join the waitlist" }).waitFor({ timeout: 15000 });
     } finally { kind("student"); }
     await go(cara, "/plus");
-    await cara.getByText(/You never need it to keep a record or get signed/).waitFor({ timeout: 15000 });
+    await cara.getByText(/Your record, every signature and every introduction are free/).waitFor({ timeout: 15000 });
     await cara.getByRole("button", { name: "Join the waitlist" }).click();
     await cara.getByText(/on the Plus waitlist/).waitFor({ timeout: 15000 });
     await cara.context().close();

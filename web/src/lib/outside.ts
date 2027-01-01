@@ -212,7 +212,7 @@ export function whyThis(o: Pick<Outside, "asks" | "sides">, h: Have): { text: st
   const does = (from: Record<string, unknown>) => o.asks.find((a) => from[a]) ?? Object.keys(from).find((s) => o.sides?.includes(areaOf(s)!));
   const s = does(h.signed), l = does(h.logged), say = (x: string) => (o.asks.includes(x) ? `It asks for ${list2([x])}` : `It's ${name(areaOf(x))} work`);
   if (s) return { text: `${say(s)}, and your signed result shows it.`, signed: h.signed[s], logged: null };
-  if (l) return { text: `${say(l)}, which you've done. A signature would prove it.`, signed: null, logged: h.logged[l] };
+  if (l) return { text: `${say(l)}, which you've done. Get it signed and it counts here.`, signed: null, logged: h.logged[l] };
   const adds = o.sides?.[0] ?? areaOf(o.asks[0]);
   return { text: adds ? `It would add ${name(adds)} work, which nothing on your record shows yet.` : "Open to anyone with a project to push further.", signed: null, logged: null };
 }

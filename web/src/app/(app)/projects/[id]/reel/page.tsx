@@ -6,6 +6,7 @@ import type { Post } from "@/lib/forge";
 import type { MediaItem } from "@/lib/media";
 import { buildReel } from "@/lib/reel";
 import { requestTime } from "@/lib/forge";
+import { pickUrl } from "@/lib/work-card";
 import { getViewer } from "@/lib/supabase/server";
 import type { Milestone } from "../../../u/[id]/milestones";
 import { ReelPlayer } from "./player";
@@ -33,11 +34,12 @@ async function Reel({ params }: { params: PageProps<"/projects/[id]/reel">["para
   const { data: role } = p?.private && !own && f.projectAccess ? await supabase.rpc("project_role", { p_project: id, p_uid: user.id }) : { data: null };
   if (!p || (p.private && !own && !role)) notFound();
 
-  const [det, ms, ups, teamRes] = await Promise.all([
+  const [det, ms, ups, teamRes, pics] = await Promise.all([
     supabase.from("project_details").select(f.projectSpecs ? "details, specs" : "details").eq("project_id", id).maybeSingle(),
     f.milestones ? supabase.from("milestones").select(await milestoneCols()).eq("project_id", id).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
     supabase.from("posts").select(await postSelect()).eq("project_id", id).eq("status", "visible").order("created_at", { ascending: true }).limit(200),
     f.verification ? (f.projectAccess ? supabase.from("project_members").select("profiles(first_name, last_name)").eq("project_id", id).neq("role", "viewer").limit(10) : supabase.from("project_members").select("profiles(first_name, last_name)").eq("project_id", id).limit(10)) : Promise.resolve({ data: [] }),
+    f.projectFiles ? supabase.from("project_files").select("id, name").eq("project_id", id).eq("kind", "file").order("id", { ascending: false }).limit(40) : Promise.resolve({ data: [] }),
   ]);
   const details = (det.data as unknown as { details?: string; specs?: { label: string; value: string }[] } | null) ?? {};
   // Proof shows what others may see: verified, and public unless it's your own reel.
@@ -52,9 +54,10 @@ async function Reel({ params }: { params: PageProps<"/projects/[id]/reel">["para
     team: ((teamRes.data ?? []) as unknown as { profiles: { first_name: string; last_name: string } | null }[]).map((t) => name(t.profiles)).filter(Boolean),
     tools: p.tools ?? [], specs: (details.specs ?? []).filter((s) => s.label && s.value),
     started: p.created_at,
+    photos: ((pics.data ?? []) as { id: number; name: string }[]).filter((x) => /\.(jpe?g|png|webp)$/i.test(x.name)).slice(0, 2).map((x) => pickUrl(`file:${x.id}`)),
     // Every update, with its first photo or video: the journey.
     updates: posts.map((x) => ({ at: x.created_at, text: x.body, media: ((x.media ?? []) as MediaItem[])[0] ?? null })),
-    proof: proof.map((m) => ({ title: m.title, detail: m.detail ?? "", note: m.review_note ?? "", by: m.reviewer_name || "an officer", club: m.community_name, on: m.achieved_on })),
+    proof: proof.map((m) => ({ title: m.title, detail: m.detail ?? "", note: m.review_note ?? "", by: m.vouched_by || m.reviewer_name || "an officer", club: m.community_name, on: m.achieved_on })),
   }, requestTime());
   return <ReelPlayer reel={reel} back={`/projects/${p.id}`} />;
 }

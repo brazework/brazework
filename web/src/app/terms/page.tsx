@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BwSite } from "@/components/home/site";
-import { PLUS } from "@/lib/pricing";
+import { HIRE, PLUS } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -62,7 +62,8 @@ const SECTIONS: { h: string; items: string[] }[] = [
     items: [
       "Keeping a record, asking for signatures, signing and running a student club are free. Plus is optional.",
       `Plus is optional, for anyone: $${PLUS.everyone} a month or $${PLUS.everyoneYear} a year. The price and term are shown at checkout and apply to that purchase. Card payments are handled by Stripe; Brazework won't store card details. Cancel any time from Settings: Plus stays on until the end of the term you paid for, and nothing more is charged.`,
-      "Companies pay to interview and hire: three briefs are free, then $250 for the rest of that role, and $1,000 a role when Brazework finds the people. The price is agreed in writing before anything is charged, and nothing a company buys changes what a member sees about their own work.",
+      `Meeting people through Brazework is free for companies. A company pays one flat fee, ${HIRE.line}, when it hires someone Brazework introduced; the amount is agreed in writing before the first introduction. Briefs for a company's own candidates are free for the first ${HIRE.briefsFree}, then $${HIRE.brief} for the rest of that role. A problem posted without a prize is practice: the company has already solved it or made it up, and agrees not to use what members make for it. Nothing a company buys changes what a member sees about their own work.`,
+      "Members never pay to be found, matched or introduced to a company. Plus pays for Torch's work on a member's own record. It includes no introductions or help finding a job, and introductions are off while a member has Plus.",
       "Sponsorship money goes to the club in full. Brazework charges only for its own services.",
     ],
   },

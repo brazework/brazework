@@ -84,6 +84,16 @@ export const TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: {} },
   },
   {
+    name: "my_build",
+    description: "One of the member's builds as they left it: the next step they wrote, the plan, what's still broken, what they decided, and the latest on its log. Use it when they ask what's next, where they were, or for help with something they're building. project_id from my_profile.",
+    input_schema: { type: "object", properties: { project_id: { type: "string" } }, required: ["project_id"] },
+  },
+  {
+    name: "save_to_build",
+    description: "When the member tells you what happened on a build (what they did, what broke, what they decided, what's next), save it as a private draft on that project. Only what they told you, in their words. It isn't posted: they add it to their log or keep it private from the project's page. Say it's waiting there, and link the project.",
+    input_schema: { type: "object", properties: { project_id: { type: "string" }, did: { type: "string", description: "What they did, in their voice" }, broke: { type: "array", items: { type: "string" } }, decided: { type: "array", items: { type: "string" } }, next: { type: "string", description: "The one next step" }, plan: { type: "array", items: { type: "string" } } }, required: ["project_id"] },
+  },
+  {
     name: "club_overview",
     description: "One of the member's own clubs: size, recent posts, upcoming events, and for its moderators and up, milestones waiting for review and setup steps left.",
     input_schema: { type: "object", properties: { club_id: { type: "string" } }, required: ["club_id"] },
@@ -375,6 +385,25 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
           steps_left: (guide?.member ?? []).filter((s) => !s.done).map((s) => ({ step: s.label, where: s.href })),
           waiting_from_your_tools: { count: fromTools.count ?? 0, where: "/copilot#drafts" },
         };
+      }
+      case "my_build": {
+        const id = String(a.project_id ?? "");
+        if (!ID_RE.test(id)) return { error: "Use a project id from my_profile." };
+        const on = (await dbFeatures()).buildWorkspace;
+        const [{ data: p }, { data: role }, notes, log] = await Promise.all([
+          db.from("projects").select("title, summary, status").eq("id", id).maybeSingle(), db.rpc("project_role", { p_project: id, p_uid: userId }),
+          on ? db.from("build_notes").select("kind, body, state, created_at").eq("project_id", id).eq("state", "open").order("created_at", { ascending: false }).limit(60) : Promise.resolve({ data: [] }),
+          db.from("posts").select("body, created_at").eq("project_id", id).eq("status", "visible").order("created_at", { ascending: false }).limit(5)]);
+        if (!p || !["owner", "admin", "member"].includes(String(role ?? ""))) return { error: "That isn't one of the member's builds." };
+        const rows = (notes.data ?? []) as { kind: string; body: string; created_at: string }[], of = (k: string) => rows.filter((n) => n.kind === k).slice(0, 12).map((n) => ({ text: n.body, on: n.created_at.slice(0, 10) }));
+        return { ...p, summary: snip(p.summary, 400), link: `/projects/${id}`, next_step: of("next")[0]?.text ?? null, still_broken: of("broke"), decided: of("decided"), plan: of("plan"), log: ((log.data ?? []) as { body: string; created_at: string }[]).map((x) => ({ on: x.created_at.slice(0, 10), text: snip(x.body, 400) })) };
+      }
+      case "save_to_build": {
+        const id = String(a.project_id ?? "");
+        if (!ID_RE.test(id)) return { error: "Use a project id from my_profile." };
+        if (!(await dbFeatures()).buildWorkspace) return { error: "That isn't switched on here yet." };
+        const { error } = await db.rpc("draft_build_progress", { p: { project_id: id, did: a.did, broke: a.broke, decided: a.decided, next: a.next, plan: a.plan } });
+        return error ? { error: error.code === "P0001" ? error.message : "That didn't save. Try again." } : { saved: "a private draft, not posted", where: `/projects/${id}` };
       }
       case "club_overview": {
         const id = clean(a.club_id, 64).replace(/\s/g, "");

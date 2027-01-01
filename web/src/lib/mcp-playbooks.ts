@@ -42,7 +42,7 @@ export const PLAYBOOKS: Playbook[] = [
     id: "mechanical", field: "Mechanical",
     tools: [T("Autodesk Fusion", "official", "the live model (local server); hubs, projects and items (Fusion Data server)"), T("Onshape", "community", "documents, part studios and versions through the REST API (the official server only writes FeatureScript)"), T("SolidWorks", "community", "parts and features through COM on a running SolidWorks (alpha); or STEP exports"), T("ANSYS", "official", "MAPDL and Fluent results through PyAnsys"), T("COMSOL", "official", "models, studies and plots (new in COMSOL 2027)"), T("MATLAB", "official", "scripts and test analysis")],
     moments: [
-      { when: "A new design version passes simulation", becomes: "update", example: "Gearbox v4: max von Mises 182 MPa at 450 N, safety factor 1.9", evidence: "the version link and the FEA report" },
+      { when: "A new design version passes simulation", becomes: "update", example: "Drone arm v4: max von Mises 182 MPa at 450 N, safety factor 1.9", evidence: "the version link and the FEA report" },
       { when: "The physical part survives its test", becomes: "milestone", example: "Ran two hours under load without slipping", evidence: "the test video and the logged data" },
     ],
     signers: "the team's officers, the machine-shop supervisor or the course instructor",
@@ -257,6 +257,8 @@ const WHAT_ARG: PromptArg = { name: "what", description: "What happened, in a fe
 
 export const PROMPTS: PromptDef[] = [
   { name: "start", title: "Get me started", description: "Your first minute: find something you really finished in the tools you've connected, and turn it into your first milestone, with its proof, ready for the person who saw it to sign.", arguments: [FIELD_ARG] },
+  { name: "pick_up", title: "Pick up my build", description: "Open your build where you left it: your next step, what's still broken and what you decided, then start on it together.", arguments: [{ name: "build", description: "Which build (its name). Leave it out for the one you worked on last.", required: false }] },
+  { name: "wrap_up", title: "Save where I got to", description: "End a session: what you did, what broke, what you decided and the next step, saved as a private draft on your build. Nothing is posted until you add it.", arguments: [{ name: "build", description: "Which build (its name). Leave it out for the one you worked on last.", required: false }] },
   { name: "shipped", title: "I shipped something", description: "Turn work you just finished (a merged PR, a new version, a passed test) into a milestone with evidence, for your club to verify or someone to sign.", arguments: [FIELD_ARG, WHAT_ARG] },
   { name: "result", title: "I got a result", description: "Turn a number (a run, a test, a measurement, a sales total) into a result post with specifics.", arguments: [FIELD_ARG, WHAT_ARG] },
   { name: "standup", title: "Write my standup", description: "Write today's standup (done, next, blocked) from what your connected tools show since yesterday, and save it to your Brazework drafts. Nothing is posted until you approve it.", arguments: [FIELD_ARG, { name: "date", description: "The day it's for, as YYYY-MM-DD (optional: today).", required: false }] },
@@ -312,7 +314,23 @@ export function promptText(name: string, args: Record<string, string | undefined
   const what = args.what?.trim() ? ` (${args.what.trim().slice(0, 300)})` : "";
   const ex = p?.moments.find((m) => m.becomes === "milestone") ?? p?.moments[0];
   const exR = p?.moments.find((m) => m.becomes === "result") ?? p?.moments[0];
+  const build = args.build?.trim() ? `“${args.build.trim().slice(0, 120)}” (find it with my_projects, then call my_build with its id)` : "the build I worked on last (call my_build)";
   switch (name) {
+    case "pick_up":
+      return [
+        `Open ${build} and help me pick it up.`,
+        "1. In three short lines, tell me: my next step, what's still broken, and the last thing I decided. Leave out a line that has nothing in it.",
+        "2. If there's no next step, suggest one from what's still broken or left on the plan, and say it's your suggestion.",
+        "3. Then start on it with me, using the tools and files you can reach. Don't undo something I decided without asking.",
+        s.canDraft ? "When we stop, offer to save where I got to with save_progress. It waits as a private draft on my build." : "When we stop, write where I got to for me to paste into my build on Brazework: this token can only read.",
+      ].join("\n");
+    case "wrap_up":
+      return [
+        `I'm stopping for now. Save where I got to on ${build}.`,
+        "1. From this session only, write: what I did (in my voice, with real numbers), what's still broken, what I decided and why, and the one next step. Leave out anything that didn't happen. Never guess a result.",
+        "2. Show it to me in a few lines and fix what I tell you to.",
+        s.canDraft ? "3. Save it with save_progress, with the https links that show it (the commit, run, video or doc). It waits as a private draft on my build, marked AI-assisted: I add it to my log or keep it private from Brazework. Give me the link." : `3. ${READ_ONLY}`,
+      ].join("\n");
     case "start":
       return [
         "Get me started on Brazework: turn one thing I've really finished into my first milestone, in about a minute.",

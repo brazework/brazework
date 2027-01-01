@@ -21,7 +21,8 @@ export function CompanyShell({ company, verified, interviews, checks, matches, e
     ? [
         // Only what this company can use: interviews and cards once they're on, work checks until then.
         ...(matches ? [{ href: "/employers/torch", label: "Torch", icon: TorchMark }] : []),
-        ...(interviews ? [{ href: "/employers/roles", label: "Briefs", icon: BriefIcon }, ...(matches ? [{ href: "/employers/matches", label: "Matches", icon: GroupsIcon }] : []), { href: "/employers/receipts", label: "Cards sent to you", short: "Cards", icon: CardsIcon }]
+        ...(matches ? [{ href: "/employers/matches", label: "Meet people", short: "Meet", icon: GroupsIcon }] : []),
+        ...(interviews ? [{ href: "/employers/roles", label: "Briefs", icon: BriefIcon }, { href: "/employers/receipts", label: "Cards sent to you", short: "Cards", icon: CardsIcon }]
           : checks ? [{ href: "/org/checks", label: "Work checks", short: "Checks", icon: ChecksIcon }] : []),
         ...(verified && !matches ? [{ href: "/talent", label: "Find builders", short: "Find", icon: GroupsIcon }] : []),
         { href: "/org", label: "Company page", short: "Company", icon: CompanyIcon },

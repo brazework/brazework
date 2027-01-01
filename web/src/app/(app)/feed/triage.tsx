@@ -1,3 +1,4 @@
+import { cn } from "@/lib/forge";
 import Link from "next/link";
 import { dbFeatures } from "@/lib/db-features";
 import { triageHeading, waitingElsewhere, type TriageClub } from "@/lib/draft-triage";
@@ -40,9 +41,9 @@ export async function DraftTriage({ node }: { node?: React.ReactNode } = {}) {
 
   return (
     <section id="triage" aria-labelledby="triage-h" className="relative scroll-mt-24">
-      {node && <span aria-hidden="true" className="absolute top-0.5 -left-7 grid w-[18px] place-items-center sm:-left-8">{node}</span>}
+      {node && <span aria-hidden="true" className="absolute top-0.5 left-0 grid w-[18px] place-items-center md:-left-8">{node}</span>}
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h2 id="triage-h" className="text-sm font-semibold text-text">{triageHeading(total + restCount)}</h2>
+        <h2 id="triage-h" className={cn("text-sm font-semibold text-text", node && "max-md:pl-6.5")}>{triageHeading(total + restCount)}</h2>
         {total > list.length && <Link href="/copilot#drafts" className="text-xs text-muted underline-offset-4 hover:text-text hover:underline">See all {total}</Link>}
       </div>
       {list.length > 0 && (
@@ -53,7 +54,7 @@ export async function DraftTriage({ node }: { node?: React.ReactNode } = {}) {
         </ul>
       )}
       {restCount > 0 && (
-        <Link href="/copilot#drafts" className={`${list.length ? "mt-2 " : ""}flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:bg-hover`}>
+        <Link href={restCount === 1 && newest?.kind === "progress" ? `/projects/${String(newest.payload?.project_id)}#drafts` : "/copilot#drafts"} className={`${list.length ? "mt-2 " : ""}flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:bg-hover`}>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-text">{waitingElsewhere(restCount, newest ? { kind: newest.kind, title: newestTitle } : null)}</span>
             <span className="block text-xs text-muted">{restCount === 1 ? `From ${newest?.via || "your tools"}, waiting for your OK` : "Waiting for your OK"}</span>

@@ -1,0 +1,129 @@
+-- Tests for supabase/hiring-loop.sql: a hire needs both sides; a company signs only work sent to its own problem.
+\set QUIET on
+begin;
+select id as ben from auth.users where email = 'ben@forge.test' \gset
+select id as josh from auth.users where email = 'josh@forge.test' \gset
+select id as maya from auth.users where email = 'maya@forge.test' \gset
+select set_config('t.ben', :'ben', false), set_config('t.josh', :'josh', false), set_config('t.maya', :'maya', false);
+create schema t;
+create function t.ok(cond boolean, what text) returns void language plpgsql as $$
+begin if not coalesce(cond, false) then raise exception 'FAILED: %', what; end if; raise notice 'ok: %', what; end $$;
+create function t.as_(who text) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', current_setting('t.' || who), true); end $$;
+create function t.refused(call text, state text, what text) returns void language plpgsql as $$
+begin
+  execute call;
+  raise exception using errcode = 'ZZ001', message = 'allowed';
+exception when others then
+  if sqlstate = state then raise notice 'ok: %', what; else raise exception 'FAILED: % (got %: %)', what, sqlstate, sqlerrm; end if;
+end $$;
+grant usage on schema t to authenticated; grant execute on all functions in schema t to authenticated;
+
+alter table public.organizations disable trigger user; alter table public.organization_admins disable trigger user;
+insert into public.organizations (id, name, type, domain, verification_status) values ('hl-co', 'Hartwell Labs', 'company', 'hartwell.test', 'verified');
+delete from public.organization_admins where uid in (:'ben', :'maya', :'josh');
+insert into public.organization_admins (org_id, uid) values ('hl-co', :'josh');
+alter table public.organizations enable trigger user; alter table public.organization_admins enable trigger user;
+
+-- ---------- The work first, the name after a yes ----------
+insert into public.company_needs (id, org_id, created_by, title, working_on, field, needs) values ('00000000-0000-4000-8000-0000000000a0', 'hl-co', :'josh', 'Pipeline first', 'We are moving our services to one pipeline.', 'Software', '["pipelines"]');
+insert into public.projects (id, owner_id, title, summary, status, private) values ('hl-w', :'ben', 'Ben''s deploys', 'Six minutes.', 'completed', false);
+alter table public.milestones disable trigger user;
+insert into public.milestones (id, project_id, owner_id, title, status, achieved_on, evidence, vouched_by, private) values ('hl-w1', 'hl-w', :'ben', 'Cut deploys to 6 minutes', 'verified', current_date, 'https://github.com/a/b/pull/6', 'Ray Okoro, platform lead · Hartwell Labs', false);
+alter table public.milestones enable trigger user;
+insert into public.match_settings (uid, findable) values (:'ben', true) on conflict (uid) do update set findable = true;
+update public.profiles set location = '' where id = :'ben';
+select t.as_('josh'); set local role authenticated;
+select t.ok((select first_name = '' and last_name = '' and avatar_path = '' and headline = '' and results::text !~ 'Ray Okoro|Ben''s deploys|hl-w"' and results::text ~ 'Platform lead' from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben'), 'a company meets the work, not the name');
+select public.ask_match('00000000-0000-4000-8000-0000000000a0', :'ben', 'Would you talk?', array['hl-w1']);
+reset role; update public.match_asks set id = '00000000-0000-4000-8000-0000000000b0' where need_id = '00000000-0000-4000-8000-0000000000a0'; set local role authenticated;
+select t.ok((select first_name = '' from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben') and (select uid is null and person = 'Someone' from public.my_intros() where title = 'Pipeline first'), 'asking doesn''t tell them either');
+reset role; update public.match_asks set state = 'yes' where need_id = '00000000-0000-4000-8000-0000000000a0'; set local role authenticated;
+select t.ok((select first_name <> '' and results::text ~ 'Ray Okoro' from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben') and (select uid = :'ben' from public.my_intros() where title = 'Pipeline first'), 'a yes does');
+-- ---------- Places that wait ----------
+reset role; update public.profiles set location = 'Boulder, CO' where id = :'ben';
+select t.as_('josh'); set local role authenticated;
+select t.ok((select count(*) = 0 from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben'), 'nobody in Colorado is suggested yet');
+select t.as_('ben');
+select t.refused($$ select public.set_findable(true) $$, 'P0001', 'nor can they turn it on');
+select t.ok((select count(*) = 0 from public.open_needs()), 'nor are they shown companies');
+reset role; update public.profiles set location = 'Cologne, Germany' where id = :'ben'; set local role authenticated;
+select public.set_findable(true); select t.ok((select count(*) >= 1 from public.open_needs()), 'a place that only looks alike is fine');
+reset role; update public.company_needs set place = 'Denver, Colorado' where id = '00000000-0000-4000-8000-0000000000a0';
+select t.as_('josh'); set local role authenticated;
+select t.ok((select count(*) = 0 from public.match_pool('00000000-0000-4000-8000-0000000000a0')), 'a job in Colorado finds nobody yet');
+reset role; update public.company_needs set place = '' where id = '00000000-0000-4000-8000-0000000000a0';
+-- ---------- Plus or introductions, not both ----------
+select t.as_('josh'); set local role authenticated;
+select t.ok((select count(*) = 1 from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben'), 'without Plus, he can be found');
+reset role; update public.match_asks set state = 'asked' where need_id = '00000000-0000-4000-8000-0000000000a0';
+insert into public.member_plans (user_id, plan, status, provider_ref) values (:'ben', 'plus', 'active', 'sub_hl') on conflict (user_id) do update set status = 'active', ends_at = null, current_period_end = null;
+set local role authenticated;
+select t.ok((select count(*) = 0 from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben'), 'with Plus, he isn''t suggested');
+select t.as_('ben');
+select t.refused($$ select public.set_findable(true) $$, 'P0001', 'nor can he turn it on');
+select t.ok((select count(*) = 0 from public.open_needs()), 'nor is he shown companies');
+select t.refused($$ select public.answer_match('00000000-0000-4000-8000-0000000000b0', true) $$, 'P0001', 'nor can an earlier ask become an introduction');
+reset role; delete from public.member_plans where user_id = :'ben'; set local role authenticated;
+select t.ok((select count(*) >= 1 from public.open_needs()), 'when it ends, his switch is as he left it');
+reset role;
+
+-- ---------- A hire takes both ----------
+insert into public.company_needs (id, org_id, created_by, title, working_on, field, needs) values ('00000000-0000-4000-8000-0000000000a1', 'hl-co', :'josh', 'Deploy pipeline', 'We are moving our services to one pipeline.', 'Software', '["pipelines"]');
+insert into public.match_asks (id, need_id, uid, asked_by, results, state) values ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', :'ben', :'josh', '["x"]', 'yes');
+select t.as_('ben'); set local role authenticated;
+select public.say_what_happened('00000000-0000-4000-8000-0000000000b1', 'hired');
+reset role; select t.ok((select count(*) = 0 from public.hires), 'one side saying hired records nothing');
+select t.as_('josh'); set local role authenticated;
+select public.say_what_happened('00000000-0000-4000-8000-0000000000b1', 'hired');
+select public.say_what_happened('00000000-0000-4000-8000-0000000000b1', 'hired');
+select t.ok((select count(*) = 1 and min(title) = 'Deploy pipeline' and min(state) = 'new' from public.org_hires('hl-co')), 'both saying it records one hire, once');
+select t.refused($$ select * from public.hires $$, '42501', 'nobody reads the table itself');
+select t.refused($$ select * from public.admin_hires() $$, '42501', 'the list of every hire is for Brazework admins');
+select t.refused($$ select public.set_hire_state(gen_random_uuid(), 'paid') $$, '42501', 'and so is settling one');
+select t.as_('ben'); select t.ok((select count(*) = 0 from public.org_hires('hl-co')), 'someone outside the company sees none');
+
+-- ---------- A practice problem ----------
+select t.as_('josh');
+insert into public.challenges (org_id, title, brief, deadline) values ('hl-co', 'Cut our cold start', 'Our service takes nine seconds to start. Get it under two.', now() + interval '20 days') returning id as c1 \gset
+insert into public.challenges (org_id, title, brief, prize, deadline) values ('hl-co', 'With a prize', 'Our service takes nine seconds to start. Get it under two.', '$500', now() + interval '20 days') returning id as c2 \gset
+insert into public.challenges (org_id, title, brief, deadline) values ('hl-co', 'A second one', 'Our service takes nine seconds to start. Get it under two.', now() + interval '20 days') returning id as c3 \gset
+select set_config('t.c1', :'c1', false), set_config('t.c2', :'c2', false), set_config('t.c3', :'c3', false);
+select t.refused($$ select public.publish_challenge(current_setting('t.c2')) $$, 'P0001', 'a prize still needs a sponsorship');
+select t.refused($$ select public.publish_challenge(current_setting('t.c1')) $$, 'P0001', 'free work on something they need isn''t posted');
+update public.challenges set practice_ok = true where id in (:'c1', :'c3');
+select t.ok(public.publish_challenge(:'c1') = 'open', 'the first open practice problem is free');
+select t.refused($$ select public.publish_challenge(current_setting('t.c3')) $$, 'P0001', 'the second is not');
+select t.as_('ben'); reset role;
+insert into public.projects (id, owner_id, title, summary, status, private) values ('hl-p', :'ben', 'Cold start', 'Getting it under two seconds.', 'in_progress', false);
+insert into public.milestones (id, project_id, title, status, achieved_on) values ('hl-bare', 'hl-p', 'Starts in 1.6 seconds', 'draft', current_date);
+insert into public.milestones (id, project_id, title, status, achieved_on, evidence) values ('hl-m', 'hl-p', 'Starts in 1.6 seconds', 'draft', current_date, 'https://github.com/a/b/pull/7');
+set local role authenticated;
+insert into public.challenge_entries (challenge_id, project_id, note) values (:'c1', 'hl-p', '') returning id as e1 \gset
+select set_config('t.e1', :'e1', false);
+select t.refused($$ select public.ship_entry(current_setting('t.e1')::bigint, 'hl-bare') $$, 'P0001', 'a result with nothing to show can''t be sent');
+select t.as_('josh');
+select t.refused($$ select public.ship_entry(current_setting('t.e1')::bigint, 'hl-m') $$, '42501', 'only the builder sends it');
+select t.refused($$ select public.sign_entry(current_setting('t.e1')::bigint, 'Staff engineer', 'I ran it against our staging service and it held.') $$, 'P0001', 'nothing to sign before it''s sent');
+select t.as_('ben'); select public.ship_entry(:'e1', 'hl-m');
+select t.refused($$ select public.sign_entry(current_setting('t.e1')::bigint, 'Me', 'I ran it against our staging service and it held.') $$, '42501', 'a builder can''t sign their own');
+select t.as_('maya'); select t.ok((select count(*) = 0 from public.challenge_ships(:'c1')), 'nobody else sees what was sent');
+select t.as_('josh');
+select t.ok((select count(*) = 1 and not bool_or(signed) from public.challenge_ships(:'c1')), 'the company sees it');
+select t.ok((select count(*) = 1 from public.notifications where user_id = :'josh' and kind = 'challenge_shipped' and community_name = :'c1'), 'and hears about it once');
+select t.refused($$ select public.sign_entry(current_setting('t.e1')::bigint, 'Staff engineer', 'Nice') $$, 'P0001', 'a signature says what they saw');
+select public.sign_entry(:'e1', 'Staff engineer', 'I ran it against our staging service and it started in 1.6 seconds.');
+select t.refused($$ select public.sign_entry(current_setting('t.e1')::bigint, 'Staff engineer', 'I ran it against our staging service and it held.') $$, 'P0001', 'and only once');
+reset role;
+select t.ok((select status = 'verified' and vouched_by like '%, Staff engineer · Hartwell Labs' and reviewer_id = :'josh' from public.milestones where id = 'hl-m'), 'it''s signed, by name and company');
+select t.ok((select count(*) = 1 from public.notifications where user_id = :'ben' and kind = 'milestone_verified' and snippet = 'Starts in 1.6 seconds'), 'and the builder hears');
+-- On the team, so not a witness.
+update public.milestones set status = 'draft', reviewer_id = null where id = 'hl-m';
+insert into public.project_members (project_id, uid, role) values ('hl-p', :'josh', 'viewer');
+select t.as_('josh'); set local role authenticated;
+select t.refused($$ select public.sign_entry(current_setting('t.e1')::bigint, 'Staff engineer', 'I ran it against our staging service and it held.') $$, 'P0001', 'someone on the project can''t sign it');
+select public.close_challenge(:'c1');
+reset role;
+select t.ok((select status = 'closed' from public.challenges where id = :'c1'), 'a problem with no prize closes in one step');
+rollback;
+\echo hiring loop tests passed

@@ -13,6 +13,8 @@ export NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321 NEXT_PUBLIC_SUPABASE_ANON
 export PROOF_SEAL_KEY="$(node -e "process.stdout.write(require('crypto').generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))")"
 # Brazework's GitHub App, for the tests: a stand-in GitHub on :3999 (e2e/n-github.cjs) and a throwaway
 # key made for this run. Production's come from Vercel (infra/github-app.mjs push-to-vercel).
+# Matching and introductions are off in a production build until the founders turn them on; the journeys test them on.
+export INTRODUCTIONS=1
 export GITHUB_APP_ID=1 GITHUB_APP_SLUG=brazework-e2e GITHUB_APP_CLIENT_ID=Iv1.e2e GITHUB_APP_CLIENT_SECRET=e2e-client-secret GITHUB_API_URL=http://localhost:3999 GITHUB_WEB_URL=http://localhost:3999
 export GITHUB_APP_PRIVATE_KEY="$(openssl genrsa 2048 2>/dev/null | base64 | tr -d '\n')"
 npx next build >/tmp/forge-e2e-build.log 2>&1 || { tail -20 /tmp/forge-e2e-build.log; wait "$stack_pid" || true; exit 1; }

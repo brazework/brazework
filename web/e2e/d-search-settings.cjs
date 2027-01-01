@@ -123,7 +123,7 @@ const pw = require("playwright-core");
     await side.getByRole("link", { name: "Company page" }).click();
     await cara.waitForURL(/\/org$/, { timeout: 15000 });
     await cara.getByText("Verified company").first().waitFor();
-    await side.getByRole("link", { name: "Matches" }).click();
+    await side.getByRole("link", { name: "Meet people" }).click();
     await cara.getByRole("link", { name: "Search everyone" }).click();
     await cara.waitForURL(/\/talent$/, { timeout: 15000 });
     await cara.getByRole("heading", { name: "Find builders" }).waitFor();

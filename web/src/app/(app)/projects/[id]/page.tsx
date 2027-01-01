@@ -28,7 +28,9 @@ import { PostUpdate } from "./post-update";
 import { resultIn } from "@/lib/add-work";
 import { buildLog, lastActivity, liveStatus, type BuildEvent } from "@/lib/build-log";
 import { AboutBuild, BuildLogTimeline } from "./build-log-view";
-import { MakePublic, TeamList } from "./team";
+import { DeleteProject, MakePublic, TeamList } from "./team";
+import { WhoSaw } from "./who-saw";
+import { withoutTitle } from "@/lib/in-short";
 import { EditProject } from "@/app/(app)/u/[id]/profile-client";
 import { photosOf } from "@/lib/photos";
 import { GitHubConnect } from "./github-connect";
@@ -53,13 +55,16 @@ import { madeWith } from "@/lib/made-with";
 import { viewUrl } from "@/lib/file-view";
 import type { Look } from "../../feed/look";
 import { ProjectDrafts, draftTitle } from "./project-drafts";
+import { Workspace } from "@/components/build/workspace";
+import { ProgressCard } from "@/components/build/progress-card";
+import type { BuildNote } from "@/lib/build-workspace";
 
 export const metadata: Metadata = { title: "Project" };
 
 export default function ProjectPage({ params, searchParams }: PageProps<"/projects/[id]">) {
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <Link href="/projects" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> Projects</Link>
+      <Link href="/projects" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text max-md:-mt-2.5 max-md:mb-2.5 max-md:py-2.5"><ArrowLeft className="size-4" /> Projects</Link>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <ProjectView params={params} searchParams={searchParams} />
       </Suspense>
@@ -95,7 +100,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   // edit it and set it public or private, like its owner.
   const { data: clubRole } = p?.community_id && !own && role === "admin" ? await supabase.from("community_members").select("role").eq("community_id", p.community_id).eq("uid", user.id).maybeSingle() : { data: null };
   const editor = own || ["owner", "admin"].includes((clubRole as { role: string } | null)?.role ?? "");
-  if (!p || (p.private && !role)) return <EmptyState title="This project isn't available" body="It may be private, or it was removed." />;
+  if (!p || (p.private && !role)) return <EmptyState title="This project isn't available" body="It may be private, or it was removed." mood="surprised" action={<span className="flex flex-wrap gap-2"><Link href="/projects" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">Your projects</Link><Link href="/explore" className="inline-flex h-10 items-center rounded-full border border-line px-4 text-sm font-medium hover:bg-hover">See what people build</Link></span>} />;
 
   const [det, ms, ups, more, teamRes, clubRes, filesRes, ghEvents, ghRepos] = await Promise.all([
     supabase.from("project_details").select(specsOn ? "details, link, specs" : "details, link").eq("project_id", id).maybeSingle(),
@@ -159,7 +164,10 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const canSponsor = canSponsorRes.data === true;
   // Talk to this team: what the sponsor and the team wrote, for the team and the class's faculty (null for anyone else).
   const thread = (threadRes.data ?? null) as SponsorMessage[] | null;
-  const drafts = (draftRes.data ?? []) as unknown as ToolDraft[];
+  const waitingDrafts = (draftRes.data ?? []) as unknown as ToolDraft[];
+  // What gathered for the log, or came from an AI tool, has its own card above the workspace (supabase/build-workspace.sql).
+  const progress = waitingDrafts.filter((d) => d.kind === "progress"), drafts = waitingDrafts.filter((d) => d.kind !== "progress");
+  const { data: noteRows } = builder && f.buildWorkspace ? await supabase.from("build_notes").select("id, kind, body, state, via, created_at, done_at").eq("project_id", id).neq("state", "dropped").order("created_at", { ascending: false }).limit(120) : { data: null };
   const officers = (officerRes.data ?? []) as unknown as MemberRow[];
   const signers = signersFor(officers, user.id);
   const next = nextStep({ builder, milestones, drafts: drafts.map((d) => ({ id: d.id, title: draftTitle(d) })), signers, goal, record });
@@ -171,8 +179,9 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const drafted = (read as { found: Partial<Found> } | null)?.found, saw = drafted?.saw?.name ?? "";
   const found = next?.kind === "first_milestone" && p.owner_id === user.id ? drafted?.result?.title || resultIn(p.summary) : "";
   // Adding a milestone happens here, for the owner too (it used to send them to their profile).
+  const milestoneForm = { projectId: id, projectTitle: p.title, clubs: myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] })), vouches: f.vouches, backing: f.backed && !!githubConfig(), field: p.profiles?.field, showUnsigned: f.unsignedShown, professional: p.profiles?.account_type === "professional", startOpen: askNow, startWith: found, startDetail: found === drafted?.result?.title ? drafted?.result?.detail ?? "" : "", saw: saw };
   const addMilestone = builder && (myClubs.length > 0 || f.vouches)
-    ? <AddMilestone projectId={id} projectTitle={p.title} clubs={myClubs.map((c) => ({ ...c, signers: signers.get(c.id) ?? [] }))} vouches={f.vouches} backing={f.backed && !!githubConfig()} field={p.profiles?.field} showUnsigned={f.unsignedShown} professional={p.profiles?.account_type === "professional"} startOpen={askNow} startWith={found} startDetail={found === drafted?.result?.title ? drafted?.result?.detail ?? "" : ""} saw={saw} />
+    ? <AddMilestone {...milestoneForm} />
     : null;
   const posts = (ups.data ?? []) as unknown as Post[];
   const ids = posts.map((x) => x.id);
@@ -213,6 +222,14 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
   const takes = (await takesOf(supabase, [p.id]))[p.id] ?? [];
   // Everything it was made with, from where it already lives (lib/made-with.ts): the linked repo, files, links, numbers, tools.
   const made = madeWith({ repos: repos.map((r) => ({ ...r, events: repos.length === 1 ? events.length : 0 })), files: fileRows, link, specs, tools, photos: gallery.filter((m) => m.type === "image").length });
+  // Just made, by its owner: nothing logged, signed or planned. One thing to do, and room to keep building; the rest comes as it fills.
+  const bare = own && !milestones.length && !log.length && !noteRows?.length && !drafts.length && !progress.length;
+  const pic = gallery.some((m) => m.type === "image") || fileRows.some((x) => x.path && /\.(jpe?g|png|webp)$/i.test(x.name)) ? look : null;
+  // Once asked, the same card says so and stays put until it is signed.
+  const young = own && !log.length && milestones.length < 2, asked = young && milestones[0]?.status === "pending" && !milestones[0].community_id;
+  const proofLink = [link, ...events.map((e) => e.url ?? ""), p.summary.match(/https:\/\/\S+/)?.[0] ?? ""].find((u) => /^https:\/\/\S+$/.test(u)) ?? "";
+  const whoSaw = own && f.vouches && (asked || next?.kind === "first_milestone")
+    ? <WhoSaw waiting={asked} photo={pic?.kind === "image"} link={proofLink} projectId={p.id} line={(found || (withoutTitle(p.title, p.summary) || p.title).split(/\n|(?<=[.!?])\s/)[0].replace(/[.\s]+$/, "")).slice(0, 120)} name={saw} professional={p.profiles?.account_type === "professional"} more={<AddMilestone {...milestoneForm} label="A club, a link or later" />} /> : null;
   const about = <AboutBuild link="" specs={[]} tools={made.length ? [] : tools} uses={uses} details={details.details} />;
   // Torch's read of the project sits in the main column at full width (the side column made it a tall, narrow strip, 2026-12-31).
   const torchRead = emberOn ? <ReadThis project={p.id} start={(await torchDid(p.id))[0] ?? null} /> : null;
@@ -223,7 +240,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
         owner={{ id: p.owner_id, first: owner?.first_name ?? "", last: owner?.last_name ?? "", name: ownerName, line: owner?.headline || owner?.field || "", photo: pics[p.owner_id] ?? null }}
         signed={verified.map((m) => ({ id: m.id, open: !p.private && !(m as { private?: boolean }).private, title: m.title, by: m.vouched_by || m.reviewer_name || m.community_name || "someone who saw it" }))} waiting={builder ? milestones.filter((m) => m.status === "pending").map((m) => m.title) : []}>
         {/* One main action: whoever builds it posts what changed; anyone else sees it made. */}
-        {builder ? <a href="#log" className="btn-ink pj-main"><Megaphone aria-hidden="true" /> Add what you did</a> : <Link href={`/projects/${p.id}/reel`} className="btn-ink pj-main"><Play aria-hidden="true" className="fill-current" /> Watch how it was built</Link>} {!builder && <Link href={`/copilot?q=${encodeURIComponent(`Help me build something like “${p.title}”${tools.length ? ` (built with ${tools.slice(0, 4).join(", ")})` : ""}, aimed at my own goal. Lay out the steps, the parts and tools, what each step would prove, and what to log and get signed along the way. Then offer to start it as a project on my record, with this plan as its first update and a note that the plan was drafted with Torch, so what I build and explain myself stays separate from what the AI wrote.`)}`} className="btn-ink pj-build">Build one like this</Link>}
+        {builder ? <a href="#log" className="btn-ink pj-main"><Megaphone aria-hidden="true" /> Add what you did</a> : <Link href={`/projects/${p.id}/reel`} className="btn-ink pj-main"><Play aria-hidden="true" className="fill-current" /> Watch how it was built</Link>} {!builder && <Link href={`/copilot?q=${encodeURIComponent(`Help me build something like “${p.title}”${tools.length ? ` (built with ${tools.slice(0, 4).join(", ")})` : ""}, aimed at my own goal. Lay out the steps, the parts and tools, what each step would prove, and what to log and get signed along the way. Then offer to start it as a project on my record, with this plan as its first update and a note that the plan was drafted with Torch, so what I build and explain myself stays separate from what the AI wrote.`)}`} className="pj-main pj-build">Build one like this</Link>}
         {!own && <Link href={`/messages/new?to=${p.owner_id}`} className="inline-flex items-center px-4 text-sm font-medium">Message {owner?.first_name || "them"}</Link>}
         <CopyLink path={`/projects/${p.id}`} label="Share" />
         {editor && <EditProject stack={stackOn} specsOn={specsOn} copilot={own && (await copilotEnabled())} className="inline-flex items-center gap-1.5 px-3 text-sm font-medium" project={{ id: p.id, title: p.title, summary: p.summary, status: p.status, year: p.year, tags: p.tags ?? [], private: p.private, updated_at: p.updated_at, details: details.details, link: details.link, tools: p.tools ?? [], specs, club: p.club ?? null, canEdit: true }} />}
@@ -236,15 +253,20 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
             <SendPost projectId={p.id} compact={false} />
             {editor && <EditProject label="Edit the project" stack={stackOn} specsOn={specsOn} copilot={own && (await copilotEnabled())} project={{ id: p.id, title: p.title, summary: p.summary, status: p.status, year: p.year, tags: p.tags ?? [], private: p.private, updated_at: p.updated_at, details: details.details, link: details.link, tools: p.tools ?? [], specs, club: p.club ?? null, canEdit: true }} />}
             {!role && <ReportLink kind="project" id={p.id} label="this project" />}
+            {editor && <DeleteProject projectId={p.id} title={p.title} signed={verified.length} isPrivate={p.private} />}
           </div>
         </details>
       </ProjectHero>
-      {made.length > 0 && <MadeWith made={made} />}
+      {made.length > 0 && !(builder && f.buildWorkspace) && <MadeWith made={made} />}
     <div className="pj-rest">
       <div className="flex min-w-0 flex-col gap-10">
-        {torchRead}
+        {young && whoSaw}
+        {/* The build as they left it, for the people building it, then what happened since, waiting for its owner's yes. */}
+        {builder && f.buildWorkspace && <Workspace project={p.id} title={p.title} owner={own} now={now} last={posts.find((x) => x.body?.trim()) ? { text: posts.find((x) => x.body?.trim())!.body, at: Date.parse(posts.find((x) => x.body?.trim())!.created_at) } : null} start={(noteRows ?? []) as BuildNote[]} />}
+        {progress.length > 0 && <div id="drafts" className="flex scroll-mt-24 flex-col gap-4">{progress.map((d) => <ProgressCard key={d.id} draft={d} isPrivate={p.private} photos={Object.fromEntries(files.flatMap((x) => (x.src && kindOfFile(x.name) === "image" ? [[x.id, x.src]] : [])))} />)}</div>}
+        {!bare && !asked && torchRead}
         {/* Next: the one most useful step for whoever builds it (lib/next-step.ts). */}
-        {next && <ProjectNext step={next} add={addMilestone} found={found} message={asker ? { id: asker.uid, name: `${asker.first_name} ${asker.last_name ? `${asker.last_name[0]}.` : ""}`.trim() } : null} shared={next.kind === "share_signed" && !!milestones.find((m) => m.id === next.milestoneId)?.shared_at} />}
+        {whoSaw ? !young && whoSaw : next && !(next.kind === "ask_sign" && !asker && !next.toward) && <ProjectNext step={next} add={addMilestone} found={found} message={asker ? { id: asker.uid, name: `${asker.first_name} ${asker.last_name ? `${asker.last_name[0]}.` : ""}`.trim() } : null} shared={next.kind === "share_signed" && !!milestones.find((m) => m.id === next.milestoneId)?.shared_at} />}
 
         {/* Their own merged pull requests from the last 90 days, one tap from the record (lib/recent-work-pick.ts). */}
         {recent.length > 0 && <RecentWork projectId={p.id} items={recent} />}
@@ -264,7 +286,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
               <h2 className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight"><BadgeCheck className="size-5 text-ok" /> Milestones</h2>
               <span className="text-xs text-muted">{own ? "Verified ones show to everyone; pending and declined ones only to you." : "Each one signed by someone who saw it happen: a club officer, a professor or a coworker."}</span>
             </div>
-            <ProjectDrafts drafts={drafts} projectTitle={p.title} clubName={new Map(myClubs.map((c) => [c.id, c.name]))} />
+            <ProjectDrafts anchor={!progress.length} drafts={drafts} projectTitle={p.title} clubName={new Map(myClubs.map((c) => [c.id, c.name]))} />
             {milestones.length > 0 && <MilestoneTimeline items={milestones} own={own} projectPrivate={!!p.private} professional={p.profiles?.account_type === "professional"} viewer={user.id} />}
             {/* Everyone building it adds milestones here (the Next strip has the button when it's the first). */}
             {addMilestone && next?.kind !== "first_milestone" && <div className="mt-4">{addMilestone}</div>}
@@ -291,7 +313,7 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           </div>
           {builder && <PostUpdate projectId={p.id} title={p.title} attach={filesOn} />}
           {log.length > 0 && <BuildLogTimeline entries={log} liked={liked} me={user.id} projectId={p.id} ownerId={p.owner_id} filesByPost={filesByPost} replies={replies} viewer={{ id: user.id, first: viewerProfile?.first_name ?? "", last: viewerProfile?.last_name ?? "" }} />}
-          {!log.length && (own ? (
+          {!log.length && !bare && (own ? (
             <p className="glass-card rounded-xl px-4 py-3 text-sm text-muted">
               Log what you did, what broke and what you learned: a few lines a week adds up to proof. Or let your AI tool do it as you work: <Link href="/settings/tools" className="font-medium text-text underline underline-offset-4">connect Claude Code, Cursor or Codex</Link>.
             </p>
@@ -307,8 +329,11 @@ async function ProjectView({ params, searchParams }: { params: PageProps<"/proje
           </Panel>
         )}
 
+        {/* For the people building it, their workspace comes first and this comes here. */}
+        {made.length > 0 && !bare && builder && f.buildWorkspace && <MadeWith made={made} />}
+
         {/* The project's folder: documents, CAD, 3D models (rotatable), code and links. */}
-        {filesOn && <ProjectFiles projectId={p.id} items={files} me={user.id} ownerId={p.owner_id} />}
+        {filesOn && !(bare && fileRows.length < 2) && <ProjectFiles projectId={p.id} items={files} me={user.id} ownerId={p.owner_id} />}
       </div>
 
       <aside className="flex flex-col gap-4">

@@ -12,7 +12,7 @@ import { Seal } from "./braid";
 // shows yet stays open and says so. Then Torch's note writes itself, and it goes only when the member sends it.
 // Every name here is an example.
 type Eg = { what: string; who: string; asks: [string, string, string]; note: string; then: string };
-const WORK = ["Made our robot arm 2.3 seconds faster per part", "Ran 500 cycles to prove the arm held its accuracy"];
+const WORK = ["Made our robot arm 2.3 seconds faster per part", "Ran 500 cycles to check the arm held its accuracy"];
 const EG: Record<GoalKind, Eg> = {
   internship: { what: "Robotics internship", who: "Acme Robotics asks for", asks: ["Make a robot cell faster", "Plan and run your own tests", "Work with a machine shop"],
     note: "Two of the three things you ask for are already signed by the person who saw them. I’d love to show you the arm.", then: "Acme Robotics wants to talk" },

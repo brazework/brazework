@@ -26,7 +26,7 @@ export function liveStatus(status: "in_progress" | "completed", last: number | n
   return last !== null && now - last < 21 * DAY ? "building" : "quiet";
 }
 
-export type LogMilestone = { id: string; title: string; reviewer_name: string; community_name: string; reviewed_at?: string | null; achieved_on: string; status: string };
+export type LogMilestone = { id: string; title: string; reviewer_name: string; /** Who signed it, when they aren't an officer of the club. */ vouched_by?: string | null; community_name: string; reviewed_at?: string | null; achieved_on: string; status: string };
 // From GitHub (supabase/github.sql, FIX-92 phase 3): merged pull requests, releases, CI, deploys, pushes.
 export type BuildEvent = { id: number; kind: "pr_merged" | "release" | "ci" | "deploy" | "push"; title: string; url: string; actor: string; state: string; occurred_at: string };
 export type LogEntry<P> = { kind: "post"; at: number; post: P } | { kind: "verified"; at: number; milestone: LogMilestone } | { kind: "github"; at: number; event: BuildEvent };

@@ -7,7 +7,7 @@ import { readWayIn, type WayIn } from "@/lib/signup-path";
 const SAY = {
   person: { h: "Your work, signed by the people who saw it.", p: "Log what you finished, with the proof. A professor, a client, a coworker or your club signs it, and it goes with you wherever you go next." },
   goal: { h: "Start with where you want to go.", p: "Torch helps you show it with work someone signed, and tells you what to build next." },
-  hiring: { h: "Know what to ask.", p: "Your candidate tells Torch about something they built. Your engineer gets one page with the two questions to ask." },
+  hiring: { h: "Tell us what you need. Meet three people who’ve built something like it.", p: "Someone who saw each piece of work signed it. Meeting people is free. You pay when you hire." },
 };
 
 export function AuthWords({ way }: { way?: keyof typeof SAY }) {

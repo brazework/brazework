@@ -75,6 +75,8 @@ export function parseReading(raw: string | null, needs: string[], people: Person
   });
 }
 
+/** A company meets the work first: no name until that person says yes to it (supabase/hiring-loop.sql). */
+export const unnamed = (p: Pick<Person, "first_name">) => !p.first_name;
 export type Match = { person: Person; reasons: Reason[] };
 /** Everyone whose signed work shows at least one need, with the reasons. Those who said yes first, then by how many needs
  *  their work shows, which the page says out loud. A saved reason holds only while that result is still there. */
@@ -89,5 +91,5 @@ export function matchesFor(need: Pick<Need, "needs" | "reading">, people: Person
 }
 export const firstNote = (company: string, m: Match) => {
   const r = m.reasons.find((x) => x.result), hit = m.person.results.find((x) => x.id === r?.result);
-  return `Hi ${m.person.first_name}, I'm at ${company}. ${hit ? `I read “${hit.title}”, signed by ${hit.by}, and it's close to what we're working on. ` : ""}Would you be up for a short talk?`;
+  return `Hi${m.person.first_name ? ` ${m.person.first_name}` : ""}, I'm at ${company}. ${hit ? `I read “${hit.title}” and it's close to what we're working on. ` : ""}Would you be up for a short talk?`;
 };

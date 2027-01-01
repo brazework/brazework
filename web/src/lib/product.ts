@@ -10,9 +10,9 @@ export const LINE = "Your work, signed by the people who saw it. Torch, your car
 export const HOME_LINE = "Your work, signed by the people who saw it. Torch, your career engine, writes it up and asks them to sign.";
 /** What the homepage opens on: the pain, then what we do about it. Never a promise of a reply; we have no numbers for one. */
 export const PAIN = "Interviews should be about the work.";
-export const FIX = "Brazework tells your engineers what to ask a job candidate, based on work the candidate has already done.";
+export const FIX = "Tell us what you need. Meet three people who’ve built something like it.";
 // The homepage opening speaks to both sides at once.
-export const BOTH = "Brazework starts the conversation with something a person really built.";
+export const BOTH = "Brazework is the signed record of what people actually built. Companies meet you through it.";
 export const WHO = "Anyone who builds, in any field: students, professionals and founders.";
 export const COST = "Your record is free, always, and so is signing. Plus is optional, for anyone who wants more. Companies pay.";
 export const WHAT = "Brazework is the record of what people build, signed by the people who saw it, and it takes them to opportunities: anyone can ask a record a question, and Torch puts the signed work next to what an internship, a job, a lab, a grad program, a competition or a funder asks for.";

@@ -1,6 +1,7 @@
 import { eventCols } from "@/lib/db-features";
+import { HIRE } from "@/lib/pricing";
 import type { Metadata } from "next";
-import { BadgeCheck, ClipboardCheck, Search, Trophy } from "lucide-react";
+import { BadgeCheck, ClipboardCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Need } from "@/lib/matching";
@@ -54,26 +55,34 @@ async function Org() {
 
   const f = await dbFeatures(), matching = f.matches && org.type === "company" && org.verification_status === "verified";
   const needs = matching ? (((await supabase.rpc("org_needs", { p_org: org.id })).data ?? []) as Need[]).filter((n) => n.state === "open").slice(0, 5) : [];
+  const hires = f.hiringLoop && org.type === "company" ? ((await supabase.rpc("org_hires", { p_org: org.id })).data ?? []) as { id: string; person: string; uid: string; title: string; state: string }[] : [];
   return (
     <>
-      <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{checksOn && <Link href="/org/checks" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><ClipboardCheck className="size-4" /> Work checks</Link>}{org.verification_status === "verified" && <Link href="/talent" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Search className="size-4" /> Find builders</Link>}{org.verification_status === "verified" && <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Trophy className="size-4" /> Post a challenge</Link>}<EventEditor orgId={org.id} /></>} />
-      {/* One product (2026-12-31): the brief. Everything the company can do leads there; events and checks sit under it. */}
+      <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{checksOn && <Link href="/org/checks" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><ClipboardCheck className="size-4" /> Work checks</Link>}<EventEditor orgId={org.id} /></>} />
+      {/* One thing to do (2027-01-01): say what you need. Posting a problem and sending a brief sit beside it. */}
       {org.type === "company" && (
-        <section aria-labelledby="one" className="mt-6 grid gap-3 rounded-2xl bg-surface p-5 shadow-[var(--card)] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section aria-labelledby="one" className="cp-one">
           <div>
-            <h2 id="one" className="text-[1.25rem] font-semibold tracking-[-0.02em]">One page per candidate, before the call</h2>
-            <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-text-2">Send a link. Torch asks about one real project of theirs, and your engineer reads what held up and the two questions to ask next. Your first three briefs are free, then $250 covers every candidate for that role.</p>
+            <h2 id="one">Tell us what you need. Meet three people who’ve built something like it.</h2>
+            <p>Someone who saw each piece of work signed it. Meeting people is free. You pay {HIRE.line} when you hire.</p>
+            <Link href={matching ? "/employers/matches" : "/book?kind=talent"} className="btn-ink">{matching ? "Meet people" : "Talk to us"}</Link>
           </div>
-          <ul className="grid gap-1.5 self-center text-[0.9375rem]">
-            <li><Link href="/employers/roles" className="flex items-center justify-between rounded-xl bg-surface-2 px-3.5 py-2.5 font-medium hover:bg-hover">Send a brief <span aria-hidden="true">→</span></Link></li>
-            {matching && <li><Link href="/employers/matches" className="flex items-center justify-between rounded-xl bg-surface-2 px-3.5 py-2.5 font-medium hover:bg-hover">Let Brazework find the people <span aria-hidden="true">→</span></Link></li>}
+          <ul>
+            <li><Link href="/challenges/new"><b>Post a practice problem</b><span>One you’ve already solved. See how builders do it, and sign what works.</span></Link></li>
+            <li><Link href="/employers/roles"><b>Send a brief</b><span>Already have a candidate? Get one page before the call.</span></Link></li>
           </ul>
+        </section>
+      )}
+      {hires.length > 0 && (
+        <section aria-labelledby="hired" className="mt-8">
+          <h2 id="hired" className="text-[1.25rem] font-semibold tracking-[-0.02em]">Hired through Brazework</h2>
+          <ul className="mt-3 grid gap-2">{hires.map((h) => <li key={h.id} className="flex flex-wrap items-baseline gap-x-3 rounded-xl bg-surface px-4 py-3 shadow-[var(--card)]"><Link href={`/u/${h.uid}`} className="font-medium hover:underline">{h.person}</Link><span className="text-sm text-muted">for {h.title}</span><span className="ml-auto text-sm text-text-2">{h.state === "paid" ? "Settled" : h.state === "waived" ? "Nothing to pay" : h.state === "invoiced" ? "Invoice sent" : "We'll be in touch about the fee you agreed"}</span></li>)}</ul>
         </section>
       )}
       {matching && <section className="cp" aria-labelledby="working">
         <h2 id="working">What you&apos;re working on</h2>
         <ul>
-          {needs.map((n) => { const like = openProjectsOn() ? workLike([n.title, n.working_on, ...n.needs].join(" ")) : undefined; return (
+          {needs.map((n) => { const like = openProjectsOn() ? workLike([n.title, n.working_on, ...n.needs].join(" "), n.field) : undefined; return (
             <li key={n.id}><Link href={`/employers/matches?n=${n.id}`} data-plain={like ? undefined : ""}>
               {like && <Image src={like.photos[0].src} alt="" fill unoptimized sizes="(min-width: 60rem) 24rem, 100vw" style={{ objectPosition: like.focus }} />}
               <span className="glass-over"><b>{n.title}</b><em>{n.yes ? `${n.yes} said yes to talking` : n.asked ? `${n.asked} asked` : "Nobody asked yet"}</em></span>

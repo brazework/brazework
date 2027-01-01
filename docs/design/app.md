@@ -37,6 +37,10 @@ it, who signed it and what's still waiting.
 - **No filler pictures.** A project with no photo shows its own words. Photos from the web appear only as "Open
   project, from the web", with the maker, the license and a link (`lib/open-projects.ts`, `public/open/licenses`).
   They are off in production unless `OPEN_PROJECTS=1`.
+- **Introductions and hiring** (`introductionsOn` in `lib/db-features.ts`): three people for a need, introductions, and the
+  hire fee. Off in production unless `INTRODUCTIONS=1`, which is the founders' call. The rules it
+  follows are in `supabase/hiring-loop.sql`: the work first and the name after a yes, unpaid problems are practice, Plus or
+  introductions but not both, and no introductions yet in Colorado, Massachusetts or New Jersey.
 - **The tour is offered, never started.** "Take a quick tour" sits on a new person's Home; seven short steps.
 - **One look** (2026-12-31). `--h1`, `--r`, `--page`, `--card`, `--card-up` in `globals.css`: a plain header, white
   sheets, ink for what's chosen. Film and 3D scenes are the landing page's only; copper marks a signature's line.

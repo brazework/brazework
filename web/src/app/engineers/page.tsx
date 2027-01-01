@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
-import { CardPanel } from "@/components/front/panels";
 import { Routes } from "@/components/front/routes";
 import { StartBox } from "@/components/front/start-box";
-import { PageFilm } from "@/components/film/page-film";
+import { EngineerOpening } from "@/components/front/page-opening";
 import { Section } from "@/components/home/section";
 import { BwSite } from "@/components/home/site";
 
@@ -32,16 +30,8 @@ export default function EngineersPage() {
   return (
     <BwSite>
       <main>
-        <PageFilm hid="eng-h" build="drone" mode="open" callouts={{ arm: "Why carbon here?", motor: "How did you pick it?", stack: "What happens if it fails?" }} example="Example questions" title={<>Show your work once.<br />Use it everywhere.</>}
-          lead={<>Torch, our career engine, asks about one thing you built, and you keep the card. Use it for any job or internship you go after. It&rsquo;s always free.</>}
-          actions={<><Link href="/signup" className="bw-btn">Show Torch what you built <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/#how" className="bw-btn bw-btn-ghost">Get it signed</Link></>}
-          beats={[
-            { say: "You know every part of it.", more: "Why it’s that shape. What you tried first. What broke at two in the morning." },
-            { say: "Torch asks three questions.", more: "About your own decisions, one at a time. It takes about ten minutes, and it never scores you." },
-            { say: "You keep what you explained.", more: "One card, for every company you want to talk to. Turn a link off whenever you like." },
-          ]} />
+        <EngineerOpening />
 
-        <section aria-label="The card you keep" className="bw-paper pt-8 pb-20 md:pt-12"><div className="mx-auto w-full max-w-[40rem] px-5 sm:px-6"><CardPanel /></div></section>
 
         <Section hid="tell-h" tone="two" title="Three questions, one card.">
           <ol className="pg-three">

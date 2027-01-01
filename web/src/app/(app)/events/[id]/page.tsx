@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Event" };
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
     <div className="mx-auto max-w-3xl lg:max-w-6xl">
-      <Link href="/events" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> Events</Link>
+      <Link href="/events" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text max-md:-mt-2.5 max-md:mb-2.5 max-md:py-2.5"><ArrowLeft className="size-4" /> Events</Link>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <EventView params={params} />
       </Suspense>

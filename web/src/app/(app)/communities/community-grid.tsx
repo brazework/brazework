@@ -54,7 +54,7 @@ export function CommunityGrid({ items, discover = false, initialQuery = "", empt
           )}
         </div>
       )}
-      <motion.div layout className={cn("grid grid-cols-1 gap-5", discover ? "sm:grid-cols-2 2xl:grid-cols-3" : "gap-6 lg:grid-cols-2")}>
+      <motion.div layout className={cn("grid grid-cols-1 items-start gap-5", discover ? "sm:grid-cols-2 2xl:grid-cols-3" : "gap-6 lg:grid-cols-2")}>
         <AnimatePresence mode="popLayout" initial={false}>
           {shown.map(({ c, role, pulse }, i) => (
             <motion.div key={c.id} layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.03 }}>
@@ -112,7 +112,7 @@ export function CommunityCard({ c, role, joinable, pulse }: { c: Community; role
         <CommunityBadge id={c.id} name={c.name} logo={c.logo_path} accent={c.accent} size={36} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Link href={`/c/${c.id}`} className="truncate text-[max(13px,0.9062rem)] font-semibold after:absolute after:inset-0 after:rounded-3xl after:content-[''] group-hover:underline">{c.name}</Link>
+            <Link href={`/c/${c.id}`} className="line-clamp-2 text-[max(13px,0.9062rem)] leading-snug font-semibold after:absolute after:inset-0 after:rounded-3xl after:content-[''] group-hover:underline">{c.name}</Link>
             {role && role !== "member" && <RoleChip role={role} />}
           </div>
           <MetaLine parts={[membersLabel(c.member_count), PRIVACY_LABEL[c.privacy], c.field]} />

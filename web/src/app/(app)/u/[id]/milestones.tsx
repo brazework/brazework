@@ -351,7 +351,7 @@ const initial: MilestoneState = { ok: false, message: "" };
 // `startOpen`: the
 // form opens on arrival, from Home's "Ask for a signature" (/ask, BRA-103).
 const noStore = () => () => {};
-export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, startOpen = false, showUnsigned = false, startWith = "", startDetail = "", saw = "" }: { /** Their own words for a result, already in the title: "Get it signed". */ startWith?: string; startDetail?: string; /** Who they wrote saw it: the form starts on asking them. */ saw?: string; projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; startOpen?: boolean; showUnsigned?: boolean }) {
+export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, backing = false, field, professional = false, startOpen = false, showUnsigned = false, startWith = "", startDetail = "", saw = "", label }: { /** What the button says, where "Add milestone" isn't clear enough. */ label?: string; /** Their own words for a result, already in the title: "Get it signed". */ startWith?: string; startDetail?: string; /** Who they wrote saw it: the form starts on asking them. */ saw?: string; projectId: string; projectTitle: string; clubs: Club[]; vouches?: boolean; backing?: boolean; field?: string | null; professional?: boolean; startOpen?: boolean; showUnsigned?: boolean }) {
   // Opened after the page mounts, not on the server: the form's date is the member's own day, which the
   // server (in UTC) doesn't know (BRA-106).
   const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
@@ -363,7 +363,7 @@ export function AddMilestone({ projectId, projectTitle, clubs, vouches = false, 
     <>
       <button type="button" onClick={() => setOpen(true)} className="relative inline-flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-[max(13px,0.875rem)] font-medium transition hover:bg-hover">
         {sent && <Celebrate pieces={16} />}
-        <Flag className="size-4" /> {startWith ? "Get it signed" : "Add milestone"}
+        <Flag className="size-4" /> {label ?? (startWith ? "Get it signed" : "Add milestone")}
       </button>
       {shown && <MilestoneDialog startWith={startWith} startDetail={startDetail} saw={saw} projectId={projectId} projectTitle={projectTitle} clubs={clubs} vouches={vouches} backing={backing} field={field} professional={professional} showUnsigned={showUnsigned} onClose={() => { setOpen(false); setClosed(true); }} onSent={() => setSent(true)} />}
     </>

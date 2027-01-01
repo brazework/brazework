@@ -11,6 +11,8 @@ export type Relationship = keyof typeof RELATIONSHIPS;
 // let a member pick one.
 export const SIGNER_ROLES = { ...RELATIONSHIPS, sponsor: "their capstone sponsor" } as const;
 export type SignerRole = keyof typeof SIGNER_ROLES;
+/** The signer in a sentence that goes on to say "who saw this": "someone who saw the work" would say it twice. */
+export const asSigner = (role: string): string => (role === "other" ? "someone" : SIGNER_ROLES[role as SignerRole] ?? "someone");
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -32,7 +34,7 @@ export type VouchEmailInput = {
 export function buildVouchEmail(p: VouchEmailInput) {
   const who = p.member || "Someone";
   const subject = `${p.where ? `${p.where}: ` : ""}${who} asked you to sign "${short(p.title, 80)}"`;
-  const as = RELATIONSHIPS[p.relationship];
+  const as = asSigner(p.relationship);
   const evidence = (p.evidence ?? []).filter(isLink).slice(0, 4);
   const facts = [p.project, p.where && p.where !== p.project ? p.where : "", p.date ? longDay(p.date) : ""].filter(Boolean).join(" · ");
   const text = [
@@ -63,7 +65,7 @@ export function buildVouchReminder(p: { member: string; title: string; project: 
   const who = p.member || "Someone";
   const until = new Date(p.expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   const subject = `Reminder: ${who} asked you to sign "${short(p.title, 80)}"`;
-  const as = SIGNER_ROLES[p.relationship] ?? RELATIONSHIPS.other;
+  const as = asSigner(p.relationship);
   const text = [
     "Hi,", "",
     `A few days ago ${who} asked you, as ${as} who saw it, to sign this on Brazework:`, "",

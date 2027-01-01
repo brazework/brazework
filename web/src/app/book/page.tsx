@@ -3,18 +3,18 @@ import Link from "next/link";
 import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
-import { SALES, SALES_KINDS, type SalesKind } from "@/lib/pricing";
+import { HIRE, SALES, SALES_KINDS, type SalesKind } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { BookForm } from "./book-form";
 import { GuestBookForm } from "./guest-form";
 
 export const metadata: Metadata = { title: "Book a pilot", description: "Talk to the Brazework founders about hiring tools, chapter sponsorships or challenges." };
 
-// What a company can expect after it asks, in the pilot's own terms (/pricing).
+// What a company can expect after it asks, in the plan's own terms (/pricing).
 const NEXT = [
-  { title: "We pick one open role", body: "You tell us who you're hiring, and we set up the interviews with you." },
-  { title: "Your first three briefs are free", body: "Send links to real candidates for one role. They never pay." },
-  { title: "Then $250 a role", body: "That covers every candidate for the role. $1,000 a role when Brazework finds the people and introduces you." },
+  { title: "You tell us what you need", body: "Two sentences about the work. No job description." },
+  { title: "You meet three people", body: "Each has built something like it, and someone who saw it signed. Meeting them is free." },
+  { title: "You pay when you hire", body: `${HIRE.line}, one flat fee, agreed in writing before your first introduction.` },
 ];
 
 // /book?kind=talent|chapter|challenge|plus[&club=<id>]: a request for the founders, from the
@@ -41,7 +41,7 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
   const here = `/book?kind=${kind}${club ? `&club=${club}` : ""}`;
   const { data: c } = club && user ? await supabase.from("communities").select("name").eq("id", club).maybeSingle() : { data: null };
   return (
-    <PageHero hid="book-h" title={kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Book a pilot"}
+    <PageHero hid="book-h" title={kind === "plus" ? "Plus waitlist" : kind === "chapter" ? "Sponsor a chapter" : "Tell us what you need"}
       lead="Tell us what you want to set up. A founder will reply within a day.">
       <div className="mx-auto w-full max-w-[42rem] px-5 pb-24 sm:px-6">
         {user ? (

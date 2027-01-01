@@ -80,6 +80,9 @@ export const browser = [
   { file: "e2e/zz-seal.cjs", shard: "b1" },
   { file: "e2e/zz-portfolio-wall.cjs", shard: "b1" },
   { file: "e2e/zz-work-check.cjs", shard: "b1" },
+  // The build workspace, drafts from GitHub and from an AI tool (2027-01-01).
+  { file: "e2e/zw-build-workspace.cjs", shard: "b6" },
+  { file: "e2e/zx-hiring-loop.cjs", shard: "b6" },
 ];
 
 // The fast gate (Linear FIX-315): the pull request check that blocks a merge. Every SQL rule test

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { EmptyState, PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
 import { Kicker } from "@/components/ui";
 import { getViewer } from "@/lib/supabase/server";
+import { HireState } from "./hire-state";
 import { SponsorshipDecision } from "../challenges/challenge-client";
 import { ResolveReport } from "@/components/report/report-dialog";
 import { ClaimDecision } from "@/components/clubs/claim";
@@ -47,7 +48,7 @@ async function Admin() {
   const { data: isAdmin } = await supabase.rpc("is_forge_admin");
   if (!isAdmin) notFound();
   const features = await dbFeatures();
-  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }, { data: rateRow }, { data: demandRow }] = await Promise.all([
+  const [{ data: m }, { data: requests }, { data: queue }, { data: reportRows }, { data: ret }, { data: claimRows }, { data: launchRow }, { data: torchRow }, { data: firstRow }, { data: rateRow }, { data: demandRow }, { data: weeksRow }] = await Promise.all([
     supabase.rpc("admin_metrics"),
     supabase.from("challenges").select("id, title, prize, deadline, organizations(name)").eq("sponsorship", "requested").order("created_at", { ascending: true }).limit(50),
     supabase.from("admin_queue").select("id, kind, subject_id, detail, created_at").eq("status", "open").order("created_at", { ascending: true }).limit(50),
@@ -66,6 +67,8 @@ async function Admin() {
     supabase.rpc("admin_signing_rate"),
     // Do people want it (step 133). Hidden until it runs.
     features.career ? supabase.rpc("admin_demand") : Promise.resolve({ data: null }),
+    // Builders who logged something two weeks in a row (step 147). Hidden until it runs.
+    features.buildWorkspace ? supabase.rpc("admin_two_weeks") : Promise.resolve({ data: null }),
   ]);
   type Claim = { id: number; community_id: string; role_title: string; evidence: string; created_at: string; communities: { name: string; owner_name: string } | null; profiles: { first_name: string; last_name: string } | null };
   const claims = claimRows as unknown as Claim[] | null;
@@ -87,13 +90,16 @@ async function Admin() {
   const torch = torchRow as TorchMetrics | null;
   const firstSession = firstRow as FirstSessionFunnel | null;
   const signing = rateRow as SigningRate | null;
+  const hires = (await dbFeatures()).hiringLoop ? ((await supabase.rpc("admin_hires")).data ?? []) as { id: string; company: string; person: string; title: string; state: string }[] : [];
   const reqs = (requests ?? []) as unknown as { id: string; title: string; prize: string; organizations: { name: string } | null }[];
 
   // The loop, as a funnel: each step's share of members.
   const funnel = x ? [
     ["Members", x.members], ["Finished onboarding", x.onboarded], ["In a club", x.in_a_club], ["Has a project", x.with_project], ["Has verified work", x.with_verified],
   ] as const : [];
+  const weeks = weeksRow as { this_week: number; last_week: number; both: number } | null;
   const tiles = x ? [
+    ...(weeks ? [["Logged two weeks in a row", `${weeks.both}`, `of ${weeks.last_week} who logged last week · ${weeks.this_week} this week`] as [string, string, string]] : []),
     ["Weekly active", `${x.weekly_active}`, pct(x.weekly_active, x.members) + " of members"],
     ["Verified (30 days)", `${x.verified_30d}`, `of ${x.submitted_30d} submitted`],
     ["Median time to verify", x.median_hours_to_verify == null ? "–" : `${x.median_hours_to_verify} h`, "submission to badge"],
@@ -140,6 +146,18 @@ async function Admin() {
       )}
 
       {r && r.cohorts.length > 0 && <Cohorts cohorts={r.cohorts} />}
+
+      {hires.length > 0 && (
+        <section className="mt-8">
+          <Kicker>Hires · {hires.length}</Kicker>
+          <div className="mt-3 flex flex-col gap-2">{hires.map((h) => (
+            <Panel key={h.id} className="flex flex-wrap items-center gap-3 p-4">
+              <div className="min-w-0 flex-1"><p className="truncate font-medium">{h.company} hired {h.person}</p><p className="truncate text-xs text-muted">{h.title}</p></div>
+              <HireState id={h.id} state={h.state} />
+            </Panel>
+          ))}</div>
+        </section>
+      )}
 
       <section className="mt-8">
         <Kicker>Sponsorship requests · {reqs.length}</Kicker>

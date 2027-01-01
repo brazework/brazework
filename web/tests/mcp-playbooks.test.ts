@@ -83,8 +83,8 @@ test("tools follow scopes: read gets reads only, draft adds drafts, post adds ev
   assert.ok(toolsFor(["read"]).every((t) => annotationsFor(t).readOnlyHint === true), "a read token's tools are all read-only");
   // Actions shared with Torch (supabase/tool-actions.sql) draft with a drafting token and act with a posting one.
   const acts = MCP_TOOLS.filter((t) => t.act).map((t) => t.name);
-  assert.deepEqual(names(["read", "draft"]).filter((n) => !reads.includes(n)).sort(), ["draft_milestone", "draft_post", ...acts].sort());
-  assert.deepEqual(names(["read", "post"]).filter((n) => !reads.includes(n)).sort(), ["draft_milestone", "draft_post", "drop_goal", "log_milestone", "post_update", "reach_goal", "request_signature", "set_goal", ...acts].sort());
+  assert.deepEqual(names(["read", "draft"]).filter((n) => !reads.includes(n)).sort(), ["draft_milestone", "draft_post", "save_progress", ...acts].sort());
+  assert.deepEqual(names(["read", "post"]).filter((n) => !reads.includes(n)).sort(), ["draft_milestone", "draft_post", "drop_goal", "log_milestone", "post_update", "reach_goal", "request_signature", "save_progress", "set_goal", ...acts].sort());
   for (const t of toolsFor(["read", "draft", "post"]).filter((x) => x.needs)) assert.equal(annotationsFor(t).destructiveHint, false, `${t.name} only adds`);
   assert.deepEqual(scopeFlags(["read", "post"]), { canPost: true, canDraft: true }, "an older post token can draft");
 });

@@ -14,7 +14,7 @@ export function Finale() {
     <section id="finale" aria-labelledby="start-h" className="fn">
       <div className="fn-in">
         <h2 id="start-h" className="film-h ff-h1 fn-h">{LINES.map((w, i) => <span key={w} style={{ "--i": i } as React.CSSProperties}>{w} </span>)}</h2>
-        <p className="film-p">Start with one thing you’re proud of. Someone who saw it signs it, and next time you apply, you send proof.</p>
+        <p className="film-p">Add one thing you built. Ask one person who saw it to sign.</p>
         <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="ff-form">
           <label htmlFor="start-build" className="sr-only">What did you build?</label>
           <div className="bw-ask">

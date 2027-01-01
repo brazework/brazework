@@ -25,7 +25,7 @@ export function ExtrasCard({ openTo, location, links, own }: { openTo: string[];
       <section className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
         <div className="flex items-center justify-between">
           <h2 className="text-[max(12px,0.75rem)] font-medium text-muted">Open to</h2>
-          {own && <button type="button" onClick={() => setEditing(true)} aria-label="Edit open to, location and links" className="grid size-7 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-text"><Pencil className="size-3.5" /></button>}
+          {own && <button type="button" onClick={() => setEditing(true)} aria-label="Edit open to, location and links" className="grid size-7 place-items-center rounded-full text-faint transition hover:bg-hover hover:text-text max-md:size-10"><Pencil className="size-3.5" /></button>}
         </div>
         {openTo.length > 0 ? (
           <div className="mt-2 flex flex-wrap gap-1.5">{openTo.map((o) => <span key={o} className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-text">{openToLabel(o)}</span>)}</div>

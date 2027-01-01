@@ -76,3 +76,8 @@ export async function answerMatch(id: string, yes: boolean): Promise<Done> {
   revalidatePath("/messages");
   return { ...end(error, "/opportunities"), id: (data as string | null) ?? undefined };
 }
+
+/** A Brazework admin marks where a hire's fee stands. Nothing is charged from here. */
+export async function setHireState(id: string, state: string): Promise<Done> {
+  return end((await (await getViewer()).supabase.rpc("set_hire_state", { p_id: id, p_state: state })).error, "/admin");
+}

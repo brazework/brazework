@@ -88,7 +88,7 @@ export function authorshipLine(a: Authorship): string {
 
 /** Whether the GitHub account is proven theirs or only named by them: said plainly on every report. */
 export function accountLine(a: Pick<Authorship, "proven">): string {
-  return a.proven ? "GitHub account connected by the applicant, so it's proven theirs." : "GitHub account named by the applicant, not yet connected.";
+  return a.proven ? "GitHub account connected by the applicant, so it's theirs." : "GitHub account named by the applicant, not yet connected.";
 }
 
 /** "2 of 3 answers match the code." Left out ("") unless Torch noted every answer. */

@@ -12,7 +12,7 @@ import { settleCheckout } from "@/lib/checkout-return";
 import { PlusButton } from "./plus-button";
 import "./plus.css";
 
-export const metadata: Metadata = { title: "Plus", description: "Organize signed work for performance reviews, see verified companies that viewed your profile in the last 90 days, and get more Torch each day." };
+export const metadata: Metadata = { title: "Plus", description: "Torch keeps your record up to date while you build. Plus gives it more jobs a day." };
 
 // /plus: what Plus adds, and the one button. On sale (Stripe on and STRIPE_PRICE_PLUS set), it goes
 // to checkout; until then it takes a place on the waitlist (lib/money.ts startPlus()).
@@ -24,8 +24,8 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
       <main className="px-page">
         <div className="px-top">
           <div className="px-say">
-            <h1>{PLUS.name} for the work you&apos;ve had signed</h1>
-            <p>Gather signed results for your next review, see which verified companies viewed your profile in the last 90 days, and use Torch {EMBER_DAILY_LIMIT.plus} times a day.</p>
+            <h1>Torch works for you.</h1>
+            <p>Torch keeps your record up to date while you build: it writes up what you shipped, drafts the ask to the person who saw it, and gathers it for your next review. Plus gives it {EMBER_DAILY_LIMIT.plus} jobs a day in place of {EMBER_DAILY_LIMIT.free}.</p>
           </div>
           <div id="get" className="px-buy">
             <Suspense fallback={<div className="h-96 shimmer rounded-3xl" aria-busy="true" />}>
@@ -35,7 +35,7 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
           <Shows />
         </div>
         <div aria-hidden="true" className="h-20 sm:h-28" />
-        <Cta title="Free stays free, forever." body="Your record, signature requests, clubs and the tools that connect your AI. Companies can find you through the signed work you choose to share.">
+        <Cta title="Nobody pays to be found." body="Your record, every signature and every introduction are free. Plus is Torch doing more on your record, and introductions wait while you have it.">
           <Link href="/signup" className="bw-btn bw-btn-light">Start your record</Link><Link href="/pricing#audience-builders" className="bw-btn bw-btn-ghost-ink">Compare plans</Link>
         </Cta>
       </main>
@@ -46,6 +46,7 @@ export default function PlusPage({ searchParams }: PageProps<"/plus">) {
 // The before/after for what Plus does today (lib/pricing.ts), labelled as an example; the member's own
 // numbers are on their dashboard. What's coming is listed as coming, never sold as built (PLUS_SOON).
 const DIFF = [
+  { what: "A busy week", free: `${EMBER_DAILY_LIMIT.free} Torch jobs a day, shared with the AI tools you connect.`, plus: `${EMBER_DAILY_LIMIT.plus} jobs a day. Monday: two pull requests written up, one signature asked for, Friday's incident drafted.` },
   { what: "Your review packet", free: "The same packet, free for everyone during launch.", plus: "12 signed results from January to June on one page, each with who signed it and their role." },
   { what: "Companies that looked", free: "This week: Acme Robotics. 3 more companies looked in the last 90 days.", plus: "Verified companies from the last 90 days: Acme Robotics, Northwind Aero, Hartwell Labs, Quarry Systems." },
 ];
@@ -86,6 +87,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/plus">["search
         ) : (
           <Link href="/login?next=/plus" className="inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">{onSale ? `Log in to get ${PLUS.name}` : "Log in to join the waitlist"}</Link>
         )}
+        {!has && <p className="mt-4 text-sm leading-relaxed text-muted"><b className="font-medium text-text">Plus or introductions, one at a time.</b> While you have Plus, Torch works on your record and doesn’t introduce you to companies. Introductions are free and open again when Plus ends.</p>}
         {!has && !onSale && <p className="mt-3 text-sm text-muted">{PLUS.name} opens soon. Join the waitlist and we&apos;ll email you, at the launch price.</p>}
         {!has && onSale && <p className="mt-3 text-sm text-muted">Cancel anytime, from Settings. Your record stays yours either way.</p>}
       </div>

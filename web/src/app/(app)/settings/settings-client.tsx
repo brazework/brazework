@@ -115,7 +115,7 @@ export function ProfileSettings({ profile, gradYear, canSwitch = false, linkedin
           <span className={cn("font-mono text-xs", picked.length >= 3 ? "text-faint" : "text-danger")}>{picked.length} picked · at least 3</span>
         </div>
         <div className="no-scrollbar -mx-1 mb-3 flex gap-1 overflow-x-auto px-1">
-          {TOPICS.map((t) => <button key={t.name} type="button" aria-pressed={group === t.name} onClick={() => setGroup(t.name)} className="shrink-0 rounded-full px-3 py-1 text-xs whitespace-nowrap text-muted transition aria-pressed:bg-raised aria-pressed:text-text">{t.name}</button>)}
+          {TOPICS.map((t) => <button key={t.name} type="button" aria-pressed={group === t.name} onClick={() => setGroup(t.name)} className="shrink-0 rounded-full px-3 py-1 text-xs whitespace-nowrap text-muted max-md:min-h-10 max-md:px-4 max-md:text-[13px] transition aria-pressed:bg-raised aria-pressed:text-text">{t.name}</button>)}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {topics.map((t) => {
@@ -352,7 +352,7 @@ function SwitchRow({ id, on: start_, save, title, desc, big }: { id: string; on:
 
 /** The one switch for companies finding you (supabase/matches.sql). */
 export function FindableSetting({ on, address }: { on: boolean; address: string }) {
-  return <><SwitchRow id="findable" big on={on} save={setFindable} title="Companies can find you" desc="Verified companies see your name, headline and signed public results when your work fits what they need. Never your email, and nobody can write to you until you say yes." /><Link href={address} className="st-sees">See what a company sees</Link></>;
+  return <><SwitchRow id="findable" big on={on} save={setFindable} title="Companies can find you" desc="Verified companies read your signed public results when your work fits what they need. They learn your name, photo, headline and email only when you say yes to them." /><Link href={address} className="st-sees">See what a company sees</Link></>;
 }
 
 // What Torch remembers (supabase/ember-memory.sql): every item, in the member's words, each with Forget.

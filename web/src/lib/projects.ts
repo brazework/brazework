@@ -144,6 +144,7 @@ export async function deleteProject(id: string): Promise<ProjectState> {
   revalidatePath(`/u/${user.id}`);
   revalidatePath("/feed");
   revalidatePath("/c/[id]", "page");
+  revalidatePath("/projects");
   return { ok: true, message: "" };
 }
 

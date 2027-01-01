@@ -94,7 +94,7 @@ export function buildYears({ now, own, projects, milestones }: In): RecordYears 
     if (done.length) {
       const where = on.length === 1 ? `on ${titles.get(on[0])}` : `across ${on.length} projects`;
       const lead = year === first ? "The record starts here: " : year === thisYear ? "So far this year: " : "";
-      parts.push(`${lead}${plural(done.length, "result")} proven ${where}.`);
+      parts.push(`${lead}${plural(done.length, "result")} confirmed ${where}.`);
       if (signers.length) parts.push(`Signed by ${nameList(signers)}.`);
       if (backed) parts.push(`${backed} backed by GitHub.`);
     } else {

@@ -25,6 +25,12 @@ export function nextStep(tool: string, data: unknown, origin: string): { next: s
       return d.duplicate === true
         ? { next: "This was drafted before (same source_key), so nothing new was added. It's still in the member's Brazework drafts.", open: site(origin, "/drafts") }
         : { next: "Waiting in the member's Brazework drafts. They can edit it there, then post it or dismiss it. Nothing goes out before that.", open: site(origin, "/drafts") };
+    case "save_progress": {
+      const open = str(d.review_url) ? (str(d.review_url).startsWith("http") ? str(d.review_url) : site(origin, str(d.review_url))) : site(origin, "/drafts");
+      return d.duplicate === true
+        ? { next: "This session was saved before (same source_key), so nothing new was added.", open }
+        : { next: "Waiting as a private draft on the project, marked AI-assisted. The member changes it if they like, then adds it to their log or keeps it private. Nothing is posted before that.", open };
+    }
     case "request_signature":
       return null; // Says its own next step (the email went out, and to whom).
   }

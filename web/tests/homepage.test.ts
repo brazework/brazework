@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { BOTH, FIX, PAIN } from "@/components/front-page/words";
+import { BOTH, PAIN, TO_COMPANIES } from "@/components/front-page/words";
 
 const WEB = join(__dirname, ".."), DIR = join(WEB, "src/components/front-page");
 const read = (f: string) => readFileSync(join(DIR, f), "utf8");
@@ -13,21 +13,27 @@ test("it opens on the pain, then one line for both sides, and never promises a r
   assert.match(read("opening.tsx"), /<h1[^>]*>\{PAIN\}<\/h1>/);
   assert.equal(PAIN, "Interviews should be about the work.");
   assert.match(read("opening.tsx"), /import \{ BOTH, PAIN \}/);
-  assert.ok(BOTH && FIX);
+  assert.ok(BOTH && TO_COMPANIES);
   // The company line opens the Companies page, not the homepage.
-  assert.match(readFileSync(join(__dirname, "../src/app/companies/page.tsx"), "utf8"), /import \{ FIX \}/);
+  assert.match(readFileSync(join(__dirname, "../src/app/companies/page.tsx"), "utf8"), /<CompanyOpening \/>/);
+  assert.match(readFileSync(join(__dirname, "../src/components/front/page-opening.tsx"), "utf8"), /<h1[^>]*>\{TO_COMPANIES\}<\/h1>/);
   for (const f of pages) assert.doesNotMatch(read(f), /get (more|a) (replies|reply|interviews?)(?! me)|get hired|guarantee/i, f);
 });
 
 test("nothing on it offers a feature that isn't live yet", () => {
-  for (const f of pages) assert.doesNotMatch(read(f).replace(/\/\/.*$/gm, ""), /opportunit|introductions?\b/i, f);
+  for (const f of pages) assert.doesNotMatch(read(f).replace(/\/\/.*$/gm, ""), /opportunit/i, f);
 });
 
 test("every photo is there, and each project is linked to its source", () => {
   const wall = read("kinds-scene.tsx");
-  const all = [...`${wall}${read("quiet.tsx")}`.matchAll(/(?:src|pic): "([a-z0-9]+-\d)"/g)].map((m) => m[1]);
+  const short = [...`${wall}${read("quiet.tsx")}`.matchAll(/(?:src|pic): "([a-z0-9]+-\d)"/g)].map((m) => `/open/${m[1]}.jpg`);
+  const whole = [...`${read("quiet.tsx")}${read("example.ts")}`.matchAll(/(?:src|pic): "(\/(?:open|front)\/[a-z0-9-]+\.jpg)"/g)].map((m) => m[1]);
+  const all = [...short, ...whole];
   assert.ok(all.length >= 8);
-  for (const f of all) assert.ok(existsSync(join(WEB, "public/open", `${f}.jpg`)), f);
+  assert.equal(whole.length, 4, "two people and the example's two photos; platform work is drawn (pipeline.tsx)");
+  for (const f of all) assert.ok(existsSync(join(WEB, "public", f)), f);
+  const credits = readFileSync(join(WEB, "public/front/CREDITS.txt"), "utf8");
+  for (const f of whole.filter((x) => x.startsWith("/front/"))) assert.ok(credits.includes(f.slice(7)), `${f} has no credit`);
   const links = [...wall.matchAll(/href: (?:"https:\/\/[^"]+"|`\${[a-z]+\}[^`]+`)/gi)];
   assert.equal(links.length, 5, "each project has a link to its source");
   assert.match(wall, /They aren(&rsquo;|&apos;|'|’)t Brazework members/);

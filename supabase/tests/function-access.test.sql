@@ -50,7 +50,10 @@ insert into allowed values
   -- Signing by emailed link, with no account (torch-via.sql, torch-checks.sql): keyed on the link's token hash only;
   -- they give back the tool a draft was made with, and what Torch saw. mcp_take (mcp-allowance.sql): /api/mcp
   -- calls it with the anon key, keyed on a token hash, and it only counts a run against that token's day.
-  ('vouch_via'), ('vouch_torch_check'), ('mcp_take');
+  ('vouch_via'), ('vouch_torch_check'), ('mcp_take'),
+  -- The build a tool opens and the draft it leaves (build-workspace.sql, step 147): like every mcp_ function, the token's
+  -- hash is the key, checked first, and it reaches only builds its member works on. What it saves is always a draft.
+  ('mcp_my_build'), ('mcp_save_progress');
 
 select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as extra from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype

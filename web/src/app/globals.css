@@ -106,7 +106,7 @@
 :root {
   --film-text: #1b120d; --film-soft: #6a4c3b; --film-link: #4a2413; --film-hot: #a8491f; --film-ok: #15703a;
   --film-line: rgb(120 60 28 / 0.24); --film-ghost: rgb(27 18 13 / 0.13); --film-rgb: 247 247 245; --film-shade: rgb(110 52 20 / 0.45);
-  --film-glow-1: rgb(255 168 104 / 0.6); --film-glow-2: rgb(255 196 150 / 0.55); --pp-ground: #f4e9e0;
+  --film-glow-1: rgb(226 160 118 / 0.2); --film-glow-2: rgb(226 180 148 / 0.16); --pp-ground: #f4e9e0;
 }
 :root[data-theme="dark"] {
   --film-text: #fff8f1; --film-soft: #e8c3a6; --film-link: #ffe9d6; --film-hot: #ffb67a; --film-ok: #8fd6ab;

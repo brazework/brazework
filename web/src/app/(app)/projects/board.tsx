@@ -1,9 +1,13 @@
 "use client";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Globe2, Lock, Trash2 } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
 import { BrandLogo } from "@/components/brand-logos";
+import { ToolMenu } from "@/components/app/tool-menu";
+import { askDeleteProject } from "@/components/projects/ask-delete";
+import { deleteProject, setProjectPrivate } from "@/lib/projects";
 import { Seam } from "@/components/app/seam";
 import { WorkLook } from "@/components/app/work-look";
 import { LogBox, type Start } from "@/components/work/log-box";
@@ -12,7 +16,7 @@ import { withoutTitle, sentences } from "@/lib/in-short";
 import type { Look } from "../feed/look";
 import "./board.css";
 
-export type Mine = { id: string; title: string; summary: string; private: boolean; look: Look | null; signed: { id: string; title: string; by: string; role: string; open: boolean } | null; waiting: string | null; latest: string };
+export type Mine = { id: string; title: string; summary: string; private: boolean; look: Look | null; signed: { id: string; title: string; by: string; role: string; open: boolean } | null; signedCount: number; waiting: string | null; latest: string };
 
 /** Your projects under the one box that adds to them (components/work/log-box.tsx). */
 export function Board({ projects, files, torch, start }: { projects: Mine[]; files: boolean; torch: boolean; /** Shared from another app or the browser button. */ start?: string }) {
@@ -33,15 +37,22 @@ export function Board({ projects, files, torch, start }: { projects: Mine[]; fil
 }
 
 function Card({ p, files, onAdd, onFiles }: { p: Mine; files: boolean; onAdd: () => void; onFiles: (l: FileList) => void }) {
+  const router = useRouter(), [pending, start] = useTransition(), [msg, setMsg] = useState("");
+  const run = (fn: () => Promise<{ ok: boolean; message: string }>) => start(async () => { const r = await fn(); setMsg(r.ok ? "" : r.message); if (r.ok) router.refresh(); });
   const [over, setOver] = useState(false), line = sentences(withoutTitle(p.title, p.summary))[0] || (p.latest !== p.title ? p.latest : "");
   return (
-    <li data-over={over || undefined} onDragOver={(e) => { if (files && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={(e) => { if (files) { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); } }}>
+    <li data-over={over || undefined} aria-busy={pending || undefined} onDragOver={(e) => { if (files && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }} onDrop={(e) => { if (files) { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); } }}>
       <div className="pb-look">{p.look ? <Link href={`/projects/${p.id}`} tabIndex={-1} aria-hidden="true"><span inert><WorkLook look={p.look} alt="" /></span></Link> : <button type="button" onClick={onAdd}>Add a photo</button>}</div>
       <div className="glass-over pb-in">
         <h2><Link href={`/projects/${p.id}`}>{p.title}</Link>{p.private && <Lock aria-label="Only you can see this" />}</h2>
         {line && <p className="pb-line">{line}</p>}
         {p.signed ? <Seam title={p.signed.title} by={p.signed.by} role={p.signed.role} href={p.signed.open ? `/v/${p.signed.id}` : `/projects/${p.id}#milestones`} /> : p.waiting ? <p className="pb-wait"><i aria-hidden="true" /><span><b>{p.waiting}</b>Waiting for a signature</span></p> : null}
-        <div className="pb-do">{!p.signed && !p.waiting && <Link href={`/projects/${p.id}?ask=1#milestones`}>Ask someone to sign <ArrowRight aria-hidden="true" /></Link>}<button type="button" onClick={onAdd} aria-label={`Add an update to ${p.title}`}>Add an update</button></div>
+        <div className="pb-do">{!p.signed && !p.waiting && <Link href={`/projects/${p.id}?ask=1#milestones`}>Ask someone to sign <ArrowRight aria-hidden="true" /></Link>}<button type="button" onClick={onAdd} aria-label={`Add an update to ${p.title}`}>Add an update</button>
+          <ToolMenu label={`More for ${p.title}`} className="pb-more" tools={[
+            { label: p.private ? "Make public" : "Make private", icon: p.private ? <Globe2 /> : <Lock />, off: pending, run: () => run(() => setProjectPrivate(p.id, !p.private)) },
+            { label: "Delete project", danger: true, icon: <Trash2 />, off: pending, run: async () => { if (await askDeleteProject(p.title, p.signed ? p.signedCount : 0, p.private)) run(() => deleteProject(p.id)); } },
+          ]} /></div>
+        {msg && <p role="alert" className="text-xs text-danger">{msg}</p>}
       </div>
     </li>
   );

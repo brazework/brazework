@@ -14,7 +14,7 @@ export default function PostPage({ params }: PageProps<"/post/[id]">) {
   return (
     <div className="mx-auto max-w-2xl xl:max-w-3xl">
       <LiveRefresh tables={["posts", "comments"]} />
-      <Link href="/feed" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> Home</Link>
+      <Link href="/feed" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text max-md:-mt-2.5 max-md:mb-2.5 max-md:py-2.5"><ArrowLeft className="size-4" /> Home</Link>
       <Suspense fallback={<><Skeleton className="h-56" /><Skeleton className="mt-4 h-40" /></>}>
         <PostView params={params} />
       </Suspense>

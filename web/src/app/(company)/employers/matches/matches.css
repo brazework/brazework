@@ -14,4 +14,12 @@
 .mt-ask { grid-column: 1 / -1; display: grid; gap: 0.75rem; margin: 0.4rem 0.7rem 0.5rem; padding-top: 1.1rem; border-top: 1px solid var(--border); } .mt-none { padding: 2rem; border: 1.5px dashed var(--border-strong); border-radius: var(--r); } .mt-none b { font-size: 1.125rem; font-weight: 600; } .mt-none p { max-width: 34rem; margin-block: 0.3rem 0.9rem; color: var(--muted); } .mt-none a { font-weight: 550; text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 62rem) { .mt-cols { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } .mt-side { position: static; } .mt-side ul { display: flex; gap: 0.5rem; overflow-x: auto; padding: 1px; } .mt-side li { flex: 0 0 auto; max-width: 15rem; } } @media (max-width: 44rem) { .mt-row, .mt-need[data-like] { grid-template-columns: minmax(0, 1fr); } .mt-row > .wp { min-height: 16rem; } .mt-side2 { padding: 0.7rem; } .mt-need[data-like] { padding: 0.7rem; } .mt-need[data-like] > div { padding: 0.5rem; } }
 
-.mt-intros { margin-bottom: 1.75rem; }
+.mt-intros { margin-bottom: 1.75rem; } .mt-cols + .mt-intros { margin-top: 2.5rem; }
+
+.mt-three { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1.1rem; } .mt-three span { color: var(--text-2); } .mt-all { display: block; min-height: 2.75rem; margin: 1rem auto 0; padding-inline: 1.1rem; border-radius: 99px; font-weight: 560; color: var(--text-2); } .mt-all:hover { color: var(--text); background: var(--hover); }
+
+/* Saying a new need takes the width, not the side column. */
+.mt-cols:has(.mt-side .mt-form) { grid-template-columns: minmax(0, 1fr); } .mt-cols:has(.mt-side .mt-form) .mt-side { position: static; } .mt-cols:has(.mt-side .mt-form) :is(.mt-side ul, .mt-side + *) { display: none; } .mt-side .mt-form { max-width: 42rem; padding: clamp(1.25rem, 3vw, 2rem); }
+/* Work with no photo is most software: its result and who signed it, set large. */
+.mt-signed { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; min-height: 15rem; padding: 1.4rem 1.5rem; border-radius: 1.15rem; background: var(--surface-2); } .mt-signed b { font-size: clamp(1.3rem, 2vw, 1.7rem); font-weight: 560; line-height: 1.16; letter-spacing: -0.03em; text-wrap: balance; } .mt-signed p { padding-top: 0.8rem; border-top: 1px solid var(--border-strong); color: var(--ok); } .mt-signed p span { display: block; color: var(--muted); font-size: max(13px, 0.875rem); }
+.mt-hidden { padding-bottom: 0.2rem; color: var(--text-2); } .mt-hidden span { display: block; font-size: max(13px, 0.875rem); color: var(--muted); }

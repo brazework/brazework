@@ -10,16 +10,16 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
 (async () => {
   psql("delete from public.company_needs; delete from public.match_settings;");
   const b = await browser(), cara = await as(b, "cara@forge.test"), ben = await as(b, "ben@forge.test");
-  const row = cara.locator(".mt-row", { hasText: "Ben Cho" });
+  const row = cara.locator(".mt-row").first(); // only Ben can be found here
   await step("nobody is found before they ask to be", async () => {
     await go(cara, "/employers/matches");
-    const box = cara.getByLabel("What are you working on?");
+    const box = cara.getByLabel("What do you need?");
     await hydrated(box); await box.fill("We shake flight computers until they break. Looking for vibration testing.");
     await cara.getByRole("button", { name: "Continue" }).click();
     await cara.getByLabel("Call it").fill("Shake table");
     await cara.getByLabel(/Past work to look for/).fill("Vibration test\nTitanium welding");
     await cara.getByLabel("Field").selectOption({ index: 1 });
-    await cara.getByRole("button", { name: "Find people" }).click();
+    await cara.getByRole("button", { name: "Find three people" }).click();
     await cara.getByText("Nobody has asked to be found yet").waitFor({ timeout: 30000 });
   }, cara);
   await step("he turns it on, and they see the signed result behind the need", async () => {
@@ -29,7 +29,10 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await ben.getByText("Torch is carrying your signed work").waitFor({ timeout: 15000 });
     for (let i = 0; i < 20 && psql("select count(*) from public.match_settings where findable") !== "1"; i++) await ben.waitForTimeout(250);
     await go(cara, "/employers/matches");
-    await row.getByRole("link", { name: "Flight computer passed vibration test" }).waitFor({ timeout: 30000 });
+    await row.getByText("Flight computer passed vibration test").first().waitFor({ timeout: 30000 });
+    // The work first: who it is comes with his yes, and the page's own data doesn't carry it either.
+    await row.getByText("You see who they are when they say yes.").waitFor();
+    if (/Ben Cho/.test(await cara.content())) throw new Error("his name reached the company before his yes");
     await row.getByText("Titanium welding").waitFor();
     if (/\d+ ?%|score/i.test(await row.innerText())) throw new Error("a match carries a number");
   }, cara);
@@ -41,6 +44,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await go(ben, "/feed");
     await ben.getByRole("region", { name: "Your next step" }).getByText("Acme Aerospace wants to talk").waitFor({ timeout: 20000 });
     await go(ben, "/opportunities");
+    await ben.getByText("If you say yes, Acme Aerospace gets").waitFor({ timeout: 20000 });
     const yes = ben.getByRole("button", { name: "Yes, introduce us" });
     await hydrated(yes); await yes.click();
     await ben.getByRole("link", { name: /Open the chat/ }).first().click();
@@ -51,6 +55,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await go(cara, "/notifications");
     await cara.getByRole("link", { name: /said yes to talking about Shake table/ }).first().click();
     await cara.waitForURL(/\/employers\/matches/, { timeout: 20000 });
+    await row.getByRole("link", { name: "Ben Cho" }).waitFor({ timeout: 20000 });
     await row.getByRole("button", { name: "Send Torch's questions" }).waitFor({ timeout: 20000 });
   }, cara);
   psql("delete from public.company_needs; delete from public.match_settings;");

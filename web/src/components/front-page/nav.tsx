@@ -10,20 +10,20 @@ import { cn } from "@/lib/forge";
 // The landing page's bar and its chapter rail (redesign 2026-12). Every section stands on one
 // ground (2026-12-29), so the bar keeps the theme's colours all the way down, and a line fills under it as you read. The rail on wide screens marks each chapter of the page; the one you're in is lit.
 const LINKS = [
-  { href: "#record", label: "How it works" },
-  { href: "#torch", label: "Torch" },
+  { href: "#builders", label: "For builders" },
   { href: "/companies", label: "For companies" },
+  { href: "#torch", label: "Torch" },
   { href: "#pilot", label: "For schools" },
   { href: "/pricing", label: "Pricing" },
 ];
 
 export const CHAPTERS = [
   { id: "top", label: "Start" },
-  { id: "reply", label: "Send it" },
   { id: "compare", label: "Who saw it" },
+  { id: "builders", label: "Builders" },
+  { id: "hiring", label: "Companies" },
   { id: "torch", label: "Torch" },
   { id: "kinds", label: "Any work" },
-  { id: "agents", label: "Agents" },
   { id: "for", label: "Who it's for" },
   { id: "faq", label: "Questions" },
   { id: "finale", label: "Begin" },

@@ -18,7 +18,7 @@ import "./matches.css";
 
 // Company matching (supabase/matches.sql): the company says what it's working on, and sees people whose signed work fits,
 // with the result that shows each need. It asks to talk; the person decides. Then Torch's questions, and the brief.
-export const metadata: Metadata = { title: "Matches", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Meet people", robots: { index: false, follow: false } };
 
 export default function MatchesPage({ searchParams }: PageProps<"/employers/matches">) {
   return <div className="mt"><Suspense fallback={<Skeleton className="h-96" />}><Body searchParams={searchParams} /></Suspense></div>;
@@ -28,8 +28,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
   const { viewer, company } = await torchCompany();
   if (!viewer.user) redirect("/login");
   if (!company) redirect("/company/start");
-  const top = <header className="mt-top"><div><h1>Matches</h1><p>Your agent, Torch. Say what you&apos;re working on; it reads people&apos;s signed work and brings back the ones whose work shows it, with the proof behind each. It never ranks. You decide who to ask.</p></div><Link href="/talent"><Search aria-hidden="true" /> Search everyone</Link></header>;
-  if (!(await dbFeatures()).matches || company.verification_status !== "verified") return <><PageHeader title="Matches" back={{ href: "/org", label: company.name }} /><EmptyState title="Matching opens once your company is verified" body="Only a verified company's admins can see people's signed work here." /></>;
+  const top = <header className="mt-top"><div><h1>Tell us what you need. Meet three people who’ve built something like it.</h1><p>Torch, our AI agent, reads signed work and suggests three. You ask, they say yes, you talk.</p></div><Link href="/talent"><Search aria-hidden="true" /> Search everyone</Link></header>;
+  if (!(await dbFeatures()).matches || company.verification_status !== "verified") return <><PageHeader title="Meet people" back={{ href: "/org", label: company.name }} /><EmptyState title="This opens once your company is verified" body="Only a verified company's admins can see people's signed work here." /></>;
   const db = viewer.supabase, needs = ((await db.rpc("org_needs", { p_org: company.id })).data ?? []) as Need[];
   const open = needs.filter((n) => n.state === "open"), want = (await searchParams).n;
   if (!open.length) return <>{top}<NewNeed first /></>;
@@ -47,17 +47,20 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
   const live = (await dbFeatures()).intros ? inOrder(await markSamples(db, ((await db.rpc("my_intros")).data ?? []) as Intro[]), requestTime()).filter((l) => l.i.side === "company" && !["done", "wait_answer", "wait_times"].includes(l.move)) : [];
   const list = matchesFor(need, people);
   const pics = await picturesOfResults(db, [...list.flatMap((m) => m.reasons.map((r) => r.result)), ...live.flatMap((l) => l.i.results.map((r) => r.id))]);
+  // Introductions come first, unless they came here for one need.
+  const intros = live.length > 0 && <section id="intros" aria-label="Introductions" className="ins mt-intros">{live.map((l) => <IntroCard key={l.i.id} i={l.i} move={l.move} pic={pics[l.i.results[0]?.id ?? ""]?.[0]} />)}</section>;
   return (
     <>
       {top}
-      {live.length > 0 && <section id="intros" aria-label="Introductions" className="ins mt-intros">{live.map((l) => <IntroCard key={l.i.id} i={l.i} move={l.move} pic={pics[l.i.results[0]?.id ?? ""]?.[0]} />)}</section>}
+      {!want && intros}
       <div className="mt-cols">
         <nav aria-label="What you're working on" className="mt-side">
           <ul>{open.map((n) => <li key={n.id}><Link href={`/employers/matches?n=${n.id}`} scroll={false} aria-current={n.id === need.id ? "page" : undefined}><b>{n.title}</b><span>{n.yes ? `${n.yes} said yes` : n.asked ? `${n.asked} asked` : "Nobody asked yet"}</span></Link></li>)}</ul>
           <NewNeed />
         </nav>
-        <Matches key={need.id} need={need} list={list} pics={pics} like={openProjectsOn() ? workLike([need.title, need.working_on, ...need.needs].join(" ")) : undefined} company={company.name} sent={sent} found={people.length} read={torch && people.length > 0 && need.fingerprint !== readingPrint(need.needs, people)} />
+        <Matches key={need.id} need={need} list={list} pics={pics} like={openProjectsOn() ? workLike([need.title, need.working_on, ...need.needs].join(" "), need.field) : undefined} company={company.name} sent={sent} found={people.length} read={torch && people.length > 0 && need.fingerprint !== readingPrint(need.needs, people)} />
       </div>
+      {want && intros}
     </>
   );
 }

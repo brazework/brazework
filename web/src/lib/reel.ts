@@ -25,12 +25,14 @@ export type ReelInput = {
   updates: { at: string; text: string; media: MediaItem | null }[];
   // Its club-verified milestones: on = the day it was achieved (YYYY-MM-DD); note = what the officer checked.
   proof: { title: string; detail: string; note: string; by: string; club: string; on: string }[];
+  // Photos added to the project itself (ready-to-show addresses). They open the reel when no update has one.
+  photos?: string[];
 };
 
 type Dated = { at: number; week: number };
 export type Scene =
-  | { kind: "title"; title: string; by: string; club: string | null; status: string; cover: MediaItem | null; updates: number; verified: number; weeks: number }
-  | { kind: "goal"; text: string }
+  | { kind: "title"; title: string; by: string; club: string | null; status: string; cover: MediaItem | null; pic?: string; updates: number; verified: number; weeks: number }
+  | { kind: "goal"; text: string; pic?: string }
   | ({ kind: "step"; text: string; item: MediaItem | null; n: number; of: number } & Dated)
   | ({ kind: "proof"; title: string; detail: string; note: string; by: string; club: string } & Dated)
   | { kind: "specs"; specs: { label: string; value: string }[] }
@@ -72,9 +74,9 @@ export function buildReel(p: ReelInput, now: number): Reel {
 
   const scenes: Scene[] = [];
   const cover = updates.find((u) => u.media?.type === "image")?.media ?? null;
-  scenes.push({ kind: "title", title: p.title, by: p.owner, club: p.club, status: p.status === "completed" ? `Completed${p.year ? ` ${p.year}` : ""}` : "In progress", cover, updates: updates.length, verified: proofs.length, weeks });
+  scenes.push({ kind: "title", title: p.title, by: p.owner, club: p.club, status: p.status === "completed" ? `Completed${p.year ? ` ${p.year}` : ""}` : "In progress", cover, pic: cover ? undefined : p.photos?.[0], updates: updates.length, verified: proofs.length, weeks });
   const goal = p.summary.trim() || p.writeup.trim();
-  if (goal) scenes.push({ kind: "goal", text: firstSentences(goal) });
+  if (goal) scenes.push({ kind: "goal", text: firstSentences(goal), pic: p.photos?.[cover ? 0 : 1] });
 
   // The journey: the updates (evenly thinned when there are many) and every verified milestone, in time.
   const steps = spread(updates, MAX_STEPS);

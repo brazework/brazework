@@ -48,14 +48,14 @@ async function Board() {
   if (!needs.length && !live.length && !call) return <div className="ct-new"><Ember size={56} mood="idle" label="Torch" /><h1>What is your team working on?</h1><p>Say it the way you&apos;d tell a friend. I&apos;ll work out what past work to look for, and find people who have already done it.</p><NewNeed first /></div>;
   return (
     <>
-      <header className="ct-top"><h1>{live.length || call ? `Here's what I've moved for ${company.name}.` : people ? (people === 1 ? "I found someone to look at." : `I found ${people} people to look at.`) : "I'm still looking."}</h1><p>{did ? `${did[0].toUpperCase()}${did.slice(1)}. ` : ""}You decide who to talk to. I never score or turn down anyone.</p></header>
+      <header className="ct-top"><h1>{live.length || call ? `Here's what I've moved for ${company.name}.` : people ? (people === 1 ? "I found someone to look at." : `I found ${people} people to look at.`) : "I'm still looking."}</h1><p>{did ? `${did[0].toUpperCase()}${did.slice(1)}. ` : ""}I’m an AI: I suggest, and you decide who to talk to.</p></header>
       {call && !!brief?.questions?.length && <Link href={`/employers/interviews/${call.id}`} className="ct-call"><span><b>Ask this on the call</b>{call.title || call.role_title}</span><ol>{brief.questions.slice(0, 2).map((q) => <li key={q.ask}>{q.ask}</li>)}</ol><em>Read the brief <ArrowRight aria-hidden="true" /></em></Link>}
       {live.length > 0 && <section aria-label="Introductions" className="ins">{live.map((l) => <IntroCard key={l.i.id} i={l.i} move={l.move} pic={pics[l.i.results[0]?.id ?? ""]?.[0]} />)}</section>}
       {found.map(({ need, list }) => (
         <section key={need.id} className="ct-need" aria-labelledby={`n-${need.id}`}>
           <h2 id={`n-${need.id}`}><Link href={`/employers/matches?n=${need.id}`}>{need.title}</Link></h2>
           {list.length ? <ul>{list.map((m) => { const r = shown(m), res = m.person.results.find((x) => x.id === r.result); return (
-            <li key={m.person.uid}><Link href={`/employers/matches?n=${need.id}`}><WorkPhoto pic={pics[r.result!]?.[0]}><b>{res?.title}</b><span className="ct-by">{res?.by && `Signed by ${res.by}`}</span></WorkPhoto><p><b>{m.person.first_name} {m.person.last_name}</b> {r.why || `This shows ${r.need}.`}</p></Link></li>); })}</ul>
+            <li key={m.person.uid}><Link href={`/employers/matches?n=${need.id}`}><WorkPhoto pic={pics[r.result!]?.[0]}><b>{res?.title}</b><span className="ct-by">{res?.by && `${res.by} saw it and signed`}</span></WorkPhoto><p>{m.person.first_name && <b>{m.person.first_name} {m.person.last_name} </b>}{r.why || `This shows ${r.need}.`}</p></Link></li>); })}</ul>
             : <p className="ct-none">{need.yes || need.asked ? `Nobody new since you asked ${a(need.asked, "person", "people")}.` : "Nobody whose signed work shows this yet."} I look again when new work is signed.</p>}
         </section>
       ))}

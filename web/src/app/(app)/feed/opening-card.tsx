@@ -39,7 +39,7 @@ export async function openingCards(): Promise<React.ReactNode[]> {
     const org = Array.isArray(c.organizations) ? c.organizations[0] : c.organizations;
     return (
       <article key={c.id} className="sc oc" aria-label={`A problem from ${org?.name ?? "a company"}`}>
-        <p className="oc-tag"><b>Real problem</b> {org?.name}</p>
+        <p className="oc-tag"><b>{c.prize ? "Challenge" : "Practice problem"}</b> {org?.name}</p>
         <h3><Link prefetch={false} href={`/challenges/${c.id}`}>{c.title}</Link></h3>
         <p className="oc-brief">{c.brief}</p>
         <Link prefetch={false} href={`/challenges/${c.id}`} className="pc-see">Work on it <ArrowRight aria-hidden="true" /></Link>

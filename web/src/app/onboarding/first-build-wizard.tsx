@@ -135,7 +135,7 @@ export function FirstBuildWizard({ firstName, student, userId, clubs, askLinkedi
               </div>
               <Field label="What you built" count={s.text.length} max={300}>
                 <textarea id="first-build-text" value={s.text} onChange={(e) => setText(e.target.value)} maxLength={300} rows={2}
-                  placeholder={student ? "e.g. A line-following robot that won our club's fall expo" : "e.g. Shipped the onboarding flow that cut sign-up time in half"}
+                  placeholder={student ? "e.g. A line-following robot that won our club's fall expo" : "e.g. Cut our deploys from 40 minutes to 6"}
                   className={cn(inputCls, "h-auto min-h-20 resize-none py-2.5 text-[1.0625rem] leading-snug")} />
               </Field>
               <details className="group overflow-hidden rounded-xl border border-line">

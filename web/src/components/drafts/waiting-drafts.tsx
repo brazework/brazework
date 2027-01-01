@@ -3,6 +3,7 @@ import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
 import { draftToProposal, isCardKind } from "@/lib/tool-actions";
 import type { ToolDraft } from "@/lib/tool-drafts";
+import { ProgressCard } from "@/components/build/progress-card";
 import { DraftCard } from "./draft-card";
 import { KeptList } from "./kept-list";
 
@@ -23,16 +24,17 @@ export async function WaitingDrafts({ quiet = false }: { /** Say nothing at all 
   const projectIds = [...new Set(own.map((d) => d.payload.project_id).filter((x): x is string => typeof x === "string" && !!x))];
   const clubIds = [...new Set(own.map((d) => d.payload.club_id).filter((x): x is string => typeof x === "string" && !!x))];
   const [{ data: projects }, { data: clubs }] = await Promise.all([
-    projectIds.length ? supabase.from("projects").select("id, title").in("id", projectIds) : Promise.resolve({ data: [] }),
+    projectIds.length ? supabase.from("projects").select("id, title, private").in("id", projectIds) : Promise.resolve({ data: [] }),
     clubIds.length ? supabase.from("communities").select("id, name").in("id", clubIds) : Promise.resolve({ data: [] }),
   ]);
   const projectName = new Map(((projects ?? []) as { id: string; title: string }[]).map((p) => [p.id, p.title]));
+  const hidden = new Set(((projects ?? []) as { id: string; private: boolean }[]).filter((p) => p.private).map((p) => p.id));
   const clubName = new Map(((clubs ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
   const items = drafts.map((d) => {
     const card = isCardKind(d.kind) ? draftToProposal(d) : null;
     return {
       id: d.id,
-      node: card
+      node: d.kind === "progress" ? <ProgressCard draft={d} showProject isPrivate={!!d.payload.project_id && hidden.has(d.payload.project_id)} /> : card
         ? <ProposalCard p={card} fromTool={{ draftId: d.id, via: d.via, source: d.source }} />
         : <DraftCard draft={d} project={d.payload.project_id ? projectName.get(d.payload.project_id) ?? null : null} club={d.payload.club_id ? clubName.get(d.payload.club_id) ?? null : null} />,
     };

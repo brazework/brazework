@@ -6,11 +6,11 @@ import { Button } from "@/components/ui";
 import { getViewer } from "@/lib/supabase/server";
 import { CreateChallengeForm } from "../challenge-client";
 
-export const metadata: Metadata = { title: "Post a challenge" };
+export const metadata: Metadata = { title: "Post a practice problem" };
 
 export default function NewChallengePage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-3xl"><PageHeader title="Post a challenge" /><Skeleton className="mt-6 h-96" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-3xl"><PageHeader title="Post a practice problem" /><Skeleton className="mt-6 h-96" /></div>}>
       <NewChallenge />
     </Suspense>
   );
@@ -24,7 +24,7 @@ async function NewChallenge() {
   const ok = row?.organizations?.verification_status === "verified" && row.organizations.type !== "forge";
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Post a challenge" subtitle={ok ? `As ${row!.organizations!.name}. You'll save a draft, sponsor it, then publish it to every club.` : "Challenges are posted by verified companies."} />
+      <PageHeader title="Post a practice problem" subtitle={ok ? `As ${row!.organizations!.name}. Your first open problem is free.` : "Challenges are posted by verified companies."} />
       <Panel className="mt-6 p-6">
         {ok ? <CreateChallengeForm orgId={row!.org_id} /> : <div className="flex flex-col items-start gap-3"><p className="text-sm text-muted">Register your organization with a work email on its domain first.</p><Button href="/org">Register your organization</Button></div>}
       </Panel>
