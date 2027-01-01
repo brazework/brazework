@@ -60,6 +60,12 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if ((await top.getByRole("link", { name: "licence", exact: true }).getAttribute("href")) !== "/open/licenses/doggo.txt") throw new Error("the licence isn't linked");
     const tall = await page.evaluate(() => document.getElementById("top").offsetHeight - innerHeight); if (tall > 0) throw new Error(`the opening is ${tall}px taller than the screen`);
     const first = await top.locator(".hv-title").innerText();
+    // With no graphics card (CI) the page holds still on the first photo, finished (components/light/calm.ts).
+    if (await page.evaluate(() => "calm" in document.documentElement.dataset)) {
+      await page.waitForTimeout(3000);
+      if ((await top.locator(".hv-title").innerText()) !== first || !(await top.locator("img").first().isVisible())) throw new Error("holding still, the photo isn't there");
+      return;
+    }
     await page.waitForFunction((t) => document.querySelector(".hv-title")?.textContent !== t && document.querySelector(".hv-title").innerText !== t, first, { timeout: 25000 });
   }, page);
 

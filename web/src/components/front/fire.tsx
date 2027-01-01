@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { calm } from "@/components/light/calm";
 import { createSparks, wordsShape, type Sparks } from "@/components/front-page/sparks";
 
 // Torch's fire, wherever a page needs it (2027-01-01). It fills the box it's put in,
@@ -14,7 +15,7 @@ export function Fire({ say = "", stir = 0, big = false, className = "" }: { /** 
   };
   useEffect(() => {
     const c = canvas.current; if (!c) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = calm();
     const made = createSparks(c, { count: innerWidth < 900 ? 5200 : big ? 15000 : 9000, still, grain: 0.95, place: (w, h) => ({ x: w / 2, y: h * 0.9, tall: h * 0.84 }) });
     if (!made) return;
     sparks.current = made;

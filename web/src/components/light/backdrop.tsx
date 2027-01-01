@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { startAir } from "./air";
+import { calm } from "./calm";
 
 /** Night, whichever way it was chosen. */
 export const isNight = () => { const t = document.documentElement.dataset.theme; return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches); };
@@ -11,7 +12,7 @@ export function Backdrop() {
   const c = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!c.current) return;
-    const air = startAir(c.current, { still: matchMedia("(prefers-reduced-motion: reduce)").matches, isNight, quiet: () => !!document.querySelector(".app-backdrop") });
+    const air = startAir(c.current, { still: calm(), isNight, quiet: () => !!document.querySelector(".app-backdrop") });
     return () => air?.stop();
   }, []);
   return <div className="lit" aria-hidden="true"><canvas ref={c} /></div>;

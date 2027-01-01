@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { calm } from "@/components/light/calm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Forge } from "@/components/front-page/forge";
 import { HEADLINE, HOW } from "@/components/front-page/words";
@@ -41,7 +42,7 @@ export function Opening() {
     if (!c || !s || !st) return;
     let off = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows whether anything should move
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setBeat(4); return; }
+    if (calm()) { setBeat(4); return; }
     const plain = () => { if (!off) { st.dataset.plain = ""; setBeat(4); } };
     void (async () => {
       try {

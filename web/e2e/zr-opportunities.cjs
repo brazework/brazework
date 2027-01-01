@@ -15,7 +15,12 @@ const org = psql("select o.id from public.organizations o join public.organizati
   try {
     const cara = await as(b, "cara@forge.test"), page = await as(b, "ben@forge.test");
     await step("a role isn't put up as a job post, and Openings has real ways forward with where they come from", async () => {
-      await go(cara, `/employers/roles/${role}`);
+      // Nobody has answered it yet. It's still on the company page, so they can open it and close it.
+      await go(cara, "/org");
+      const mine = cara.locator(`a[href="/employers/roles/${role}"]`);
+      await mine.getByText("Nobody yet").waitFor({ timeout: 20000 });
+      await mine.click();
+      await cara.getByRole("button", { name: /Close/ }).first().waitFor({ timeout: 20000 });
       await cara.getByRole("heading", { name: "Opportunity e2e tester" }).waitFor({ timeout: 20000 });
       if (await cara.getByRole("button", { name: "List this role" }).count()) throw new Error("a role can still be listed");
       await go(page, "/opportunities");
@@ -24,6 +29,18 @@ const org = psql("select o.id from public.organizations o join public.organizati
       const site = page.getByRole("link", { name: /Read it on their site/ }).first();
       await site.waitFor({ timeout: 45000 });
       if (!/^https:\/\//.test(await site.getAttribute("href"))) throw new Error("it doesn't lead to its own site");
+    }, page);
+
+    await step("an opening starts a private build named for the role and the company", async () => {
+      await go(page, "/opportunities");
+      const start = page.getByRole("button", { name: "Build something for this" }).first();
+      await start.waitFor({ timeout: 45000 }); await hydrated(start); await start.click();
+      await page.waitForURL(/\/projects\/[^/]+#workspace/, { timeout: 45000 });
+      const one = page.url().match(/projects\/([^#]+)/)[1];
+      const [title, hidden] = psql(`select title || '|' || private from public.projects where id = '${one}'`).split("|");
+      try {
+        if (!/^For .+ at .+/.test(title) || !/^t/.test(hidden)) throw new Error(`the build is "${title}", private ${hidden}`);
+      } finally { psql(`delete from public.projects where id = '${one}'`); }
     }, page);
 
     await step("a record says when nothing signed answers a question, and its owner hears what was asked, not by whom", async () => {

@@ -2,6 +2,8 @@
 // The homepage's burns on the graphics card, and a browser only allows about sixteen of those on a page, so the marks
 // share this instead: one loop, about thirty frames a second, that draws each look (size, mood, colours) once and copies it to
 // every mark that has it. Ten marks cost what one does. Marks off screen, hidden tabs and still motion cost nothing.
+import { calm } from "@/components/light/calm";
+
 export type Mood = "idle" | "thinking" | "happy" | "sleepy" | "surprised";
 type Look = { size: number; mood: Mood; night: boolean; ink: [number, number, number][]; c: HTMLCanvasElement; at: number };
 type Mark = { c: HTMLCanvasElement; size: number; mood: Mood; look: string; seen: boolean };
@@ -81,14 +83,13 @@ function wake() { if (!raf && !still && !document.hidden && [...marks.values()].
 
 /** Light a mark. Returns what puts it out. */
 export function light(c: HTMLCanvasElement, size: number, mood: Mood): () => void {
-  const quiet = matchMedia("(prefers-reduced-motion: reduce)");
   if (!io) {
     io = new IntersectionObserver((es) => { for (const e of es) { const m = marks.get(e.target as HTMLCanvasElement); if (m) m.seen = e.isIntersecting; } wake(); });
     mo = new MutationObserver(() => { for (const m of marks.values()) read(m); prune(); });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     document.addEventListener("visibilitychange", wake);
   }
-  still = quiet.matches;
+  still = calm();
   const m: Mark = { c, size, mood, look: "", seen: false }; marks.set(c, m); read(m); io.observe(c);
   return () => { marks.delete(c); io?.unobserve(c); prune(); };
 }

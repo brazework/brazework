@@ -15,5 +15,5 @@ test("counts, short times and measures", () => {
   assert.deepEqual(figureOf("Reached 27.4 km and landed"), { kind: "value", value: "27.4", unit: "km" });
 });
 test("anything unsure is not drawn", () => {
-  for (const s of ["Flight computer passed vibration test", "Won the 2026 design review", "Moved to version 3", "Lost strength at minus 40 degrees", "Mapped 4,200 packets", "Changed from 3 kg to 2 km", ""]) assert.equal(figureOf(s), null, s);
+  for (const s of ["Flight computer passed vibration test", "Won the 2026 design review", "Moved to version 3", "Lost strength at minus 40 degrees", "Mapped 4,200 packets", "Changed from 3 kg to 2 km", "Led the team from 2019 to 2024", ""]) assert.equal(figureOf(s), null, s);
 });

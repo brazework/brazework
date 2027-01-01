@@ -58,9 +58,10 @@ async function Org() {
 
   const f = await dbFeatures(), matching = f.matches && org.type === "company" && org.verification_status === "verified";
   const needs = matching ? (((await supabase.rpc("org_needs", { p_org: org.id })).data ?? []) as Need[]).filter((n) => n.state === "open").slice(0, 5) : [];
-  // Roles a company listed before matching: what people sent to them is still here to read.
-  const roles = f.opportunities && f.torchInterviews && f.torchFlow && org.type === "company" && org.verification_status === "verified" ? ((await supabase.rpc("org_roles", { p_org: org.id })).data ?? []) as { id: string; title: string }[] : [];
-  const answered = (await Promise.all(roles.slice(0, 30).map(async (r) => ({ id: r.id, title: r.title, n: ((await supabase.rpc("role_proofs_for", { p_role: r.id })).data ?? []).length })))).filter((r) => r.n);
+  // Roles a company listed before matching: what people sent to them is still here to read, and one that's still open
+  // can be closed from its page even when nobody has answered (members can still find it until then).
+  const roles = f.opportunities && f.torchInterviews && f.torchFlow && org.type === "company" && org.verification_status === "verified" ? ((await supabase.rpc("org_roles", { p_org: org.id })).data ?? []) as { id: string; title: string; state: string }[] : [];
+  const answered = (await Promise.all(roles.slice(0, 30).map(async (r) => ({ id: r.id, title: r.title, open: r.state === "open", n: ((await supabase.rpc("role_proofs_for", { p_role: r.id })).data ?? []).length })))).filter((r) => r.n || r.open);
   const hiring = f.hiringLoop && org.type === "company" && org.verification_status === "verified";
   const [hires, terms] = hiring ? await Promise.all([supabase.rpc("org_hires", { p_org: org.id }), supabase.rpc("org_hire_terms", { p_org: org.id })]).then(([h, t]) => [(h.data ?? []) as Hire[], (t.data as HireTerms[] | null)?.[0]] as const) : [[] as Hire[], undefined] as const;
   return (
@@ -81,8 +82,8 @@ async function Org() {
       )}
       {answered.length > 0 && (
         <section aria-labelledby="sent" className="mt-8">
-          <h2 id="sent" className="text-[1.25rem] font-semibold tracking-[-0.02em]">Signed work sent to your roles</h2>
-          <ul className="mt-3 grid gap-2">{answered.map((r) => <li key={r.id}><Link href={`/employers/roles/${r.id}`} className="flex items-baseline justify-between gap-4 rounded-xl border border-line px-5 py-4 transition hover:bg-hover"><b className="font-medium">{r.title}</b><span className="shrink-0 text-sm text-muted">{r.n} {r.n === 1 ? "person" : "people"}</span></Link></li>)}</ul>
+          <h2 id="sent" className="text-[1.25rem] font-semibold tracking-[-0.02em]">{answered.some((r) => r.n) ? "Signed work sent to your roles" : "Your open roles"}</h2>
+          <ul className="mt-3 grid gap-2">{answered.map((r) => <li key={r.id}><Link href={`/employers/roles/${r.id}`} className="flex items-baseline justify-between gap-4 rounded-xl border border-line px-5 py-4 transition hover:bg-hover"><b className="font-medium">{r.title}</b><span className="shrink-0 text-sm text-muted">{r.n ? `${r.n} ${r.n === 1 ? "person" : "people"}` : "Nobody yet"}</span></Link></li>)}</ul>
         </section>
       )}
       {hires.length > 0 && (

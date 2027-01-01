@@ -19,7 +19,9 @@ export function figureOf(title: string): Figure | null {
     // Two different units are drawn only when both are times, which can be put on one scale.
     const same = !from || !to || one(from) === one(to), scale = (u?: string) => (u && !same ? TIME[one(u)] : 1);
     const x = n(c[1]) * (scale(from) ?? NaN), y = n(c[3]) * (scale(to) ?? NaN), top = Math.max(x, y);
-    if (!(top > 0)) return null;
+    // "From 2019 to 2024" is when, not how much.
+    const year = (s: string) => /^(19|20)\d\d$/.test(s);
+    if (!(top > 0) || (!from && year(c[1]) && year(c[3]))) return null;
     return { kind: "change", from: same ? c[1] : `${c[1]} ${from}`, to: same ? c[3] : `${c[3]} ${to}`, unit: same ? to ?? "" : "", a: x / top, b: y / top };
   }
   for (const m of title.matchAll(new RegExp(String.raw`(?<![\w.,-])${NUM}\s?${UNIT}?`, "g"))) {

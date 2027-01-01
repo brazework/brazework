@@ -12,9 +12,11 @@ export function startFor(o: Pick<Outside, "title" | "company" | "asks" | "sides"
   const want = o.asks.length ? o.asks : (o.sides ?? []).flatMap((s) => label(s) ?? []);
   const shown = (w: string) => (o.asks.length ? !!have.signed[w] : Object.keys(have.signed).some((k) => label(areaOf(k)) === w));
   const plan = [...want].sort((a, b) => Number(shown(a)) - Number(shown(b))).slice(0, 3);
-  const head = `For ${o.title}`;
+  // The company is part of the name: two companies hiring for the same title are two builds, and the name is how one is found again.
+  const at = ` at ${o.company}`.slice(0, 60), room = MAX - "For ".length - at.length;
+  const role = o.title.length <= room ? o.title : `${o.title.slice(0, room - 3).replace(/\s+\S*$/, "")}...`;
   return {
-    title: head.length <= MAX ? head : `${head.slice(0, MAX - 3).replace(/\s+\S*$/, "")}...`,
+    title: `For ${role}${at}`,
     said: `Building toward ${o.title} at ${o.company}.`,
     next: plan[0] ? `Pick one thing you can build that shows ${plan[0]}` : "Pick one thing you can build for this",
     plan: [...plan.map((w) => `Show ${w}`), "Ask someone who saw it work to sign"],
