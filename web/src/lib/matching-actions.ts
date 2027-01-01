@@ -4,6 +4,7 @@ import { createRole, sendInvite } from "@/app/(company)/employers/roles/actions"
 import { friendlyError } from "@/lib/forge";
 import { NEEDS_FORMAT, NEEDS_SYSTEM, READ_FORMAT, READ_SYSTEM, needsPrompt, parseNeeds, parseReading, readPrompt, readingPrint, type Need, type Person } from "@/lib/matching";
 import { skillsIn } from "@/lib/outside";
+import { HIRE } from "@/lib/pricing";
 import { getViewer } from "@/lib/supabase/server";
 import { torchCompany } from "@/app/(company)/employers/roles/company";
 import { askTorchJson } from "@/lib/torch-json";
@@ -75,6 +76,25 @@ export async function answerMatch(id: string, yes: boolean): Promise<Done> {
   const { data, error } = await (await getViewer()).supabase.rpc("answer_match", { p_id: id, p_yes: !!yes });
   revalidatePath("/messages");
   return { ...end(error, "/opportunities"), id: (data as string | null) ?? undefined };
+}
+
+/** The company's yes to the hiring fee, once, with the two amounts that were on the page. Nothing is charged. */
+export async function agreeHireTerms(role: string, first: number, experienced: number): Promise<Done> {
+  const { viewer, company } = await torchCompany();
+  if (!company) return { ok: false, message: "Set up your company first." };
+  const r = end((await viewer.supabase.rpc("agree_hire_terms", { p_org: company.id, p_role: String(role), p_first: Number(first), p_experienced: Number(experienced) })).error);
+  revalidatePath("/org");
+  return r;
+}
+/** Which of the two agreed amounts a hire is. */
+export async function setHireLevel(id: string, level: string): Promise<Done> {
+  return end((await (await getViewer()).supabase.rpc("set_hire_level", { p_id: id, p_level: String(level) })).error, "/org");
+}
+/** A Brazework admin sets the two amounts. They stay inside the range the public pages show. */
+export async function setHireFees(first: number, experienced: number): Promise<Done> {
+  const ok = [first, experienced].every((n) => Number.isInteger(n) && n >= HIRE.from && n <= HIRE.to);
+  if (!ok) return { ok: false, message: `The pricing page says ${HIRE.line}, so both amounts stay inside that.` };
+  return end((await (await getViewer()).supabase.rpc("set_hire_fees", { p_first: first, p_experienced: experienced })).error, "/admin");
 }
 
 /** A Brazework admin marks where a hire's fee stands. Nothing is charged from here. */

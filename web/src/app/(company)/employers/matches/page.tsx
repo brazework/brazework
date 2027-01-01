@@ -13,6 +13,7 @@ import { copilotEnabled } from "@/lib/copilot";
 import { picturesOfResults } from "@/lib/pictures";
 import { openProjectsOn, workLike } from "@/lib/open-projects";
 import { torchCompany } from "../roles/company";
+import type { HireTerms } from "@/lib/hire-terms";
 import { Matches, NewNeed } from "./matches";
 import "./matches.css";
 
@@ -34,7 +35,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
   const open = needs.filter((n) => n.state === "open"), want = (await searchParams).n;
   if (!open.length) return <>{top}<NewNeed first /></>;
   const need = open.find((n) => n.id === want) ?? open[0];
-  const [{ data: pool }, torch, { data: desk }] = await Promise.all([db.rpc("match_pool", { p_need: need.id }), copilotEnabled(), db.rpc("org_desk", { p_org: company.id })]);
+  const [{ data: pool }, torch, { data: desk }, { data: said }] = await Promise.all([db.rpc("match_pool", { p_need: need.id }), copilotEnabled(), db.rpc("org_desk", { p_org: company.id }), db.rpc("org_hire_terms", { p_org: company.id })]);
+  const terms = (said as HireTerms[] | null)?.[0];
   const people = (pool ?? []) as Person[];
   // Who already has Torch's questions, so they aren't offered twice: the brief's page, by person.
   const sent: Record<string, { id: string; ready: boolean }> = {};
@@ -58,7 +60,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
           <ul>{open.map((n) => <li key={n.id}><Link href={`/employers/matches?n=${n.id}`} scroll={false} aria-current={n.id === need.id ? "page" : undefined}><b>{n.title}</b><span>{n.yes ? `${n.yes} said yes` : n.asked ? `${n.asked} asked` : "Nobody asked yet"}</span></Link></li>)}</ul>
           <NewNeed />
         </nav>
-        <Matches key={need.id} need={need} list={list} pics={pics} like={openProjectsOn() ? workLike([need.title, need.working_on, ...need.needs].join(" "), need.field) : undefined} company={company.name} sent={sent} found={people.length} read={torch && people.length > 0 && need.fingerprint !== readingPrint(need.needs, people)} />
+        <Matches key={need.id} terms={terms && !terms.agreed_at ? terms : undefined} waiting={live.some((l) => l.move === "answer")} need={need} list={list} pics={pics} like={openProjectsOn() ? workLike([need.title, need.working_on, ...need.needs].join(" "), need.field) : undefined} company={company.name} sent={sent} found={people.length} read={torch && people.length > 0 && need.fingerprint !== readingPrint(need.needs, people)} />
       </div>
       {want && intros}
     </>

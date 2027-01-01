@@ -3,7 +3,8 @@
 --
 -- Two things a company does here that end in something real:
 --   1. It hires someone it met through an introduction. That's recorded only when both sides say so, each on their own.
---      Nothing is charged by this file: a hire is a line for the founders to settle on the terms agreed in writing.
+--      Nothing is charged by this file. The company agreed the fee before its first introduction (hire_terms, below), it says
+--      which of the two amounts applies, and the founders send an invoice.
 --   2. It posts a practice problem. A builder ships an answer, and the company's own person signs it, because they saw it work.
 --
 -- The rules, held here and not only on the page:
@@ -41,17 +42,112 @@ end $$;
 drop trigger if exists match_asks_hired on public.match_asks;
 create trigger match_asks_hired after update of person_says, company_says on public.match_asks for each row execute function public.match_asks_hired();
 
-create or replace function public.org_hires(p_org text) returns table (id uuid, person text, uid uuid, title text, state text, created_at timestamptz)
+-- What the company agreed to pay, kept as it was agreed: changing the fees later changes no agreement already made.
+-- Two amounts, inside the range on /pricing; the founders set them in /admin without a deploy.
+insert into public.app_config (key, value) values ('hire_fee_first', '3000'), ('hire_fee_experienced', '5000') on conflict (key) do nothing;
+create table if not exists public.hire_terms (
+  id uuid primary key default gen_random_uuid(),
+  org_id text not null references public.organizations (id) on delete cascade,
+  agreed_by uuid references public.profiles (id) on delete set null,
+  agreed_name text not null,
+  agreed_role text not null check (char_length(agreed_role) between 2 and 80),
+  fee_first int not null check (fee_first > 0),
+  fee_experienced int not null check (fee_experienced > 0),
+  lines jsonb not null,
+  agreed_at timestamptz not null default now()
+);
+create unique index if not exists hire_terms_org_key on public.hire_terms (org_id);
+alter table public.hire_terms enable row level security;
+revoke all on public.hire_terms from anon, authenticated; -- no policies: only the functions below
+alter table public.hires add column if not exists level text check (level in ('first', 'experienced'));
+alter table public.hires add column if not exists fee int;
+
+create or replace function public.hire_terms_lines(p_first int, p_experienced int) returns jsonb
+language sql immutable set search_path = public as $$
+  select jsonb_build_array(
+    'Meeting people is free, however many you meet.',
+    'You pay one flat fee when you hire someone Brazework introduced to you: $' || to_char(p_first, 'FM999,999') || ' for an internship or a first job, $' || to_char(p_experienced, 'FM999,999') || ' for anyone with more experience.',
+    'It''s a hire when you and that person both say so here. Then we send you an invoice. Nothing is charged before that.',
+    'The person you hire never pays anything.',
+    'Torch, our AI agent, suggests people. Someone at your company decides who to meet and who to hire.',
+    'These amounts stay as you agreed them, even if our prices change.')
+$$;
+-- The terms for a company's own admins: what they agreed, or what they'd be agreeing to.
+create or replace function public.org_hire_terms(p_org text) returns table (fee_first int, fee_experienced int, lines jsonb, agreed_name text, agreed_role text, agreed_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare f int := public.config_int('hire_fee_first', 3000); x int := public.config_int('hire_fee_experienced', 5000);
+begin
+  if not public.is_org_admin(p_org) then raise exception 'Not your company.' using errcode = '42501'; end if;
+  return query select t.fee_first, t.fee_experienced, t.lines, t.agreed_name, t.agreed_role, t.agreed_at from public.hire_terms t where t.org_id = p_org;
+  if not found then return query select f, x, public.hire_terms_lines(f, x), null::text, null::text, null::timestamptz; end if;
+end $$;
+-- The amounts they read come back with the yes, so nobody agrees to a number that changed while the page was open.
+create or replace function public.agree_hire_terms(p_org text, p_role text, p_first int, p_experienced int) returns void
+language plpgsql security definer set search_path = public as $$
+declare f int := public.config_int('hire_fee_first', 3000); x int := public.config_int('hire_fee_experienced', 5000); r text := btrim(coalesce(p_role, '')); nm text;
+begin
+  if auth.uid() is null or not public.is_org_admin(p_org) or not exists (select 1 from public.organizations where id = p_org and type = 'company' and verification_status = 'verified') then
+    raise exception 'Only an admin of a verified company can agree to this.' using errcode = '42501';
+  end if;
+  if char_length(r) not between 2 and 80 or r ~ '[<>]' then raise exception 'Say what your role is.' using errcode = 'P0001'; end if;
+  if p_first is distinct from f or p_experienced is distinct from x then raise exception 'The fee changed while this page was open. Reload and read it again.' using errcode = 'P0001'; end if;
+  select btrim(first_name || ' ' || last_name) into nm from public.profiles where id = auth.uid();
+  insert into public.hire_terms (org_id, agreed_by, agreed_name, agreed_role, fee_first, fee_experienced, lines) values (p_org, auth.uid(), nm, r, f, x, public.hire_terms_lines(f, x)) on conflict (org_id) do nothing;
+end $$;
+-- No company asks for an introduction, or says yes to one, before it has agreed the fee.
+create or replace function public.match_asks_terms() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare o text;
+begin
+  if (tg_op = 'INSERT' and new.via = 'company') or (tg_op = 'UPDATE' and new.via = 'person' and new.state = 'yes' and old.state <> 'yes') then
+    select org_id into o from public.company_needs where id = new.need_id;
+    if auth.uid() is not null and public.is_org_admin(o) and not exists (select 1 from public.hire_terms where org_id = o) then
+      raise exception 'Agree the hiring fee first. It''s once for your company, and meeting people stays free.' using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists match_asks_terms on public.match_asks;
+create trigger match_asks_terms before insert or update of state on public.match_asks for each row execute function public.match_asks_terms();
+
+drop function if exists public.org_hires(text); drop function if exists public.admin_hires();
+create or replace function public.org_hires(p_org text) returns table (id uuid, person text, uid uuid, title text, state text, created_at timestamptz, level text, fee int)
 language sql stable security definer set search_path = public as $$
-  select h.id, btrim(p.first_name || ' ' || p.last_name), h.uid, h.title, h.state, h.created_at
+  select h.id, btrim(p.first_name || ' ' || p.last_name), h.uid, h.title, h.state, h.created_at, h.level, h.fee
   from public.hires h join public.profiles p on p.id = h.uid where h.org_id = p_org and public.is_org_admin(p_org) order by h.created_at desc limit 50
 $$;
-create or replace function public.admin_hires() returns table (id uuid, company text, person text, title text, state text, created_at timestamptz)
+-- Which of the two amounts this hire is. The company says; the amount comes from what it agreed. It can change until the invoice goes.
+create or replace function public.set_hire_level(p_id uuid, p_level text) returns void
+language plpgsql security definer set search_path = public as $$
+declare h public.hires; t public.hire_terms;
+begin
+  select * into h from public.hires where id = p_id for update;
+  if h.id is null or not public.is_org_admin(h.org_id) then raise exception 'Not one of your company''s.' using errcode = '42501'; end if;
+  if p_level not in ('first', 'experienced') then raise exception 'Pick one of the two.' using errcode = 'P0001'; end if;
+  if h.state <> 'new' then raise exception 'The invoice for this one is already out. Write to us if it''s wrong.' using errcode = 'P0001'; end if;
+  select * into t from public.hire_terms where org_id = h.org_id;
+  if t.id is null then raise exception 'Agree the hiring fee first.' using errcode = 'P0001'; end if;
+  update public.hires set level = p_level, fee = case p_level when 'first' then t.fee_first else t.fee_experienced end where id = h.id;
+end $$;
+create or replace function public.admin_hires() returns table (id uuid, company text, person text, title text, state text, created_at timestamptz, level text, fee int)
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.is_forge_admin() then raise exception 'Brazework admins only.' using errcode = '42501'; end if;
-  return query select h.id, o.name, btrim(p.first_name || ' ' || p.last_name), h.title, h.state, h.created_at
+  return query select h.id, o.name, btrim(p.first_name || ' ' || p.last_name), h.title, h.state, h.created_at, h.level, h.fee
     from public.hires h join public.organizations o on o.id = h.org_id join public.profiles p on p.id = h.uid order by h.created_at desc limit 200;
+end $$;
+create or replace function public.hire_fees() returns table (fee_first int, fee_experienced int, agreed int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_forge_admin() then raise exception 'Brazework admins only.' using errcode = '42501'; end if;
+  return query select public.config_int('hire_fee_first', 3000), public.config_int('hire_fee_experienced', 5000), (select count(*)::int from public.hire_terms);
+end $$;
+create or replace function public.set_hire_fees(p_first int, p_experienced int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_forge_admin() then raise exception 'Brazework admins only.' using errcode = '42501'; end if;
+  if p_first is null or p_experienced is null or p_first <= 0 or p_experienced < p_first then raise exception 'The second amount is the same or higher.' using errcode = 'P0001'; end if;
+  insert into public.app_config (key, value) values ('hire_fee_first', p_first::text), ('hire_fee_experienced', p_experienced::text) on conflict (key) do update set value = excluded.value;
 end $$;
 create or replace function public.set_hire_state(p_id uuid, p_state text) returns void
 language plpgsql security definer set search_path = public as $$
@@ -276,5 +372,7 @@ $$;
 revoke all on function public.intros_wait(text), public.signer_role(text), public.plus_on(uuid), public.match_asks_no_plus() from public, anon, authenticated;
 
 create or replace function public.hiring_loop_ready() returns boolean language sql stable set search_path = public as $$ select true $$;
-revoke execute on function public.match_asks_hired(), public.org_hires(text), public.admin_hires(), public.set_hire_state(uuid, text), public.ship_entry(bigint, text), public.challenge_ships(text), public.sign_entry(bigint, text, text), public.hiring_loop_ready() from public, anon, authenticated;
+revoke execute on function public.match_asks_hired(), public.match_asks_terms(), public.hire_terms_lines(int, int), public.org_hire_terms(text), public.agree_hire_terms(text, text, int, int), public.set_hire_level(uuid, text), public.hire_fees(), public.set_hire_fees(int, int) from public, anon, authenticated;
+grant execute on function public.org_hire_terms(text), public.agree_hire_terms(text, text, int, int), public.set_hire_level(uuid, text), public.hire_fees(), public.set_hire_fees(int, int) to authenticated;
+revoke execute on function public.org_hires(text), public.admin_hires(), public.set_hire_state(uuid, text), public.ship_entry(bigint, text), public.challenge_ships(text), public.sign_entry(bigint, text, text), public.hiring_loop_ready() from public, anon, authenticated;
 grant execute on function public.org_hires(text), public.admin_hires(), public.set_hire_state(uuid, text), public.ship_entry(bigint, text), public.challenge_ships(text), public.sign_entry(bigint, text, text), public.hiring_loop_ready() to authenticated;

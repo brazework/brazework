@@ -28,6 +28,8 @@ insert into public.milestones (id, project_id, owner_id, title, achieved_on, sta
 alter table public.milestones enable trigger user;
 create table t.v (k text primary key, v text); grant all on t.v to authenticated;
 insert into t.v select 'org', a.org_id from public.organization_admins a join public.organizations o on o.id = a.org_id where a.uid = :'cara' and o.type = 'company' and o.verification_status = 'verified' limit 1;
+-- Their hiring fee is agreed already (hiring-loop.sql), where that step exists.
+do $$ begin if to_regclass('public.hire_terms') is not null then insert into public.hire_terms (org_id, agreed_name, agreed_role, fee_first, fee_experienced, lines) select v, 'Cara', 'Lead', 3000, 5000, '[]' from t.v where k = 'org' on conflict do nothing; end if; end $$;
 create function t.g(x text) returns text language sql as $$ select v from t.v where k = x $$;
 
 select t.as_('cara'); set local role authenticated;

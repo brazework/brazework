@@ -13,6 +13,8 @@ import type { Pic } from "@/lib/pictures";
 import { WorkPhoto } from "@/components/work/work-photo";
 import type { OpenProject } from "@/lib/open-projects";
 import { firstNote, unnamed, type Match, type Need } from "@/lib/matching";
+import type { HireTerms } from "@/lib/hire-terms";
+import { AgreeTerms } from "./terms";
 import { askPerson, closeNeed, createNeed, draftNeeds, readNeed, sendQuestions } from "@/lib/matching-actions";
 import { HIRE } from "@/lib/pricing";
 import { openToLabel } from "@/lib/profile-meta";
@@ -41,12 +43,12 @@ export function NewNeed({ first = false }: { first?: boolean }) {
       </>}
       {msg && <p role="alert" className="text-[max(13px,0.875rem)] text-danger">{msg}</p>}
       <div className="mt-go"><button type="submit" className="btn-ink" disabled={busy}>{busy && <Loader2 className="animate-spin" aria-hidden="true" />}{busy ? (draft ? "Finding people" : "Torch is reading it") : draft ? "Find three people" : "Continue"}</button>{!first && <button type="button" onClick={() => setOpen(false)}>Cancel</button>}</div>
-      {first && <p className="mt-fine">Meeting people is free. You pay {HIRE.line} only when you hire one, and we agree the amount with you first.</p>}
+      {first && <p className="mt-fine">Meeting people is free. You pay {HIRE.line} only when you hire one, and you agree the amount before you ask anyone.</p>}
     </form>
   );
 }
 
-export function Matches({ need, list, company, sent, found, read, pics, like }: { /** Photos behind each signed result. */ pics: Record<string, Pic[]>; /** A public project that's the kind of work this asks for. */ like?: OpenProject; sent: Record<string, { id: string; ready: boolean }>; need: Need; list: Match[]; company: string; found: number; read: boolean }) {
+export function Matches({ need, list, company, sent, found, read, pics, like, terms, waiting }: { /** Someone put themselves forward and waits for an answer. */ waiting: boolean; /** The hiring fee, while this company hasn't agreed it. Nobody is asked before it does. */ terms?: HireTerms; /** Photos behind each signed result. */ pics: Record<string, Pic[]>; /** A public project that's the kind of work this asks for. */ like?: OpenProject; sent: Record<string, { id: string; ready: boolean }>; need: Need; list: Match[]; company: string; found: number; read: boolean }) {
   const router = useRouter(), began = useRef(false);
   const [reading, setReading] = useState(read);
   useEffect(() => {
@@ -58,7 +60,10 @@ export function Matches({ need, list, company, sent, found, read, pics, like }: 
   // everyone else who fits is one press away, so nobody is left out quietly.
   const [all, setAll] = useState(false), open = list.filter((m) => m.person.ask?.state !== "no"), three = open.slice(0, 3), shown = all ? list : three;
   const toAsk = three.filter((m) => !m.person.ask), [asking, startAsk] = useTransition(), [said, setSaid] = useState("");
+  // The work comes first: the fee shows when they go to ask someone, or when someone is already waiting on their yes.
+  const [agreeing, setAgreeing] = useState(waiting), toTerms = () => { setAgreeing(true); document.getElementById("terms-h")?.focus(); };
   const askThree = async () => {
+    if (terms) return toTerms();
     if (!(await askConfirm({ title: toAsk.length === 2 ? "Ask both to talk?" : "Ask all three to talk?", body: "Each gets a short note from you about their own work. You see who they are when they say yes.", confirmLabel: "Ask them" }))) return;
     startAsk(async () => {
       const failed: string[] = [];
@@ -77,13 +82,14 @@ export function Matches({ need, list, company, sent, found, read, pics, like }: 
       {toAsk.length > 1 && !reading && !all && <div className="mt-three"><button type="button" className="btn-ink" disabled={asking} onClick={askThree}>{asking && <Loader2 className="animate-spin" aria-hidden="true" />} Ask {toAsk.length === 2 ? "both" : "all three"} to talk</button><span>Or ask one at a time below.</span></div>}
       {said && <p role="alert" className="text-[max(13px,0.875rem)] text-danger">{said}</p>}
       {!list.length && !reading && <div className="mt-none"><b>{found ? "Nobody's signed work shows this yet" : "Nobody has asked to be found yet"}</b><p>{found ? "Try naming the work more broadly. New signed work is checked each time you open this page." : "People choose to be found by companies from their Openings page. They show up here when they do."}</p><Link href="/employers/roles">Already have a candidate? Send them Torch&apos;s questions</Link></div>}
-      <ul className="mt-list">{shown.map((m) => <Row key={`${m.person.uid}${m.person.ask?.state ?? ""}${m.reasons.map((r) => r.result ?? "-")}`} m={m} need={need} company={company} sent={sent[m.person.uid]} pics={pics} />)}</ul>
+      {terms && agreeing && <AgreeTerms asked={!waiting} terms={terms} company={company} />}
+      <ul className="mt-list">{shown.map((m) => <Row first={terms && toTerms} key={`${m.person.uid}${m.person.ask?.state ?? ""}${m.reasons.map((r) => r.result ?? "-")}`} m={m} need={need} company={company} sent={sent[m.person.uid]} pics={pics} />)}</ul>
       {list.length > three.length && <button type="button" className="mt-all" onClick={() => setAll(!all)}>{all ? "Show three at a time" : `See everyone whose work fits (${list.length})`}</button>}
     </section>
   );
 }
 
-function Row({ m, need, company, sent, pics }: { pics: Record<string, Pic[]>; sent?: { id: string; ready: boolean }; m: Match; need: Need; company: string }) {
+function Row({ m, need, company, sent, pics, first }: { /** Set while the fee isn't agreed: asking goes there first. */ first?: () => void; pics: Record<string, Pic[]>; sent?: { id: string; ready: boolean }; m: Match; need: Need; company: string }) {
   const p = m.person, by = new Map(p.results.map((r) => [r.id, r])), name = `${p.first_name} ${p.last_name}`.trim(), hidden = unnamed(p), they = p.first_name || "They";
   // Picking a need shows the work that answers it.
   const hits = m.reasons.filter((r) => r.result && by.has(r.result)), [at, setAt] = useState(0), now = by.get(hits[at]?.result ?? "");
@@ -113,7 +119,7 @@ function Row({ m, need, company, sent, pics }: { pics: Record<string, Pic[]>; se
         </> : state === "asked" ? <p className="mt-said">Asked. They decide if they want to talk.</p>
           : state === "offered" ? <p className="mt-said">{p.first_name} asked to be introduced. Answer at the top.</p>
           : state === "no" ? <p className="mt-said">{they} said not now</p>
-          : !open && <button type="button" className="btn-ink" onClick={() => setOpen(true)}>Ask to talk</button>}
+          : !open && <button type="button" className="btn-ink" onClick={() => (first ? first() : setOpen(true))}>Ask to talk</button>}
         {msg.message && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "mt-fine" : "text-[max(13px,0.875rem)] text-danger"}>{msg.message}</p>}
       </div>
       </div>

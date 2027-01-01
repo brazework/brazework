@@ -1,4 +1,7 @@
 import { eventCols } from "@/lib/db-features";
+import { LocalTime } from "@/components/torch/local-time";
+import { dollars, type HireTerms } from "@/lib/hire-terms";
+import { Hired, type Hire } from "./hired";
 import { HIRE } from "@/lib/pricing";
 import type { Metadata } from "next";
 import { BadgeCheck, ClipboardCheck } from "lucide-react";
@@ -55,7 +58,8 @@ async function Org() {
 
   const f = await dbFeatures(), matching = f.matches && org.type === "company" && org.verification_status === "verified";
   const needs = matching ? (((await supabase.rpc("org_needs", { p_org: org.id })).data ?? []) as Need[]).filter((n) => n.state === "open").slice(0, 5) : [];
-  const hires = f.hiringLoop && org.type === "company" ? ((await supabase.rpc("org_hires", { p_org: org.id })).data ?? []) as { id: string; person: string; uid: string; title: string; state: string }[] : [];
+  const hiring = f.hiringLoop && org.type === "company" && org.verification_status === "verified";
+  const [hires, terms] = hiring ? await Promise.all([supabase.rpc("org_hires", { p_org: org.id }), supabase.rpc("org_hire_terms", { p_org: org.id })]).then(([h, t]) => [(h.data ?? []) as Hire[], (t.data as HireTerms[] | null)?.[0]] as const) : [[] as Hire[], undefined] as const;
   return (
     <>
       <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{checksOn && <Link href="/org/checks" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><ClipboardCheck className="size-4" /> Work checks</Link>}<EventEditor orgId={org.id} /></>} />
@@ -76,7 +80,7 @@ async function Org() {
       {hires.length > 0 && (
         <section aria-labelledby="hired" className="mt-8">
           <h2 id="hired" className="text-[1.25rem] font-semibold tracking-[-0.02em]">Hired through Brazework</h2>
-          <ul className="mt-3 grid gap-2">{hires.map((h) => <li key={h.id} className="flex flex-wrap items-baseline gap-x-3 rounded-xl bg-surface px-4 py-3 shadow-[var(--card)]"><Link href={`/u/${h.uid}`} className="font-medium hover:underline">{h.person}</Link><span className="text-sm text-muted">for {h.title}</span><span className="ml-auto text-sm text-text-2">{h.state === "paid" ? "Settled" : h.state === "waived" ? "Nothing to pay" : h.state === "invoiced" ? "Invoice sent" : "We'll be in touch about the fee you agreed"}</span></li>)}</ul>
+          <ul className="mt-3 grid gap-2">{hires.map((h) => <Hired key={h.id} h={h} terms={terms} />)}</ul>
         </section>
       )}
       {matching && <section className="cp" aria-labelledby="working">
@@ -91,6 +95,10 @@ async function Org() {
           <li><Link href="/employers/matches" className="cp-add"><b>{needs.length ? "Something else" : "Tell Torch what you need"}</b><em>It finds people who have already done it</em></Link></li>
         </ul>
       </section>}
+      {terms?.agreed_at && <details className="mt-6 rounded-xl border border-line px-5 py-4 text-sm text-text-2">
+        <summary className="cursor-pointer font-medium text-text">Your hiring fee: {dollars(terms.fee_first)} or {dollars(terms.fee_experienced)}, agreed by {terms.agreed_name}, {terms.agreed_role}, on <LocalTime at={terms.agreed_at} dateOnly /></summary>
+        <ul className="mt-3 grid max-w-prose gap-2">{terms.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+      </details>}
       <section className="mt-10">
         <Kicker>Upcoming events</Kicker>
         <div className="mt-3 flex flex-col gap-3">

@@ -35,6 +35,18 @@ insert into public.match_settings (uid, findable) values (:'ben', true) on confl
 update public.profiles set location = '' where id = :'ben';
 select t.as_('josh'); set local role authenticated;
 select t.ok((select first_name = '' and last_name = '' and avatar_path = '' and headline = '' and results::text !~ 'Ray Okoro|Ben''s deploys|hl-w"' and results::text ~ 'Platform lead' from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben'), 'a company meets the work, not the name');
+-- ---------- The fee is agreed before the first introduction ----------
+select t.refused($$ select public.ask_match('00000000-0000-4000-8000-0000000000a0', current_setting('t.ben')::uuid, 'Would you talk?', array['hl-w1']) $$, 'P0001', 'no introduction before the fee is agreed');
+select t.ok((select agreed_at is null and fee_first = 3000 and fee_experienced = 5000 and lines::text ~ '3,000' and lines::text ~ '5,000' from public.org_hire_terms('hl-co')), 'they read both amounts first');
+select t.refused($$ select public.agree_hire_terms('hl-co', 'Head of platform', 1, 5000) $$, 'P0001', 'a yes to another number isn''t a yes');
+select t.refused($$ select public.agree_hire_terms('hl-co', '', 3000, 5000) $$, 'P0001', 'they say who they are');
+select t.as_('ben'); select t.refused($$ select public.agree_hire_terms('hl-co', 'Passer-by', 3000, 5000) $$, '42501', 'nobody outside the company agrees for it');
+select t.refused($$ select * from public.org_hire_terms('hl-co') $$, '42501', 'or reads what it agreed');
+select t.refused($$ select public.set_hire_fees(1, 1) $$, '42501', 'only Brazework admins set the fee');
+select t.as_('josh'); select public.agree_hire_terms('hl-co', 'Head of platform', 3000, 5000);
+reset role; update public.app_config set value = '3500' where key = 'hire_fee_first'; set local role authenticated;
+select t.ok((select agreed_at is not null and agreed_role = 'Head of platform' and fee_first = 3000 and lines::text ~ '3,000' from public.org_hire_terms('hl-co')), 'a later price change leaves their agreement alone');
+select t.refused($$ select * from public.hire_terms $$, '42501', 'nobody reads the table itself');
 select public.ask_match('00000000-0000-4000-8000-0000000000a0', :'ben', 'Would you talk?', array['hl-w1']);
 reset role; update public.match_asks set id = '00000000-0000-4000-8000-0000000000b0' where need_id = '00000000-0000-4000-8000-0000000000a0'; set local role authenticated;
 select t.ok((select first_name = '' from public.match_pool('00000000-0000-4000-8000-0000000000a0') where uid = :'ben') and (select uid is null and person = 'Someone' from public.my_intros() where title = 'Pipeline first'), 'asking doesn''t tell them either');
@@ -82,6 +94,14 @@ select t.refused($$ select * from public.hires $$, '42501', 'nobody reads the ta
 select t.refused($$ select * from public.admin_hires() $$, '42501', 'the list of every hire is for Brazework admins');
 select t.refused($$ select public.set_hire_state(gen_random_uuid(), 'paid') $$, '42501', 'and so is settling one');
 select t.as_('ben'); select t.ok((select count(*) = 0 from public.org_hires('hl-co')), 'someone outside the company sees none');
+reset role; select id as hire from public.hires where org_id = 'hl-co' \gset
+select set_config('t.hire', :'hire', false); set local role authenticated;
+select t.refused($$ select public.set_hire_level(current_setting('t.hire')::uuid, 'first') $$, '42501', 'nor says which fee it is');
+select t.as_('josh'); select public.set_hire_level(:'hire', 'first');
+select t.ok((select level = 'first' and fee = 3000 from public.org_hires('hl-co')), 'the fee is the one they agreed, not today''s');
+select public.set_hire_level(:'hire', 'experienced'); select t.ok((select fee = 5000 from public.org_hires('hl-co')), 'they can correct it');
+reset role; update public.hires set state = 'invoiced' where id = :'hire'; set local role authenticated;
+select t.refused($$ select public.set_hire_level(current_setting('t.hire')::uuid, 'first') $$, 'P0001', 'until the invoice is out');
 
 -- ---------- A practice problem ----------
 select t.as_('josh');

@@ -2,7 +2,7 @@
 // 1. A company posts a practice problem, free. A builder takes it on in one tap, works in a project of their own, and sends a
 //    link that shows it works. The company's engineer signs what they saw, and it's on the builder's Home.
 // 2. A company says what it needs, meets someone whose signed work shows it, and both say it led to a job. Only then is it a
-//    hire on the company's page. One side saying so isn't enough.
+//    hire on the company's page. One side saying so isn't enough. The company then says which agreed fee it is.
 const { execSync } = require("child_process");
 const { step, browser, as, go, hydrated, summary } = require("./lib.cjs");
 const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA`, { input: sql }).toString().trim();
@@ -72,7 +72,8 @@ const pad = (n) => String(n).padStart(2, "0");
   await step("a hire is a hire only when both sides say so", async () => {
     const [need, ask] = [crypto.randomUUID(), crypto.randomUUID()];
     const uid = (e) => psql(`select id from auth.users where email = '${e}'`);
-    psql(`insert into public.company_needs (id, org_id, created_by, title, working_on, field, needs) values ('${need}', '${org}', '${uid("cara@forge.test")}', '${needTitle}', 'Moving forty services to one deploy pipeline.', 'software', '["Deploy pipeline"]');
+    psql(`insert into public.hire_terms (org_id, agreed_name, agreed_role, fee_first, fee_experienced, lines) values ('${org}', 'Cara', 'Head of test', 3000, 5000, '["Meeting people is free."]') on conflict (org_id) do nothing;
+      insert into public.company_needs (id, org_id, created_by, title, working_on, field, needs) values ('${need}', '${org}', '${uid("cara@forge.test")}', '${needTitle}', 'Moving forty services to one deploy pipeline.', 'software', '["Deploy pipeline"]');
       insert into public.match_asks (id, need_id, uid, asked_by, state, results, company_says) values ('${ask}', '${need}', '${uid("ben@forge.test")}', '${uid("cara@forge.test")}', 'yes', (select jsonb_build_array(id) from public.milestones where status = 'verified' limit 1), 'hired');`);
     await go(cara, "/org");
     if (await cara.getByText(`for ${needTitle}`).count()) throw new Error("one side saying so made it a hire");
@@ -80,8 +81,13 @@ const pad = (n) => String(n).padStart(2, "0");
     await go(cara, "/org");
     const row = cara.getByRole("region", { name: "Hired through Brazework" }).getByRole("listitem").filter({ hasText: needTitle });
     await row.getByRole("link", { name: "Ben Cho" }).waitFor({ timeout: 20000 });
-    await row.getByText(/about the fee you agreed/).waitFor();
-    psql(`delete from public.hires where ask_id = '${ask}'; delete from public.company_needs where id = '${need}'`);
+    // Which of the two agreed amounts it is, in one press, and the founders read the same number.
+    const first = row.getByRole("button", { name: /Internship or first job, \$3,000/ });
+    await hydrated(first); await first.click();
+    await row.getByText("$3,000. We'll send the invoice").waitFor({ timeout: 20000 });
+    await cara.getByText(/Your hiring fee: \$3,000 or \$5,000, agreed by/).waitFor();
+    if (psql(`select fee || ' ' || level from public.hires where ask_id = '${ask}'`) !== "3000 first") throw new Error("the fee wasn't kept");
+    psql(`delete from public.hires where ask_id = '${ask}'; delete from public.company_needs where id = '${need}'; delete from public.hire_terms where agreed_role = 'Head of test'`);
   }, cara);
   if (aside) psql(`update public.challenges set status = 'open' where id in (${aside})`);
   await b.close();

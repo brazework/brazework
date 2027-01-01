@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { EmptyState, PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
 import { Kicker } from "@/components/ui";
 import { getViewer } from "@/lib/supabase/server";
-import { HireState } from "./hire-state";
+import { LEVEL, dollars, type HireLevel } from "@/lib/hire-terms";
+import { HireFees, HireState } from "./hire-state";
 import { SponsorshipDecision } from "../challenges/challenge-client";
 import { ResolveReport } from "@/components/report/report-dialog";
 import { ClaimDecision } from "@/components/clubs/claim";
@@ -90,7 +91,8 @@ async function Admin() {
   const torch = torchRow as TorchMetrics | null;
   const firstSession = firstRow as FirstSessionFunnel | null;
   const signing = rateRow as SigningRate | null;
-  const hires = (await dbFeatures()).hiringLoop ? ((await supabase.rpc("admin_hires")).data ?? []) as { id: string; company: string; person: string; title: string; state: string }[] : [];
+  const hires = (await dbFeatures()).hiringLoop ? ((await supabase.rpc("admin_hires")).data ?? []) as { id: string; company: string; person: string; title: string; state: string; level: HireLevel | null; fee: number | null }[] : [];
+  const fees = (await dbFeatures()).hiringLoop ? ((await supabase.rpc("hire_fees")).data as { fee_first: number; fee_experienced: number; agreed: number }[] | null)?.[0] : undefined;
   const reqs = (requests ?? []) as unknown as { id: string; title: string; prize: string; organizations: { name: string } | null }[];
 
   // The loop, as a funnel: each step's share of members.
@@ -147,12 +149,13 @@ async function Admin() {
 
       {r && r.cohorts.length > 0 && <Cohorts cohorts={r.cohorts} />}
 
-      {hires.length > 0 && (
+      {fees && (
         <section className="mt-8">
           <Kicker>Hires · {hires.length}</Kicker>
+          <HireFees first={fees.fee_first} experienced={fees.fee_experienced} agreed={fees.agreed} />
           <div className="mt-3 flex flex-col gap-2">{hires.map((h) => (
             <Panel key={h.id} className="flex flex-wrap items-center gap-3 p-4">
-              <div className="min-w-0 flex-1"><p className="truncate font-medium">{h.company} hired {h.person}</p><p className="truncate text-xs text-muted">{h.title}</p></div>
+              <div className="min-w-0 flex-1"><p className="truncate font-medium">{h.company} hired {h.person}</p><p className="truncate text-xs text-muted">{h.title} · {h.fee && h.level ? `${dollars(h.fee)}, ${LEVEL[h.level].toLowerCase()}` : "they haven't said which fee yet"}</p></div>
               <HireState id={h.id} state={h.state} />
             </Panel>
           ))}</div>
