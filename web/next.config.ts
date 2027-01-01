@@ -52,6 +52,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // lib/introductions.ts: the same answer on the server and in the browser.
+  env: { INTRODUCTIONS: process.env.INTRODUCTIONS ?? "" },
   cacheComponents: true,
   poweredByHeader: false,
   async headers() {

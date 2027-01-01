@@ -34,6 +34,8 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     // The work first: who it is comes with his yes, and the page's own data doesn't carry it either.
     await row.getByText("You see who they are when they say yes.").waitFor();
     if (/Ben Cho/.test(await cara.content())) throw new Error("his name reached the company before his yes");
+    const his = psql("select id from auth.users where email = 'ben@forge.test'");
+    if ((await cara.content()).includes(his)) throw new Error("the page carries the id of his profile before his yes");
     await row.getByText("Titanium welding").waitFor();
     if (/\d+ ?%|score/i.test(await row.innerText())) throw new Error("a match carries a number");
   }, cara);

@@ -147,7 +147,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_forge_admin() then raise exception 'Brazework admins only.' using errcode = '42501'; end if;
   if p_first is null or p_experienced is null or p_first <= 0 or p_experienced < p_first then raise exception 'The second amount is the same or higher.' using errcode = 'P0001'; end if;
-  insert into public.app_config (key, value) values ('hire_fee_first', p_first::text), ('hire_fee_experienced', p_experienced::text) on conflict (key) do update set value = excluded.value;
+  insert into public.app_config (key, value) values ('hire_fee_first', to_jsonb(p_first)), ('hire_fee_experienced', to_jsonb(p_experienced)) on conflict (key) do update set value = excluded.value;
 end $$;
 create or replace function public.set_hire_state(p_id uuid, p_state text) returns void
 language plpgsql security definer set search_path = public as $$
@@ -181,7 +181,7 @@ begin
   if c.status <> 'draft' then raise exception 'This challenge is already live.' using errcode = 'P0001'; end if;
   perform pg_advisory_xact_lock(hashtextextended('publish_challenge:' || c.org_id, 0));
   free := btrim(c.prize) = '' and exists (select 1 from public.organizations o where o.id = c.org_id and o.type = 'company' and o.verification_status = 'verified')
-    and not exists (select 1 from public.challenges x where x.org_id = c.org_id and x.id <> c.id and x.status = 'open' and x.sponsorship = 'unpaid');
+    and not exists (select 1 from public.challenges x where x.org_id = c.org_id and x.id <> c.id and x.status = 'open' and x.sponsorship not in ('paid', 'pilot'));
   if c.sponsorship not in ('paid', 'pilot') and btrim(c.prize) <> '' then raise exception 'Sponsor the challenge first. Someone here reads a prize before anyone else does.' using errcode = 'P0001'; end if;
   if c.sponsorship not in ('paid', 'pilot') and not free then
     raise exception 'Your first open problem is free. Close it, or sponsor this one, to post another.' using errcode = 'P0001';
@@ -277,6 +277,18 @@ end $$;
 -- Free work on something a company needs is unpaid work, whatever the builder keeps.
 alter table public.challenges add column if not exists practice_ok boolean not null default false;
 grant insert (practice_ok), update (practice_ok) on public.challenges to authenticated;
+-- What was promised when it went live stays as it was: a prize is read by a person before anyone sees it, and practice stays practice.
+create or replace function public.challenges_keep_promise() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.status <> 'draft' and auth.uid() is not null and not public.is_forge_admin() then
+    raise exception 'The prize can''t change once it''s live. Close this one and post another.' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists challenges_keep_promise on public.challenges;
+create trigger challenges_keep_promise before update of prize, practice_ok on public.challenges for each row
+  when (old.prize is distinct from new.prize or old.practice_ok is distinct from new.practice_ok) execute function public.challenges_keep_promise();
 
 -- Places where introductions wait: Colorado until its AI notices and review steps exist, New Jersey and Massachusetts until
 -- Brazework is registered there. Read from what someone wrote as their place, so an empty one isn't caught.
@@ -304,12 +316,22 @@ language sql stable security definer set search_path = public as $$
     (status = 'active' and (current_period_end is null or current_period_end + interval '2 days' > now()) and (ends_at is null or ends_at > now()))
     or (status = 'past_due' and grace_until > now())))
 $$;
+-- Checked again at every step towards an introduction, since a place or a plan can change after someone is found.
 create or replace function public.match_asks_no_plus() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare own boolean := auth.uid() is not distinct from new.uid;
 begin
-  if ((tg_op = 'INSERT' and new.via = 'person') or (tg_op = 'UPDATE' and new.state = 'yes' and old.state <> 'yes')) and public.plus_on(new.uid) then
-    if auth.uid() = new.uid then raise exception 'Introductions are off while you have Plus. They open again when it ends.' using errcode = 'P0001'; end if;
+  if tg_op = 'UPDATE' and not (new.state = 'yes' and old.state <> 'yes') then return new; end if;
+  if public.plus_on(new.uid) then
+    if own then raise exception 'Introductions are off while you have Plus. They open again when it ends.' using errcode = 'P0001'; end if;
     raise exception 'They''ve paused introductions for now.' using errcode = 'P0001';
+  end if;
+  if public.intros_wait((select location from public.profiles where id = new.uid)) then
+    if own then raise exception 'Introductions aren''t open where you live yet. Your record and signatures work as always.' using errcode = 'P0001'; end if;
+    raise exception 'They''ve paused introductions for now.' using errcode = 'P0001';
+  end if;
+  if public.intros_wait((select place from public.company_needs where id = new.need_id)) then
+    raise exception 'Introductions aren''t open for jobs there yet.' using errcode = 'P0001';
   end if;
   return new;
 end $$;
@@ -323,20 +345,35 @@ language sql immutable set search_path = public as $$
   from (select case when position(',' in coalesce(p_by, '')) > 0 then split_part(substr(p_by, position(',' in p_by) + 1), ' · ', 1) else '' end as r) x
 $$;
 
+-- Until someone says yes, a company gets stand-ins for their id and their results' ids, made from a key that's never given
+-- out. Their real ids open their public profile, so they'd name them. One company need, one stand-in: two can't be compared.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'match_settings' and column_name = 'salt') then
+    alter table public.match_settings add column salt uuid not null default gen_random_uuid();
+    update public.company_needs set reading = '[]', fingerprint = ''; -- readings kept before this step name real ids
+  end if;
+end $$;
+revoke select on public.match_settings from authenticated;
+grant select (uid, findable, updated_at) on public.match_settings to authenticated;
+create or replace function public.match_handle(p_need uuid, p_uid uuid) returns uuid
+language sql stable security definer set search_path = public as $$ select md5(s.salt::text || '|' || p_need::text)::uuid from public.match_settings s where s.uid = p_uid $$;
+create or replace function public.result_handle(p_need uuid, p_uid uuid, p_result text) returns text
+language sql stable security definer set search_path = public as $$ select 'r' || md5(s.salt::text || '|' || p_need::text || '|' || p_result) from public.match_settings s where s.uid = p_uid $$;
+
 -- As in matches.sql, and a company meets the work first. Who made it, who signed it and where it lives are given only once
--- that person has said yes to this company, or put themselves forward to it.
+-- that person has said yes to this company, or put themselves forward to it: "uid" in ask, and "ref" on each result, are the real ids.
 create or replace function public.match_pool(p_need uuid) returns table (uid uuid, first_name text, last_name text, headline text, field text, account_type text, avatar_path text, open_to text[], results jsonb, ask jsonb)
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.runs_need(p_need) then raise exception 'Not one of your company''s.' using errcode = '42501'; end if;
   return query
-    select p.id, case when k.ok then p.first_name else '' end, case when k.ok then p.last_name else '' end, case when k.ok then coalesce(p.headline, '') else '' end, coalesce(p.field, ''), p.account_type,
+    select public.match_handle(p_need, p.id), case when k.ok then p.first_name else '' end, case when k.ok then p.last_name else '' end, case when k.ok then coalesce(p.headline, '') else '' end, coalesce(p.field, ''), p.account_type,
       case when k.ok then coalesce(p.avatar_path, '') else '' end, p.open_to, w.results,
-      case when q.id is null then null else jsonb_build_object('id', q.id, 'state', q.state, 'at', q.created_at) end
+      case when q.id is null then null else jsonb_build_object('id', q.id, 'state', q.state, 'at', q.created_at, 'uid', case when k.ok then p.id end) end
     from public.match_settings s join public.profiles p on p.id = s.uid
     left join public.match_asks q on q.need_id = p_need and q.uid = p.id
     cross join lateral (select coalesce(q.state in ('yes', 'offered') or (q.via = 'person'), false) as ok) k
-    cross join lateral (select jsonb_agg(jsonb_build_object('id', m.id, 'title', m.title, 'detail', m.detail, 'project', case when k.ok then pj.title else '' end, 'project_id', case when k.ok then pj.id else '' end,
+    cross join lateral (select jsonb_agg(jsonb_build_object('id', public.result_handle(p_need, p.id, m.id), 'ref', case when k.ok then m.id end, 'title', m.title, 'detail', m.detail, 'project', case when k.ok then pj.title else '' end, 'project_id', case when k.ok then pj.id else '' end,
         'by', case when k.ok then coalesce(nullif(m.vouched_by, ''), m.reviewer_name) else public.signer_role(m.vouched_by) end, 'at', case when k.ok then m.community_name else '' end, 'on', m.achieved_on) order by m.achieved_on desc) as results
       from (select * from public.milestones x where x.owner_id = p.id and x.status = 'verified' and not x.private order by x.achieved_on desc limit 30) m join public.projects pj on pj.id = m.project_id and not pj.private) w
     where s.findable and w.results is not null and not public.blocked_between(auth.uid(), p.id)
@@ -344,6 +381,35 @@ begin
       and not exists (select 1 from public.organization_admins a join public.company_needs n on n.org_id = a.org_id where n.id = p_need and a.uid = p.id)
     order by s.updated_at desc limit 200;
 end $$;
+-- As in matches.sql, asking by the stand-ins from match_pool(). A real id isn't taken, or asking would tell whose it is.
+create or replace function public.ask_match(p_need uuid, p_uid uuid, p_note text, p_results text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare n public.company_needs; ids text[]; o text; who uuid;
+begin
+  if not public.runs_need(p_need) then raise exception 'Not one of your company''s.' using errcode = '42501'; end if;
+  select * into n from public.company_needs where id = p_need and state = 'open';
+  if n.id is null then raise exception 'This one is closed.' using errcode = 'P0001'; end if;
+  select s.uid into who from public.match_settings s where s.findable and md5(s.salt::text || '|' || p_need::text)::uuid = p_uid;
+  if who is null or public.blocked_between(auth.uid(), who) then raise exception 'They aren''t open to matches any more.' using errcode = 'P0001'; end if;
+  select array_agg(m.id) into ids from public.milestones m join public.projects p on p.id = m.project_id
+    where m.owner_id = who and m.status = 'verified' and not m.private and not p.private and public.result_handle(p_need, who, m.id) = any (coalesce(p_results, '{}'));
+  if coalesce(cardinality(ids), 0) = 0 then raise exception 'Say which signed result made you write.' using errcode = 'P0001'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('match_ask:' || n.org_id, 0));
+  if exists (select 1 from public.match_asks where need_id = n.id and uid = who) then raise exception 'You already asked them about this.' using errcode = 'P0001'; end if;
+  if (select count(*) from public.match_asks a join public.company_needs x on x.id = a.need_id where x.org_id = n.org_id and a.created_at > now() - interval '1 day') >= public.config_int('limit_match_asks_per_day', 20) then
+    raise exception 'That''s today''s limit on asking people. Try again tomorrow.' using errcode = 'P0001';
+  end if;
+  insert into public.match_asks (need_id, uid, asked_by, note, results) values (n.id, who, auth.uid(), left(btrim(coalesce(p_note, '')), 600), to_jsonb(ids[1:6]));
+  select name into o from public.organizations where id = n.org_id;
+  insert into public.notifications (user_id, kind, community_name, snippet) values (who, 'match_asked', o, n.title);
+end $$;
+-- What Torch read about you, from the company's reading, which names only stand-ins: turned back into your own results.
+create or replace function public.my_fit_reasons() returns table (need_id uuid, reasons jsonb)
+language sql stable security definer set search_path = public as $$
+  select n.id, (select jsonb_agg(r || jsonb_build_object('result', (select m.id from public.milestones m where m.owner_id = auth.uid() and public.result_handle(n.id, auth.uid(), m.id) = r ->> 'result')) order by i) from jsonb_array_elements(x -> 'reasons') with ordinality u(r, i))
+  from public.company_needs n join public.organizations o on o.id = n.org_id and o.type = 'company' and o.verification_status = 'verified' cross join lateral jsonb_array_elements(case jsonb_typeof(n.reading) when 'array' then n.reading else '[]' end) x
+  where n.state = 'open' and x ->> 'uid' = public.match_handle(n.id, auth.uid())::text and exists (select 1 from public.match_settings s where s.uid = auth.uid() and s.findable) limit 60
+$$;
 create or replace function public.open_needs() returns table (id uuid, company text, title text, field text, needs jsonb, place text, working_on text)
 language sql stable security definer set search_path = public as $$
   select n.id, o.name, n.title, n.field, n.needs, n.place, n.working_on
@@ -357,7 +423,7 @@ create or replace function public.my_intros() returns table (id uuid, side text,
   conversation_id text, times jsonb, my_times boolean, meets_at timestamptz, i_say text, they_say text, created_at timestamptz, answered_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select a.id, s.side, a.state, a.via, a.note, n.title, n.working_on, n.needs, o.name, case when h.ok then a.uid end, case when h.ok then btrim(p.first_name || ' ' || p.last_name) else 'Someone' end,
-    coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'title', m.title, 'by', case when h.ok then coalesce(nullif(m.vouched_by, ''), m.reviewer_name) else public.signer_role(m.vouched_by) end) order by m.achieved_on desc) from public.milestones m join public.projects j on j.id = m.project_id
+    coalesce((select jsonb_agg(jsonb_build_object('id', case when h.ok then m.id else public.result_handle(a.need_id, a.uid, m.id) end, 'title', m.title, 'by', case when h.ok then coalesce(nullif(m.vouched_by, ''), m.reviewer_name) else public.signer_role(m.vouched_by) end) order by m.achieved_on desc) from public.milestones m join public.projects j on j.id = m.project_id
       where a.results ? m.id and m.owner_id = a.uid and m.status = 'verified' and (s.side = 'person' or (not m.private and not j.private))), '[]'),
     a.conversation_id, a.times, (a.times_by = a.uid) = (s.side = 'person'), a.meets_at,
     case s.side when 'person' then a.person_says else a.company_says end,
@@ -369,7 +435,7 @@ language sql stable security definer set search_path = public as $$
   where s.side is not null and (a.uid = auth.uid() or n.org_id in (select x.org_id from public.organization_admins x where x.uid = auth.uid()))
   order by a.created_at desc limit 60
 $$;
-revoke all on function public.intros_wait(text), public.signer_role(text), public.plus_on(uuid), public.match_asks_no_plus() from public, anon, authenticated;
+revoke all on function public.intros_wait(text), public.signer_role(text), public.plus_on(uuid), public.match_asks_no_plus(), public.challenges_keep_promise(), public.match_handle(uuid, uuid), public.result_handle(uuid, uuid, text) from public, anon, authenticated;
 
 create or replace function public.hiring_loop_ready() returns boolean language sql stable set search_path = public as $$ select true $$;
 revoke execute on function public.match_asks_hired(), public.match_asks_terms(), public.hire_terms_lines(int, int), public.org_hire_terms(text), public.agree_hire_terms(text, text, int, int), public.set_hire_level(uuid, text), public.hire_fees(), public.set_hire_fees(int, int) from public, anon, authenticated;

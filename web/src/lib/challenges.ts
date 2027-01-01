@@ -36,7 +36,7 @@ export async function createChallenge(_: ChallengeState, form: FormData): Promis
   if (!v.success) return { ok: false, message: v.error.issues[0]?.message ?? "Check the form." };
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };
-  const { orgId, ...rest } = v.data, practice = !rest.prize && (await dbFeatures()).hiringLoop;
+  const { orgId, ...rest } = v.data, practice = !rest.prize && (await dbFeatures()).practice;
   // No prize means practice: nobody here does a company's own work for free (supabase/hiring-loop.sql).
   if (practice && form.get("practice") !== "on") return { ok: false, message: "Tick the box to say it's a practice problem, or add a prize." };
   const { data, error } = await supabase.from("challenges").insert({ org_id: orgId, ...rest, ...(practice ? { practice_ok: true } : {}) }).select("id").single();

@@ -1,3 +1,4 @@
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompanyOpening } from "@/components/front/page-opening";
@@ -26,9 +27,9 @@ const GETS = [
 ];
 
 const FAQ: [string, React.ReactNode][] = [
-  ["How do you pick the three people?", "Torch, our AI agent, reads the signed work of builders who asked to be found and looks for what you said you need. It shows three at a time, those whose signed work shows more of it first, and you can open everyone who fits. You see the work and the role of whoever signed it. The name comes when that person says yes to you. Torch suggests. People decide."],
+  ["How do you pick the three people?", (introductionsOn() ? "" : `${NOT_YET.companies} `) + "Torch, our AI agent, reads the signed work of builders who asked to be found and looks for what you said you need. It shows three at a time, those whose signed work shows more of it first, and you can open everyone who fits. You see the work and the role of whoever signed it. The name comes when that person says yes to you. Torch suggests. People decide."],
   ["What does a signature mean?", "It’s one person’s word that they saw the work, with their name, role and the kind of email they signed from. Open the evidence and judge it yourself."],
-  ["What does it cost?", <>Meeting people is free. You pay {HIRE.line} when you hire one, and we agree the amount in writing before your first introduction. Hire nobody, pay nothing. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+  ["What does it cost?", <>{!introductionsOn() && `${NOT_YET.companies} `}Meeting people is free. You pay {HIRE.line} when you hire one, and we agree the amount in writing before your first introduction. Hire nobody, pay nothing. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
   ["What if nobody fits yet?", "We’ll say so. The record is new and grows one signature at a time, so some needs will wait. Post a problem meanwhile, or send a brief to a candidate you already have."],
   ["What if someone used AI to build it?", "Good. Build with AI, and be able to explain it. Your engineer gets one page on what to ask, and hears how they answer."],
   ["Who owns what a builder makes for our problem?", "They do, all of it. A free problem is practice: one you’ve already solved or made up, and you agree not to use the answers. If you want work you can use, pay for it."],

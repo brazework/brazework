@@ -1,3 +1,4 @@
+import { introductionsOn } from "@/lib/introductions";
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -32,6 +33,7 @@ async function Board() {
   const { viewer, company, briefs } = await torchCompany(), f = await dbFeatures(), db = viewer.supabase, now = requestTime();
   if (!viewer.user) redirect("/login");
   if (!company) redirect("/company/start");
+  if (company.verification_status === "verified" && !introductionsOn()) return <><PageHeader title="Torch" back={{ href: "/org", label: company.name }} /><EmptyState title="Introductions aren’t open yet" body="Tell us what you need, and we’ll write to you when they are." action={<Link href="/book?kind=talent" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">Tell us what you need</Link>} /></>;
   if (!f.matches || company.verification_status !== "verified") return <><PageHeader title="Torch" back={{ href: "/org", label: company.name }} /><EmptyState title="Torch starts once your company is verified" body="Then tell it what you're working on, and it finds people whose signed work fits." /></>;
   const [{ data: n }, { data: i }, { data: d }] = await Promise.all([db.rpc("org_needs", { p_org: company.id }), f.intros ? db.rpc("my_intros") : Promise.resolve({ data: [] }), briefs ? db.rpc("org_desk", { p_org: company.id }) : Promise.resolve({ data: [] })]);
   const needs = ((n ?? []) as Need[]).filter((x) => x.state === "open").slice(0, 4);
@@ -43,7 +45,7 @@ async function Board() {
   ]);
   const found = needs.map((need, k) => ({ need, list: pools[k] ?? [] })), people = found.reduce((s, x) => s + x.list.length, 0);
   const shown = (m: (typeof found)[number]["list"][number]) => m.reasons.find((r) => r.result)!;
-  const pics = await picturesOfResults(db, [...live.flatMap((l) => l.i.results.map((r) => r.id)), ...found.flatMap((x) => x.list.map((m) => shown(m).result))]);
+  const pics = await picturesOfResults(db, [...live.flatMap((l) => l.i.results.map((r) => r.id))]);
   const did = [call && "questions ready for your next call", live.length && a(live.length, "introduction") + " moving", people && (live.length || call) && a(people, "person", "people") + " to look at"].filter(Boolean).join(", ");
   if (!needs.length && !live.length && !call) return <div className="ct-new"><Ember size={56} mood="idle" label="Torch" /><h1>What is your team working on?</h1><p>Say it the way you&apos;d tell a friend. I&apos;ll work out what past work to look for, and find people who have already done it.</p><NewNeed first /></div>;
   return (
@@ -55,7 +57,7 @@ async function Board() {
         <section key={need.id} className="ct-need" aria-labelledby={`n-${need.id}`}>
           <h2 id={`n-${need.id}`}><Link href={`/employers/matches?n=${need.id}`}>{need.title}</Link></h2>
           {list.length ? <ul>{list.map((m) => { const r = shown(m), res = m.person.results.find((x) => x.id === r.result); return (
-            <li key={m.person.uid}><Link href={`/employers/matches?n=${need.id}`}><WorkPhoto pic={pics[r.result!]?.[0]}><b>{res?.title}</b><span className="ct-by">{res?.by && `${res.by} saw it and signed`}</span></WorkPhoto><p>{m.person.first_name && <b>{m.person.first_name} {m.person.last_name} </b>}{r.why || `This shows ${r.need}.`}</p></Link></li>); })}</ul>
+            <li key={m.person.uid}><Link href={`/employers/matches?n=${need.id}`}><WorkPhoto><b>{res?.title}</b><span className="ct-by">{res?.by && `${res.by} saw it and signed`}</span></WorkPhoto><p>{m.person.first_name && <b>{m.person.first_name} {m.person.last_name} </b>}{r.why || `This shows ${r.need}.`}</p></Link></li>); })}</ul>
             : <p className="ct-none">{need.yes || need.asked ? `Nobody new since you asked ${a(need.asked, "person", "people")}.` : "Nobody whose signed work shows this yet."} I look again when new work is signed.</p>}
         </section>
       ))}

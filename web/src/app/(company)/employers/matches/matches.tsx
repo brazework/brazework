@@ -93,18 +93,18 @@ function Row({ m, need, company, sent, pics, first }: { /** Set while the fee is
   const p = m.person, by = new Map(p.results.map((r) => [r.id, r])), name = `${p.first_name} ${p.last_name}`.trim(), hidden = unnamed(p), they = p.first_name || "They";
   // Picking a need shows the work that answers it.
   const hits = m.reasons.filter((r) => r.result && by.has(r.result)), [at, setAt] = useState(0), now = by.get(hits[at]?.result ?? "");
-  const shots = now ? pics[now.id] ?? [] : [], shot = shots.length ? shots[hits.slice(0, at).filter((r) => r.result === now!.id).length % shots.length] : undefined;
+  const shots = now ? pics[now.ref ?? ""] ?? [] : [], shot = shots.length ? shots[hits.slice(0, at).filter((r) => r.result === now!.id).length % shots.length] : undefined;
   const missing = m.reasons.filter((r) => !r.result || !by.has(r.result)).map((r) => r.need);
   const [open, setOpen] = useState(false), [note, setNote] = useState(() => firstNote(company, m)), [state, setState] = useState<string>(p.ask?.state ?? ""), [msg, setMsg] = useState({ ok: false, message: "" });
   const [busy, go] = useTransition();
   const ask = () => go(async () => { const r = await askPerson(need.id, p.uid, note, [...new Set(m.reasons.flatMap((x) => x.result ?? []))]); setMsg(r); if (r.ok) { setState("asked"); setOpen(false); } });
   return (
     <li className="mt-row" data-state={state || undefined}>
-      {!shot && now ? <div className="mt-signed"><b>{hidden ? now.title : <Link href={evidenceHref(now.id)} target="_blank">{now.title}</Link>}</b><p>{now.by}<span>saw it and signed</span></p></div> : <WorkPhoto pic={shot}>{now && <><b>{hidden ? now.title : <Link href={evidenceHref(now.id)} target="_blank">{now.title}</Link>}</b><span>{now.by} saw it and signed</span></>}</WorkPhoto>}
+      {!shot && now ? <div className="mt-signed"><b>{hidden ? now.title : <Link href={evidenceHref(now.ref!)} target="_blank">{now.title}</Link>}</b><p>{now.by}<span>saw it and signed</span></p></div> : <WorkPhoto pic={shot}>{now && <><b>{hidden ? now.title : <Link href={evidenceHref(now.ref!)} target="_blank">{now.title}</Link>}</b><span>{now.by} saw it and signed</span></>}</WorkPhoto>}
       <div className="mt-side2">
       {hidden ? <p className="mt-hidden">{state === "asked" ? "They have your note." : state === "no" ? "They said not now, so they stay unnamed." : "You see who they are when they say yes."}{!!p.open_to?.length && <span>Open to {p.open_to.map(openToLabel).join(", ").toLowerCase()}</span>}</p> : <div className="mt-who">
         <Avatar first={p.first_name} last={p.last_name} size={40} src={p.avatar_path ? mediaUrl(p.avatar_path) : null} />
-        <div><h3><Link href={`/u/${p.uid}`}>{name}</Link></h3>{p.headline && <p>{p.headline}</p>}{!!p.open_to?.length && <p className="mt-open">Open to {p.open_to.map(openToLabel).join(", ").toLowerCase()}</p>}</div>
+        <div><h3><Link href={`/u/${p.ask?.uid}`}>{name}</Link></h3>{p.headline && <p>{p.headline}</p>}{!!p.open_to?.length && <p className="mt-open">Open to {p.open_to.map(openToLabel).join(", ").toLowerCase()}</p>}</div>
       </div>}
       <ul className="mt-why" aria-label="What you need, and the work that shows it">
         {hits.map((r, i) => <li key={r.need}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><BadgeCheck aria-hidden="true" /><span><b>{r.need}</b>{r.why || by.get(r.result!)!.title}</span></button></li>)}
@@ -113,8 +113,8 @@ function Row({ m, need, company, sent, pics, first }: { /** Set while the fee is
       <div className="mt-act">
         {state === "yes" ? <>
           <p className="mt-said"><Check aria-hidden="true" /> {p.first_name} wants to talk</p>
-          {sent ? <Link href={`/employers/interviews/${sent.id}`} className="btn-ink">{sent.ready ? "Read the brief" : "Questions sent. Open"}</Link> : !msg.ok && <button type="button" className="btn-ink" disabled={busy} onClick={() => go(async () => setMsg(await sendQuestions(need.id, p.uid)))}>{busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />} Send Torch&apos;s questions</button>}
-          <Link href={`/messages/new?to=${p.uid}`}><MessageSquare aria-hidden="true" /> Message</Link>
+          {sent ? <Link href={`/employers/interviews/${sent.id}`} className="btn-ink">{sent.ready ? "Read the brief" : "Questions sent. Open"}</Link> : !msg.ok && <button type="button" className="btn-ink" disabled={busy} onClick={() => go(async () => setMsg(await sendQuestions(need.id, p.ask!.uid!)))}>{busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />} Send Torch&apos;s questions</button>}
+          <Link href={`/messages/new?to=${p.ask?.uid}`}><MessageSquare aria-hidden="true" /> Message</Link>
           {!msg.message && !sent && <p className="mt-fine">They explain their work to Torch in about ten minutes, and your interviewer gets one page with what to ask.</p>}
         </> : state === "asked" ? <p className="mt-said">Asked. They decide if they want to talk.</p>
           : state === "offered" ? <p className="mt-said">{p.first_name} asked to be introduced. Answer at the top.</p>

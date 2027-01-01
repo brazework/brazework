@@ -27,6 +27,7 @@
 .po-h { font-size: clamp(2.75rem, min(7vw, 12vh), 5.6rem); }
 .po-lead { margin-top: 1.2rem; max-width: 30rem; font-size: clamp(1.05rem, 1.35vw, 1.2rem); line-height: 1.55; color: var(--bw-muted); text-wrap: pretty; }
 .po-doors { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.6rem; }
+.po-soon { margin-top: 1rem; max-width: 30rem; padding-left: 0.9rem; border-left: 2px solid var(--bw-text); font-weight: 550; line-height: 1.5; text-wrap: pretty; }
 .po-note { margin-top: 1rem; font-size: 13.5px; line-height: 1.5; color: var(--bw-faint); }
 .po-stage { position: relative; }
 .po-steps { display: flex; gap: 0.35rem; margin: 0 0 0.9rem; padding: 0; list-style: none; }

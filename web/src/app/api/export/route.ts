@@ -29,7 +29,7 @@ export async function GET() {
   const linkedin = li.error ? null : ((li.data as string | null) ?? null);
   // How you arranged your portfolio, what you lined up, and the companies that asked to talk; none before those steps.
   const [portfolio, lineup, matching, asks, drafts, cards, plan] = await Promise.all([
-    q("portfolios", (b) => b.select("*").eq("uid", me)), q("opening_lineup", (b) => b.select("*").eq("uid", me)), q("match_settings", (b) => b.select("*").eq("uid", me)), supabase.rpc("my_match_asks"),
+    q("portfolios", (b) => b.select("*").eq("uid", me)), q("opening_lineup", (b) => b.select("*").eq("uid", me)), q("match_settings", (b) => b.select("uid, findable, updated_at").eq("uid", me)), supabase.rpc("my_match_asks"),
     q("torch_work", (b) => b.select("project_id, state, found, used, started_at").eq("uid", me)), q("work_cards", (b) => b.select("id, project_id, for_name, note, look, views, off_at, created_at").eq("owner_id", me)),
     // Your Plus plan, if you've had one. Cards and receipts stay with Stripe: Settings, Your plan opens them.
     q("member_plans", (b) => b.select("plan, status, every, price_cents, current_period_end, ends_at, updated_at").eq("user_id", me)),

@@ -7,8 +7,10 @@ import { keywords } from "@/lib/record-brain";
 // named for it, only the company's own needs are listed, and what comes out is reasons, never a number about a person.
 // Pure (tests/matching.test.ts); lib/matching-actions.ts runs it.
 
-export type MatchResult = { id: string; title: string; detail: string; project: string; project_id: string; by: string; at: string; on: string };
-export type Person = { uid: string; first_name: string; last_name: string; headline: string; field: string; account_type: string; avatar_path: string; open_to: string[] | null; results: MatchResult[]; ask: { id: string; state: "asked" | "yes" | "no"; at: string } | null };
+/** `id` is a stand-in until they say yes to this company; `ref` is the real one, and only then. */
+export type MatchResult = { id: string; ref?: string | null; title: string; detail: string; project: string; project_id: string; by: string; at: string; on: string };
+/** `uid` is a stand-in too, kept the same so a reading still fits after a yes; `ask.uid` is theirs, and only after one. */
+export type Person = { uid: string; first_name: string; last_name: string; headline: string; field: string; account_type: string; avatar_path: string; open_to: string[] | null; results: MatchResult[]; ask: { id: string; state: "asked" | "yes" | "no"; at: string; uid?: string | null } | null };
 export type Reason = { need: string; result: string | null; why: string };
 export type Reading = { uid: string; reasons: Reason[] };
 export type Need = { id: string; title: string; working_on: string; field: string; needs: string[]; place: string; state: "open" | "closed"; created_at: string; fingerprint: string; reading: Reading[]; asked: number; yes: number };

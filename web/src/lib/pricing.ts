@@ -11,6 +11,7 @@
 // promotion) and to see every company that looked. One price for
 // everyone, and nobody needs it: the record, signing and clubs are free for good. Torch: 15 a day free, 50 with Plus, no packs.
 
+import { introductionsOn } from "@/lib/introductions";
 import { FEATURE_ACCESS } from "@/lib/plans";
 
 // Monthly, and by the year at a third off: review cycles come once or twice a year, so a year is the
@@ -28,6 +29,9 @@ export const TALENT = { plan: 15000, planSeats: 2, starter: 4800 };
 // What Plus will add but doesn't yet. Every page that lists Plus marks these "coming soon", so nobody
 // pays for something that isn't built. Move an item out of this list when it ships.
 export const PLUS_SOON = ["A PDF portfolio of your signed work", "More AI drafts from your tools"];
+
+/** Until the founders open introductions, every line that sells one says so. */
+const SOON = introductionsOn() ? "" : " (coming soon)";
 
 export type Audience = "builders" | "companies";
 export type Tier = {
@@ -48,7 +52,7 @@ export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
 export const TIERS: Tier[] = [
   {
     id: "free", audience: "builders", name: "Free", price: "$0", note: "For students, clubs and anyone building. Always, with no ads", featured: true,
-    points: ["Your record: every project, with the people who signed it", "Found, matched and introduced to companies, always free", "Signatures from anyone who saw the work, and no account needed to sign", `Torch: ${EMBER_DAILY_LIMIT.free} jobs a day`, "A share card for every result", "Keep it all when you graduate or change jobs"],
+    points: ["Your record: every project, with the people who signed it", `Found, matched and introduced to companies, always free${SOON}`, "Signatures from anyone who saw the work, and no account needed to sign", `Torch: ${EMBER_DAILY_LIMIT.free} jobs a day`, "A share card for every result", "Keep it all when you graduate or change jobs"],
     cta: { label: "Start your record", href: "/signup" },
   },
   {
@@ -72,7 +76,7 @@ export const TIERS: Tier[] = [
   {
     id: "talent", audience: "companies", name: "Hire", short: "Hire", price: `${HIRE.line} a hire`, featured: true,
     note: "Tell us what you need. Meet three people who’ve built something like it.",
-    points: ["Three people at a time, their signed work first", "You learn who they are when they say yes to you", "Meeting people is free, however many you meet", "The fee is agreed in writing before your first introduction", "Your engineer gets one page before each call"],
+    points: [`Three people at a time, their signed work first${SOON}`, "You learn who they are when they say yes to you", "Meeting people is free, however many you meet", "The fee is agreed in writing before your first introduction", "Your engineer gets one page before each call"],
     cta: { label: "Tell us what you need", href: "/signup?as=hiring" },
   },
   {

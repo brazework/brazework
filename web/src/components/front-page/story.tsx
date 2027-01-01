@@ -1,3 +1,4 @@
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, Circle, Link2, Paperclip } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export function BuilderStory() {
         </Chapter>
       </ol>
       <p className="st-go"><Link href="/signup" className="bw-btn">Start your record <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/engineers" className="st-more">See it step by step</Link></p>
-      <p className="kw-eg">Example people, companies and openings. Nobody can promise you a reply; this makes your work easy to check.</p>
+      <p className="kw-eg">Example people, companies and openings. Nobody can promise you a reply; this makes your work easy to check.{!introductionsOn() && ` ${NOT_YET.builders}`}</p>
     </section>
   );
 }
@@ -118,6 +119,7 @@ export function CompanyStory() {
       </ol>
       <p className="st-go"><Link href="/companies" className="bw-btn">See how it works for companies <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/signup?as=hiring" className="st-more">Set up your company</Link></p>
       <p className="kw-eg">Example company, builders and signers. {SUGGESTS}</p>
+      {!introductionsOn() && <p className="st-soon">{NOT_YET.companies}</p>}
     </section>
   );
 }

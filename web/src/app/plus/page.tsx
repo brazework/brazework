@@ -1,3 +1,4 @@
+import { introductionsOn } from "@/lib/introductions";
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import Link from "next/link";
@@ -87,7 +88,7 @@ async function Plus({ searchParams }: { searchParams: PageProps<"/plus">["search
         ) : (
           <Link href="/login?next=/plus" className="inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">{onSale ? `Log in to get ${PLUS.name}` : "Log in to join the waitlist"}</Link>
         )}
-        {!has && <p className="mt-4 text-sm leading-relaxed text-muted"><b className="font-medium text-text">Plus or introductions, one at a time.</b> While you have Plus, Torch works on your record and doesn’t introduce you to companies. Introductions are free and open again when Plus ends.</p>}
+        {!has && <p className="mt-4 text-sm leading-relaxed text-muted"><b className="font-medium text-text">Plus or introductions, one at a time.</b> While you have Plus, Torch works on your record and doesn’t introduce you to companies. Introductions are free and open again when Plus ends.{!introductionsOn() && " They aren’t open to anyone yet."}</p>}
         {!has && !onSale && <p className="mt-3 text-sm text-muted">{PLUS.name} opens soon. Join the waitlist and we&apos;ll email you, at the launch price.</p>}
         {!has && onSale && <p className="mt-3 text-sm text-muted">Cancel anytime, from Settings. Your record stays yours either way.</p>}
       </div>

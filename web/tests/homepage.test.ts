@@ -1,5 +1,6 @@
 // The homepage (components/front-page) says only what people get today, credits every photo, and touches no other page.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -21,7 +22,25 @@ test("it opens on the pain, then one line for both sides, and never promises a r
 });
 
 test("nothing on it offers a feature that isn't live yet", () => {
-  for (const f of pages) assert.doesNotMatch(read(f).replace(/\/\/.*$/gm, ""), /opportunit/i, f);
+  for (const f of pages) {
+    const words = read(f).replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(words, /opportunit/i, f);
+    // Introductions can be named only by a part of the page that says when they aren't open (the next test reads it that way).
+    if (/introductions?\b/i.test(words.replace(/@\/lib\/introductions/g, ""))) assert.match(words, /introductionsOn\(\)/, f);
+  }
+});
+
+test("while introductions are off, as in production today, each public page that sells them says so", () => {
+  // A production process with the switch unset, as the live site runs.
+  const out = (on: string) => execFileSync(process.execPath, ["--import", "tsx", "-e", `
+    const { renderToStaticMarkup: r } = require("react-dom/server"), { createElement: h } = require("react");
+    const S = require("./src/components/front-page/story.tsx"), Q = require("./src/components/front-page/quiet.tsx"), O = require("./src/components/front/page-opening.tsx"), P = require("./src/lib/pricing.ts");
+    console.log(JSON.stringify({ builders: r(h(S.BuilderStory)), companies: r(h(S.CompanyStory)), faq: r(h(Q.Faq)), company: r(h(O.CompanyOpening)), pricing: r(h(O.PricingOpening)), tiers: JSON.stringify(P.TIERS) }));
+  `], { cwd: WEB, env: { ...process.env, NODE_ENV: "production", INTRODUCTIONS: on }, encoding: "utf8", maxBuffer: 1 << 26 });
+  const off = JSON.parse(out("")) as Record<string, string>, on = JSON.parse(out("1")) as Record<string, string>;
+  for (const [k, html] of Object.entries(off)) assert.match(html, k === "tiers" ? /coming soon/ : /aren’t open yet/, k);
+  assert.match(off.tiers, /introduced to companies, always free \(coming soon\)/);
+  for (const [k, html] of Object.entries(on)) if (k !== "tiers") assert.doesNotMatch(html, /aren’t open yet/, k);
 });
 
 test("every photo is there, and each project is linked to its source", () => {

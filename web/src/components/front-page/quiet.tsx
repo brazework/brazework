@@ -1,3 +1,4 @@
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { Plus } from "lucide-react";
 import Image from "next/image";
 import { Pipeline } from "@/components/front-page/pipeline";
@@ -49,8 +50,8 @@ const FAQ: [string, React.ReactNode][] = [
   ["I already have a job. Is this for me?", "Yes. Log what you ship, and a coworker, manager or client signs it from their work email, with no account. Nothing shows on your profile until you choose, so work for your employer is never public by accident."],
   ["What does Torch do?", "Torch is your AI agent. It reads a public GitHub project or your own words, writes up the result, finds what isn't signed yet and drafts the email to the person who saw it. It can find clubs, events and people too. It shows you each step, and nothing is posted or sent until you say yes. It never signs or verifies work."],
   ["What is a signature worth?", "It’s one person’s word that they saw the work, with their name, their role and the kind of email they signed from. You can open the evidence and judge it yourself."],
-  ["How do I meet a company?", "Turn on being found. When your signed work fits what a company needs, Torch tells you both. You talk only if you both say yes, and a company never sees what you told Torch."],
-  ["What does it cost?", <>Your record, signatures, clubs and introductions are free. Nobody pays to be found. Companies meet people for free and pay when they hire. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+  ["How do I meet a company?", !introductionsOn() ? `${NOT_YET.builders} You’ll talk only if you both say yes, and a company never sees what you told Torch.` : "Turn on being found. When your signed work fits what a company needs, Torch tells you both. You talk only if you both say yes, and a company never sees what you told Torch."],
+  ["What does it cost?", <>{introductionsOn() ? "Your record, signatures, clubs and introductions are free." : "Your record, signatures and clubs are free, and introductions will be when they open."} Nobody pays to be found. Companies meet people for free and pay when they hire. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
 ];
 
 // Questions that fold open, on the homepage, /companies and /pricing.

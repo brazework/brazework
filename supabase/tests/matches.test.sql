@@ -18,6 +18,8 @@ begin
 exception when others then
   if sqlstate = state then raise notice 'ok: %', what; else raise exception 'FAILED: % (got %: %)', what, sqlstate, sqlerrm; end if;
 end $$;
+create function t.h(need uuid) returns uuid language sql security definer as $$ select public.match_handle(need, current_setting('t.ben')::uuid) $$;
+create function t.r(need uuid, id text) returns text language sql security definer as $$ select public.result_handle(need, current_setting('t.ben')::uuid, id) $$;
 grant usage on schema t to authenticated, anon;
 grant execute on all functions in schema t to authenticated, anon;
 delete from public.company_needs; delete from public.match_settings; delete from public.conversations where user_a = :'ben' or user_b = :'ben';
@@ -35,8 +37,8 @@ create function t.g(x text) returns text language sql as $$ select v from t.v wh
 select t.as_('cara'); set local role authenticated;
 insert into t.v select 'need', public.create_need(t.g('org'), 'Test stand', 'We are building a test stand for a small engine.', 'mechanical', array['load cells', ' ', 'machining'], 'Boston')::text;
 select t.ok((select needs = '["load cells", "machining"]' from public.org_needs(t.g('org'))), 'a company says what it needs');
-select t.ok(not exists (select 1 from public.match_pool(t.g('need')::uuid) where uid = current_setting('t.ben')::uuid), 'nobody is found until they ask to be');
-select t.refused($$ select public.ask_match(t.g('need')::uuid, current_setting('t.ben')::uuid, 'Hi', array['mt-ok']) $$, 'P0001', 'and nobody is asked either');
+select t.ok(not exists (select 1 from public.match_pool(t.g('need')::uuid) where uid = t.h(t.g('need')::uuid) or results::text ~ 'Signed'), 'nobody is found until they ask to be');
+select t.refused($$ select public.ask_match(t.g('need')::uuid, t.h(t.g('need')::uuid), 'Hi', array[t.r(t.g('need')::uuid, 'mt-ok')]) $$, 'P0001', 'and nobody is asked either');
 select t.as_('ben');
 select t.refused($$ select public.create_need(t.g('org'), 'Mine now', 'Something long enough to be allowed.', 'mechanical', array['x'], '') $$, '42501', 'only the company speaks for itself');
 select t.refused($$ select * from public.match_pool(t.g('need')::uuid) $$, '42501', 'members can''t read a company''s matches');
@@ -44,11 +46,11 @@ select t.ok((select count(*) = 0 from public.open_needs()), 'needs show only to 
 select public.set_findable(true);
 select t.ok((select count(*) >= 1 from public.open_needs()), 'and then they do');
 select t.as_('cara');
-select t.ok((select results @> '[{"id":"mt-ok"}]' and not results::text ~ 'mt-priv|mt-wait' from public.match_pool(t.g('need')::uuid) where uid = current_setting('t.ben')::uuid), 'a company sees signed, public work only');
+select t.ok((select results @> jsonb_build_array(jsonb_build_object('id', t.r(t.g('need')::uuid, 'mt-ok'), 'title', 'Signed')) and not results::text ~ 'mt-priv|mt-wait|Private one|Waiting one' from public.match_pool(t.g('need')::uuid) where uid = t.h(t.g('need')::uuid)), 'a company sees signed, public work only');
 select t.ok(public.match_email(t.g('need')::uuid, current_setting('t.ben')::uuid) is null, 'no email address before a yes');
-select t.refused($$ select public.ask_match(t.g('need')::uuid, current_setting('t.ben')::uuid, 'Hi', array['mt-priv']) $$, 'P0001', 'the reason has to be work they can see');
-select public.ask_match(t.g('need')::uuid, current_setting('t.ben')::uuid, 'Can we talk?', array['mt-ok']);
-select t.refused($$ select public.ask_match(t.g('need')::uuid, current_setting('t.ben')::uuid, 'Again', array['mt-ok']) $$, 'P0001', 'asked once');
+select t.refused($$ select public.ask_match(t.g('need')::uuid, t.h(t.g('need')::uuid), 'Hi', array[t.r(t.g('need')::uuid, 'mt-priv')]) $$, 'P0001', 'the reason has to be work they can see');
+select public.ask_match(t.g('need')::uuid, t.h(t.g('need')::uuid), 'Can we talk?', array[t.r(t.g('need')::uuid, 'mt-ok')]);
+select t.refused($$ select public.ask_match(t.g('need')::uuid, t.h(t.g('need')::uuid), 'Again', array[t.r(t.g('need')::uuid, 'mt-ok')]) $$, 'P0001', 'asked once');
 select t.refused($$ select public.answer_match((select id from public.my_match_asks() limit 1), true) $$, '42501', 'a company can''t answer for them');
 select t.refused($$ select * from public.match_asks $$, '42501', 'the tables are closed');
 select t.as_('ben');
@@ -61,6 +63,6 @@ select t.ok(public.match_email(t.g('need')::uuid, current_setting('t.ben')::uuid
 select t.as_('josh');
 select t.ok(public.match_email(t.g('need')::uuid, current_setting('t.ben')::uuid) is null, 'to that company only');
 select t.as_('ben'); select public.set_findable(false); select t.as_('cara');
-select t.ok(not exists (select 1 from public.match_pool(t.g('need')::uuid) where uid = current_setting('t.ben')::uuid), 'turning it off takes them out at once');
+select t.ok(not exists (select 1 from public.match_pool(t.g('need')::uuid) where uid = t.h(t.g('need')::uuid) or results::text ~ 'Signed'), 'turning it off takes them out at once');
 rollback;
 \echo 'matches tests: all passed'

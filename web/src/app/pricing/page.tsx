@@ -1,3 +1,4 @@
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { EMBER_CREDIT_COST } from "@/lib/ember-credits";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
@@ -22,7 +23,7 @@ const QUESTIONS: [string, string][] = [
   ["How much Torch can I use?", `Free includes ${EMBER_DAILY_LIMIT.free} Torch a day, and Plus ${EMBER_DAILY_LIMIT.plus}. A message counts as ${EMBER_CREDIT_COST.ask}. Bigger jobs count a little more: polishing a post, asking in a group, summarizing a chat or organizing a project count ${EMBER_CREDIT_COST.post}, and a project write-up ${EMBER_CREDIT_COST.writeup}. Torch shows what's left today as you use it, and web and iPhone share it. ${EMBER_RESET} Connecting your own AI costs nothing extra: what it adds to your record (a post, a milestone, a draft) takes one from the same count, so one number covers all of it. Your AI provider's own plan and limits apply.`],
   ["Why do signatures matter?", "A signature shows who reviewed the work and confirmed the result. Employers can see who signed work a member shares."],
   ["Where does sponsorship money go?", "All of it. A chapter sponsorship goes to the club in full, for its builds, events and travel, and Brazework takes none of it. Sponsors pay a separate service fee for setup, coordination and reporting, agreed before anything is charged. Challenge prizes go to the winners in full. Sponsors never choose whose work gets signed."],
-  ["How do companies start?", `Tell us what you need in two sentences. Torch suggests three builders whose signed work shows it, and you meet the ones who say yes. Meeting people is free. You pay ${HIRE.line} when you hire one, agreed in writing before your first introduction. Already have a candidate? Your first ${HIRE.briefsFree} briefs are free, then $${HIRE.brief} covers the rest of that role.`],
+  ["How do companies start?", `${introductionsOn() ? "" : `${NOT_YET.companies} `}Tell us what you need in two sentences. Torch suggests three builders whose signed work shows it, and you meet the ones who say yes. Meeting people is free. You pay ${HIRE.line} when you hire one, agreed in writing before your first introduction. Already have a candidate? Your first ${HIRE.briefsFree} briefs are free, then $${HIRE.brief} covers the rest of that role.`],
 ];
 
 export default function PricingPage() {

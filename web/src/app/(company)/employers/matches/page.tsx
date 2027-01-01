@@ -1,3 +1,4 @@
+import { introductionsOn } from "@/lib/introductions";
 import type { Metadata } from "next";
 import { Search } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +31,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
   if (!viewer.user) redirect("/login");
   if (!company) redirect("/company/start");
   const top = <header className="mt-top"><div><h1>Tell us what you need. Meet three people who’ve built something like it.</h1><p>Torch, our AI agent, reads signed work and suggests three. You ask, they say yes, you talk.</p></div><Link href="/talent"><Search aria-hidden="true" /> Search everyone</Link></header>;
+  if (company.verification_status === "verified" && !introductionsOn()) return <><PageHeader title="Meet people" back={{ href: "/org", label: company.name }} /><EmptyState title="Introductions aren’t open yet" body="Tell us what you need, and we’ll write to you when they are." action={<Link href="/book?kind=talent" className="btn-ink inline-flex h-10 items-center rounded-full px-4 text-sm font-medium">Tell us what you need</Link>} /></>;
   if (!(await dbFeatures()).matches || company.verification_status !== "verified") return <><PageHeader title="Meet people" back={{ href: "/org", label: company.name }} /><EmptyState title="This opens once your company is verified" body="Only a verified company's admins can see people's signed work here." /></>;
   const db = viewer.supabase, needs = ((await db.rpc("org_needs", { p_org: company.id })).data ?? []) as Need[];
   const open = needs.filter((n) => n.state === "open"), want = (await searchParams).n;
@@ -41,14 +43,14 @@ async function Body({ searchParams }: { searchParams: PageProps<"/employers/matc
   // Who already has Torch's questions, so they aren't offered twice: the brief's page, by person.
   const sent: Record<string, { id: string; ready: boolean }> = {};
   for (const p of people.filter((x) => x.ask?.state === "yes")) {
-    const { data: email } = await db.rpc("match_email", { p_need: need.id, p_uid: p.uid });
+    const { data: email } = await db.rpc("match_email", { p_need: need.id, p_uid: p.ask!.uid });
     const i = ((desk ?? []) as { id: string; email: string; status: string; has_brief: boolean }[]).find((d) => d.email === String(email ?? "").toLowerCase() && d.status !== "expired");
     if (i) sent[p.uid] = { id: i.id, ready: i.has_brief };
   }
   // What Torch is carrying for this company: people who put themselves forward, and introductions that need a time or an answer.
   const live = (await dbFeatures()).intros ? inOrder(await markSamples(db, ((await db.rpc("my_intros")).data ?? []) as Intro[]), requestTime()).filter((l) => l.i.side === "company" && !["done", "wait_answer", "wait_times"].includes(l.move)) : [];
   const list = matchesFor(need, people);
-  const pics = await picturesOfResults(db, [...list.flatMap((m) => m.reasons.map((r) => r.result)), ...live.flatMap((l) => l.i.results.map((r) => r.id))]);
+  const pics = await picturesOfResults(db, [...people.flatMap((p) => p.results.map((r) => r.ref)), ...live.flatMap((l) => l.i.results.map((r) => r.id))]);
   // Introductions come first, unless they came here for one need.
   const intros = live.length > 0 && <section id="intros" aria-label="Introductions" className="ins mt-intros">{live.map((l) => <IntroCard key={l.i.id} i={l.i} move={l.move} pic={pics[l.i.results[0]?.id ?? ""]?.[0]} />)}</section>;
   return (

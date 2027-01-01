@@ -66,7 +66,7 @@ async function ChallengeView({ params }: { params: PageProps<"/challenges/[id]">
   const enterable = (myProjects ?? []).filter((p) => !entries.some((e) => e.project_id === p.id));
   const sorted = [...shown].sort((a, b) => (a.placement ?? 9) - (b.placement ?? 9));
 
-  const loop = (await dbFeatures()).hiringLoop, org = c.organizations?.name ?? "The company";
+  const loop = (await dbFeatures()).practice, org = c.organizations?.name ?? "The company";
   const plain = loop && !c.prize.trim(); // a problem with no prize: nobody is placed, the company signs what works
   const ships = loop && (isSponsor || mine) ? ((await supabase.rpc("challenge_ships", { p_challenge: c.id })).data ?? []) as Ship[] : [];
   const myShip = mine && ships.find((x) => x.entry_id === mine.id);

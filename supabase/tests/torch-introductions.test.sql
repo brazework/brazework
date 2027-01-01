@@ -17,6 +17,8 @@ begin
 exception when others then
   if sqlstate = state then raise notice 'ok: %', what; else raise exception 'FAILED: % (got %: %)', what, sqlstate, sqlerrm; end if;
 end $$;
+create function t.h(need uuid) returns uuid language sql security definer as $$ select public.match_handle(need, current_setting('t.ben')::uuid) $$;
+create function t.r(need uuid, id text) returns text language sql security definer as $$ select public.result_handle(need, current_setting('t.ben')::uuid, id) $$;
 grant usage on schema t to authenticated; grant execute on all functions in schema t to authenticated;
 delete from public.company_needs; delete from public.match_settings; delete from public.conversations where user_a in (:'ben', :'josh') or user_b in (:'ben', :'josh');
 alter table public.milestones disable trigger user;
@@ -64,7 +66,7 @@ select public.say_what_happened(t.g('offer')::uuid, 'next');
 select t.ok((select they_say = 'met' from public.my_intros() where id = t.g('offer')::uuid), 'until both say they met');
 select t.refused($$ select public.say_what_happened(t.g('offer')::uuid, 'great') $$, 'P0001', 'only the plain answers');
 select t.refused($$ select public.intro_follow_ups() $$, '42501', 'reminders run on the server only');
-select public.ask_match(t.g('need2')::uuid, current_setting('t.ben')::uuid, 'Can we talk?', array['ti-ok']);
+select public.ask_match(t.g('need2')::uuid, t.h(t.g('need2')::uuid), 'Can we talk?', array[t.r(t.g('need2')::uuid, 'ti-ok')]);
 reset role;
 update public.match_asks set created_at = now() - interval '4 days' where state = 'asked';
 delete from public.notifications where user_id = :'ben';
@@ -77,6 +79,6 @@ select t.ok(public.answer_match(t.g('ask')::uuid, false) is null, 'a no opens no
 reset role; update public.match_asks set nudged = '{}' where state = 'no';
 select t.ok(public.intro_follow_ups() = 0, 'and is never chased');
 select t.as_('cara'); set local role authenticated;
-select t.refused($$ select public.ask_match(t.g('need2')::uuid, current_setting('t.ben')::uuid, 'Please?', array['ti-ok']) $$, 'P0001', 'or asked again');
+select t.refused($$ select public.ask_match(t.g('need2')::uuid, t.h(t.g('need2')::uuid), 'Please?', array[t.r(t.g('need2')::uuid, 'ti-ok')]) $$, 'P0001', 'or asked again');
 rollback;
 \echo 'torch-introductions tests: all passed'

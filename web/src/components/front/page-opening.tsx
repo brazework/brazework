@@ -1,4 +1,5 @@
 "use client";
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { ArrowRight, Check, Circle, Link2, Paperclip, RotateCcw } from "lucide-react";
 import { Seal } from "@/components/home/braid";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export function CompanyOpening() {
         <div className="po-words">
           <h1 id="top-h" className="bw-display po-h po-h-long">{TO_COMPANIES}</h1>
           <p className="po-lead">Someone who saw each piece of work signed it. Meeting people is free. You pay {HIRE.line} when you hire, agreed before your first introduction.</p>
+          {!introductionsOn() && <p className="po-soon">{NOT_YET.companies}</p>}
           <div className="po-doors">
             <Link href="/signup?as=hiring" className="bw-btn">Tell us what you need <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="/book?kind=talent" className="bw-btn bw-btn-quiet">Talk to us</Link>
@@ -113,6 +115,7 @@ export function PricingOpening() {
         <div className="po-words">
           <h1 id="pricing-h" className="bw-display po-h po-h-long">Meeting people is free. You pay when you hire.</h1>
           <p className="po-lead">Builders never pay to be found. Your record, every signature and every introduction are free.</p>
+          {!introductionsOn() && <p className="po-soon">Introductions aren’t open yet. The record, signing, practice problems and briefs are.</p>}
           <div className="po-doors">
             <Link href="/signup?as=hiring" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link>
             <Link href="/signup" className="bw-btn bw-btn-quiet">Start your record</Link>
