@@ -61,7 +61,7 @@ const nextConfig: NextConfig = {
   // permanent, so browsers don't hold on to them if a page comes back.
   async redirects() {
     return [
-      ...["/schools", "/request-school", "/showcase/:path*", "/plan/:path*"].map((source) => ({ source, destination: "/", permanent: false })),
+      ...["/schools", "/request-school", "/for/:path*", "/showcase/:path*", "/plan/:path*"].map((source) => ({ source, destination: "/", permanent: false })),
       { source: "/school/:path*", destination: "/feed", permanent: false },
       // What's new is Home now: one feed. Its tab, tag, project and #composer come along.
       { source: "/communities/feed", destination: "/feed", permanent: false },

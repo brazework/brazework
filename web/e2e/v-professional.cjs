@@ -27,20 +27,20 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await go(page, "/feed");
     await page.waitForURL(/onboarding/, { timeout: 15000 });
     await page.getByRole("heading", { name: "About you" }).waitFor({ timeout: 15000 });
-    await page.getByText("Step 2 of 5").waitFor();
+    await page.getByText(/^About you\. (Next:|The last step)/).waitFor();
     await hydrated(page.getByRole("button", { name: /professional/i }));
     if (await page.locator('input[name="linkedin"]').count()) throw new Error("LinkedIn is asked before Professional is picked");
     await page.getByRole("button", { name: /professional/i }).click();
     await page.getByText("Work, freelance, or independent projects.").waitFor();
-    await page.getByText("Step 2 of 5").waitFor();
+    await page.getByText(/^About you\. (Next:|The last step)/).waitFor();
     await page.fill('input[name="firstName"]', "Pat"); await page.fill('input[name="lastName"]', "Okoro");
     await page.fill('input[name="birthday"]', "1996-03-12");
     if (await page.locator('input[name="linkedin"]').count()) throw new Error("About you asks for a LinkedIn link");
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByText("Step 3 of 5").waitFor({ timeout: 20000 });
+    await page.getByText(/^Your build\. (Next:|The last step)/).waitFor({ timeout: 20000 });
     await hydrated(page.getByRole("link", { name: /Set up your profile instead/ }));
     await page.getByRole("link", { name: /Set up your profile instead/ }).click();
-    await page.getByText("Step 3 of 3").waitFor({ timeout: 20000 });
+    await page.getByText(/^Your work\. (Next:|The last step)/).waitFor({ timeout: 20000 });
   }, page);
 
   await step("onboarding asks for a profession, then goes straight to Today (no 'Find your club')", async () => {
@@ -208,16 +208,16 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await p2.fill('input[name="firstName"]', "Sky"); await p2.fill('input[name="lastName"]', "Adu");
     await p2.fill('input[name="birthday"]', "1993-07-01");
     await p2.getByRole("button", { name: "Continue" }).click();
-    await p2.getByText("Step 3 of 5").waitFor({ timeout: 20000 });
+    await p2.getByText(/^Your build\. (Next:|The last step)/).waitFor({ timeout: 20000 });
     const id2 = psql(`select id from auth.users where email = '${email2}'`);
     await hydrated(p2.locator("#first-build-text"));
     await p2.locator("#first-build-text").fill("Cut the pick-and-place cycle from 3.1 to 2.4 seconds");
     await p2.getByRole("button", { name: /Next: proof/ }).click();
-    await p2.getByText("Step 4 of 5").waitFor({ timeout: 10000 });
+    await p2.getByText(/^Proof\. (Next:|The last step)/).waitFor({ timeout: 10000 });
     await p2.getByRole("radio", { name: /A link/ }).click();
     await p2.getByLabel("Link to your proof").fill("https://github.com/voltline/cell/pull/12");
     await p2.getByRole("button", { name: /Next: who saw it/ }).click();
-    await p2.getByText("Step 5 of 5").waitFor({ timeout: 10000 });
+    await p2.getByText(/^Who saw it\. (Next:|The last step)/).waitFor({ timeout: 10000 });
     await p2.getByRole("radio", { name: /A coworker or mentor/ }).click();
     await p2.locator('input[name="signerEmail"]').fill("sam.rivera@northwind-payments.io");
     if (await p2.getByLabel("Your LinkedIn profile").count()) throw new Error("the last screen asks for a LinkedIn link");

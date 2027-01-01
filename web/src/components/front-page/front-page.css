@@ -1067,7 +1067,7 @@ html:root[data-front][data-theme="dark"] { background-color: #0b0705; }
 /* Small phones (360x640): the hero still fits one screen. */
 @media (width < 400px) { .front #top .ff-you { display: none; } .front #top .ff-note { display: none; } .front .film-act[data-first] .ff-h1 { font-size: clamp(2rem, 11vw, 2.4rem); } .front .ff-doors { margin-top: 0.8rem; } }
 /* Short laptops: the hero keeps clear of the cue at the foot. */
-@media (width >= 48rem) and (height < 980px) { .front #top .ff-you span { display: none; } .front #top .ff-note { display: none; } }
+@media (width >= 48rem) and (height < 980px) { .front #top .ff-you span { display: none; } }
 
 /* Where this goes (front-page/agents-scene.tsx): three panels, the first a photo beside the card Torch writes. */
 .front .ag { width: 100%; max-width: 74rem; margin-inline: auto; padding: clamp(4.5rem, 10vw, 8rem) 1.25rem; }

@@ -49,15 +49,14 @@ async function Org() {
   const upcoming = events.filter((e) => !inLog(e, now)).reverse();
   const log = events.filter((e) => inLog(e, now));
   const { workChecks } = await dbFeatures();
-  // Work checks (BRA-133): a verified company's admins send them from /org/checks. Until the hiring home
-  // (BRA-126) is in, this is where they land.
+  // Work checks (BRA-133): a verified company's admins send them from /org/checks, beside the brief.
   const checksOn = workChecks && org.type === "company" && org.verification_status === "verified";
 
   const f = await dbFeatures(), matching = f.matches && org.type === "company" && org.verification_status === "verified";
   const needs = matching ? (((await supabase.rpc("org_needs", { p_org: org.id })).data ?? []) as Need[]).filter((n) => n.state === "open").slice(0, 5) : [];
   return (
     <>
-      <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{checksOn && !matching && <Link href="/org/checks" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><ClipboardCheck className="size-4" /> Work checks</Link>}{org.verification_status === "verified" && <Link href="/talent" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Search className="size-4" /> Find builders</Link>}{org.verification_status === "verified" && <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Trophy className="size-4" /> Post a challenge</Link>}<EventEditor orgId={org.id} /></>} />
+      <PageHeader title={org.name} subtitle={<span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4" /> {ORG_LABEL[org.type]}{org.domain ? ` · ${org.domain}` : ""}</span>} actions={<>{checksOn && <Link href="/org/checks" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><ClipboardCheck className="size-4" /> Work checks</Link>}{org.verification_status === "verified" && <Link href="/talent" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Search className="size-4" /> Find builders</Link>}{org.verification_status === "verified" && <Link href="/challenges/new" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-4 text-sm transition hover:border-line-strong hover:bg-hover"><Trophy className="size-4" /> Post a challenge</Link>}<EventEditor orgId={org.id} /></>} />
       {/* One product (2026-12-31): the brief. Everything the company can do leads there; events and checks sit under it. */}
       {org.type === "company" && (
         <section aria-labelledby="one" className="mt-6 grid gap-3 rounded-2xl bg-surface p-5 shadow-[var(--card)] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">

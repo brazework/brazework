@@ -44,7 +44,7 @@ async function newcomer() {
       try {
         await go(other, `/u/${id}`);
         await other.getByRole("heading", { name: /Hana/ }).first().waitFor({ timeout: 15000 });
-        if (await other.locator(".sa-edit").count()) throw new Error("a visitor gets the owner's tools");
+        if (await other.locator("#edit-work").count()) throw new Error("a visitor gets the owner's tools");
         if (await other.locator("[data-record-brain]").count()) throw new Error("another member's empty record offers questions nobody can answer");
         if (await other.locator(".curve-ghost").count()) throw new Error("another member's empty record shows the outline");
         if (await other.getByText("Your first signature starts the line").count()) throw new Error("a visitor sees 'Your first signature…'");

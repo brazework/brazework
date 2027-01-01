@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { LiveRefresh } from "@/components/app/live-refresh";
+import { KeepHash, LiveRefresh } from "@/components/app/live-refresh";
 import { PlaceTabs } from "@/components/app/place-tabs";
 import { PlaceTabsCounted } from "@/components/app/place-tabs-counted";
 import { loadBadges } from "@/lib/badges";
@@ -85,6 +85,7 @@ async function SignedInShell() {
     <>
       {/* Badges stay current as things arrive; row-level security limits these to your own rows. */}
       <LiveRefresh tables={["notifications", "conversations", "connections", "chats"]} delay={800} quietOn={["/feed"]} />
+      <KeepHash />
       {/* Online status: who has Brazework open right now. */}
       <PresenceMount userId={user.id} />
       <Sidebar parts={parts} first={profile.first_name} last={profile.last_name} userId={user.id} badges={badges} avatar={avatarSrc(profile)} initialCollapsed={collapsed} clubs={myClubs} company={company} />

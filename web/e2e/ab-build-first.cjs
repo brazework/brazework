@@ -22,13 +22,13 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await page.getByText("Check your inbox").first().waitFor({ timeout: 20000 });
     await go(page, "/onboarding");
     await page.getByRole("heading", { name: "About you" }).waitFor({ timeout: 15000 });
-    await page.getByText("Step 2 of 5").waitFor();
+    await page.getByText(/^About you\. (Next:|The last step)/).waitFor();
     await hydrated(page.getByRole("button", { name: /student/i }));
     await page.getByRole("button", { name: /student/i }).click();
     await page.fill('input[name="firstName"]', first); await page.fill('input[name="lastName"]', "Build");
     await page.fill('input[name="birthday"]', "2003-05-01");
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByText("Step 3 of 5").waitFor({ timeout: 20000 });
+    await page.getByText(/^Your build\. (Next:|The last step)/).waitFor({ timeout: 20000 });
     await hydrated(page.locator("#first-build-text"));
   }
 
@@ -61,7 +61,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await page.getByRole("button", { name: /Next: proof/ }).click();
   }, page);
   await step("proof: a link", async () => {
-    await page.getByText("Step 4 of 5").waitFor({ timeout: 10000 });
+    await page.getByText(/^Proof\. (Next:|The last step)/).waitFor({ timeout: 10000 });
     await page.waitForFunction(() => document.activeElement?.textContent === "Show it.");
     await page.getByRole("radio", { name: /A link/ }).click();
     // Engineering's own tools lead (lib/proof-tools.ts); picking one shows what its link looks like.
@@ -72,7 +72,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await page.getByText(/view-only link sharing/).waitFor();
     await page.getByLabel("Link to your proof").fill(`https://github.com/eli/robot-${n}`);
     await page.getByRole("button", { name: /Next: who saw it/ }).click();
-    await page.getByText("Step 5 of 5").waitFor({ timeout: 10000 });
+    await page.getByText(/^Who saw it\. (Next:|The last step)/).waitFor({ timeout: 10000 });
     const preview = page.getByRole("complementary", { name: "Record preview" });
     await preview.getByText("Proof attached, not signed yet", { exact: true }).waitFor();
     await page.waitForFunction(() => document.activeElement?.textContent === "Who saw it?");
@@ -186,7 +186,7 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
     await newcomer(p2, `gus${n}@forge.edu`, "Gus");
     await p2.getByRole("link", { name: /Set up your profile instead/ }).click();
     await p2.getByRole("heading", { name: /What do you build/ }).waitFor({ timeout: 15000 });
-    await p2.getByText("Step 3 of 4").waitFor();
+    await p2.getByText(/^Your work\. (Next:|The last step)/).waitFor();
   }, p2);
   await ctx2.close();
 

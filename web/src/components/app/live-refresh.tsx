@@ -11,6 +11,18 @@ import { getBrowserClient } from "@/lib/supabase/client";
 // `every` (seconds): also re-check on a timer while the tab is visible, and when it comes back into
 // view. For pages whose numbers come from tables Realtime doesn't carry (milestones: the school
 // portal and class pages), so a signature or a new milestone shows up without a reload.
+// A plain #link (a result in the log, a fold) moves the address without Next knowing, and the next refresh
+// (a notification, a saved change) would put the old one back and jump the page. Writing it again tells
+// Next where we are. Here because every signed-in page renders this; the tab strip that used to do it is gone.
+export function KeepHash() {
+  useEffect(() => {
+    const keep = () => window.history.replaceState(null, "", window.location.href);
+    window.addEventListener("hashchange", keep);
+    return () => window.removeEventListener("hashchange", keep);
+  }, []);
+  return null;
+}
+
 export function LiveRefresh({ tables, delay = 400, quietOn = [], every }: { tables: string[]; delay?: number; quietOn?: string[]; every?: number }) {
   const router = useRouter();
   const quiet = quietOn.join(",");

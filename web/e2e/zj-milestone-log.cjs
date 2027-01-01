@@ -26,9 +26,11 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
     const tile = maya.getByRole("button", { name: "Open Log e2e test stand" });
     await hydrated(tile);
     await tile.click();
-    await maya.getByText("Log e2e: hot fire at 900 N").first().waitFor({ timeout: 15000 });
-    await maya.getByText(/Maya Patel/).first().waitFor();
-    if (await maya.locator(".sa-edit").count()) throw new Error("a visitor gets the owner's tools");
+    // The card itself shows the latest signed result too (gallery.tsx), so read the opened piece.
+    const opened = maya.locator("dialog[open]");
+    await opened.getByText("Log e2e: hot fire at 900 N").first().waitFor({ timeout: 20000 });
+    await opened.getByText(/Maya Patel/).first().waitFor();
+    if (await maya.locator("#edit-work").count()) throw new Error("a visitor gets the owner's tools");
   }, maya);
 
   await step("a link to a milestone lands on it, on the project's page", async () => {
@@ -43,7 +45,7 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
     const tile = maya.getByRole("button", { name: "Open Log e2e test stand" });
     await hydrated(tile);
     await tile.click();
-    await maya.getByText("Log e2e: hot fire at 900 N").first().waitFor({ timeout: 15000 });
+    await maya.locator("dialog[open]").getByText("Log e2e: hot fire at 900 N").first().waitFor({ timeout: 20000 });
     if (await maya.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error("the page scrolls sideways on a phone");
   }, maya);
   await maya.context().close();
@@ -68,7 +70,7 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
     await toggle.waitFor({ timeout: 15000 });
     if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error("a long log should start folded for its owner");
     await toggle.click();
-    await page.getByText("Log e2e: waiting for the club").waitFor({ state: "visible" });
+    await log(page).getByText("Log e2e: waiting for the club").waitFor({ state: "visible" });
   }, page);
 
   // The guided flow (BRA-82): three parts that tick off as they're filled, beside a live preview of

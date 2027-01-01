@@ -80,7 +80,13 @@ enum Brain {
   private static let lobes = [BrainPoint(x: 208, y: 112), .init(x: 306, y: 142), .init(x: 122, y: 138), .init(x: 232, y: 176), .init(x: 300, y: 226), .init(x: 164, y: 200)]
 
   static func place(_ facts: [BrainFact]) -> BrainPlace {
-    let groups = Array(Dictionary(grouping: facts, by: \.projectId).values.sorted { $0.count != $1.count ? $0.count > $1.count : $0[0].project < $1[0].project }.prefix(lobes.count))
+    // In pieces, so the compiler doesn't have to guess every type of the chain at once.
+    let byProject: [String: [BrainFact]] = Dictionary(grouping: facts, by: { $0.projectId })
+    let ordered: [[BrainFact]] = byProject.values.sorted { (a: [BrainFact], b: [BrainFact]) -> Bool in
+      if a.count != b.count { return a.count > b.count }
+      return a[0].project < b[0].project
+    }
+    let groups: [[BrainFact]] = Array(ordered.prefix(lobes.count))
     var picked = groups.map { _ in [BrainFact]() }, n = 0, k = 0
     while n < maxLit, groups.contains(where: { $0.count > k }) {
       for (i, g) in groups.enumerated() where g.count > k && n < maxLit { picked[i].append(g[k]); n += 1 }
@@ -95,8 +101,8 @@ enum Brain {
     }
     var out = BrainPlace()
     for (i, g) in picked.enumerated() {
-      out.results += g.map { .init(id: $0.id, title: $0.title, project: $0.project, at: near(lobes[i])) }
-      if g.count > 1 { out.chains.append(g.map(\.id)) }
+      out.results += g.map { (f: BrainFact) -> BrainPlace.Result in BrainPlace.Result(id: f.id, title: f.title, project: f.project, at: near(lobes[i])) }
+      if g.count > 1 { out.chains.append(g.map { $0.id }) }
     }
     // Signers sit outside, toward what they signed, apart from each other.
     let at = Dictionary(uniqueKeysWithValues: out.results.map { ($0.id, $0.at) })

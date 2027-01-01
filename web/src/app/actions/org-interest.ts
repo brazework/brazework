@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type OrgInterestState = { ok: boolean; message: string; contact?: string; name?: string };
 
 const schema = z.object({
-  type: z.enum(["company", "club"]),
+  type: z.enum(["company", "club", "school"]),
   name: z.string().trim().min(1, "Enter your organization's name.").max(120),
   contact: z.string().trim().min(1, "Enter your name.").max(80),
   email: z.string().trim().toLowerCase().max(120).regex(EMAIL_RE, "Enter a valid work email."),
@@ -17,7 +17,8 @@ const schema = z.object({
 });
 
 // Same table and rules as the vanilla landing page (public/js/views/landing.js).
-// Clubs are stored as "school" until the table's type check allows "club". Nothing reads org_interest,
+// Schools come through the same form (2026-12-31, /schools leads here). Clubs are stored as "school" until the table's type
+// check allows "club". Nothing reads org_interest,
 // so the founders get an email about each request (lib/sales-alert.ts, BRA-52), after the answer is sent.
 export async function registerOrgInterest(_: OrgInterestState, form: FormData): Promise<OrgInterestState> {
   const parsed = schema.safeParse(Object.fromEntries(form));
@@ -31,7 +32,7 @@ export async function registerOrgInterest(_: OrgInterestState, form: FormData): 
     .from("org_interest")
     .insert({ type: type === "club" ? "school" : type, name, contact, email, role: type === "club" ? `Club: ${role}`.slice(0, 80) : role });
   if (error) return { ok: false, message: friendlyError(error) };
-  const what = { company: "Search seats or a sponsorship (company)", club: "Brazework for a club" }[type];
+  const what = { company: "Search seats or a sponsorship (company)", club: "Brazework for a club", school: "A pilot at a school" }[type];
   after(async () => {
     const d = await decide(email);
     if (d === "send") await notifySales({ what, org: name, name: contact, email, role, source: "the pilot form on brazework.com" });

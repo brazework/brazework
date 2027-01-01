@@ -49,7 +49,9 @@ const rid = `vrev-${Date.now()}`;
     const order = [await top(photo), await top(anon.getByRole("heading", { level: 1 })), await top(anon.getByText(/^Verified by Maya P/)), await top(anon.getByRole("status"))];
     if (order.some((y, i) => i && y <= order[i - 1])) throw new Error(`wrong order down the page: ${order.map(Math.round).join(", ")}`);
     if (!(await photo.evaluate((i) => i.complete && i.naturalWidth > 0))) throw new Error("the photo didn't load");
-    // A video leads the same way, never by itself: controls, no autoplay.
+    // A video leads the same way, never by itself: controls, no autoplay. A real file: since 2026-12-31 a video that never
+    // finished uploading says so instead of showing a frame, so a made-up path would stop the check here.
+    fs.copyFileSync(path.join(__dirname, "fixtures", "test-run.mp4"), path.join(dir, `${pid}.mp4`));
 // Its own record: the page keeps a saved copy of each one, which only the app's own changes refresh.
     psql(`set session_replication_role = replica;
       insert into public.milestones select (jsonb_populate_record(m, jsonb_build_object('id', '${pid}-v', 'evidence_items', '[{"type":"video","path":"${ben}/${pid}.mp4","poster":"${ben}/${file}","public":true}]'::jsonb))).* from public.milestones m where id = '${pid}';
@@ -57,7 +59,10 @@ const rid = `vrev-${Date.now()}`;
     await anon.goto(`${BASE}/v/${pid}-v`, { waitUntil: "networkidle" });
     const film = anon.getByLabel("Video of the work: Verify e2e: picture first");
     if ((await top(film)) >= (await top(anon.getByRole("heading", { level: 1 })))) throw new Error("the video isn't first");
-    if (!(await film.evaluate((v) => v.controls && !v.autoplay && v.preload === "none" && !!v.poster))) throw new Error("the video should wait to be played");
+    // Since 2026-12-31 the player has its own Play button (work-video.tsx `live`), not the browser's controls.
+    // On screen it reads its start (preload turns to metadata for the frame and shape), and waits to be played.
+    if (!(await film.evaluate((v) => !v.autoplay && v.preload !== "auto" && !!v.poster && v.paused))) throw new Error("the video should wait to be played");
+    if (!(await anon.getByRole("button", { name: "Play" }).count())) throw new Error("no Play button on the video");
     await anon.goto(`${BASE}/v/${rid}`, { waitUntil: "networkidle" });
     if ((await top(anon.getByRole("status"))) >= (await top(anon.getByRole("heading", { level: 1 })))) throw new Error("a revoked record doesn't say so first");
     if (await anon.locator("[data-signed-by]").count()) throw new Error("a revoked record still says who verified it at the top");

@@ -17,14 +17,7 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
   const active = items.find((i) => i.id === hash)?.id ?? items[0].id;
   const current = items.find((i) => i.id === active)!;
 
-  // A plain #link moves the address without Next knowing, and the next refresh (a notification, a saved
-  // change) would put the old one back, and the old tab with it. Writing it again tells Next where we are.
-  useEffect(() => {
-    const keep = () => window.history.replaceState(null, "", window.location.href);
-    window.addEventListener("hashchange", keep);
-    return () => window.removeEventListener("hashchange", keep);
-  }, []);
-
+  // A plain #link is kept in step with Next by KeepHash (live-refresh.tsx), in the app layout.
   // Arriving on a link to a tab that wasn't on the page yet (/profile#proof): the browser had nothing to
   // jump to, so go there once it shows.
   const root = useRef<HTMLDivElement>(null);

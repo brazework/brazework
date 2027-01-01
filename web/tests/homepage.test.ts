@@ -11,6 +11,7 @@ const pages = readdirSync(DIR).filter((f) => f.endsWith(".tsx"));
 
 test("it opens on the pain, then one line for both sides, and never promises a reply or a job", () => {
   assert.match(read("opening.tsx"), /<h1[^>]*>\{PAIN\}<\/h1>/);
+  assert.equal(PAIN, "Interviews should be about the work.");
   assert.match(read("opening.tsx"), /import \{ BOTH, PAIN \}/);
   assert.ok(BOTH && FIX);
   // The company line opens the Companies page, not the homepage.
@@ -41,4 +42,11 @@ test("its styles stay inside the page", () => {
 
 test("no photo carries hidden data, such as where it was taken", () => {
   for (const f of readdirSync(join(WEB, "public/open")).filter((f) => f.endsWith(".jpg"))) assert.doesNotMatch(readFileSync(join(WEB, "public/open", f)).toString("latin1"), /Exif\0\0|ns\.adobe\.com/, f);
+});
+
+test("the bar's links and the chapter rail point at sections the page has", () => {
+  const nav = read("nav.tsx"), ids = new Set(pages.flatMap((f) => [...read(f).matchAll(/\bid="([a-z-]+)"/g)].map((m) => m[1])));
+  const wanted = [...nav.matchAll(/href: "#([a-z-]+)"/g), ...nav.matchAll(/\{ id: "([a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(wanted.length >= 6, "the bar has links and chapters");
+  for (const id of wanted) assert.ok(ids.has(id), `the bar points at #${id}, which no section has`);
 });
