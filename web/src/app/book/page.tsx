@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { PageHero } from "@/components/home/page-hero";
 import { BwSite } from "@/components/home/site";
 import { Suspense } from "react";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Book a pilot", description: "Talk to
 // What a company can expect after it asks, in the plan's own terms (/pricing).
 const NEXT = [
   { title: "You tell us what you need", body: "Two sentences about the work. No job description." },
-  { title: "You meet three people", body: "Each has built something like it, and someone who saw it signed. Meeting them is free." },
+  { title: introductionsOn() ? "You meet three people" : "We write when introductions open", body: "Each has built something like it, and someone who saw it signed. Meeting them is free." },
   { title: "You pay when you hire", body: `${HIRE.line}, one flat fee, agreed in writing before your first introduction.` },
 ];
 
@@ -61,6 +62,7 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
             </div>
           </div>
         )}
+        {kind === "talent" && !introductionsOn() && <p className="mt-8 font-medium">{NOT_YET.companies}</p>}
         {kind === "talent" && <ol className="pg-next">{NEXT.map((n, i) => <li key={n.title}><span aria-hidden="true" className="bw-step-num">{i + 1}</span><div><h2>{n.title}</h2><p>{n.body}</p></div></li>)}</ol>}
       </div>
     </PageHero>

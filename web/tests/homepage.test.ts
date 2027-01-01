@@ -34,8 +34,8 @@ test("while introductions are off, as in production today, each public page that
   // A production process with the switch unset, as the live site runs.
   const out = (on: string) => execFileSync(process.execPath, ["--import", "tsx", "-e", `
     const { renderToStaticMarkup: r } = require("react-dom/server"), { createElement: h } = require("react");
-    const S = require("./src/components/front-page/story.tsx"), Q = require("./src/components/front-page/quiet.tsx"), O = require("./src/components/front/page-opening.tsx"), P = require("./src/lib/pricing.ts");
-    console.log(JSON.stringify({ builders: r(h(S.BuilderStory)), companies: r(h(S.CompanyStory)), faq: r(h(Q.Faq)), company: r(h(O.CompanyOpening)), pricing: r(h(O.PricingOpening)), tiers: JSON.stringify(P.TIERS) }));
+    const S = require("./src/components/front-page/story.tsx"), Q = require("./src/components/front-page/quiet.tsx"), O = require("./src/components/front/page-opening.tsx"), P = require("./src/lib/pricing.ts"), A = require("./src/components/auth/auth-words.tsx");
+    console.log(JSON.stringify({ builders: r(h(S.BuilderStory)), companies: r(h(S.CompanyStory)), faq: r(h(Q.Faq)), company: r(h(O.CompanyOpening)), pricing: r(h(O.PricingOpening)), signup: r(h(A.AuthWords, { way: "hiring" })), tiers: JSON.stringify(P.TIERS) }));
   `], { cwd: WEB, env: { ...process.env, NODE_ENV: "production", INTRODUCTIONS: on }, encoding: "utf8", maxBuffer: 1 << 26 });
   const off = JSON.parse(out("")) as Record<string, string>, on = JSON.parse(out("1")) as Record<string, string>;
   for (const [k, html] of Object.entries(off)) assert.match(html, k === "tiers" ? /coming soon/ : /aren’t open yet/, k);
