@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Book a pilot", description: "Talk to
 // What a company can expect after it asks, in the plan's own terms (/pricing).
 const NEXT = [
   { title: "You tell us what you need", body: "Two sentences about the work. No job description." },
-  { title: introductionsOn() ? "You meet three people" : "We write when introductions open", body: "Each has built something like it, and someone who saw it signed. Meeting them is free." },
+  { title: "You meet three people", body: "Each has built something like it, and someone who saw it signed. Meeting them is free." },
   { title: "You pay when you hire", body: `${HIRE.line}, one flat fee, agreed in writing before your first introduction.` },
 ];
 
