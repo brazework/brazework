@@ -16,11 +16,11 @@ export function NavTile({ icon: Icon, active = false, ember = false, letter, ima
   if (image) return <span className={cn(TILE, "overflow-hidden border border-line", active && "ring-2 ring-text ring-offset-2 ring-offset-surface")}><Image src={mediaUrl(image)} alt="" fill sizes="28px" className="object-cover" /></span>;
   return (
     // BRA-81, as Mercury's sidebar: plain glyphs in two tones; the current page's sits on its raised
-    // row (globals.css .nav-pill) in brazed copper, the one touch of the brand colour in the sidebar.
+    // row (globals.css .nav-pill) in full ink.
     <span className={cn(TILE, active ? "text-text" : "text-text-2 group-hover:text-text")}>
       {letter
-        ? <span className={cn("grid size-5 place-items-center rounded-full text-[10px] font-semibold", active ? "nav-gem-on" : "avatar-initials border border-line")}>{letter.slice(0, 1).toUpperCase()}</span>
-        : Icon && <Icon className={cn("icon-duo size-[17px] transition-colors", active && "nav-icon-on")} strokeWidth={active ? 2.1 : 1.8} />}
+        ? <span className={cn("grid size-6 place-items-center rounded-[7px] text-[11px] font-semibold", active ? "nav-gem-on" : "avatar-initials border border-line")}>{letter.slice(0, 1).toUpperCase()}</span>
+        : Icon && <Icon className={cn("size-[21px]", active && "bz-here")} />}
     </span>
   );
 }

@@ -7,14 +7,18 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import type { Post, PostProject } from "@/lib/forge";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { PostCard, type ReplyPreview } from "./post-card";
+import { looksOf, type Look } from "./look";
+import { takesOf, type Take } from "./takes";
 import { ProofCard, type Proof } from "./proof-card";
+import { WorkCard, type Work } from "./work-card";
 
 // One post card as supabase/feed-pages.sql's feed_page() returns it: the post plus everything the
 // card shows, so a page is one request.
-export type Card = Post & { liked: boolean; replies: ReplyPreview[]; reason: string; project: PostProject | null };
+export type Card = Post & { liked: boolean; replies: ReplyPreview[]; reason: string; project: PostProject | null; saved?: boolean; /** What its project looks like. */ look?: Look | null; takes?: Take[] };
 export type FeedPage = { items: Card[]; next: unknown; as_of: string };
 export type FeedParams = { tab: string; sort: string; kind: string; tag: string; community: string | null };
-export type ProofItem = { proof: Proof; reason: string; at: number };
+/** What goes in among the posts: work someone signed, or work someone is showing without a post about it. */
+export type ProofItem = { proof: Proof; work?: undefined; reason: string; at: number } | { work: Work; proof?: undefined; at: number };
 
 const PAGE = 12;
 // Saved per feed while you're away (open a post, come back): the cards' measured heights, so the list
@@ -26,9 +30,10 @@ const remembered = new Map<string, VirtualItem[]>();
 // and cached (back to Home reuses what you scrolled). Page 1 arrives with the page; the rest come from
 // the browser straight to feed_page(), one request each. `params` null: the database doesn't have
 // feed_page() yet, so this is the whole feed (the app adapts to the database, lib/db-features.ts).
-export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer }: {
+export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer, follow = null }: {
   first: FeedPage; params: FeedParams | null; proofs: ProofItem[]; ranked: boolean;
   slots: Record<number, ReactNode>; end: ReactNode; me: string; viewer: { id: string; first: string; last: string };
+  /** Who you follow already, or null where following isn't offered. */ follow?: string[] | null;
 }) {
   const key = ["feed", params, first.as_of] as const;
   const q = useInfiniteQuery<FeedPage, Error, InfiniteData<FeedPage>, typeof key, unknown>({
@@ -44,7 +49,9 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
         p_cursor: pageParam, p_as_of: first.as_of, p_limit: PAGE,
       });
       if (error) throw new Error(error.message);
-      return data as FeedPage;
+      const page = data as FeedPage, ids = page.items.map((c) => c.project_id);
+      const [looks, takes] = await Promise.all([looksOf(getBrowserClient(), ids).catch(() => ({} as Record<string, Look>)), takesOf(getBrowserClient(), ids).catch(() => ({} as Record<string, Take[]>))]);
+      return { ...page, items: page.items.map((c) => ({ ...c, look: c.project_id ? looks[c.project_id] ?? null : null, takes: c.project_id ? takes[c.project_id] : undefined })) };
     },
     getNextPageParam: (last) => (params && last.next ? last.next : undefined),
   });
@@ -57,14 +64,19 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     const out: { key: string; node: ReactNode }[] = [];
     const card = (c: Card, i: number) => ({
       key: `post:${c.id}`,
-      node: <PostCard post={c} liked={c.liked} own={c.author_id === me} index={i} project={c.project} reason={c.author_id === me ? "" : c.reason} replies={c.replies} viewer={viewer} sheet />,
+      node: <PostCard post={c} liked={c.liked} own={c.author_id === me} index={i} project={c.project} reason={c.author_id === me || / on Brazework$/.test(c.reason) ? "" : c.reason} replies={c.replies} viewer={viewer} saved={!!c.saved} follow={!!follow && !follow.includes(c.author_id)} look={c.look} takes={c.takes} sheet />,
     });
-    const proof = (p: ProofItem) => ({ key: `proof:${p.proof.id}`, node: <ProofCard p={p.proof} reason={p.reason} /> });
+    const proof = (p: ProofItem) => (p.work ? { key: `work:${p.work.id}`, node: <WorkCard w={p.work} follow={!!follow && p.work.owner.id !== me && !follow.includes(p.work.owner.id)} /> } : { key: `proof:${p.proof.id}`, node: <ProofCard p={p.proof} reason={p.reason} /> });
     const done = !q.hasNextPage;
     if (ranked) {
+      // It opens on something to look at: when the first post is only words, a piece of work goes ahead of it.
+      const plain = (c?: Card) => !c?.media?.length && !c?.look && !c?.post_files?.length && !c?.project_files?.length;
+      const seen = cards.length && plain(cards[0]) ? proofs.findIndex((p) => p.work || p.proof?.look) : -1;
+      const among = seen > 0 ? [proofs[seen], ...proofs.filter((_, i) => i !== seen)] : proofs;
       let j = 0;
-      cards.forEach((c, i) => { out.push(card(c, i)); if (i % 3 === 1 && j < proofs.length) out.push(proof(proofs[j++])); }); // signed work every third card
-      if (done) while (j < proofs.length) out.push(proof(proofs[j++]));
+      if (seen >= 0) out.push(proof(among[j++]));
+      cards.forEach((c, i) => { out.push(card(c, i)); if (i % 2 === 1 && j < among.length) out.push(proof(among[j++])); }); // the work itself after every second post
+      if (done) while (j < among.length) out.push(proof(among[j++]));
     } else {
       const old = params?.sort === "old";
       const left = [...proofs].sort((a, b) => (old ? a.at - b.at : b.at - a.at));
@@ -78,10 +90,10 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     // Discovery strips at fixed spots (after the 2nd and 5th item), as before; on a short feed, the
     // ones past its end show after it.
     return {
-      rows: out.flatMap((r, i) => (slots[i] ? [r, { key: `slot:${i}`, node: slots[i] }] : [r])),
-      leftover: done ? Object.entries(slots).filter(([i]) => Number(i) >= out.length) : [],
+      rows: [...(slots[-1] && out.length ? [{ key: "slot:first", node: slots[-1] }] : []), ...out.flatMap((r, i) => (slots[i] ? [r, { key: `slot:${i}`, node: slots[i] }] : [r]))],
+      leftover: done ? Object.entries(slots).filter(([i]) => Number(i) >= out.length || (i === "-1" && !out.length)) : [],
     };
-  }, [q.data, q.hasNextPage, first, proofs, ranked, params?.sort, slots, me, viewer]);
+  }, [q.data, q.hasNextPage, first, proofs, ranked, params?.sort, slots, me, viewer, follow]);
 
   // The list's distance from the top of the page (the composer and filters sit above it).
   const listRef = useRef<HTMLDivElement>(null);
@@ -100,7 +112,7 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
   const memo = JSON.stringify(key);
   const v = useWindowVirtualizer({
     count: rows.length,
-    estimateSize: () => 460,
+    estimateSize: () => 820,
     overscan: 4,
     scrollMargin: margin,
     getItemKey: (i) => rows[i]?.key ?? i,
@@ -126,13 +138,13 @@ export function FeedList({ first, params, proofs, ranked, slots, end, me, viewer
     <>
       <div ref={listRef} data-feed-list style={{ height: v.getTotalSize(), position: "relative" }}>
         {items.map((it) => (
-          <div key={it.key} data-index={it.index} ref={v.measureElement} className="absolute top-0 left-0 w-full pb-2 sm:pb-4" style={{ transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
+          <div key={it.key} data-index={it.index} ref={v.measureElement} className="absolute top-0 left-0 w-full pb-2 sm:pb-6" style={{ transform: `translateY(${it.start - v.options.scrollMargin}px)` }}>
             {rows[it.index]?.node}
           </div>
         ))}
       </div>
       {/* Strips meant for later spots still show when the feed is short. */}
-      {leftover.map(([i, node]) => <Fragment key={`slot-${i}`}>{node}</Fragment>)}
+      {leftover.map(([i, node]) => <Fragment key={`slot-${i}`}><div className="pb-2 sm:pb-6">{node}</div></Fragment>)}
       <div ref={sentinel} aria-hidden className="h-px" />
       {isFetchingNextPage && <div aria-hidden className="h-48 shimmer rounded-3xl" />}
       {isFetchNextPageError && (

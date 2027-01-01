@@ -24,14 +24,14 @@ begin perform set_config('request.jwt.claim.sub', case when who = '' then '' els
 create function t.refused(call text, state text, what text) returns void language plpgsql as $$
 begin
   execute call;
-  raise exception 'FAILED: % (it was allowed)', what;
+  raise exception using errcode = 'ZZ001', message = 'allowed'; -- its own code, so it can't pass for the refusal
 exception when others then
   if sqlstate = state then raise notice 'ok: %', what; else raise exception 'FAILED: % (got %: %)', what, sqlstate, sqlerrm; end if;
 end $$;
 create function t.refused_with(call text, words text, what text) returns void language plpgsql as $$
 begin
   execute call;
-  raise exception 'FAILED: % (it was allowed)', what;
+  raise exception using errcode = 'ZZ001', message = 'allowed'; -- its own code, so it can't pass for the refusal
 exception when others then
   if sqlerrm like '%' || words || '%' then raise notice 'ok: %', what; else raise exception 'FAILED: % (got %: %)', what, sqlstate, sqlerrm; end if;
 end $$;
@@ -95,7 +95,7 @@ set local role service_role;
 select t.ok((select email = 'maya@forge.test' and professor = 'Maya Patel' and class_name = 'ME 410 · Capstone Design' from public.class_ask_recipient('pj-so')), 'the server learns who to email');
 select t.ok(public.arm_class_ask('plan', :plan1, repeat('1', 64)), 'the server arms the ask with the link it emails');
 select t.ok(not public.arm_class_ask('plan', :plan1, repeat('2', 64)), 'once: an armed ask can''t be armed again');
-select t.refused($$select public.arm_class_ask('vouch', 1, repeat('2', 64))$$, 'P0001', 'only the kinds it knows');
+select t.refused($$select public.arm_class_ask('nothing', 1, repeat('2', 64))$$, 'P0001', 'only the kinds it knows');
 reset role;
 
 -- ---------- The professor signs it, by link, signed out ----------

@@ -2,7 +2,7 @@
 import { FileText, Loader2, Sparkles } from "lucide-react";
 import { useState, useTransition } from "react";
 import { revokeClubReport, shareClubReport } from "@/lib/club-share";
-import { Lookups, Rich } from "@/app/(app)/copilot/copilot-client";
+import { Lookups, Rich } from "@/components/copilot/reply";
 import { ProposalCard } from "@/components/copilot/proposal-card";
 import { useCopilot } from "@/components/copilot/use-copilot";
 import type { Proposal } from "@/lib/copilot-agent";

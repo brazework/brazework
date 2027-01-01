@@ -1,6 +1,8 @@
 "use server";
+import { chatTitle } from "@/lib/torch-chat";
 import { dbFeatures } from "@/lib/db-features";
-import { MAX_CARDS, cardOutcome, offeredChoice, type CardOutcome, type OfferedChoice } from "@/lib/ember-thread";
+import type { Proposal } from "@/lib/copilot-agent";
+import { CARD_LABEL, MAX_CARDS, cardOutcome, offeredChoice, type CardOutcome, type OfferedChoice } from "@/lib/ember-thread";
 import { getViewer } from "@/lib/supabase/server";
 
 // Torch chats you can come back to, and answer ratings (supabase/copilot-chats.sql). Every call
@@ -8,15 +10,17 @@ import { getViewer } from "@/lib/supabase/server";
 // file, chats simply aren't kept (the page works as before).
 
 // `outcomes`: what happened to each card of an answer (lib/ember-thread.ts), so a chat opened again
-// still tells Torch which were confirmed. A label and a state, never a live card.
+// still tells Torch which were confirmed. A label and a state, never a card that could be confirmed twice.
+// `open`: cards still waiting for a yes, whole, so a draft is there when they come back.
 // `choice`: the answers Torch offered as buttons, and which was tapped; a chat opened again can still
 // answer the last one.
 // `follow`: a turn where Torch carried on by itself after a yes; it has no words when a card set it going.
 // `next`: the follow-ups Torch suggested under an answer, so a chat opened again still offers them (BRA-65).
-export type SavedMsg = { role: "user" | "assistant"; content: string; tools?: string[]; cards?: string[]; outcomes?: CardOutcome[]; choice?: OfferedChoice; follow?: boolean; next?: string[] };
+export type SavedMsg = { role: "user" | "assistant"; content: string; tools?: string[]; cards?: string[]; outcomes?: CardOutcome[]; open?: Proposal[]; choice?: OfferedChoice; follow?: boolean; next?: string[]; /** On the first message: the page it was asked on, so the chat can be found from there. */ about?: { kind: string; id: string }; /** The project whose photo, video or 3D model it shows. */ work?: string; /** The interview that happened here (lib/torch), by id. */ talk?: string };
 export type ChatSummary = { id: string; title: string; updated_at: string };
 
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PLAIN = /^[A-Za-z0-9_-]{8,64}$/;
 const KEEP_DAYS = 180;
 
 function clean(msgs: unknown): SavedMsg[] {
@@ -28,7 +32,9 @@ function clean(msgs: unknown): SavedMsg[] {
     const next = m.role === "assistant" ? strs(m.next, 3, 120).filter((x) => x.trim()) : [];
     const outcomes = cardOutcome.array().max(MAX_CARDS).safeParse(m.outcomes);
     const choice = m.role === "assistant" ? offeredChoice.safeParse(m.choice) : null;
-    return [{ role: m.role, content: m.content.slice(0, 6000), tools: strs(m.tools, 20), cards: strs(m.cards, 10), ...(outcomes.success && outcomes.data.length ? { outcomes: outcomes.data } : {}), ...(choice?.success ? { choice: choice.data } : {}), ...(follow ? { follow: true } : {}), ...(next.length ? { next } : {}) }];
+    const open = m.role === "assistant" && Array.isArray(m.open) ? (m.open as Proposal[]).filter((p) => typeof p?.id === "string" && Object.hasOwn(CARD_LABEL, String(p.kind)) && JSON.stringify(p).length < 12000).slice(0, MAX_CARDS) : [];
+    const about = typeof m.about?.kind === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(String(m.about?.id)) ? { kind: m.about.kind.slice(0, 20), id: String(m.about.id) } : null;
+    return [{ ...(about ? { about } : {}), role: m.role, content: m.content.slice(0, 6000), ...(Array.isArray(m.tools) ? { tools: strs(m.tools, 20) } : {}), cards: strs(m.cards, 10), ...(outcomes.success && outcomes.data.length ? { outcomes: outcomes.data } : {}), ...(open.length ? { open } : {}), ...(choice?.success ? { choice: choice.data } : {}), ...(follow ? { follow: true } : {}), ...(next.length ? { next } : {}), ...(PLAIN.test(String(m.work ?? "")) ? { work: String(m.work) } : {}), ...(ID_RE.test(String(m.talk ?? "")) ? { talk: String(m.talk) } : {}) }];
   });
 }
 
@@ -37,6 +43,15 @@ export async function listChats(): Promise<ChatSummary[]> {
   const { supabase, user } = await getViewer();
   if (!user) return [];
   const { data } = await supabase.from("copilot_chats").select("id, title, updated_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(50);
+  return (data ?? []) as ChatSummary[];
+}
+
+/** The conversations about one thing: they show on its page. */
+export async function chatsAbout(kind: string, id: string): Promise<ChatSummary[]> {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !(await dbFeatures()).copilotChats) return [];
+  const { supabase, user } = await getViewer();
+  if (!user) return [];
+  const { data } = await supabase.from("copilot_chats").select("id, title, updated_at").eq("user_id", user.id).eq("messages->0->about->>kind", kind).eq("messages->0->about->>id", id).order("updated_at", { ascending: false }).limit(5);
   return (data ?? []) as ChatSummary[];
 }
 
@@ -49,10 +64,10 @@ export async function loadChat(id: string): Promise<{ id: string; title: string;
 }
 
 // Saves the whole conversation after each answer. Returns the chat's id (new on the first save).
-export async function saveChat(id: string | null, messages: SavedMsg[]): Promise<{ id: string | null; title: string }> {
+export async function saveChat(id: string | null, messages: SavedMsg[], name = ""): Promise<{ id: string | null; title: string }> {
   const msgs = clean(messages);
   const first = msgs.find((m) => m.role === "user")?.content ?? "";
-  const title = first.replace(/\s+/g, " ").trim().slice(0, 70) || "New chat";
+  const title = chatTitle(name || first);
   if (!msgs.length || !(await dbFeatures()).copilotChats) return { id: null, title };
   const { supabase, user } = await getViewer();
   if (!user) return { id: null, title };

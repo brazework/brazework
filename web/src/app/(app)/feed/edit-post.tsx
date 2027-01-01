@@ -108,7 +108,7 @@ export function EditPost({ postId, body, tags, projectId = null, canAttach = !!p
         maxLength={MAX}
         onChange={(e) => setText(e.target.value)}
         rows={Math.min(12, Math.max(3, text.split("\n").length + 1))}
-        className="w-full resize-y rounded-2xl border border-line bg-surface-2 px-4 py-3 text-[15px] leading-relaxed outline-none focus:border-line-strong"
+        className="w-full resize-y rounded-2xl border border-line bg-surface-2 px-4 py-3 text-[0.9375rem] leading-relaxed outline-none focus:border-line-strong"
       />
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-xs text-faint">Topics</span>

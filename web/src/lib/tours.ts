@@ -48,7 +48,7 @@ export const UPDATES: ForgeUpdate[] = [
       "Each headline opens the full story on the publisher's site.",
     ],
     tour: [
-      { route: ROUTES.feed, target: "news", title: "News for you", body: "Switch to News to see headlines from around the web on the topics you follow." },
+      { route: ROUTES.feed, title: "News for you", body: "Switch to News to see headlines from around the web on the topics you follow." },
     ],
   },
   {
@@ -187,7 +187,7 @@ export const UPDATES: ForgeUpdate[] = [
   {
     id: "2026-11-07-events", date: "2026-11-07", kind: "New",
     title: "Events",
-    summary: "Career fairs, workshops and talks picked for your interests. Companies and schools can host their own.",
+    summary: "Career fairs, workshops and talks picked for your interests. Companies can host their own.",
     points: [
       "Upcoming for you shows events on your interests; All events shows everything.",
       "RSVP, save events for later, and add them to your calendar.",
@@ -225,7 +225,7 @@ export const UPDATES: ForgeUpdate[] = [
   },
   {
     id: "next-org-pages", kind: "Next",
-    title: "Company and school pages",
+    title: "Company pages",
     summary: "Public pages for verified organizations, with their events, open roles and more than one admin.",
   },
   {
@@ -247,22 +247,17 @@ export const RELEASED = UPDATES.filter((u) => u.kind !== "Next");
 // places in lib/places.ts). Every target is a [data-tour] the app renders on that page (checked in
 // tests/tours.test.ts). A step whose target isn't on screen (a feature switched off, a phone layout
 // without it) is skipped, never shown over nothing.
-export const WELCOME_TARGETS = ["menu", "search", "needs-you", "composer", "projects", "proof", "share", "clubs", "ai-tools", "bell"] as const;
+export const WELCOME_TARGETS = ["menu", "search", "projects", "share", "opportunities"] as const;
 
 export function welcomeSteps(firstName: string): TourStep[] {
   return [
-    { route: ROUTES.feed, title: `Welcome to Brazework, ${firstName || "there"}`, body: "A one-minute look at how it works: log what you build, get it signed by someone who saw it, and let that record speak for you. Close this at any time, or use Back to see a step again." },
-    { route: ROUTES.feed, target: "menu", title: "Five places", body: "Home is what needs you. Projects is what you're making. Clubs is your team. Record is what you've proven and who looked. Chats is who's reaching out." },
-    { route: ROUTES.feed, target: "search", title: "Ask Torch, or log what you did", body: "One bar above every page. Search people and clubs, ask Torch, Brazework's assistant, a question, or tell it what you built today and it drafts the update for you." },
-    { route: ROUTES.feed, target: "needs-you", title: "What needs you", body: "What your tools noticed, signatures people asked you for, and the work your clubs' officers signed this week. When it's empty, you're caught up." },
-    { route: ROUTES.feed, target: "composer", title: "Post an update", body: "Say what you did on a project and attach the file that shows it. Share it with a club so its officers can sign it." },
-    { route: "/projects", target: "projects", title: "Projects", body: "Each project keeps its updates, files and 3D models together, with teammates if you build with others. A project stays private until you're ready to show it." },
-    { route: ROUTES.profile, target: "proof", title: "Proof", body: "Log a milestone with a link to the evidence, then get it signed: by someone who saw it (any real email; the signature says what kind), by your club's officers, or by GitHub when the code shows it." },
-    { route: ROUTES.profile, target: "share", title: "Your record", body: "Everything signed adds up on your profile. Share its link or its résumé, and people see what was proven and who signed it." },
-    { route: "/communities", target: "clubs", title: "Clubs", body: "Your chapter, team or lab: members, events and chat in one place. Officers sign the work they saw, and a club its school has verified says so." },
-    { route: "/settings/tools", target: "ai-tools", title: "Ask your AI", body: "Connect Claude or ChatGPT and it can read your Brazework and add what you did, after your yes." },
-    { route: ROUTES.feed, target: "bell", title: "Notifications", body: "Signatures, comments, follows and requests show up here." },
-    { route: ROUTES.feed, title: "You're all set", body: "Take the tour again any time from the menu on your photo, or from Settings, under Help." },
+    { route: ROUTES.feed, title: `A quick look around${firstName ? `, ${firstName}` : ""}`, body: "Five stops: where things are, Torch, your work, your portfolio and openings. Close this at any time." },
+    { route: ROUTES.feed, target: "menu", title: "Three places", body: "Home is what people are building. Portfolio is everything you've made, and who signed it. Openings is what your work fits." },
+    { route: ROUTES.feed, target: "search", title: "Torch", body: "On every page. Tell it what you did or ask it anything. It tidies your write-up and finds the result worth signing. Nothing is sent until you say so." },
+    { route: "/projects", target: "projects", title: "Your work", body: "Drop in a photo, a file, code or a link and it becomes a project. Keep it to yourself until you're ready to show it." },
+    { route: ROUTES.profile, target: "share", title: "Your portfolio", body: "Ask someone who saw a result to sign it. Then send people one link: the work, and who stood behind it." },
+    { route: "/opportunities", target: "opportunities", title: "Openings", body: "Internships, competitions, funding and teams picked from what you've built, each with your work that fits it." },
+    { route: ROUTES.feed, title: "That's it", body: "Show one thing you made. You can take this tour again from the menu on your photo." },
   ];
 }
 

@@ -54,7 +54,7 @@ export async function SchoolSponsors({ domain }: { domain: string }) {
           ))}
         </Rows>
       ) : (
-        <p className="rounded-xl border border-dashed border-line-strong px-4 py-4 text-[13px] text-muted">No sponsors yet. A class project&apos;s team or its professor names the sponsor on the project; the company follows the team by email and signs off results. Only the company&apos;s name and these counts show here.</p>
+        <p className="rounded-xl border border-dashed border-line-strong px-4 py-4 text-[max(12px,0.8125rem)] text-muted">No sponsors yet. A class project&apos;s team or its professor names the sponsor on the project; the company follows the team by email and signs off results. Only the company&apos;s name and these counts show here.</p>
       )}
     </section>
   );

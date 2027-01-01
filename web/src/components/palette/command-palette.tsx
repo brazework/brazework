@@ -1,7 +1,9 @@
 "use client";
+import { askTorch, openTorch } from "@/lib/ember-bar";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Building2, CalendarDays, FolderGit2, GraduationCap, MessageSquare, PenLine, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { BadgeCheck, Building2, CalendarDays, FolderGit2, MessageSquare, PenLine, Search, Settings, Sparkles, UserRound, Users } from "lucide-react";
+import { openLogBox } from "@/lib/log-box";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
 
@@ -11,7 +13,6 @@ type Item = { id: string; label: string; hint?: string; icon: typeof Search; run
 
 export function CommandPalette() {
   const router = useRouter();
-  const path = usePathname();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
@@ -36,25 +37,24 @@ export function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     const text = q.trim();
     const actions: Item[] = [
-      { id: "post", label: "Log work", hint: "What did you build today?", icon: PenLine, run: () => { setOpen(false); if (path === "/feed") window.dispatchEvent(new Event("forge:compose")); else router.push("/feed#composer"); } },
+      { id: "post", label: "Log work", hint: "What did you build today?", icon: PenLine, run: () => { setOpen(false); requestAnimationFrame(() => openLogBox(router.push)); } },
       { id: "project", label: "Add a project", icon: FolderGit2, run: go("/projects") },
       { id: "verify", label: "Ask your professor or club to verify a milestone", icon: BadgeCheck, run: go("/projects") },
       { id: "clubs", label: "Find a club", icon: Users, run: go("/communities?tab=discover") },
       { id: "events", label: "Events", icon: CalendarDays, run: go("/events") },
-      { id: "school", label: "Your school", hint: "Its page and verified clubs", icon: GraduationCap, run: go("/school") },
-      { id: "talent", label: "Find builders by verified work", hint: "For verified companies and schools", icon: Building2, run: go("/talent") },
+      { id: "talent", label: "Find builders by verified work", hint: "For verified companies", icon: Building2, run: go("/talent") },
       { id: "messages", label: "Messages", icon: MessageSquare, run: go("/messages") },
       { id: "profile", label: "Your profile", icon: UserRound, run: go("/profile") },
       { id: "settings", label: "Settings", icon: Settings, run: go("/settings") },
     ];
     const match = text ? actions.filter((a) => a.label.toLowerCase().includes(text.toLowerCase())) : actions;
     const typed: Item[] = text ? [
-      { id: "ask", label: `Ask Torch: "${text}"`, hint: "Checks Brazework and drafts for you", icon: Sparkles, run: go(`/copilot?q=${encodeURIComponent(text)}`) },
+      { id: "ask", label: `Ask Torch: "${text}"`, hint: "Checks Brazework and drafts for you", icon: Sparkles, run: () => { setOpen(false); requestAnimationFrame(() => askTorch(text)); } },
       { id: "search", label: `Search Brazework for "${text}"`, hint: "People, clubs, projects, events", icon: Search, run: go(`/search?q=${encodeURIComponent(text)}`) },
-    ] : [{ id: "ask-empty", label: "Ask Torch anything", hint: "Plan a meeting, draft an update, find people", icon: Sparkles, run: go("/copilot") }];
+    ] : [{ id: "ask-empty", label: "Ask Torch anything", hint: "Plan a meeting, draft an update, find people", icon: Sparkles, run: () => { setOpen(false); requestAnimationFrame(() => openTorch()); } }];
     return [...typed, ...match];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, path]);
+  }, [q]);
   const sel = Math.min(i, items.length - 1);
 
   return (

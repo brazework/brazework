@@ -10,13 +10,14 @@ export function viewableKind(name: string): ViewKind | null {
   const k = kindOfFile(name);
   if (k === "pdf") return "pdf";
   if (k === "model") return "model";
-  if (k === "text" || k === "code" || (k === "sheet" && /\.csv$/i.test(name))) return "text";
+  if (k === "text" || k === "code" || k === "page" || (k === "sheet" && /\.csv$/i.test(name))) return "text";
   return null;
 }
 
 // What the viewing routes stream: the readable kinds, plus pictures and videos (shown in the page).
 export function streamableKind(name: string): ViewKind | "image" | "video" | null {
   const k = kindOfFile(name);
+  if (k === "audio") return "video"; // played and seeked the same way
   return k === "image" || k === "video" ? k : viewableKind(name);
 }
 

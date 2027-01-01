@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Loader2 } from "lucide-react";
 import { useActionState, useState } from "react";
+import { useWay } from "@/components/auth/way-panel";
 import { SignupSteps } from "@/components/signup-steps";
 import { Button, Field, inputCls } from "@/components/ui";
 import { TOPICS, cn } from "@/lib/forge";
@@ -23,12 +24,13 @@ export function OnboardingForm({ firstName, student, askGradYear = false }: { fi
   const toggle = (t: string) => { setMine(true); setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t])); };
   const group = TOPICS.find((t) => t.name === field) ?? TOPICS[0];
 
+  useWay({ wake: 0.7 });
   return (
     <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-8">
       <div>
         <SignupSteps at="work" path="profile" student={student} />
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight">
-          Welcome{firstName ? `, ${firstName}` : ""}. <span className="text-shine">What do you build?</span>
+        <h1 className="mt-5 text-[2.25rem] leading-[1.05] font-[380] tracking-[-0.04em] text-balance">
+          Welcome{firstName ? `, ${firstName}` : ""}. What do you build?
         </h1>
       </div>
 

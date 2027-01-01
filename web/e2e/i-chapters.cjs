@@ -45,40 +45,39 @@ const psql = (sql) => execSync(`docker exec -i ${process.env.E2E_STACK || "forge
   await step("the welcome on the club page points at logging your work", async () => {
     await cara.getByRole("link", { name: /Log your work/ }).waitFor({ timeout: 15000 });
   }, cara);
-  // The first session (Linear BRA-34): one sentence starts the build, then its first milestone with
-  // proof, then who saw it. A club member can send it to the club's officers right there.
-  await step("a first-timer starts their build from one question on Home, then logs its first milestone", async () => {
-    await go(cara, "/feed");
+  // The first session (Linear BRA-34), as a chat with Torch: one sentence starts the build, then its first
+  // milestone with proof, then who saw it. A club member can send it to the club's officers right there.
+  await step("a first-timer tells Torch what they built, skips the questions, and says what already works", async () => {
+    await go(cara, "/copilot");
     await closeTour(cara);
-    const first = cara.getByRole("region", { name: "Your first build" });
-    await first.waitFor({ timeout: 15000 });
-    await hydrated(cara.locator("#first-build"));
-    await cara.fill("#first-build", "A wind tunnel for the regional competition");
-    await first.getByRole("button", { name: /Start my build/ }).click();
-    await first.waitFor({ state: "detached", timeout: 20000 });
-    const ms = cara.getByRole("region", { name: "Your first milestone" });
-    await ms.getByRole("heading", { name: /A wind tunnel for the regional competition/ }).waitFor({ timeout: 15000 });
-    // A starter title to tap (Engineering, guessed from the build), then edited like any other.
-    await hydrated(ms.getByRole("group", { name: "Starter milestones" }).getByRole("button").first());
-    await ms.getByRole("group", { name: "Starter milestones" }).getByRole("button", { name: "First prototype built" }).click();
-    if ((await cara.locator("#first-milestone").inputValue()) !== "First prototype built") throw new Error("the starter title didn't fill the box");
-    await cara.locator("#first-milestone").fill("Fan mounted and the tunnel runs");
-    await ms.getByLabel("Proof", { exact: true }).fill("https://github.com/cara/wind-tunnel/pull/1");
-    await ms.getByRole("button", { name: /Next: who saw it/ }).click();
+    await hydrated(cara.locator("#torch-box"));
+    await cara.fill("#torch-box", "I built a wind tunnel for the regional competition");
+    await cara.keyboard.press("Enter");
+    // Torch saves it as a project first, then offers to talk about it (this stack has no AI key).
+    await cara.getByText(/is saved in your projects/).first().waitFor({ timeout: 30000 });
+    await cara.getByRole("button", { name: "Ask me", exact: true }).click();
+    await cara.getByText("What problem were you solving here, and what did you do?").waitFor({ timeout: 30000 });
+    await cara.getByRole("button", { name: "Skip the questions" }).click();
+    await cara.getByRole("button", { name: "Get it signed" }).first().click();
+    await cara.getByLabel("What happened", { exact: true }).fill("Fan mounted and the tunnel runs");
+    await cara.keyboard.press("Enter");
+    await cara.getByLabel("A link that shows it", { exact: true }).fill("https://github.com/cara/wind-tunnel/pull/1");
+    await cara.keyboard.press("Enter");
   }, cara);
   await step("who saw it: nothing is sent until the button says so, and the chapter's officers get it", async () => {
-    const ask = cara.getByRole("region", { name: "Ask someone to sign" });
-    await ask.getByRole("heading", { name: "Who saw this? Ask them to sign" }).waitFor({ timeout: 10000 });
-    await ask.getByText("Fan mounted and the tunnel runs").waitFor();
-    if (psql(`select count(*) from public.milestones m join auth.users u on u.id = m.owner_id where u.email = 'cara@forge.test' and m.title = 'Fan mounted and the tunnel runs'`) !== "0") throw new Error("the milestone was saved before the member said yes");
-    await ask.getByRole("radio", { name: /My club/ }).click();
-    await ask.getByRole("radiogroup", { name: "Your club" }).getByRole("radio", { name: chapter }).click();
+    const mine = `from public.milestones m join auth.users u on u.id = m.owner_id where u.email = 'cara@forge.test' and m.title = 'Fan mounted and the tunnel runs'`;
+    await cara.getByRole("group", { name: "Who to ask" }).getByRole("button", { name: chapter }).click();
+    const ask = cara.getByRole("form", { name: "Ask someone to sign" });
+    await ask.getByRole("heading", { name: "Fan mounted and the tunnel runs" }).waitFor({ timeout: 10000 });
+    if (psql(`select count(*) ${mine}`) !== "0") throw new Error("the milestone was saved before the member said yes");
     await ask.getByRole("button", { name: `Send to ${chapter}` }).click();
-    await cara.getByRole("status").getByText(`Sent to ${chapter}`).waitFor({ timeout: 20000 });
-    const row = psql(`select m.status || '|' || m.community_id from public.milestones m join auth.users u on u.id = m.owner_id where u.email = 'cara@forge.test' and m.title = 'Fan mounted and the tunnel runs'`);
+    await cara.getByText("I'll tell you when they verify it.").waitFor({ timeout: 20000 });
+    const row = psql(`select m.status || '|' || m.community_id ${mine}`);
     if (row !== `pending|${cid}`) throw new Error("milestone: " + row);
-    await cara.getByRole("status").getByRole("button", { name: "Done" }).click();
-    await cara.getByRole("group", { name: "Linked project" }).getByText("A wind tunnel for the regional competition").waitFor({ timeout: 15000 });
+    await go(cara, "/feed");
+    await hydrated(cara.locator("#create-box"));
+    await cara.locator("#create-box").click();
+    await cara.getByRole("group", { name: "Linked project" }).getByText(/wind tunnel/i).waitFor({ timeout: 15000 });
     // Posts go to the chapter unless you pick otherwise.
     await hydrated(cara.locator("#compose-club"));
     if ((await cara.locator("#compose-club").inputValue()) !== cid) throw new Error("the composer should post to the chapter by default");

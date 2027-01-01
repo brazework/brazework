@@ -3,16 +3,19 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FIX, HOME_LINE, PAIN } from "@/components/front-page/words";
+import { BOTH, FIX, PAIN } from "@/components/front-page/words";
 
 const WEB = join(__dirname, ".."), DIR = join(WEB, "src/components/front-page");
 const read = (f: string) => readFileSync(join(DIR, f), "utf8");
 const pages = readdirSync(DIR).filter((f) => f.endsWith(".tsx"));
 
-test("it opens on the pain and the fix, and never promises a reply or a job", () => {
-  assert.equal(read("forge-film.tsx").match(/<h1[^>]*>(.*?)<\/h1>/)?.[1].replace(/<br \/>/g, ""), PAIN);
-  assert.match(read("forge-film.tsx"), /import \{ FIX, HOME_LINE \}/);
-  assert.ok(FIX && HOME_LINE);
+test("it opens on the pain, then one line for both sides, and never promises a reply or a job", () => {
+  assert.match(read("opening.tsx"), /<h1[^>]*>\{PAIN\}<\/h1>/);
+  assert.equal(PAIN, "Interviews should be about the work.");
+  assert.match(read("opening.tsx"), /import \{ BOTH, PAIN \}/);
+  assert.ok(BOTH && FIX);
+  // The company line opens the Companies page, not the homepage.
+  assert.match(readFileSync(join(__dirname, "../src/app/companies/page.tsx"), "utf8"), /import \{ FIX \}/);
   for (const f of pages) assert.doesNotMatch(read(f), /get (more|a) (replies|reply|interviews?)(?! me)|get hired|guarantee/i, f);
 });
 
@@ -39,4 +42,11 @@ test("its styles stay inside the page", () => {
 
 test("no photo carries hidden data, such as where it was taken", () => {
   for (const f of readdirSync(join(WEB, "public/open")).filter((f) => f.endsWith(".jpg"))) assert.doesNotMatch(readFileSync(join(WEB, "public/open", f)).toString("latin1"), /Exif\0\0|ns\.adobe\.com/, f);
+});
+
+test("the bar's links and the chapter rail point at sections the page has", () => {
+  const nav = read("nav.tsx"), ids = new Set(pages.flatMap((f) => [...read(f).matchAll(/\bid="([a-z-]+)"/g)].map((m) => m[1])));
+  const wanted = [...nav.matchAll(/href: "#([a-z-]+)"/g), ...nav.matchAll(/\{ id: "([a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(wanted.length >= 6, "the bar has links and chapters");
+  for (const id of wanted) assert.ok(ids.has(id), `the bar points at #${id}, which no section has`);
 });

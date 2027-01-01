@@ -1,6 +1,6 @@
 "use client";
 import { CalendarDays, Check, Hash, Loader2, Search, Send, Users, X } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type MouseEvent } from "react";
 import { Avatar } from "@/components/ui";
 import { cn } from "@/lib/forge";
 import { shareItem, shareTargets, type ShareTarget } from "@/lib/share";
@@ -11,6 +11,8 @@ const GROUP_ICON = { "Club chat": Users, "Event chat": CalendarDays } as Record<
 // Each one gets a message with the post, which shows as a preview card in the chat.
 export function SendPost({ postId, eventId, projectId, compact = true }: { postId?: string; eventId?: string; projectId?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  // Above the button, unless that's off the top of the page; and never past either side of a phone.
+  const [at, setAt] = useState({ below: false, dx: 0 });
   const [targets, setTargets] = useState<ShareTarget[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [q, setQ] = useState("");
@@ -19,7 +21,9 @@ export function SendPost({ postId, eventId, projectId, compact = true }: { postI
   const [loading, startLoad] = useTransition();
   const [sending, startSend] = useTransition();
   const key = (t: ShareTarget) => `${t.kind}:${t.id}`;
-  const toggle = () => {
+  const toggle = (e: MouseEvent) => {
+    const r = e.currentTarget.getBoundingClientRect(), left = r.left + r.width / 2 - 160;
+    setAt({ below: r.top < 440, dx: Math.max(12, Math.min(left, document.documentElement.clientWidth - 332)) - left });
     const next = !open;
     setOpen(next);
     setMsg(null);
@@ -39,7 +43,7 @@ export function SendPost({ postId, eventId, projectId, compact = true }: { postI
         <Send className={compact ? "size-[18px]" : "size-4"} />{!compact && " Send to friends"}
       </button>
       {open && (
-        <div className="absolute bottom-full left-1/2 z-30 mb-2 w-80 -translate-x-1/2 rounded-2xl border border-line bg-surface p-3 text-left shadow-[var(--shadow-float)]">
+        <div className={cn("absolute left-1/2 z-30 w-80 -translate-x-1/2 rounded-2xl border border-line bg-surface p-3 text-left shadow-[var(--shadow-float)]", at.below ? "top-full mt-2" : "bottom-full mb-2")} style={{ marginLeft: at.dx }}>
           <div className="flex items-center justify-between px-1">
             <span className="text-sm font-semibold">Send to</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-faint hover:text-text"><X className="size-4" /></button>

@@ -1,10 +1,9 @@
-// A project's milestone log on a profile folds to one line (FIX-240): a visitor sees it folded with its
-// summary and latest signed result, opens and closes it, and a #milestone-… link opens the right log at
-// the right milestone. On your own profile "Add milestone" stays in reach while it's folded, and a log
+// A project's milestones. A visitor opens the piece on the wall and sees what's signed and by whom; a #milestone-… link lands
+// on it on the project's page. Your own log folds to one line (FIX-240). On your own profile "Add milestone" stays in reach while it's folded, and a log
 // with something waiting for a signature shows a waiting count. Ben gets a project of his own for this, with its
 // own milestones, removed at the end so the other journeys see the seed as they expect.
 const { execSync } = require("child_process");
-const { step, browser, as, go, summary } = require("./lib.cjs");
+const { step, browser, as, go, openEdit, hydrated, summary } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const ben = process.env.BEN_ID || psql("select id from auth.users where email = 'ben@forge.test'");
@@ -22,69 +21,39 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
   const log = (page) => page.locator("article").filter({ hasText: "Log e2e test stand" }).locator("[data-milestone-log]");
 
   const maya = await as(b, "maya@forge.test");
-  await step("a visitor sees the log folded to its summary, with the latest signed result under it", async () => {
+  await step("a visitor opens the piece in place: its signed results, and who signed them", async () => {
     await go(maya, `/u/${ben}`);
-    const l = log(maya);
-    const toggle = l.getByRole("button", { name: /3 milestones · 3 signed · latest / });
-    await toggle.waitFor({ timeout: 15000 });
-    if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error("the log should start folded for a visitor");
-    if (!/Log e2e: hot fire at 900 N · Verified by Maya Patel, Rocketry Club/.test(await l.locator("[data-log-latest]").innerText())) throw new Error("the latest signed result isn't shown under the summary");
-    if (await l.getByText("Log e2e: nozzle reprinted").isVisible()) throw new Error("a folded log shows its milestones");
+    const tile = maya.getByRole("button", { name: "Open Log e2e test stand" });
+    await hydrated(tile);
+    await tile.click();
+    // The card itself shows the latest signed result too (gallery.tsx), so read the opened piece.
+    const opened = maya.locator("dialog[open]");
+    await opened.getByText("Log e2e: hot fire at 900 N").first().waitFor({ timeout: 20000 });
+    await opened.getByText(/Maya Patel/).first().waitFor();
+    if (await maya.locator("#edit-work").count()) throw new Error("a visitor gets the owner's tools");
   }, maya);
 
-  await step("the visitor opens it from the keyboard, sees every milestone newest first, and closes it", async () => {
-    const l = log(maya);
-    const toggle = l.getByRole("button", { name: /3 milestones/ });
-    await toggle.focus();
-    await maya.keyboard.press("Enter");
-    if ((await toggle.getAttribute("aria-expanded")) !== "true") throw new Error("Enter didn't open it");
-    const order = await l.locator("ol > li[id^='milestone-']").evaluateAll((els) => els.map((e) => e.id));
-    if (order.join(",") !== "milestone-log0,milestone-log1,milestone-log2") throw new Error("log order: " + order.join(","));
-    if (await l.locator("[data-log-latest]").count()) throw new Error("the preview stays while the log is open");
-    await toggle.click();
-    if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error("it didn't close");
-    if (await l.getByText("Log e2e: nozzle reprinted").isVisible()) throw new Error("closed, but its milestones still show");
+  await step("a link to a milestone lands on it, on the project's page", async () => {
+    await go(maya, "/projects/plog#milestone-log2");
+    await maya.locator("#milestone-log2").waitFor({ state: "visible", timeout: 15000 });
+    await maya.waitForFunction(() => { const r = document.getElementById("milestone-log2").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 8000 });
   }, maya);
 
-  await step("a link to a milestone opens its project's log and scrolls to it", async () => {
-    await go(maya, `/u/${ben}#milestone-log2`);
-    const row = maya.locator("#milestone-log2");
-    await row.waitFor({ state: "visible", timeout: 15000 });
-    if ((await log(maya).getByRole("button", { name: /3 milestones/ }).getAttribute("aria-expanded")) !== "true") throw new Error("the deep link didn't open the log");
-    await maya.waitForFunction(() => { const r = document.getElementById("milestone-log2").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 5000 });
-  }, maya);
-
-  await step("the proof list links each result into its log", async () => {
-    await go(maya, `/u/${ben}`);
-    // Its title in the proof list opens the log at that milestone. The list shows three results and
-    // folds the rest; earlier journeys add results of their own, so open the fold if it's in there.
-    const proof = maya.locator("#proof"), link = proof.getByRole("link", { name: "Log e2e: hot fire at 900 N", exact: true });
-    if (!(await link.isVisible())) await proof.locator("details > summary").click();
-    await link.click();
-    await maya.locator("#milestone-log0").waitFor({ state: "visible", timeout: 10000 });
-  }, maya);
-
-  await step("print shows the whole log, folded or not", async () => {
-    await go(maya, `/u/${ben}`);
-    await maya.emulateMedia({ media: "print" });
-    if (!(await maya.locator("#milestone-log2").isVisible())) throw new Error("print hides a folded log");
-    await maya.emulateMedia({ media: "screen" });
-  }, maya);
-
-  await step("on a phone it folds and opens the same way", async () => {
+  await step("on a phone the piece opens the same way, and nothing scrolls sideways", async () => {
     await maya.setViewportSize({ width: 390, height: 844 });
     await go(maya, `/u/${ben}`);
-    const toggle = log(maya).getByRole("button", { name: /3 milestones/ });
-    await toggle.click();
-    await maya.locator("#milestone-log1").waitFor({ state: "visible", timeout: 10000 });
-    const wide = await maya.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
-    if (wide) throw new Error("the page scrolls sideways on a phone");
+    const tile = maya.getByRole("button", { name: "Open Log e2e test stand" });
+    await hydrated(tile);
+    await tile.click();
+    await maya.locator("dialog[open]").getByText("Log e2e: hot fire at 900 N").first().waitFor({ timeout: 20000 });
+    if (await maya.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error("the page scrolls sideways on a phone");
   }, maya);
   await maya.context().close();
 
   const page = await as(b, "ben@forge.test");
   await step("your own folded log keeps Add milestone in reach", async () => {
     await go(page, `/u/${ben}`);
+    await openEdit(page);
     const card = page.locator("article").filter({ hasText: "Log e2e test stand" });
     if ((await log(page).getByRole("button", { name: /3 milestones/ }).getAttribute("aria-expanded")) !== "false") throw new Error("nothing waits, so it should start folded");
     await card.getByRole("button", { name: "Add milestone" }).waitFor({ timeout: 10000 });
@@ -96,11 +65,12 @@ const ben = process.env.BEN_ID || psql("select id from auth.users where email = 
         ('log3', 'plog', '${ben}', 'rkt', 'Rocketry Club', 'Log e2e: waiting for the club', '', current_date - 1, 'pending', false) on conflict (id) do nothing;
       alter table public.milestones enable trigger user;`);
     await go(page, `/u/${ben}`);
+    await openEdit(page);
     const toggle = log(page).getByRole("button", { name: /4 milestones · 3 signed · 1 waiting/ });
     await toggle.waitFor({ timeout: 15000 });
     if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error("a long log should start folded for its owner");
     await toggle.click();
-    await page.getByText("Log e2e: waiting for the club").waitFor({ state: "visible" });
+    await log(page).getByText("Log e2e: waiting for the club").waitFor({ state: "visible" });
   }, page);
 
   // The guided flow (BRA-82): three parts that tick off as they're filled, beside a live preview of

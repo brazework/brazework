@@ -1,5 +1,7 @@
 # App redesign: five places that answer five questions
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-13 · Status: **approved by Josh 2026-11-13; stage 1 built in the working tree, not committed** · Linear issue: not created yet (the Linear connection needs a sign-in)
 
 ## Why

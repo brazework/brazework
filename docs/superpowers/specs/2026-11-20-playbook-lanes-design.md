@@ -1,5 +1,7 @@
 # Playbook lanes: studying and working
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-20 · Status: **approved by Josh in conversation** ("Approve it", with Claude's three defaults) · Linear FIX-209
 
 Josh asked what the flow should be in each field, for a student and for a professional, so both can fit

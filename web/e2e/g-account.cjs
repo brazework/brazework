@@ -40,7 +40,7 @@ const SB = `http://localhost:${process.env.E2E_GATEWAY_PORT || 54321}`;
   await step("Download my data has your posts", async () => {
     const res = await me.request.get(`${BASE}/api/export`);
     if (!res.ok()) throw new Error(`export ${res.status()}`);
-    if (!/attachment; filename="forge-export-/.test(res.headers()["content-disposition"] ?? "")) throw new Error("not a download");
+    if (!/attachment; filename="brazework-export-/.test(res.headers()["content-disposition"] ?? "")) throw new Error("not a download");
     const data = await res.json();
     if (data.account?.email !== email) throw new Error("wrong account");
     if (!data.posts?.some((p) => p.body === `Leaving soon ${stamp}`)) throw new Error("post missing from export");

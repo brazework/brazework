@@ -24,8 +24,9 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
   const b = await browser();
   const page = await as(b, "josh@forge.test");
   try {
-    await step("the sidebar says Chats, not Inbox", async () => {
-      await go(page, "/feed");
+    // Chats sit with who you're talking to, under Opportunities (app/(app)/sidebar.tsx has four places).
+    await step("Opportunities has Chats, and nothing says Inbox", async () => {
+      await go(page, "/opportunities");
       await page.getByRole("link", { name: "Chats" }).first().waitFor({ timeout: 15000 });
       if (await page.locator("nav").getByRole("link", { name: "Inbox", exact: true }).count()) throw new Error("the sidebar still says Inbox");
     }, page);
@@ -46,10 +47,7 @@ const id = (email) => psql(`select id from auth.users where email = '${email}'`)
       if (!srcs.some((s) => s.includes("e2e-face.webp"))) throw new Error(`no photo on Cara's comment (${srcs.join(", ")})`);
     }, page);
 
-    await step("the projects list and a project's Built by show the owner's photo", async () => {
-      await go(page, "/projects");
-      const row = page.locator("article, li, div").filter({ has: page.getByRole("link", { name: "Liquid engine test stand" }) }).filter({ has: page.locator('img[src*="e2e-ben.webp"]') }).last();
-      await row.waitFor({ timeout: 15000 });
+    await step("a project's page shows the owner's photo", async () => {
       await go(page, "/projects/p1");
       const by = page.locator('a[href^="/u/"]').filter({ has: page.locator('img[src*="e2e-ben.webp"]') }).first();
       await by.waitFor({ timeout: 15000 });

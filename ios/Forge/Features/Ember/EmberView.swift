@@ -12,26 +12,16 @@ struct EmberView: View {
   @Environment(\.palette) private var p
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
-  @State private var turns: [Turn] = []
+  @State private var turns: [TorchTurn] = []
   @State private var input = ""
   @State private var busy = false
+  @State private var job: Task<Void, Never>?
   @State private var left: Int?
   @State private var done: [String: String] = [:]
   @State private var working: String?
   @State private var proposal: EmberCard?
   @State private var proposalProjects: [Build] = []
   @FocusState private var focused: Bool
-
-  struct Turn: Identifiable, Equatable {
-    let id = UUID()
-    let user: Bool
-    var raw: String
-    var failed = false
-    var parsed: (text: String, tools: [String], cards: [EmberCard]) { user ? (raw, [], []) : EmberLogic.parse(raw) }
-    static func == (a: Turn, b: Turn) -> Bool { a.id == b.id && a.raw == b.raw && a.failed == b.failed }
-  }
-
-  private var student: Bool { session.profile?.accountType != "professional" }
 
   var body: some View {
     NavigationStack {
@@ -80,69 +70,46 @@ struct EmberView: View {
   // MARK: Empty chat: who Ember is and what it does in one tap.
 
   private var hero: some View {
-    VStack(alignment: .leading, spacing: 20) {
-      ForgeHero(
-        title: EmberLogic.greeting(session.profile?.firstName ?? ""),
-        sub: "Start with something you built, or get help choosing what to build next."
-      ) {
-        EmberMark(size: 42, thinking: busy)
-      } content: {
-        EmptyView()
+    VStack(alignment: .leading, spacing: 0) {
+      ForgeScene(film: ScrollFilm(), height: 300) { EmptyView() } content: {
+        VStack(spacing: 22) {
+          EmberOrb(size: 132, mood: busy ? .thinking : .idle).padding(.top, 34)
+          Text(EmberLogic.greeting(session.profile?.firstName ?? "")).font(.system(size: 32, weight: .light)).tracking(-1.1).foregroundStyle(ForgeTone.title).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity)
       }
-      .padding(.top, 12)
-      VStack(alignment: .leading, spacing: 8) {
-        startCard("I’ve built something", detail: "Turn a link or rough note into a result.",
-          icon: "square.and.pencil", id: "torch-start-result", prompt: "Help me turn this into a milestone. Here’s what I built: ")
-        startCard("Help me get started", detail: "Pick one small project and a first task.",
-          icon: "sparkles", id: "torch-start-project", prompt: "Suggest one small project, a first task, and what evidence to save. I want to learn or prove: ")
-      }
-      VStack(alignment: .leading, spacing: 8) {
-        Text("More ways to use Torch").font(.caption.weight(.semibold)).foregroundStyle(p.faint).textCase(.uppercase).kerning(0.5)
-        FlowLayout(spacing: 8) {
-          ForEach(EmberLogic.actions(field: session.profile?.field ?? "", student: student)) { a in
-            Button { tap(a) } label: {
-              Text(a.finish == nil ? "\(a.label) · 1 credit" : a.label).font(.subheadline.weight(.medium)).foregroundStyle(p.text)
-                .padding(.horizontal, 14).padding(.vertical, 9)
-                .background(p.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(p.border, lineWidth: 0.5))
+      .padding(.horizontal, -16)
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(Array(EmberLogic.starts(opening: nil).enumerated()), id: \.element.id) { i, a in
+          if i > 0 { Divider().overlay(p.border) }
+          Button { tap(a) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(a.label).font(.system(size: 18, weight: .regular)).tracking(-0.2).foregroundStyle(p.text)
+              if let f = a.finish { Text(f).font(.footnote).foregroundStyle(p.muted) }
             }
-            .buttonStyle(PressStyle())
+            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading).contentShape(.rect)
           }
+          .buttonStyle(.plain).accessibilityIdentifier("torch-start-\(a.id)")
         }
       }
+      .padding(.top, 26)
     }
   }
 
-  private func startCard(_ title: String, detail: String, icon: String, id: String, prompt: String) -> some View {
-    Button {
-      input = prompt
-      focused = true
-    } label: {
-      HStack(alignment: .top, spacing: 12) {
-        Image(systemName: icon).foregroundStyle(p.text).accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 4) {
-          Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(p.text)
-          Text(detail).font(.footnote).foregroundStyle(p.muted)
-        }
-        Spacer(minLength: 0)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(14)
-      .background(p.surface, in: RoundedRectangle(cornerRadius: 16))
-      .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(p.border, lineWidth: 0.5))
-    }
-    .buttonStyle(PressStyle())
-    .accessibilityIdentifier(id)
+  /// Torch's bold and links, shown as such.
+  private static func styled(_ raw: String) -> AttributedString {
+    let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    return (try? AttributedString(markdown: t, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(t)
   }
 
   private func tap(_ a: EmberAction) {
     input = a.text
-    if a.finish == nil { Task { await send() } } else { focused = true }
+    if a.finish == nil { run() } else { focused = true }
   }
 
   // MARK: The chat
 
-  @ViewBuilder private func row(_ turn: Turn) -> some View {
+  @ViewBuilder private func row(_ turn: TorchTurn) -> some View {
     if turn.user {
       HStack {
         Spacer(minLength: 48)
@@ -165,17 +132,45 @@ struct EmberView: View {
             }
           }
           if !r.text.isEmpty {
-            Text(r.text.trimmingCharacters(in: .whitespacesAndNewlines)).font(.body).foregroundStyle(turn.failed ? p.danger : p.text)
+            Text(Self.styled(r.text)).font(.body).foregroundStyle(turn.failed ? p.danger : p.text)
               .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
           } else if busy && turn.id == turns.last?.id && r.tools.isEmpty {
             Text("Thinking…").font(.subheadline).foregroundStyle(p.faint)
           }
           ForEach(r.cards) { card in cardView(card) }
+          if turn.id == turns.last?.id, !busy { offers(r, turn) }
         }
         Spacer(minLength: 0)
       }
     }
   }
+
+  /// What you can tap next: Torch's own choices or follow-ups, and copy or try again.
+  @ViewBuilder private func offers(_ r: EmberLogic.Parsed, _ turn: TorchTurn) -> some View {
+    let taps = r.choice.isEmpty ? r.next : r.choice
+    if !taps.isEmpty {
+      FlowLayout(spacing: 8) {
+        ForEach(taps, id: \.self) { t in
+          Button(t) { input = t; run() }
+            .font(.subheadline).foregroundStyle(p.text).multilineTextAlignment(.leading).padding(.horizontal, 14).padding(.vertical, 9)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(p.border, lineWidth: 0.5)).buttonStyle(PressStyle())
+        }
+      }
+    }
+    HStack(spacing: 4) {
+      if turn.failed || turn.stopped {
+        Button("Try again") { if let q = turns.last(where: \.user)?.raw { turns.removeLast(2); input = q; run() } }.font(.footnote.weight(.medium)).foregroundStyle(p.text).frame(minHeight: 44)
+      } else if !r.text.isEmpty {
+        Button { UIPasteboard.general.string = r.text } label: { Icon("doc.on.doc").font(.footnote).foregroundStyle(p.faint).frame(width: 44, height: 44, alignment: .leading).contentShape(.rect) }
+          .buttonStyle(.plain).accessibilityLabel("Copy answer")
+      }
+    }
+  }
+
+  /// Sends what's in the box, and keeps hold of it so Stop can end it.
+  private func run() { job = Task { await send() } }
+  private func stop() { job?.cancel() }
 
   private func cardView(_ card: EmberCard) -> some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -187,7 +182,7 @@ struct EmberView: View {
         Label(state, icon: state == "Not now" ? "xmark" : "checkmark.circle.fill")
           .font(.footnote.weight(.semibold)).foregroundStyle(state == "Not now" ? p.faint : p.ok)
         if state != "Not now", card.kind == "signature" || card.kind == "milestone" {
-          Button("View Record") { nav.tab = .me; dismiss() }
+          Button("View Record") { nav.show(.me); dismiss() }
             .buttonStyle(QuietButtonStyle())
         }
       } else {
@@ -246,12 +241,15 @@ struct EmberView: View {
         let convo = try await API.startConversation(with: id)
         try await API.send(convo, body: card["body"])
         done[card.id] = "Sent"
+      case "apply":
+        try await API.sendProof(role: card["role_id"], note: card["note"], results: card.results)
+        done[card.id] = "Sent to \(card["company"])"
       default: break
       }
       UIImpactFeedbackGenerator(style: .light).impactOccurred()
     } catch {
       done[card.id] = nil
-      turns.append(Turn(user: false, raw: friendly(error), failed: true))
+      turns.append(TorchTurn(user: false, raw: friendly(error), failed: true))
     }
   }
 
@@ -266,13 +264,13 @@ struct EmberView: View {
           .padding(.horizontal, 16).padding(.vertical, 12)
           .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
           .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
-          .submitLabel(.send).onSubmit { Task { await send() } }
-        Button { Task { await send() } } label: {
-          Icon(busy ? "ellipsis" : "arrow.up").font(.body.weight(.semibold)).foregroundStyle(p.onAccent)
+          .submitLabel(.send).onSubmit(run)
+        Button { busy ? stop() : run() } label: {
+          Group { if busy { RoundedRectangle(cornerRadius: 3).frame(width: 14, height: 14) } else { Icon("arrow.up") } }.font(.body.weight(.semibold)).foregroundStyle(p.onAccent)
             .frame(width: 44, height: 44).background(p.accent, in: Circle())
         }
-        .disabled(busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        .accessibilityLabel("Send")
+        .disabled(!busy && input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .accessibilityLabel(busy ? "Stop" : "Send")
       }
       Text(left.map { "1 credit per message · \($0) credits left today." } ?? "1 credit per message. Torch prepares, you approve.")
         .font(.caption2).foregroundStyle(p.faint)
@@ -284,19 +282,26 @@ struct EmberView: View {
   private func send() async {
     let q = input.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !q.isEmpty, !busy else { return }
-    let history = EmberLogic.history(turns.filter { !$0.failed }.map { (user: $0.user, text: $0.parsed.text) })
+    let history = TorchThread.history(turns, done.reduce(into: [:]) { out, d in
+      if let card = turns.lazy.flatMap({ $0.parsed.cards }).first(where: { $0.id == d.key }) { out[d.key] = card.outcome(d.value == "Not now" ? "dismissed" : "confirmed", note: d.value) }
+    })
     input = ""
     busy = true
-    turns.append(Turn(user: true, raw: q))
-    turns.append(Turn(user: false, raw: ""))
+    turns.append(TorchTurn(user: true, raw: q))
+    turns.append(TorchTurn(user: false, raw: ""))
     let i = turns.count - 1
     do {
       left = try await API.askEmber(q, history: history) { raw in
         await MainActor.run { if turns.indices.contains(i) { turns[i].raw = raw } }
       } ?? left
     } catch {
-      turns[i].raw = (error as? EmberError)?.errorDescription ?? friendly(error)
-      turns[i].failed = true
+      if Task.isCancelled {
+        turns[i].stopped = true
+        if turns[i].parsed.text.isEmpty { turns[i].raw = "Stopped." }
+      } else {
+        turns[i].raw = (error as? EmberError)?.errorDescription ?? friendly(error)
+        turns[i].failed = true
+      }
     }
     busy = false
   }
@@ -307,25 +312,4 @@ struct EmberMark: View {
   var size: CGFloat = 28
   var thinking = false
   var body: some View { EmberOrb(size: size, mood: thinking ? .thinking : .idle) }
-}
-
-/// Home's "Ask Ember" bar, as at the top of Home on the web.
-struct AskEmberBar: View {
-  var open: () -> Void
-  @Environment(\.palette) private var p
-
-  var body: some View {
-    Button(action: open) {
-      HStack(spacing: 10) {
-        EmberMark(size: 26)
-        Text("Ask Torch, or tell it what you did…").font(.subheadline).foregroundStyle(p.faint)
-        Spacer(minLength: 0)
-      }
-      .padding(.horizontal, 10).padding(.vertical, 9)
-      .background(p.surface, in: Capsule())
-      .overlay(Capsule().strokeBorder(p.border, lineWidth: 0.5))
-    }
-    .buttonStyle(PressStyle())
-    .accessibilityLabel("Ask Torch")
-  }
 }

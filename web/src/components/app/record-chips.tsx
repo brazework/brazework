@@ -20,14 +20,14 @@ const TONE: Record<ChipTone, { gem: GemTone; icon: React.ReactNode }> = {
  *  `icon` stands in for the tone's own mark on a chip that's a fact rather than a count ("Private to the class"). */
 export function RecordChip({ tone, n, children, href, icon, className }: { tone: ChipTone; n?: number | string; children: React.ReactNode; href?: string; icon?: React.ReactNode; className?: string }) {
   const cls = cn(
-    "inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface pr-3 pl-1 text-[13px] whitespace-nowrap text-text-2 shadow-[inset_0_1px_0_var(--raised-top),var(--raised-shadow)]",
+    "inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface pr-3 pl-1 text-[max(12px,0.8125rem)] whitespace-nowrap text-text-2 shadow-[inset_0_1px_0_var(--raised-top),var(--raised-shadow)]",
     href && "transition hover:border-line-strong hover:text-text",
     className,
   );
   const body = (
     <>
       <Gem tone={TONE[tone].gem} size="xs" className="rounded-full">{icon ?? TONE[tone].icon}</Gem>
-      <span>{n !== undefined && <b className={cn("font-semibold tabular-nums", tone === "streak" ? "text-[var(--brand)]" : "text-text")}>{n}</b>}{n !== undefined && tone !== "streak" ? " " : ""}{children}</span>
+      <span>{n !== undefined && <b className={cn("font-semibold tabular-nums", tone === "streak" ? "text-text" : "text-text")}>{n}</b>}{n !== undefined && tone !== "streak" ? " " : ""}{children}</span>
     </>
   );
   return href ? <Link href={href} className={cls}>{body}</Link> : <span className={cls}>{body}</span>;
@@ -35,7 +35,7 @@ export function RecordChip({ tone, n, children, href, icon, className }: { tone:
 
 /** The quiet line above a page head's title: where you are (Home's head, feed/home-band.tsx). */
 export function HeadEyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-muted">{children}</p>;
+  return <p className="flex flex-wrap items-center gap-1.5 text-[max(12px,0.8125rem)] font-medium text-muted">{children}</p>;
 }
 
 /** The page head's title, Home's size: bigger than a section's, never a hero. */

@@ -1,47 +1,55 @@
 import SwiftUI
 
+// Record: what you've done and who signed it. Your signed work is a brain you can ask, and it answers only
+// from results people signed, lighting the ones it used. Then the results themselves, by year.
+struct RecordView: View {
+  @Environment(AppNav.self) private var nav
+  var body: some View {
+    switch nav.record {
+    case .results: MeView()
+    case .projects: BuildView()
+    }
+  }
+}
+
+struct RecordParts: View {
+  @Environment(AppNav.self) private var nav
+  var body: some View { @Bindable var nav = nav; PartPicker(parts: RecordPart.allCases, on: $nav.record) }
+}
+
 struct MeView: View {
   @Environment(Session.self) private var session
   @Environment(\.palette) private var p
-  @Environment(\.openURL) private var openURL
+  @State private var film = ScrollFilm()
   @State private var editing = false
   @State private var showSettings = false
   @State private var showProfile = false
+  @State private var showSaved = false
   @State private var testReport: ReportTarget?
   @State private var record: [RecordItem]?
+  @State private var brain = BrainChat()
 
   var body: some View {
     NavigationStack {
-      List {
-        // The record leads, under the forge (BRA-87): your signed results as the balance, a ring of who
-        // signed them, then the work itself by year.
-        if let me = session.profile {
-          RecordHero(profile: me, items: record, edit: { editing = true }, settings: { showSettings = true }, openProfile: { showProfile = true })
-            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
-          Section {
-            NavigationLink("View your profile", value: PersonRoute(id: me.id)).font(.subheadline.weight(.medium))
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          if let me = session.profile { top(me) }
+          VStack(alignment: .leading, spacing: 18) {
+            BrainAnswers(chat: brain, titles: titles)
+            RecordList(items: record)
+              .padding(18)
+              .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+              .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(p.border, lineWidth: 0.5))
           }
-          .listRowBackground(p.surface)
+          .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 24)
         }
-        // The record leads: the work someone signed comes before everything else here.
-        Section { RecordList(items: record).listRowBackground(p.surface) }
-        Section {
-          Button { editing = true } label: { Label("Edit profile", icon: "person.crop.circle").foregroundStyle(p.text) }
-          NavigationLink { SavedPostsView() } label: { Label("Saved", icon: "bookmark").foregroundStyle(p.text) }
-          NavigationLink { SettingsView() } label: { Label("Settings", icon: "gearshape").foregroundStyle(p.text) }
-          link("Ask Ember", "sparkles", "copilot")
-        }
-        .listRowBackground(p.surface)
-        Section {
-          Button("Sign out", role: .destructive) { Task { await session.signOut() } }
-        }
-        .listRowBackground(p.surface)
       }
-      .scrollContentBackground(.hidden)
+      .scrollDismissesKeyboard(.interactively)
+      .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in film.y = y }
       .background(p.bg)
+      .placeRoot()
       .navigationTitle("Record")
       .toolbarVisibility(.hidden, for: .navigationBar)
-      .contentMargins(.top, 8, for: .scrollContent)
       .task { await loadRecord() }
       .refreshable { await loadRecord() }
       .sheet(isPresented: $editing) { if let me = session.profile { EditProfileView(profile: me) } }
@@ -55,6 +63,7 @@ struct MeView: View {
       .sheet(item: $testReport) { ReportSheet(kind: $0.kind, targetId: $0.id, title: $0.title) }
       #endif
       .navigationDestination(isPresented: $showSettings) { SettingsView() }
+      .navigationDestination(isPresented: $showSaved) { SavedPostsView() }
       .navigationDestination(isPresented: $showProfile) { if let me = session.profile { ProfileView(id: me.id) } }
       .navigationDestination(for: PersonRoute.self) { ProfileView(id: $0.id) }
       .navigationDestination(for: Post.self) { PostLoader(id: $0.id) }
@@ -62,93 +71,46 @@ struct MeView: View {
     }
   }
 
-  private func loadRecord() async {
-    guard let me = session.userId else { return }
-    record = (try? await API.record(of: me)) ?? record ?? []
-  }
+  private var facts: [BrainFact] { Brain.facts(record ?? []) }
+  private var titles: [String: BrainFact] { Dictionary(facts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
 
-  private func link(_ title: String, _ icon: String, _ path: String) -> some View {
-    Button { openURL(Env.web(path)) } label: {
-      HStack { Label(title, icon: icon).foregroundStyle(p.text); Spacer(); Icon("arrow.up.right").font(.caption).foregroundStyle(p.faint) }
-    }
-  }
-}
-
-/// The top of Record: the calm forge with your name and field, and under the seam your signed results
-/// with a ring of who stood behind them: club officers, people who signed it themselves, GitHub.
-struct RecordHero: View {
-  let profile: Profile
-  let items: [RecordItem]?
-  var edit: () -> Void
-  var settings: () -> Void
-  var openProfile: () -> Void
-  @Environment(\.palette) private var p
-  @Environment(\.accessibilityReduceMotion) private var still
-  @State private var drawn: CGFloat = 0
-
-  var body: some View {
-    let signers = RecordLogic.signers(items ?? []), counts = RecordLogic.counts(items ?? [])
-    let total = counts.signed + counts.backed
-    let parts: [(n: Int, color: Color, label: String)] = [(signers.clubs, p.brand, "signed by a club"), (signers.people, p.ok, "signed by people"), (signers.github, p.info, "backed on GitHub")]
-    ForgeHero(eyebrow: profile.field.isEmpty ? nil : profile.field, title: profile.name, sub: profile.headline.isEmpty ? nil : profile.headline) {
-      HStack(spacing: 8) {
-        BandButton(icon: "gearshape", label: "Settings", action: settings)
-        Button(action: openProfile) {
-          Avatar(first: profile.firstName, last: profile.lastName, path: profile.avatarPath, size: 44)
-            .overlay(Circle().strokeBorder(Color(hex: 0xFFBE8C).opacity(0.5), lineWidth: 2))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Your profile")
-      }
+  private func top(_ me: Profile) -> some View {
+    let facts = facts
+    return ForgeScene(film: film, height: 520) {
+      ForgeBrain(lit: facts.count, using: Set(facts.indices.filter { brain.using.contains(facts[$0].id) }), film: film, thinking: brain.busy)
+        .frame(height: 300).padding(.top, 56)
     } content: {
       VStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .bottom) {
-          VStack(alignment: .leading, spacing: 6) {
-            Text("Signed results").font(.footnote).foregroundStyle(p.muted)
-            BalanceNumber(value: total)
-            Text(counts.waiting > 0 ? "\(counts.waiting) waiting to be signed" : "Nothing waiting to be signed").font(.footnote).foregroundStyle(p.faint)
-          }
-          Spacer(minLength: 12)
-          ring(parts, total: total).frame(width: 92, height: 92)
-        }
-        if total > 0 {
-          HStack(spacing: 14) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-              if part.n > 0 {
-                HStack(spacing: 5) { Circle().fill(part.color).frame(width: 7, height: 7); Text("\(part.n) \(part.label)") }
-              }
-            }
-          }
-          .font(.caption).foregroundStyle(p.muted).padding(.top, 12)
-        }
         HStack(spacing: 8) {
-          ShareLink(item: Env.web("/u/\(profile.id.uuidString.lowercased())")) { Text("Share my record") }.buttonStyle(InkButtonStyle())
-          Button("Edit profile", action: edit).buttonStyle(PillButtonStyle())
+          RecordParts()
+          ShareLink(item: Env.web("/u/\(me.id.uuidString.lowercased())")) {
+            Icon("square.and.arrow.up").font(.system(size: 17)).foregroundStyle(ForgeTone.title).frame(width: 44, height: 44).background(.white.opacity(0.08), in: Circle())
+          }
+          .accessibilityLabel("Share my record")
+          Menu {
+            Button { showProfile = true } label: { Label("View your profile", icon: "person.crop.circle") }
+            Button { editing = true } label: { Label("Edit profile", icon: "pencil") }
+            Button { showSaved = true } label: { Label("Saved", icon: "bookmark") }
+            Button { showSettings = true } label: { Label("Settings", icon: "gearshape") }
+            Button("Sign out", role: .destructive) { Task { await session.signOut() } }
+          } label: {
+            Icon("ellipsis").font(.system(size: 17)).foregroundStyle(ForgeTone.title).frame(width: 44, height: 44).background(.white.opacity(0.08), in: Circle())
+          }
+          .accessibilityLabel("More")
         }
-        .padding(.top, 14)
+        Spacer(minLength: 268)
+        Text("Ask your record").font(.system(size: 34, weight: .light)).tracking(-1.2).foregroundStyle(ForgeTone.title).accessibilityAddTraits(.isHeader)
+        Text(facts.isEmpty ? "It answers from public results people signed. Yours will light up here." : "It answers only from the \(facts.count) public \(facts.count == 1 ? "result" : "results") people signed.")
+          .font(.subheadline).foregroundStyle(ForgeTone.sub).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+        BrainBox(chat: brain, member: me.id, first: me.firstName, own: true, facts: facts).padding(.top, 16)
       }
-      .padding(.horizontal, 20).padding(.vertical, 18)
+      .padding(.horizontal, 20)
     }
-    .onAppear { if still { drawn = 1 } else if drawn == 0 { withAnimation(.smooth(duration: 0.9).delay(0.15)) { drawn = 1 } } }
   }
 
-  /// Who signed, as a ring: each kind its share of the circle, drawn in once.
-  private func ring(_ parts: [(n: Int, color: Color, label: String)], total: Int) -> some View {
-    ZStack {
-      Circle().stroke(p.surface2, lineWidth: 10)
-      if total > 0 {
-        let ends = parts.reduce(into: [CGFloat]()) { acc, part in acc.append((acc.last ?? 0) + CGFloat(part.n) / CGFloat(total)) }
-        ForEach(Array(parts.enumerated()), id: \.offset) { i, part in
-          let start = i == 0 ? 0 : ends[i - 1]
-          if part.n > 0 {
-            Circle().trim(from: start * drawn, to: max(start, ends[i] - 0.012) * drawn)
-              .stroke(part.color, style: StrokeStyle(lineWidth: 10, lineCap: .butt))
-              .rotationEffect(.degrees(-90))
-          }
-        }
-      }
-    }
-    .accessibilityElement()
-    .accessibilityLabel(total == 0 ? "Nothing signed yet" : "Who signed: " + parts.filter { $0.n > 0 }.map { "\($0.n) \($0.label)" }.joined(separator: ", "))
+  private func loadRecord() async {
+    guard let me = session.userId else { return }
+    let now = (try? await API.record(of: me)) ?? record ?? []
+    withAnimation(.smooth) { record = now }
   }
 }

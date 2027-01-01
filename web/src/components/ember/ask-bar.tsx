@@ -1,214 +1,90 @@
 "use client";
+import { SquarePen, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { X } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Lookups } from "@/app/(app)/copilot/copilot-client";
-import { EmberReply, Thinking } from "@/components/copilot/reply";
-import { useCopilot } from "@/components/copilot/use-copilot";
-import { Ember } from "@/components/ember/ember";
-import { GlobalSearch } from "@/components/search/global-search";
-import type { Proposal, Segment } from "@/lib/copilot-agent";
-import { saveChat, type SavedMsg } from "@/lib/copilot-chats";
-import { splitNext } from "@/lib/copilot-text";
-import { TORCH_ASK, barHistory, carryOnSteps, followsAfter, pageContext, pickedFrom, type BarTurn } from "@/lib/ember-bar";
-import { ChoiceButtons } from "@/components/copilot/choices";
-import { CARD_LABEL, cardsOf, type CardOutcome, type OfferedChoice } from "@/lib/ember-thread";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AttachButton, AttachedList } from "@/components/copilot/attach";
 import { TorchMeter } from "@/components/copilot/torch-meter";
+import { GlobalSearch } from "@/components/search/global-search";
+import { useTorch } from "@/components/torch/chat/provider";
+import { Thread } from "@/components/torch/chat/thread";
+import { hereOf, openTorch } from "@/lib/ember-bar";
+import { LOG_HASH, focusLogBox } from "@/lib/log-box";
+import { torchHere } from "@/lib/torch-here";
+import { endsAsking } from "@/lib/work-trail";
 
-// The Ask Torch bar, at the top of every signed-in page (the flow redesign,
-// docs/superpowers/specs/2026-11-19-app-flow-redesign-design.md). One bar: type to search people and
-// clubs as before, or press Enter to ask Torch, or tell it what you did. It knows the page it's on (a
-// project, club or event), and Torch's answer opens out of the bar itself, with its approve cards right
-// there, not on another screen. Nothing is saved until the member presses a card's button.
-//
-// The bar keeps its thread (docs/superpowers/specs/2026-11-26-ember-follow-through-design.md): a
-// follow-up goes to Torch with the exchange above it and with what happened to each card, until the
-// bar is closed. Since BRA-65 it also stays when the member moves to another page (a card's "Open
-// project" used to wipe the conversation that made it); the next question is asked with the new
-// page's context. From the second turn the exchange is kept as one of their Torch chats (where chats
-// are kept at all), so "Keep going on Torch's page" opens it there.
-
-// `choice`: answers Torch offered as buttons, with the one tapped once the member answers.
-// `follow`: Torch carried on by itself after a yes (`q` is empty when a confirmed card set it going).
-type Turn = { id: number; q: string; text: string; tools: string[]; proposals: Proposal[]; segments: Segment[]; choice?: OfferedChoice; follow?: boolean };
-type Done = Record<string, CardOutcome>;
-
-const toBar = (t: Turn, done: Done): BarTurn => ({ q: t.q, text: splitNext(t.text).text, cards: cardsOf(t.proposals, done), ...(t.choice ? { choice: t.choice } : {}), ...(t.follow ? { follow: true } : {}) });
-// The exchange as a saved chat: labels and outcomes, never a live card (lib/copilot-chats.ts).
-const toSaved = (turns: Turn[], done: Done): SavedMsg[] => turns.filter((t) => splitNext(t.text).text.trim()).flatMap((t): SavedMsg[] => [
-  { role: "user", content: t.q, ...(t.follow ? { follow: true } : {}) },
-  { role: "assistant", content: splitNext(t.text).text, tools: t.tools, cards: t.proposals.map((p) => CARD_LABEL[p.kind]), outcomes: cardsOf(t.proposals, done), ...(t.choice ? { choice: t.choice } : {}) },
-]);
-
+// Torch's box, at the foot of every page but its own: it says what it's looking at, offers a few things worth asking
+// there, and its conversation opens over the page in the same bubbles as on Torch's page. It is that conversation
+// (components/torch/chat): go to Torch's tab and it carries on there. On a phone the Torch button in the tab bar opens
+// it. Type to search people and clubs, press Enter to ask. Nothing is saved until the member presses a card's button.
 export function AskBar() {
-  const path = usePathname();
-  const router = useRouter();
-  const { run, busy, error, remaining, stop } = useCopilot();
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [done, setDone] = useState<Done>({});
-  const [chatId, setChatId] = useState<string | null>(null);
-  // A card can be answered while the next reply streams, so the newest outcomes are read from a ref.
-  const doneNow = useRef(done);
-  useEffect(() => { doneNow.current = done; }, [done]);
-  const turnId = useRef(0);
-  // Leaving the app's pages entirely (the bar unmounts) stops an answer still typing.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => stop(), []);
-
-  // Torch carries on after a yes (the spec's part 3), as on its own page: free, up to 3 after each ask.
-  // Each confirmed card with a next step, numbered so the effect carries on once per card.
-  const [pendingFollow, setPendingFollow] = useState<{ id: string; n: number } | null>(null);
-  const followed = useRef(0);
-  const [follows, setFollows] = useState(0);
-  const [carryPaid, setCarryPaid] = useState<string[]>([]);
-  const [notice, setNotice] = useState("");
-
-  // `tapped`: one of the answers Torch offered, so the turn that offered them records which.
-  // `carry`: a free follow turn: after a confirmed card (no words) or a tapped answer.
-  const ask = async (text: string, tapped?: string, carry = false) => {
-    const q = text.trim();
-    if (!q && !carry) return;
-    const was = turns;
-    // Only exchanges that got an answer carry on; one that failed gives way to the new question.
-    const answered = turns.filter((t) => splitNext(t.text).text.trim());
-    const before = answered.map((t, i) => (i === answered.length - 1 && t.choice ? { ...t, choice: pickedFrom(t.choice, tapped) } : t));
-    let last: Turn = { id: ++turnId.current, q, text: "", tools: [], proposals: [], segments: [], ...(carry ? { follow: true } : {}) };
-    setTurns([...before, last]);
-    setCarryPaid([]);
-    setNotice("");
-    let refused = false;
-    const out = await run({ task: "ask", input: q, page: pageContext(path) ?? undefined, history: barHistory(before.map((t) => toBar(t, doneNow.current))), choices: true, ...(carry ? { follow: true } : {}) }, (full, tools, proposals, segments, choice) => {
-      last = { ...last, text: full, tools, proposals, segments, ...(choice ? { choice: { options: choice.options } } : {}) };
-      setTurns([...before, last]);
-    }, { onRefused: () => { refused = true; } });
-    if (refused) {
-      // No free follow-up left: back as it was, and the next step is offered for a credit.
-      setTurns(was);
-      setFollows(0);
-      const lastTurn = was.at(-1);
-      if (!q && lastTurn) setCarryPaid(carryOnSteps(cardsOf(lastTurn.proposals, doneNow.current)));
-      else setNotice("Torch's free follow-ups for that question are used up, so answering now takes a credit.");
-      return;
-    }
-    if (out !== null) setFollows((f) => followsAfter(f, carry, false));
-    // One question and its answer aren't kept, as before; a real exchange is.
-    if (out === null || !before.length) return;
-    const r = await saveChat(chatId, toSaved([...before, last], doneNow.current)).catch(() => null);
-    if (r?.id) setChatId(r.id);
+  const path = usePathname(), still = useReducedMotion();
+  const { chat, flows, shown, setShown, startOver } = useTorch();
+  const { busy, up, msgs } = chat, { taker } = flows;
+  // Open while you're in it, with what this page is about, asked for the first time it opens.
+  const [at, setAt] = useState(false);
+  const [here, setHere] = useState<{ path: string; title: string; asks: string[]; last?: { id: string; title: string } | null } | null>(null);
+  const look = () => {
+    setAt(true);
+    const page = hereOf(path);
+    if (here?.path === path || !page) return;
+    void torchHere(page).then((h) => setHere({ path, title: h?.title ?? "", asks: h?.asks ?? [], last: h?.last ?? null })).catch(() => null);
   };
-  const close = () => { stop(); setTurns([]); setDone({}); setChatId(null); setCarryPaid([]); setNotice(""); };
-  const onOutcome = (id: string, o: CardOutcome, settled: boolean) => {
-    doneNow.current = { ...doneNow.current, [id]: o };
-    setDone((d) => ({ ...d, [id]: o }));
-    if (settled && o.state === "confirmed" && o.then) setPendingFollow((p) => ({ id, n: (p?.n ?? 0) + 1 }));
-  };
-  // A card was confirmed with a next step: carry on, if it's in the newest answer and nothing is running.
+  const open = shown && msgs.length > 0;
+  // Escape puts the conversation away, wherever the cursor is. It's there when you open the box again.
   useEffect(() => {
-    if (!pendingFollow || pendingFollow.n === followed.current) return;
-    const { id, n } = pendingFollow;
-    if (busy || !turns.at(-1)?.proposals.some((p) => p.id === id)) return;
-    // Marked when it's sent, not when it's scheduled: in development React runs an effect twice.
-    const t = setTimeout(() => { followed.current = n; void ask("", undefined, true); }, 0);
-    return () => clearTimeout(t);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingFollow]);
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role=dialog]")) { setAt(false); setShown(false); } };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, setShown]);
+  const [was, setWas] = useState(path);
+  if (was !== path) { setWas(path); setAt(false); }
+  // Arriving to log work (lib/log-box.ts LOG_HREF): the box is ready to type in.
+  useEffect(() => { if (window.location.hash === LOG_HASH) focusLogBox(); }, [path]);
 
-  // A card on the page asked Torch something (lib/ember-bar.ts askTorch): ask it here, and bring the
-  // bar into view so the answer and its cards open where the member can see them.
-  const askNow = useRef(ask);
-  useEffect(() => { askNow.current = ask; });
+  // Reading down a page, it folds to a small button so it never sits on what you're reading; it opens on a click, and by itself at the foot of the page, where nothing is under it.
+  const [small, setSmall] = useState(false);
   useEffect(() => {
-    const on = (e: Event) => {
-      const q = (e as CustomEvent<string>).detail;
-      if (typeof q !== "string" || !q.trim()) return;
-      // On Torch's own page the bar is hidden: ask there instead.
-      if (window.location.pathname.startsWith("/copilot")) { router.push(`/copilot?q=${encodeURIComponent(q)}`); return; }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      void askNow.current(q);
-    };
-    window.addEventListener(TORCH_ASK, on);
-    return () => window.removeEventListener(TORCH_ASK, on);
-  }, [router]);
+    const on = () => setSmall(document.documentElement.scrollHeight - window.innerHeight - window.scrollY > 90);
+    on();
+    // Pages arrive in pieces, so what's under the box changes without a scroll.
+    const grow = new ResizeObserver(on); grow.observe(document.body);
+    window.addEventListener("scroll", on, { passive: true });
+    return () => { grow.disconnect(); window.removeEventListener("scroll", on); };
+  }, [path]);
 
-  // Torch's own page has its composer: a second box to ask in would only compete with it.
-  if (path.startsWith("/copilot")) return null;
+  // Torch's own page has its box, and a chat with a person has one too.
+  if (/^\/(copilot|messages)\b/.test(path)) return null;
+  const last = msgs.at(-1), answering = !busy && open && (!!taker || (last?.role === "assistant" && !last.proposals?.length && endsAsking(last.content)));
+  const company = /^\/(employers|talent|org|company)\b/.test(path);
+  const now = here?.path === path ? here : null, folded = small && !at && !open, hint = folded ? "Ask Torch" : taker ? taker.hint : now?.title ? `Ask about ${now.title}` : company ? "Ask Torch about your interviews…" : "";
+  const say = (q: string) => { setShown(true); if (taker && open) taker.take(q, []); else void chat.ask(q, { page: hereOf(path) }); };
   return (
-    <div>
-      <GlobalSearch onAsk={(q) => void ask(q)} asking={busy} joined={turns.length > 0} />
-      <AskAnswer turns={turns} busy={busy} error={error} remaining={remaining} chatId={chatId} follows={follows} carryPaid={carryPaid} notice={notice} onAsk={(q, tapped, carry) => void ask(q, tapped, carry)} onClose={close} onOutcome={onOutcome} />
-    </div>
-  );
-}
-
-// Torch's answers, hanging from the bar as one piece: each thing you said as a quiet line, Torch's
-// reply beside its mark with the cards to approve, and under the newest its suggested next questions,
-// one tap to ask. A long exchange scrolls inside the panel, so the page under it stays put.
-function AskAnswer({ turns, busy, error, remaining, chatId, follows, carryPaid, notice, onAsk, onClose, onOutcome }: { turns: Turn[]; busy: boolean; error: string; remaining: number | null; chatId: string | null; follows: number; carryPaid: string[]; notice: string; onAsk: (q: string, tapped?: string, carry?: boolean) => void; onClose: () => void; onOutcome: (id: string, o: CardOutcome, settled: boolean) => void }) {
-  const reduce = useReducedMotion();
-  const scroller = useRef<HTMLDivElement>(null);
-  const newest = turns.at(-1)?.id;
-  // A new question comes into view at the top of the panel, with its answer growing below it.
-  useEffect(() => {
-    const el = scroller.current;
-    const row = el?.lastElementChild as HTMLElement | null;
-    if (el && row) el.scrollTop = row.offsetTop;
-  }, [newest]);
-  return (
-    <AnimatePresence initial={false}>
-      {turns.length > 0 && (
-        <motion.section
-          aria-label="Torch's answer"
-          initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-          animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-          exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="relative overflow-hidden rounded-b-lg border border-t-0 border-line bg-surface shadow-[var(--shadow-float)]"
-        >
-          <button type="button" onClick={onClose} aria-label="Close Torch's answer" className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-md bg-surface text-faint transition hover:bg-hover hover:text-text"><X className="size-4" /></button>
-          <div ref={scroller} className="relative max-h-[60dvh] overflow-y-auto overscroll-contain">
-            {turns.map((t, i) => {
-              const live = busy && i === turns.length - 1;
-              const lastOne = i === turns.length - 1;
-              const { text, next } = splitNext(t.text);
-              const thinking = live && !text && !t.tools.length;
-              return (
-                <div key={t.id} className="border-t border-line first:border-t-0">
-                  <p className="truncate px-3 pt-3 pr-12 pb-1 text-sm text-muted sm:px-4 sm:pr-12" title={t.q || undefined}>{t.follow && !t.q ? "Confirmed. Carrying on…" : t.q}</p>
-                  <div className="flex gap-3 px-3 pb-4 sm:px-4" aria-live={lastOne ? "polite" : undefined} aria-busy={lastOne ? busy : undefined}>
-                    <Ember size={28} mood={thinking ? "thinking" : lastOne && error ? "sleepy" : "idle"} className="mt-0.5" />
-                    <div className="min-w-0 flex-1 text-[15px] leading-relaxed whitespace-pre-wrap text-text">
-                      <Lookups tools={t.tools} live={live} />
-                      {thinking && <p className="flex items-center gap-2 text-sm text-muted"><Thinking label="Looking at this page" /> Looking at this page…</p>}
-                      {(t.text || t.proposals.length > 0) && <EmberReply text={t.text} proposals={t.proposals} segments={t.segments} live={live} inline cardProps={{ onOutcome }} />}
-                      {lastOne && error && <p role="alert" className="text-sm text-text-2">{error}</p>}
-                      {lastOne && !busy && t.choice && !t.choice.picked && <ChoiceButtons options={t.choice.options} onPick={(o) => onAsk(o, o, follows > 0)} typeHint="type your own in the bar" />}
-                      {lastOne && !busy && carryPaid.length > 0 && (
-                        <button type="button" onClick={() => onAsk(`Carry on: ${carryPaid.join("; then ")}`)} className="mt-3 min-h-10 rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-left text-sm font-medium whitespace-normal text-text transition hover:bg-hover active:scale-[0.98]">
-                          Carry on: {carryPaid.join("; then ")}
-                        </button>
-                      )}
-                      {lastOne && notice && <p className="mt-2 text-xs whitespace-normal text-muted">{notice}</p>}
-                      {lastOne && !busy && !(t.choice && !t.choice.picked) && next.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1.5 whitespace-normal">
-                          {next.map((n) => <button key={n} type="button" onClick={() => onAsk(n)} className="rounded-full border border-line px-3 py-1 text-left text-xs text-text-2 transition hover:border-line-strong hover:text-text">{n}</button>)}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {(!busy || remaining !== null) && (
-            <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-xs sm:px-4">
-              <Link href={chatId ? `/copilot?chat=${chatId}` : "/copilot"} className="font-medium text-text-2 underline-offset-4 hover:text-text hover:underline">Keep going on Torch&apos;s page</Link>
-              {remaining !== null && <TorchMeter remaining={remaining} className="ml-auto" />}
-            </div>
-          )}
-        </motion.section>
+    <div className="dock" data-at={at || open || undefined} data-open={open || undefined} data-small={folded || undefined} role="region" aria-label="Torch"
+      onFocus={look} onKeyDown={(e) => { if (e.key === "Escape") { setAt(false); (document.activeElement as HTMLElement | null)?.blur(); } }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setAt(false); }}>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.section key="chat" aria-label="Torch's answer" className="dock-chat" initial={still ? { opacity: 0 } : { opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: still ? 0 : 20, scale: still ? 1 : 0.98 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+            <header><b>{chat.title || "Torch"}</b>
+              {chat.remaining !== null && <TorchMeter remaining={chat.remaining} />}
+              <button type="button" onClick={() => { startOver(); focusLogBox(); }} aria-label="New chat" title="New chat"><SquarePen aria-hidden="true" /></button>
+              <button type="button" onClick={() => { setShown(false); setAt(false); }} aria-label="Close Torch's answer" title="Close"><X aria-hidden="true" /></button></header>
+            <Thread compact />
+          </motion.section>
+        )}
+      </AnimatePresence>
+      {at && !open && (now?.title || !!now?.asks.length || msgs.length > 0) && (
+        <div className="dock-here">
+          {now?.title && <p>Looking at <b>{now.title}</b></p>}
+          {msgs.length > 0 ? <button type="button" className="dock-last" onClick={() => setShown(true)}>Back to: {chat.title || "your chat"}</button>
+            : now?.last && <button type="button" className="dock-last" onClick={() => openTorch(now.last!.id)}>Continue: {now.last.title}</button>}
+          {now?.asks.map((a) => <button key={a} type="button" onClick={() => say(a)}>{a}</button>)}
+        </div>
       )}
-    </AnimatePresence>
+      <AttachedList up={up} sent={msgs.length > 0} className="mb-2 rounded-2xl border border-line bg-surface px-3 py-2" />
+      <GlobalSearch dock hint={hint} onAsk={say} asking={busy} uploading={up.sending !== null} answering={answering} attach={company ? null : <AttachButton up={up} className="-mr-1" />} />
+    </div>
   );
 }

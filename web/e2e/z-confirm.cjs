@@ -4,7 +4,7 @@
 // 6-digit code and the link's token hash.
 const fs = require("fs");
 const path = require("path");
-const { step, browser, go, hydrated, summary } = require("./lib.cjs");
+const { step, browser, go, hydrated, summary, toSignup } = require("./lib.cjs");
 const SUPABASE = "http://localhost:54321";
 const ANON = fs.readFileSync(path.join(__dirname, ".anon-key"), "utf8").trim();
 const SERVICE = fs.readFileSync(path.join(__dirname, ".service-key"), "utf8").trim();
@@ -133,7 +133,7 @@ async function unconfirmed(email) {
 
   await step("the sign-up page links the privacy page and says what comes next", async () => {
     const p = await (await b.newContext()).newPage();
-    await go(p, "/signup");
+    await toSignup(p);
     await p.getByText("Next: a confirmation email").waitFor();
     if ((await p.getByRole("link", { name: "How we handle your data" }).getAttribute("href")) !== "/privacy") throw new Error("no privacy link");
     await p.context().close();

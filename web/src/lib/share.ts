@@ -1,4 +1,5 @@
 "use server";
+import { looksOf } from "@/app/(app)/feed/look";
 import { revalidatePath } from "next/cache";
 import { dbFeatures } from "@/lib/db-features";
 import { friendlyError } from "@/lib/forge";
@@ -72,14 +73,16 @@ export async function eventPreview(eventId: string): Promise<{ id: string; title
 }
 
 // What a shared project looks like inside a chat bubble.
-export async function projectPreview(projectId: string): Promise<{ id: string; title: string; summary: string; owner: string; status: string } | null> {
+export async function projectPreview(projectId: string): Promise<{ id: string; title: string; summary: string; owner: string; status: string; /** Its newest photo. */ pic: string | null; /** Its newest signed result, and who signed. */ signed: { title: string; by: string } | null } | null> {
   if (!/^[A-Za-z0-9-]{1,64}$/.test(projectId)) return null;
   const { supabase, user } = await getViewer();
   if (!user) return null;
   const { data } = await supabase.from("projects").select("id, title, summary, status, profiles!projects_owner_id_fkey(first_name, last_name)").eq("id", projectId).maybeSingle();
   if (!data) return null;
   const o = (data as unknown as { profiles: { first_name: string; last_name: string } | null }).profiles;
-  return { id: data.id, title: data.title, summary: String(data.summary).slice(0, 180), owner: `${o?.first_name ?? ""} ${o?.last_name ?? ""}`.trim(), status: data.status === "completed" ? "Completed" : "In progress" };
+  const [looks, { data: m }] = await Promise.all([looksOf(supabase, [projectId]), supabase.from("milestones").select("title, reviewer_name, community_name").eq("project_id", projectId).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(1).maybeSingle()]);
+  const s = m as { title: string; reviewer_name: string | null; community_name: string | null } | null, by = s?.reviewer_name || s?.community_name || "";
+  return { pic: looks[projectId]?.kind === "image" ? looks[projectId].src : null, signed: s && by ? { title: s.title, by } : null, id: data.id, title: data.title, summary: String(data.summary).slice(0, 180), owner: `${o?.first_name ?? ""} ${o?.last_name ?? ""}`.trim(), status: data.status === "completed" ? "Completed" : "In progress" };
 }
 
 // What a club looks like as a card (in Torch's answers).
@@ -95,7 +98,7 @@ export async function clubPreview(clubId: string): Promise<{ id: string; name: s
 }
 
 // What a person looks like as a card (in Torch's answers).
-export async function personPreview(personId: string): Promise<{ id: string; first: string; last: string; headline: string; avatar: string | null } | null> {
+export async function personPreview(personId: string): Promise<{ id: string; first: string; last: string; headline: string; avatar: string | null; /** A photo of their newest public work. */ pic: string | null } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(personId)) return null;
   const { supabase, user } = await getViewer();
   if (!user) return null;
@@ -103,5 +106,7 @@ export async function personPreview(personId: string): Promise<{ id: string; fir
   const { data } = await supabase.from("profiles").select(`id, first_name, last_name, headline${media ? ", avatar_path" : ""}`).eq("id", personId).maybeSingle();
   if (!data) return null;
   const p = data as unknown as { id: string; first_name: string; last_name: string; headline: string; avatar_path?: string | null };
-  return { id: p.id, first: p.first_name, last: p.last_name, headline: p.headline, avatar: p.avatar_path ? mediaUrl(p.avatar_path) : null };
+  const { data: w } = await supabase.from("projects").select("id").eq("owner_id", personId).eq("private", false).order("updated_at", { ascending: false }).limit(6);
+  const looks = await looksOf(supabase, ((w ?? []) as { id: string }[]).map((x) => x.id));
+  return { pic: ((w ?? []) as { id: string }[]).map((x) => looks[x.id]).find((l) => l?.kind === "image")?.src ?? null, id: p.id, first: p.first_name, last: p.last_name, headline: p.headline, avatar: p.avatar_path ? mediaUrl(p.avatar_path) : null };
 }

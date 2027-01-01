@@ -1,25 +1,28 @@
 # Brazework
 
-**Build it. Prove it. Get found.** The record of your work, signed by the people who saw it.
+**Build it. Prove it. Own it.** Your work, signed by the people who saw it. Torch, your career engine, takes it to the opportunities looking for it.
 
-People post what they build. Someone who saw the work happen verifies it: a club's officers, a coworker, a mentor. Companies find proven builders through that verified work instead of through résumés anyone can write.
+You put in what you built. Someone who saw it happen signs it: a professor, a coworker, a client, a club officer. Torch puts that signed work next to what an opportunity asks for, and you send it.
 
 > **Brazework** was called Forge until November 2026 ([why the new name](docs/naming.md); the trademark check is still open). Internal names keep the old one: the repo `forge-app`, tables like `forge_admins`, env vars like `FORGE_EMAIL_FROM` and the Linear team "Forge".
+
+What the product is now, on one page that wins over every other description: **[docs/product.md](docs/product.md)**.
 
 ## For everyone
 
 **Who it's for**
-- **People who build, studying or working:** a record of real, verified work that follows them through their career. Free, always.
-- **Club officers:** one place to run the club (members, events, chat, announcements) and to vouch for members' work. Free, always.
-- **Companies and schools:** find builders by verified work, message them, and sponsor challenges clubs compete in. This is where revenue starts.
+- **Anyone who builds, in any field:** students, professionals and founders. The record is free, always. Plus is optional, for anyone.
+- **The people who sign:** a professor, coworker, club officer or mentor confirms what they saw, in about a minute. Free, always.
+- **Companies:** list an opening and get signed work back instead of résumés; ask any record a question and see who signed the answer. This is where revenue starts.
 
 **How it works**
-1. A club joins and invites its members.
-2. Members post their projects: updates, photos, video, results.
-3. A member asks the club to verify a milestone, with evidence. An officer who saw it happen verifies it, and Brazework records who vouched and when.
-4. It shows on the member's profile, and companies find them through it.
+1. Put work in: a link, a photo or one sentence. Torch writes it up.
+2. Someone who saw it signs it, by name.
+3. Anyone can ask the record a question. Every answer points at the signed work behind it.
+4. Torch reads that work against what opportunities ask for, writes the note, and it goes when you say so.
+5. What a record couldn't answer, or an opportunity still needs, is the next thing to get signed.
 
-**Ember**, the AI helper built in, drafts posts, plans events and finds clubs and people. It never acts on its own: a person always taps Approve.
+**Torch**, your AI agent, does the work in between. Nothing is saved or sent on its own: a person always presses the button.
 
 **Why it matters now:** AI made résumés free to generate. 91% of recruiters have caught candidate deception (Greenhouse, 2025). Work that someone accountable saw happen still carries signal, and today it's buried in group chats and lab notebooks. Research and sources: [docs/positioning.md](docs/positioning.md).
 
@@ -30,7 +33,7 @@ People post what they build. Someone who saw the work happen verifies it: a club
 
 ## Status (November 2026)
 
-- **Built and tested:** the full loop above, plus clubs, events, messages, challenges and sponsorships, Ember, an admin dashboard with retention, and trust and safety. The details are in [docs/plan.md](docs/plan.md).
+- **Built and tested:** the full loop above, plus clubs, events, messages, challenges and sponsorships, Torch, an admin dashboard with retention, and trust and safety. The details are in [docs/plan.md](docs/plan.md).
 - **Next:** switch production on (database upgrades, email, AI and payment keys: the *Launch* project in Linear), confirm the name, then pilot with clubs.
 - **Site:** https://brazework.com
 
@@ -38,7 +41,7 @@ People post what they build. Someone who saw the work happen verifies it: a club
 
 ## For engineers
 
-**Stack:** Next.js 16 (App Router, partial prerendering) · React 19 · TypeScript · Tailwind 4 · Supabase (Postgres with row-level security, Auth, Storage, Realtime) · Anthropic (Ember) · Stripe · Resend · Vercel. The iPhone app is SwiftUI on the same backend. Full picture, with a diagram: **[docs/architecture.md](docs/architecture.md)**.
+**Stack:** Next.js 16 (App Router, partial prerendering) · React 19 · TypeScript · Tailwind 4 · Supabase (Postgres with row-level security, Auth, Storage, Realtime) · Anthropic (Torch) · Stripe · Resend · Vercel. The iPhone app is SwiftUI on the same backend. Full picture, with a diagram: **[docs/architecture.md](docs/architecture.md)**.
 
 **The one rule:** the database is the security boundary. Every request runs as the signed-in member, and row-level security, column grants and checked functions decide what's allowed.
 

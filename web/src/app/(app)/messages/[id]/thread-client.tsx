@@ -200,7 +200,7 @@ export function Composer({ cid, placeholder }: { cid: string; placeholder: strin
           maxLength={2000}
           placeholder={placeholder}
           style={{ outline: "none" }}
-          className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[15px] text-text placeholder:text-faint"
+          className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[0.9375rem] text-text placeholder:text-faint"
         />
         <button type="submit" disabled={!body.trim()} aria-label="Send" className="bg-accent-grad text-on-accent grid size-10 shrink-0 place-items-center rounded-full transition active:scale-90 disabled:opacity-40">
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}

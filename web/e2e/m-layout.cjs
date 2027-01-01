@@ -18,7 +18,7 @@ const VIEWPORTS = [
 ];
 const ben = process.env.BEN_ID || execSync("docker exec forge-e2e-db psql -U postgres -h localhost -d postgres -tAc \"select id from auth.users where email='ben@forge.test'\"").toString().trim();
 const SIGNED_OUT = [["landing", "/"], ["login", "/login"], ["signup", "/signup"]];
-const SIGNED_IN = [["home", "/feed"], ["project", "/projects/p1"], ["club", "/c/rkt"], ["profile", `/u/${ben}`], ["clubs", "/communities"],
+const SIGNED_IN = [["home", "/feed"], ["torch", "/copilot"], ["project", "/projects/p1"], ["club", "/c/rkt"], ["profile", `/u/${ben}`], ["clubs", "/communities"],
   ["projects", "/projects"], ["events", "/events"], ["messages", "/messages"], ["notifications", "/notifications"], ["settings", "/settings"], ["tools", "/settings/tools"]];
 // Bars that must stay one row, and how tall one row is at most (padding and the safe area included).
 const BARS = [['header > nav[aria-label="Main"]', 72, "the landing header"], ["header.glass.fixed.top-0", 72, "the app's top bar"], ['nav[aria-label="Main"].fixed', 96, "the app's tab bar"]];
@@ -111,7 +111,8 @@ async function check(page, vp, name) {
   const bar = me.getByRole("search", { name: "Ask Torch or search Brazework" });
   await step("Ask Torch bar: on a project page, / jumps to it and Enter asks Torch right there", async () => {
     await go(me, "/projects/p1");
-    await bar.getByPlaceholder("Ask Torch, or tell it what you did…").waitFor({ timeout: 15000 });
+    // Down a long page the box folds to a button (ask-bar.tsx), so the field may be tiny until / opens it.
+    await bar.locator("#forge-search").waitFor({ state: "attached", timeout: 15000 });
     await me.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
     await me.keyboard.press("/");
     if ((await me.evaluate(() => document.activeElement?.id)) !== "forge-search") throw new Error("/ didn't focus the bar");
@@ -119,7 +120,7 @@ async function check(page, vp, name) {
     await me.keyboard.press("Enter");
     // This stack has no Anthropic key: the answer area opens under the bar and says why, on the same page.
     const answer = me.getByRole("region", { name: "Torch's answer" });
-    await answer.getByText("Got the PID loop stable").waitFor({ timeout: 10000 });
+    await answer.getByLabel("You", { exact: true }).getByText("Got the PID loop stable").waitFor({ timeout: 10000 });
     await answer.getByRole("alert").filter({ hasText: /switched on|Copilot|Torch/ }).waitFor({ timeout: 10000 });
     await answer.getByRole("button", { name: "Close Torch's answer" }).click();
     await answer.waitFor({ state: "detached", timeout: 5000 });

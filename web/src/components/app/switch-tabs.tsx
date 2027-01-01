@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/forge";
 
 type Item = { id: string; label: string; count?: number; content: React.ReactNode };
@@ -17,12 +17,20 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
   const active = items.find((i) => i.id === hash)?.id ?? items[0].id;
   const current = items.find((i) => i.id === active)!;
 
+  // A plain #link is kept in step with Next by KeepHash (live-refresh.tsx), in the app layout.
+  // Arriving on a link to a tab that wasn't on the page yet (/profile#proof): the browser had nothing to
+  // jump to, so go there once it shows.
+  const root = useRef<HTMLDivElement>(null);
+  const ids = items.map((i) => i.id).join(",");
+  useEffect(() => {
+    if (ids.split(",").includes(location.hash.slice(1))) root.current?.scrollIntoView({ block: "start" });
+  }, [ids]);
+
   return (
-    <div className={className}>
-      {/* Underline tabs on a hairline (Linear), sticky so the switch stays at hand on a long record.
-          `trailing`: the section's one action (Add project), on the same line. */}
-      <div className="sticky top-[var(--m-top)] z-20 -mx-1 flex items-center gap-3 border-b border-line bg-bg/85 px-1 backdrop-blur md:top-0">
-        <div role="tablist" aria-label={name} className="no-scrollbar flex min-w-0 flex-1 gap-5 overflow-x-auto">
+    <div ref={root} className={cn("scroll-mt-24", className)}>
+      {/* Pills on the page itself: no strip behind them. `trailing`: the section's one action, on the same line. */}
+      <div className="flex items-center gap-3">
+        <div role="tablist" aria-label={name} className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-1 overflow-x-auto p-1">
           {items.map((i) => (
             <button
               key={i.id}
@@ -31,10 +39,10 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
               aria-selected={i.id === active}
               aria-controls={`panel-${i.id}`}
               onClick={() => { history.replaceState(null, "", `#${i.id}`); rerender((n) => n + 1); }}
-              className={cn("relative -mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 text-[14px] transition", i.id === active ? "border-text font-medium text-text" : "border-transparent text-muted hover:text-text")}
+              className={cn("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4.5 text-[0.9688rem] transition", i.id === active ? "bg-surface font-semibold text-text shadow-[var(--card)]" : "text-text-2 hover:text-text")}
             >
               {i.label}
-              {i.count !== undefined && <span className="rounded-md bg-raised px-1.5 text-[11px] leading-5 text-text-2 tabular-nums">{i.count}</span>}
+              {i.count !== undefined && <span className="text-[max(12px,0.8438rem)] font-normal text-muted tabular-nums">{i.count}</span>}
             </button>
           ))}
         </div>
@@ -50,7 +58,7 @@ export function SwitchTabs({ items, name, className, trailing }: { items: Item[]
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="mt-4"
+          className="mt-8"
         >
           {current.content}
         </motion.div>

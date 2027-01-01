@@ -33,7 +33,7 @@ struct Palette: Sendable {
     // Graphite is the web's default (globals.css :root, the December 2026 redesign, BRA-86): paper,
     // white surfaces with hairline borders, ink text; the forge's warmth lives only in the band.
     case false: .init(bg: .init(hex: 0xF7F7F5), surface: .white, surface2: .init(hex: 0xF1F1EE), raised: .init(hex: 0xEAEAE6), border: .init(hex: 0xE4E4DF), text: .init(hex: 0x0F1012), text2: .init(hex: 0x2A2B2F), muted: .init(hex: 0x55565C), faint: .init(hex: 0x66676D), accent: .init(hex: 0x0F1012), onAccent: .white, grad: [.init(hex: 0x2A2B2F), .init(hex: 0x0F1012)])
-    case true: .init(bg: .init(hex: 0x0B0C0E), surface: .init(hex: 0x131418), surface2: .init(hex: 0x16171B), raised: .init(hex: 0x1E1F24), border: .init(hex: 0x25262C), text: .init(hex: 0xEDEDEF), text2: .init(hex: 0xCBCCD1), muted: .init(hex: 0xA2A3AA), faint: .init(hex: 0x8F9098), accent: .init(hex: 0xF4F4F5), onAccent: .init(hex: 0x0B0C0E), grad: [.init(hex: 0xFFFFFF), .init(hex: 0xCBCCD1)], danger: .init(hex: 0xF87171))
+    case true: .init(bg: ForgeTone.ground, surface: .init(hex: 0x15100D), surface2: .init(hex: 0x1D1612), raised: .init(hex: 0x271E18), border: .init(hex: 0x2E241D), text: .init(hex: 0xEDEDEF), text2: .init(hex: 0xCBCCD1), muted: .init(hex: 0xA2A3AA), faint: .init(hex: 0x8F9098), accent: .init(hex: 0xF4F4F5), onAccent: .init(hex: 0x0B0C0E), grad: [.init(hex: 0xFFFFFF), .init(hex: 0xCBCCD1)], danger: .init(hex: 0xF87171))
     }
   }
 

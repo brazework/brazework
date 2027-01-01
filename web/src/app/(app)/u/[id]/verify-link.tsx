@@ -1,5 +1,6 @@
 "use client";
-import { ExternalLink, QrCode as QrIcon, X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/qr-code";
 import { fromLinkedin, linkedinAddUrl, linkedinShareUrl, verifyUrl } from "@/lib/verify-public";
@@ -7,19 +8,7 @@ import { fromLinkedin, linkedinAddUrl, linkedinShareUrl, verifyUrl } from "@/lib
 // Résumé verify link (supabase/verify-links.sql): the public page for one signed milestone and its QR
 // code, to put on a résumé, and the LinkedIn kit for it (BRA-10, lib/verify-public.ts). The page is public while the milestone and its project are; it says so if
 // the signature is ever revoked.
-export function VerifyLinkButton({ id, title, signedAt }: { id: string; title: string; signedAt?: string | null }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 font-medium text-text-2 hover:text-text">
-        <QrIcon className="size-3" /> LinkedIn &amp; verify link
-      </button>
-      {open && <VerifyLinkDialog id={id} title={title} signedAt={signedAt} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function VerifyLinkDialog({ id, title, signedAt, onClose }: { id: string; title: string; signedAt?: string | null; onClose: () => void }) {
+export function VerifyLinkDialog({ id, title, signedAt, onClose }: { id: string; title: string; signedAt?: string | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -54,6 +43,7 @@ function VerifyLinkDialog({ id, title, signedAt, onClose }: { id: string; title:
           <button type="button" onClick={downloadQr} className={btn}>Download QR</button>
           <a href={`/v/${encodeURIComponent(id)}`} target="_blank" rel="noopener noreferrer" className={btn}><ExternalLink className="size-4" />Open the page</a>
         </div>
+        <p className="text-sm leading-relaxed text-text-2">Make it stronger: <Link href="/work/receipts" className="font-medium underline underline-offset-4">answer three questions from Torch</Link> about this work, then pick the answers to show on the page.</p>
         <LinkedinKit id={id} title={title} signedAt={signedAt} />
       </div>
     </dialog>
@@ -70,21 +60,25 @@ function LinkedinKit({ id, title, signedAt }: { id: string; title: string; signe
   const site = typeof window === "undefined" ? "" : window.location.origin;
   const link = fromLinkedin(site, id);
   const row = "flex flex-col gap-2 rounded-xl border border-line p-3.5";
-  const small = "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-[13px] font-medium transition hover:border-line-strong hover:bg-hover";
+  const small = "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-[max(12px,0.8125rem)] font-medium transition hover:border-line-strong hover:bg-hover";
   return (
     <section aria-labelledby="li-kit-h" className="flex flex-col gap-2.5 border-t border-line pt-4">
       <div>
-        <h3 id="li-kit-h" className="text-[15px] font-semibold">Put it on LinkedIn</h3>
-        <p className="mt-0.5 text-[13px] leading-snug text-muted">Your profile says what you did. This link shows who saw it. Each one opens this page.</p>
+        <h3 id="li-kit-h" className="text-[0.9375rem] font-semibold">Put it on LinkedIn</h3>
+        <p className="mt-0.5 text-[max(12px,0.8125rem)] leading-snug text-muted">Your profile says what you did. This link shows who saw it. Each one opens this page.</p>
       </div>
       <div className={row}>
-        <p className="text-[13px]"><span className="font-medium">Licenses &amp; certifications</span><span className="text-muted">: filled in for you, issued by Brazework{signedAt ? ", dated when it was signed" : ""}, with Show credential linking here.</span></p>
-        <a href={linkedinAddUrl(site, id, title, { signedAt })} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent transition hover:opacity-90">Add to LinkedIn</a>
+        <p className="text-[max(12px,0.8125rem)]"><span className="font-medium">A post</span><span className="text-muted">: LinkedIn shows the photo, the result and who signed it, with this page one tap away.</span></p>
+        <a href={linkedinShareUrl(link)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent transition hover:opacity-90">Post it on LinkedIn</a>
       </div>
       <div className={row}>
-        <p className="text-[13px]"><span className="font-medium">Under the job, school or project</span><span className="text-muted">: shows the proof right where the work happened.</span></p>
+        <p className="text-[max(12px,0.8125rem)]"><span className="font-medium">Licenses &amp; certifications</span><span className="text-muted">: filled in for you, issued by Brazework{signedAt ? ", dated when it was signed" : ""}, with Show credential linking here.</span></p>
+        <a href={linkedinAddUrl(site, id, title, { signedAt })} target="_blank" rel="noopener noreferrer" className={small}>Add to LinkedIn</a>
+      </div>
+      <div className={row}>
+        <p className="text-[max(12px,0.8125rem)]"><span className="font-medium">Under the job, school or project</span><span className="text-muted">: shows the proof right where the work happened.</span></p>
         <button type="button" onClick={() => { navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => {}); }} className={small}>{copied ? "Link copied" : "Copy the link for LinkedIn"}</button>
-        <ol className="list-decimal space-y-0.5 pl-5 text-[12.5px] leading-snug text-muted">
+        <ol className="list-decimal space-y-0.5 pl-5 text-[max(12px,0.7812rem)] leading-snug text-muted">
           <li>On your LinkedIn profile, edit the job, school or project this belongs to.</li>
           <li>Choose Add media, then Add a link, and paste.</li>
           <li>Save. LinkedIn shows the result and who verified it.</li>

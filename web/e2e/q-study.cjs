@@ -40,6 +40,8 @@ const NAME = "CHEM 201 Study Group E2E";
   const josh = await as(b, "josh@forge.test");
   await step("it's on Ben's profile as proof, for anyone to see", async () => {
     await go(josh, `/u/${ben}`);
+    // The record opens on its brain; every signature, with who and what they checked, is under Signed.
+    await josh.locator("#proof > summary").click(); // the signed results fold (profile-parts.tsx), since the Portfolio has no tabs now
     await josh.getByText("Led the CHEM 201 study group").first().waitFor({ timeout: 15000 });
     await josh.getByText(/Confirmed by 1 member/).first().waitFor();
   }, josh);

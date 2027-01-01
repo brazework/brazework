@@ -15,7 +15,7 @@ export const PLUS_STUDENT_PRICE_ENV = "STRIPE_PRICE_PLUS_STUDENT";
 
 // orgId: the company paying (challenges, seats); userId: the member paying (Plus). priceEnv picks
 // another price for the same plan (Plus for students).
-export type CheckoutInput = { plan: Plan; orgId?: string; userId?: string; reference: string; email?: string; successUrl: string; cancelUrl: string; priceEnv?: string };
+export type CheckoutInput = { plan: Plan; orgId?: string; userId?: string; reference: string; email?: string; successUrl: string; cancelUrl: string; priceEnv?: string; customer?: string; /** Which copy of Brazework sold it. */ site?: string };
 export type CheckoutResult = { ok: true; url: string; ref: string } | { ok: false; reason: "off" | "error"; message: string };
 
 export interface BillingProvider {
@@ -25,6 +25,33 @@ export interface BillingProvider {
 }
 
 type Env = Record<string, string | undefined>;
+// A limited key (rk_) with only what this needs is the better one: Checkout Sessions, Customer portal and Subscriptions.
+const isKey = (k: string) => /^(sk|rk)_/.test(k);
+/** Real money. Plus is held to test mode until the founders say so: PLUS_LIVE_SALES=1. */
+const isLive = (k: string) => /^(sk|rk)_live_/.test(k);
+// Tests and a local run can point at a stand-in for Stripe. Never in production.
+const apiBase = (env: Env) => (env.NODE_ENV !== "production" && env.STRIPE_API_BASE) || "https://api.stripe.com";
+
+export type StripeAnswer = { ok: boolean; status: number; json: Record<string, unknown> };
+/** One call to Stripe, or null when it isn't set up. Never throws: a lost connection is `ok: false`. */
+export function stripeApi(env: Env = process.env, fetcher: typeof fetch = fetch) {
+  const key = env.STRIPE_SECRET_KEY ?? "";
+  if (!isKey(key)) return null;
+  return async (method: "GET" | "POST" | "DELETE", path: string, body?: URLSearchParams): Promise<StripeAnswer> => {
+    try {
+      const res = await fetcher(apiBase(env) + path, { method, body, signal: AbortSignal.timeout(12_000), headers: { Authorization: `Bearer ${key}`, ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) } });
+      return { ok: res.ok, status: res.status, json: (await res.json()) as Record<string, unknown> };
+    } catch { return { ok: false, status: 0, json: {} }; }
+  };
+}
+
+/** Stripe's own page for one member's plan: change the card, see every receipt, cancel. */
+export async function portalUrl(customer: string, returnUrl: string, env: Env = process.env, fetcher: typeof fetch = fetch): Promise<string | null> {
+  const api = stripeApi(env, fetcher);
+  if (!api || !customer) return null;
+  const r = await api("POST", "/v1/billing_portal/sessions", new URLSearchParams({ customer, return_url: returnUrl }));
+  return r.ok && typeof r.json.url === "string" ? r.json.url : null;
+}
 type Fetch = (url: string, init: RequestInit) => Promise<Pick<Response, "ok" | "json">>;
 
 export const billingOff: BillingProvider = {
@@ -40,10 +67,10 @@ export function stripeProvider(env: Env, fetcher: Fetch = fetch): BillingProvide
   const key = env.STRIPE_SECRET_KEY ?? "";
   return {
     name: "stripe",
-    enabled: key.startsWith("sk_"),
+    enabled: isKey(key),
     async checkout(input) {
       const price = (input.priceEnv && env[input.priceEnv]) || env[PLANS[input.plan].priceEnv] || "";
-      if (!key.startsWith("sk_") || !price) return billingOff.checkout(input);
+      if (!isKey(key) || !price) return billingOff.checkout(input);
       const sub = PLANS[input.plan].subscription;
       const body = new URLSearchParams({
         mode: sub ? "subscription" : "payment",
@@ -56,14 +83,16 @@ export function stripeProvider(env: Env, fetcher: Fetch = fetch): BillingProvide
         "metadata[user_id]": input.userId ?? "",
         "metadata[plan]": input.plan,
         "metadata[reference]": input.reference,
+        "metadata[site]": input.site ?? "",
       });
       // A subscription carries the same metadata, so its cancellation can find who it was for.
-      if (sub) for (const k of ["org_id", "user_id", "plan", "reference"] as const) body.set(`subscription_data[metadata][${k}]`, body.get(`metadata[${k}]`) ?? "");
+      if (sub) for (const k of ["org_id", "user_id", "plan", "reference", "site"] as const) body.set(`subscription_data[metadata][${k}]`, body.get(`metadata[${k}]`) ?? "");
       // An optional free trial on Plus, off unless a founder sets PLUS_TRIAL_DAYS (1 to 90).
       if (input.plan === "plus") { const d = plusTrialDays(env); if (d > 0) body.set("subscription_data[trial_period_days]", String(d)); }
-      if (input.email) body.set("customer_email", input.email);
+      // Someone who had Plus before keeps their receipts in one place.
+      if (input.customer) body.set("customer", input.customer); else if (input.email) body.set("customer_email", input.email);
       try {
-        const res = await fetcher("https://api.stripe.com/v1/checkout/sessions", {
+        const res = await fetcher(`${apiBase(env)}/v1/checkout/sessions`, {
           method: "POST",
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
           body,
@@ -89,9 +118,10 @@ export function plusTrialDays(env: Env = process.env): number {
   return Number.isInteger(n) && n >= 1 && n <= 90 ? n : 0;
 }
 
-/** Can Plus be bought right now? Stripe is on and Plus has a price. Until then it's a waitlist. */
+/** Can Plus be bought right now? Stripe is on, Plus has a price, and it's test mode or the founders opened live sales. Until
+ *  then it's a waitlist. */
 export function plusOnSale(env: Env = process.env): boolean {
-  return stripeProvider(env).enabled && Boolean(env[PLANS.plus.priceEnv]);
+  return stripeProvider(env).enabled && Boolean(env[PLANS.plus.priceEnv]) && (!isLive(env.STRIPE_SECRET_KEY ?? "") || env.PLUS_LIVE_SALES === "1");
 }
 
 // Plus by the year (lib/pricing.ts PLUS.everyoneYear and .studentYear): optional Stripe prices. Without

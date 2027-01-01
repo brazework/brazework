@@ -10,7 +10,7 @@ export type ProofSource = {
   /** What the link is, in a few words: "Figma design", "Pull request #42". */
   label: string;
   /** The kind of proof, for grouping and icons. */
-  kind: "code" | "design" | "cad" | "doc" | "data" | "video" | "image" | "site" | "paper" | "task" | "link";
+  kind: "code" | "design" | "cad" | "doc" | "data" | "video" | "image" | "site" | "paper" | "task" | "ai" | "link";
 };
 
 type Rule = { host: RegExp; tool: string; kind: ProofSource["kind"]; label: (u: URL) => string };
@@ -35,6 +35,12 @@ const RULES: Rule[] = [
   { host: /^(kaggle\.com)$/, tool: "Kaggle", kind: "data", label: (u) => (/\/code\//.test(path(u)) ? "Kaggle notebook" : /\/competitions\//.test(path(u)) ? "Kaggle competition" : "Kaggle") },
   { host: /^huggingface\.co$/, tool: "Hugging Face", kind: "data", label: (u) => (/^\/spaces\//.test(path(u)) ? "Hugging Face demo" : /^\/datasets\//.test(path(u)) ? "Hugging Face dataset" : "Hugging Face model") },
   { host: /^wandb\.ai$/, tool: "Weights & Biases", kind: "data", label: () => "Training run" },
+  // Made with AI: a chat, or the page or app that came out of it
+  { host: /^(claude\.ai|claude\.site)$/, tool: "Claude", kind: "ai", label: (u) => (/artifact/.test(u.href) || /claude\.site/.test(u.host) ? "Claude artifact" : "Claude chat") },
+  { host: /^(chatgpt\.com|chat\.openai\.com)$/, tool: "ChatGPT", kind: "ai", label: (u) => (/^\/canvas\//.test(path(u)) ? "ChatGPT canvas" : "ChatGPT chat") },
+  { host: /^(gemini\.google\.com|g\.co|aistudio\.google\.com)$/, tool: "Gemini", kind: "ai", label: () => "Gemini chat" },
+  { host: /^(perplexity\.ai)$/, tool: "Perplexity", kind: "ai", label: () => "Perplexity page" },
+  { host: /^(v0\.dev|v0\.app|.*\.v0\.app|lovable\.dev|.*\.lovable\.app|bolt\.new|.*\.bolt\.host)$/, tool: "AI app builder", kind: "ai", label: () => "App made with AI" },
   // Design
   { host: /^figma\.com$/, tool: "Figma", kind: "design", label: (u) => (/^\/proto\//.test(path(u)) ? "Figma prototype" : /^\/board\//.test(path(u)) ? "FigJam board" : "Figma design") },
   { host: /^(behance\.net)$/, tool: "Behance", kind: "design", label: () => "Behance project" },

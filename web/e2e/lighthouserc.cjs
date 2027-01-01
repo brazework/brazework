@@ -1,14 +1,14 @@
 // Lighthouse CI: speed, accessibility and best-practice budgets on the pages members use most.
 // Runs against the local production build (e2e/serve.sh), never production.
 //   LH_PAGES=public  landing, sign-up, log-in, privacy
-//   LH_PAGES=app     feed, a club, projects, network, logged in (session from e2e/session-cookie.cjs)
+//   LH_PAGES=app     Home, What's new, Torch, a club, projects, network, logged in (session from e2e/session-cookie.cjs)
 const fs = require("fs");
 const BASE = "http://localhost:3200";
 const app = process.env.LH_PAGES === "app";
 let cookie = "";
 if (app) cookie = fs.readFileSync(`${__dirname}/.results/lh-cookie.txt`, "utf8").trim();
 
-const pages = app ? ["/feed", "/c/rkt", "/projects", "/network"] : ["/", "/signup", "/login", "/privacy"];
+const pages = app ? ["/feed", "/copilot", "/c/rkt", "/projects", "/network"] : ["/", "/signup", "/login", "/privacy"];
 
 module.exports = {
   ci: {

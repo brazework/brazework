@@ -17,6 +17,7 @@ struct MessagesView: View {
           let requests = (store.items ?? []).filter(\.isRequestToMe)
           let direct = (store.items ?? []).filter { !$0.isRequestToMe }
           InboxHero(unread: (store.items ?? []).filter(\.unread).count + chats.filter(\.unread).count, requests: requests.count, chats: chats.count, people: direct.count)
+            .environment(\.placeParts, .opportunities)
           if store.items == nil { ProgressView().padding(.top, 30) }
           else if store.items?.isEmpty == true && chats.isEmpty { EmptyState(icon: "bubble.left.and.bubble.right", title: "No messages yet", message: "Message someone from their profile. People you don't know land in Requests.") }
           if !requests.isEmpty { card("Requests", requests.map { AnyView(row($0)) }) }
@@ -25,8 +26,8 @@ struct MessagesView: View {
         }
         .padding(.horizontal, 16).padding(.bottom, 24)
       }
-      .contentMargins(.top, 8, for: .scrollContent)
       .background(p.bg)
+      .placeRoot()
       .toolbarVisibility(.hidden, for: .navigationBar)
       .navigationTitle("Inbox")
       .navigationDestination(for: InboxItem.self) { ThreadView(item: $0) }
@@ -122,7 +123,7 @@ private struct InboxHero: View {
   let unread: Int, requests: Int, chats: Int, people: Int
   @Environment(\.palette) private var p
   var body: some View {
-    ForgeHero(eyebrow: "Messages and requests", title: "Inbox") { EmptyView() } content: {
+    ForgeHero(eyebrow: "Messages and requests", title: "Chats") { EmptyView() } content: {
       VStack(alignment: .leading, spacing: 6) {
         Text("Unread").font(.footnote).foregroundStyle(p.muted)
         BalanceNumber(value: unread, tone: unread > 0 ? p.text : p.faint)

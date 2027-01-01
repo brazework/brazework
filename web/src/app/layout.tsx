@@ -1,3 +1,4 @@
+import { LINE } from "@/lib/product";
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
@@ -12,15 +13,15 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
-  title: { default: "Brazework: build it, prove it, own it", template: "%s · Brazework" },
+  title: { default: "Brazework: send proof they can check", template: "%s · Brazework" },
   description:
-    "Brazework is a record of the work you've really done, each piece signed by the person who saw it: your professor, your club or your coworker. Free for students and professionals; schools use it to show off their students' work.",
+    `${LINE} Free to start.`,
   applicationName: "Brazework",
   // Installed from Safari's Share menu: full screen; the status bar takes the theme-color (ThemeChrome).
   appleWebApp: { capable: true, title: "Brazework", statusBarStyle: "default" },
   openGraph: {
-    title: "Brazework: build it, prove it, own it",
-    description: "A record of the work you've really done, each piece signed by the person who saw it: your professor, your club or your coworker. Free for students and professionals; schools use it to show off their students' work.",
+    title: "Brazework: send proof they can check",
+    description: LINE,
     type: "website",
   },
 };

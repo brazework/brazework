@@ -23,7 +23,7 @@ flowchart LR
     RT["Realtime"]
   end
   subgraph Outside["Other services"]
-    ANT["Anthropic (Ember)"]
+    ANT["Anthropic (Torch)"]
     STR["Stripe Checkout"]
     RES["Resend (email)"]
     RSS["STEM news feeds"]
@@ -48,7 +48,7 @@ flowchart LR
 | **Styling and motion** | Tailwind CSS 4, `motion`, `lucide-react` icons | Design tokens on `:root` with six themes; light and dark |
 | **Validation** | `zod` | Every server action parses its input before touching the database |
 | **Database and auth** | Supabase: Postgres 17, Auth (GoTrue), PostgREST, Storage, Realtime | One service for accounts, data, files and live updates; RLS lets the database enforce the rules |
-| **AI (Ember)** | Anthropic API (`@anthropic-ai/sdk`, model `COPILOT_MODEL`, default `claude-sonnet-5-5`) | Tool use with *approve-first* cards: Ember proposes, a member confirms |
+| **AI (Torch)** | Anthropic API (`@anthropic-ai/sdk`, model `COPILOT_MODEL`, default `claude-sonnet-5-5`) | Tool use with *approve-first* cards: Torch proposes, a member confirms |
 | **Payments** | Stripe Checkout over its REST API, with a signed webhook | Off until keyed; challenge sponsorships fall back to free "pilot" requests |
 | **Email** | Resend | The weekly digest (dry run until keyed); sign-up emails go through Supabase Auth's SMTP |
 | **Hosting** | Vercel | Builds `web/` on every push to `main` |
@@ -62,7 +62,7 @@ web/src/app/            Routes (App Router)
   (app)/                Signed-in app: feed, c/[id] clubs, projects, messages, events, network,
                         talent (Find builders), challenges, admin, settings, u/[id] profiles…
   (auth)/               Log in, sign up, reset
-  api/                  Route handlers: copilot (Ember), mcp (AI tools), export (your data),
+  api/                  Route handlers: copilot (Torch), mcp (AI tools), export (your data),
                         billing/webhook (Stripe), cron/digest (weekly email)
   onboarding/ request-school/ r/[token]/ privacy/   Public and onboarding pages
 web/src/lib/            Server logic: one file per domain (posts.ts, milestones.ts, challenges.ts,
@@ -159,4 +159,4 @@ On demand: `npm run load` (k6: 200 members browsing at once plus a sign-up burst
 - **Push to main, CI as the gate** while there are two founders. The switch to pull requests and branch protection is a checklist in CONTRIBUTING.md (Linear FIX-4).
 - **No nonce-based CSP:** nonces would force every page to render per request and disable partial prerendering. The no-nonce policy blocks other sites' scripts and frames; hash-based SRI is the next step (FIX-46).
 - **Additive migrations only.** A step never drops what the live app uses, so a deploy and a migration can land in either order.
-- **Ember is approve-first:** it can read and propose, never write or verify without a member's tap (tested in `web/tests/ember-approve-first.test.ts`).
+- **Torch is approve-first:** it can read and propose, never write or verify without a member's tap (tested in `web/tests/ember-approve-first.test.ts`).

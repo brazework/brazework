@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { cancelNow } from "@/lib/subscription-sync";
 import { z } from "zod";
 import { ALL_TOPICS, EMAIL_RE, FIELDS, friendlyError } from "@/lib/forge";
 import { env } from "@/lib/env";
@@ -93,29 +94,6 @@ export async function unblockPerson(otherId: string): Promise<SettingsState> {
   return { ok: true, message: "Unblocked." };
 }
 
-export async function changeSchoolEmail(_: SettingsState, form: FormData): Promise<SettingsState> {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!EMAIL_RE.test(email) || email.length > 254) return { ok: false, message: "Enter your school email address." };
-  const { supabase, user } = await getViewer();
-  if (!user) return { ok: false, message: "Log in again." };
-  if (user.email?.toLowerCase() === email) return { ok: false, message: "This is already your sign-in email." };
-
-  const { data: school, error: checkError } = await supabase.rpc("is_school_email", { p_email: email });
-  if (checkError) return { ok: false, message: "Couldn’t check that school email. Try again." };
-  if (school !== true) return { ok: false, message: "We don’t recognize this school email. You can request your school below." };
-
-  const redirectTo = new URL("/auth/callback", env.siteUrl);
-  redirectTo.searchParams.set("flow", "email-change");
-  redirectTo.searchParams.set("next", "/settings#school-email");
-  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: redirectTo.toString() });
-  if (error) {
-    return { ok: false, message: error.code === "email_exists" || error.code === "user_already_exists"
-      ? "That email is already on a Brazework account. Contact support for help keeping your records together."
-      : friendlyError(error) };
-  }
-  return { ok: true, message: "Check your school inbox and your current inbox. Follow the confirmation links to finish switching." };
-}
-
 // Graduating (lib/graduate-email.ts): your sign-in moves from your school email to a personal one once
 // you follow the links sent to both. Your account, and everything on it, stays the same. Ticking
 // "switch to Working" changes the account type now, so Home and your profile read as a graduate's.
@@ -171,8 +149,15 @@ export async function deleteAccount(confirm: string): Promise<SettingsState> {
   // projects you own, and teammates' uploads in them, are deleted with the account.
   const admin = createAdminClient();
   const gathered = admin ? await gatherAccountFiles(admin, user.id) : null;
+  const { data: plan } = await supabase.from("member_plans").select("provider_ref, status").eq("user_id", user.id).maybeSingle();
   const { error } = await supabase.rpc("delete_my_account", { p_confirm: confirm });
   if (error) return { ok: false, message: error.code === "P0001" ? error.message : friendlyError(error) };
+  // Nobody keeps paying for an account that's gone. If Stripe can't be reached now, the next event about it ends it (lib/subscription-sync.ts).
+  const sub = plan as { provider_ref: string; status: string } | null;
+  if (sub && sub.status !== "canceled" && !(await cancelNow(sub.provider_ref))) {
+    console.error(`deleteAccount: a subscription is still running after the account was deleted (${sub.provider_ref})`);
+    await admin?.from("admin_queue").insert({ kind: "sales", subject_id: sub.provider_ref, detail: `An account was deleted but its Plus subscription couldn't be ended. End ${sub.provider_ref} in Stripe today.` });
+  }
   if (!admin || !gathered) console.error(`deleteAccount ${user.id}: no service key, so the account's files were left in Storage`);
   else {
     const failed = await removeAccountFiles(admin, gathered.files);

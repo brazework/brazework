@@ -10,25 +10,23 @@ import { cn } from "@/lib/forge";
 // The landing page's bar and its chapter rail (redesign 2026-12). Every section stands on one
 // ground (2026-12-29), so the bar keeps the theme's colours all the way down, and a line fills under it as you read. The rail on wide screens marks each chapter of the page; the one you're in is lit.
 const LINKS = [
-  { href: "#build", label: "The work" },
-  { href: "#how", label: "How it works" },
+  { href: "#record", label: "How it works" },
   { href: "#torch", label: "Torch" },
   { href: "/companies", label: "For companies" },
-  { href: "/schools", label: "For schools" },
+  { href: "#pilot", label: "For schools" },
   { href: "/pricing", label: "Pricing" },
 ];
 
 export const CHAPTERS = [
   { id: "top", label: "Start" },
-  { id: "build", label: "Build it" }, { id: "how", label: "Prove it" }, { id: "work", label: "Own it" },
   { id: "reply", label: "Send it" },
-  { id: "what", label: "Try it" },
-  { id: "kinds", label: "Any work" },
-  { id: "torch", label: "Torch" },
   { id: "compare", label: "Who saw it" },
+  { id: "torch", label: "Torch" },
+  { id: "kinds", label: "Any work" },
+  { id: "agents", label: "Agents" },
   { id: "for", label: "Who it's for" },
   { id: "faq", label: "Questions" },
-  { id: "start", label: "Begin" },
+  { id: "finale", label: "Begin" },
 ];
 
 function useReading() {
@@ -95,7 +93,7 @@ export function HomeNav({ home = true }: { home?: boolean }) {
           </div>
           {open && (
             <ul id="bw-menu" className="bw-menu w-full pt-2 pb-1 min-[840px]:hidden">
-              {[...links, { href: "/for/students", label: "For students" }, { href: "/for/professionals", label: "For professionals" }, { href: "/for/clubs", label: "For clubs" }, { href: "/login", label: "Log in" }].map((l) => (
+              {[...links, { href: "/login", label: "Log in" }].map((l) => (
                 <li key={l.href}><a href={l.href} onClick={() => setOpen(false)} className="bw-bar-link block rounded-xl px-2 py-3 text-[1rem]">{l.label}</a></li>
               ))}
               <li className="flex items-center justify-between px-2 py-2 text-[1rem]">Theme <ThemeToggle /></li>

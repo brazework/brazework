@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyState, Panel, Skeleton } from "@/components/app/page-ui";
-import { HeroBalance, PageHero, heroInk, heroPill } from "@/components/app/page-hero";
+import { heroInk, heroPill } from "@/components/app/page-hero";
 import { Avatar } from "@/components/ui";
 import { dbFeatures } from "@/lib/db-features";
 import { currentTerm } from "@/lib/study";
@@ -15,13 +15,16 @@ import { CommunityCard, CommunityGrid, type Pulse } from "./community-grid";
 import { Carousel } from "@/components/app/carousel";
 import { CreateCommunity } from "./create-form";
 import { StartChapterCard } from "@/components/app/start-chapter";
+import { mediaUrl, type MediaItem } from "@/lib/media";
 import { photosOf } from "@/lib/photos";
+import { looksOf } from "../feed/look";
+import "./groups.css";
 
-export const metadata: Metadata = { title: "Communities" };
+export const metadata: Metadata = { title: "Clubs" };
 
 export default function CommunitiesPage({ searchParams }: PageProps<"/communities">) {
   return (
-    <div className="mx-auto max-w-3xl xl:max-w-4xl">
+    <div className="gp">
       <Suspense fallback={<><Skeleton className="mb-12 h-72 rounded-3xl" /><div className="flex flex-col gap-3">{[0, 1].map((i) => <Skeleton key={i} className="h-56 rounded-2xl" />)}</div></>}>
         <Communities searchParams={searchParams} />
       </Suspense>
@@ -63,20 +66,25 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
   for (const m of (memberRows.data ?? []) as { community_id: string; uid: string; first_name: string; last_name: string }[]) {
     const p = at(m.community_id);
     p.ids.push(m.uid);
-    if (p.faces.length < 5) p.faces.push({ uid: m.uid, first: m.first_name, last: m.last_name });
+    if (p.faces.length < 7) p.faces.push({ uid: m.uid, first: m.first_name, last: m.last_name });
   }
   for (const r of (weekRows.data ?? []) as { community_id: string }[]) at(r.community_id).week++;
   const facePics = await photosOf(supabase, Object.values(pulse).flatMap((p) => p.faces.map((f) => f.uid)));
   for (const p of Object.values(pulse)) p.faces = p.faces.map((f) => ({ ...f, avatar: facePics[f.uid] ?? null }));
 
+  // What each club has been making: the newest photo posted there, or of work it signed.
+  const clubIds = pulseIds.slice(0, 40);
+  const [shots, signed] = clubIds.length ? await Promise.all([
+    supabase.from("posts").select("community_id, media").in("community_id", clubIds).eq("status", "visible").neq("media", "[]").order("created_at", { ascending: false }).limit(200),
+    supabase.from("milestones").select("community_id, project_id").in("community_id", clubIds).eq("status", "verified").eq("private", false).order("reviewed_at", { ascending: false }).limit(120),
+  ]) : [{ data: [] }, { data: [] }];
+  for (const s of (shots.data ?? []) as { community_id: string; media: MediaItem[] | null }[]) { const m = (s.media ?? []).find((x) => x.type === "image"); if (m) at(s.community_id).pic ??= mediaUrl(m.path); }
+  const theirs = (signed.data ?? []) as { community_id: string; project_id: string }[], looks = await looksOf(supabase, theirs.map((s) => s.project_id));
+  for (const s of theirs) if (looks[s.project_id]?.kind === "image") at(s.community_id).pic ??= looks[s.project_id].src;
+
   // Your clubs also show what's next on their calendar, and (where you're an officer) how many
   // results are waiting for a signature. Row-level security shows pending milestones to officers only.
   const f = await dbFeatures();
-  // Clubs a university has verified as its own show it on their card (school-links.sql, FIX-237).
-  if (f.schoolLinks && pulseIds.length) {
-    const links = await supabase.from("club_school_links").select("community_id, school_name").in("community_id", pulseIds).eq("status", "verified").limit(500);
-    for (const l of (links.data ?? []) as { community_id: string; school_name: string }[]) at(l.community_id).school = l.school_name;
-  }
   const now = requestTime();
   const mineIds = joined.map((j) => j.c.id), officerIds = joined.filter((j) => rank(j.role) >= 3).map((j) => j.c.id);
   const [evRows, msRows] = await Promise.all([
@@ -103,39 +111,36 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
   return (
     <>
       {sp.deleted === "1" && <p role="status" className="mb-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ok">Club deleted.</p>}
-      {/* One row of tabs is enough (the place tabs above: Clubs, Events, Challenges). Finding and
-          starting a club are two buttons here, and each of those views has a way back. */}
-      {/* Clubs redesign (2026-11-30): the place bar above (Clubs · Your school · Events) says where you
-          are, so the page's own title is small and its two actions sit beside it. */}
-      {/* BRA-84: the page opens like Home and Projects: its name in the forge and, under the seam,
-          your clubs as a balance (how many, what's on this week, what waits on you) with the two
-          things you do here. Finding and starting a club each have a way back. */}
-      <div data-tour="clubs">
-        <PageHero className="mb-12" eyebrow={profile.field || "Clubs"} title={tab === "discover" ? "Find a club" : tab === "create" ? "Start a club" : "Your clubs"}
-          sub={tab === "mine" ? "Your chapter, team or lab: what's happening, what's next, and what waits on you." : tab === "discover" ? "Clubs in your field first, then the biggest." : "For the chapter, team or lab that isn't here yet."}>
-          {tab === "mine" ? (
-            <HeroBalance ariaLabel="Your clubs this week" label={joined.length === 1 ? "Club you're in" : "Clubs you're in"} value={joined.length}
-              beside={faces.length > 0 && <span aria-hidden="true" className="mb-1.5 flex -space-x-2">{faces.map((m) => <Avatar key={m.uid} first={m.first} last={m.last} src={m.avatar} size={30} className="ring-2 ring-surface" />)}</span>}
-              stats={[
-                { value: weekPosts || "No", label: `post${weekPosts === 1 ? "" : "s"} this week` },
-                { value: upcoming || "No", label: `event${upcoming === 1 ? "" : "s"} coming up` },
-                ...(toSign ? [{ value: toSign, label: "waiting for your signature", tone: "wait" as const }] : []),
-              ]}
-              actions={<>
-                <Link href="/communities?tab=create" className={heroInk}><Plus className="size-4" /> Start a club</Link>
-                <Link href="/communities?tab=discover" className={heroPill}><Search className="size-4" /> Find a club</Link>
-              </>} />
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
+      {/* The people come first here (2026-12-30): they saw the work, so they're who can sign it. Finding and starting a
+          group are two buttons, and each of those views has a way back. */}
+      <header className="gp-top" data-tour="clubs">
+        <div>
+          <h1>{tab === "discover" ? "Find a club" : tab === "create" ? "Start a club" : "Your groups"}</h1>
+          <p>{tab === "mine" ? "The people here saw your work, so they're who can sign it." : tab === "discover" ? "Clubs in your field first, then the biggest." : "For the chapter, team or lab that isn't here yet."}</p>
+          <div className="gp-act">
+            {tab === "mine" ? <>
+              <Link href="/communities?tab=create" className={heroInk}><Plus className="size-4" /> Start a club</Link>
+              <Link href="/communities?tab=discover" className={heroPill}><Search className="size-4" /> Find a club</Link>
+            </> : <>
               {/* Someone in no club yet: "Your clubs" would open an empty list, so Find offers starting one instead. */}
               {joined.length > 0 ? <Link href="/communities?tab=mine" className={heroPill}><ArrowLeft className="size-4" /> Your clubs</Link>
                 : tab === "create" && <Link href="/communities?tab=discover" className={heroPill}><ArrowLeft className="size-4" /> Find a club</Link>}
               {tab === "discover" && <Link href="/communities?tab=create" className={heroInk}><Plus className="size-4" /> Start a club</Link>}
-              {tab === "discover" && <span className="text-[13px] text-muted">{discover.length} club{discover.length === 1 ? "" : "s"} to join</span>}
-            </div>
-          )}
-        </PageHero>
-      </div>
+              {tab === "discover" && <span className="text-[max(13px,0.875rem)] text-muted">{discover.length} club{discover.length === 1 ? "" : "s"} to join</span>}
+            </>}
+          </div>
+        </div>
+        {tab === "mine" && (
+          <div className="gp-crowd">
+            {faces.length > 0 && <span aria-hidden="true">{faces.map((m) => <Avatar key={m.uid} first={m.first} last={m.last} src={m.avatar} size={52} />)}</span>}
+            <dl aria-label="Your clubs this week">
+              <div><dt className="sr-only">Posts</dt><dd>{weekPosts || "No"} post{weekPosts === 1 ? "" : "s"} this week</dd></div>
+              {upcoming > 0 && <div><dt className="sr-only">Events</dt><dd>{upcoming} event{upcoming === 1 ? "" : "s"} coming up</dd></div>}
+              {toSign > 0 && <div data-wait><dt className="sr-only">Signatures</dt><dd>{toSign} waiting for your signature</dd></div>}
+            </dl>
+          </div>
+        )}
+      </header>
       <div>
         {tab === "mine" && (
           <CommunityGrid
@@ -145,7 +150,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
         )}
         {/* A study group is a smaller kind of club: a quiet line, not a third button up top. */}
         {tab === "mine" && f.studyGroups && joined.length > 0 && (
-          <p className="mt-4 flex items-center gap-2 text-[13px] text-muted"><BookOpen className="size-4 shrink-0" /> Studying for a course? <Link href="/communities?tab=create&type=study" className="font-medium text-text underline-offset-4 hover:underline">Start a study group</Link></p>
+          <p className="mt-4 flex items-center gap-2 text-[max(12px,0.8125rem)] text-muted"><BookOpen className="size-4 shrink-0" /> Studying for a course? <Link href="/communities?tab=create&type=study" className="font-medium text-text underline-offset-4 hover:underline">Start a study group</Link></p>
         )}
         {/* Clubs you might join come after your own, not before them. */}
         {tab === "mine" && discover.length > 0 && (
@@ -162,7 +167,7 @@ async function Communities({ searchParams }: { searchParams: PageProps<"/communi
           />
         )}
         {tab === "create" && <Suspense fallback={null}><StartChapterCard className="mb-4" /></Suspense>}
-        {tab === "create" && <Panel className="rounded-xl p-5 sm:p-6"><CreateCommunity school={f.schoolLinks && f.schoolLinkEmail && sp.type !== "study"} email={user.email ?? ""} key={sp.type === "study" ? "study" : "club"} interests={profile.interests ?? []} field={profile.field} term={f.studyGroups ? currentTerm(now) : null} startType={sp.type === "study" ? "study" : "field"} /></Panel>}
+        {tab === "create" && <Panel className="rounded-xl p-5 sm:p-6"><CreateCommunity key={sp.type === "study" ? "study" : "club"} interests={profile.interests ?? []} field={profile.field} term={f.studyGroups ? currentTerm(now) : null} startType={sp.type === "study" ? "study" : "field"} /></Panel>}
       </div>
     </>
   );

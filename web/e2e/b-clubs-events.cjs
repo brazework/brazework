@@ -8,7 +8,8 @@ const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
     await go(cara, "/communities?tab=create");
     await cara.fill('input[name="name"]', name);
     await cara.fill('textarea[name="about"], input[name="about"]', "Problem sets, lab builds and talks for physics majors.");
-    await cara.locator('button[type="submit"]').click();
+    // The form's own button: Torch's box at the foot of the page has a send button too.
+    await cara.locator('form:has(input[name="name"]) button[type="submit"]').click();
     await cara.waitForURL(/\/c\/[^/?]+/, { timeout: 20000 });
     clubUrl = new URL(cara.url()).pathname.split("?")[0];
     await cara.getByRole("heading", { name }).waitFor();
@@ -73,7 +74,7 @@ const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
     await cara.getByRole("button", { name: "Publish event" }).click();
     await cara.getByText(eventTitle).first().waitFor({ timeout: 20000 });
   }, cara);
-  await step("Cara imports two events from a calendar file (.ics) and both count in Clubs", async () => {
+  await step("Cara imports two events from a calendar file (.ics) and both count in Groups", async () => {
     const upcoming = cara.locator('dl[aria-label="Your clubs this week"]').getByText(/^\d+ events? coming up$/);
     await go(cara, "/communities");
     const before = Number.parseInt(await upcoming.innerText(), 10);

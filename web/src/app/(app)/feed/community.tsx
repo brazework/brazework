@@ -12,7 +12,8 @@ import { avatarSrc } from "@/lib/media";
 import { photosOf } from "@/lib/photos";
 import { getViewer } from "@/lib/supabase/server";
 import { FeedHeader, TABS, type TabId } from "./header";
-import { SectionHead } from "./section-head";
+import { looksOf } from "./look";
+import { takesOf } from "./takes";
 import type { ReplyPreview } from "./post-card";
 import type { Proof } from "./proof-card";
 import { FeedList, NewPosts, type FeedPage as FirstPage, type FeedParams, type ProofItem } from "./feed-list";
@@ -26,20 +27,21 @@ const KINDS = [
   { id: "video", label: "Videos" },
   // Only work someone signed: verified milestones, no posts (in every tab, Latest included).
   { id: "signed", label: "Signed work" },
+  { id: "saved", label: "Saved by you" },
 ] as const;
 const SORTS = [
   { id: "best", label: "Best" },
   { id: "new", label: "Newest" },
   { id: "old", label: "Oldest" },
 ] as const;
+const NONE: Record<number, React.ReactNode> = {};
 type Sort = (typeof SORTS)[number]["id"];
 type Kind = (typeof KINDS)[number]["id"];
 type Item = { type: "post"; post: Post; reason: string; at: number; score: number } | { type: "proof"; proof: Proof; reason: string; at: number; score: number };
 
-// The community feed (back on Home, below the desk, 2026-11-30): what your clubs and the people you
-// follow are building, with For you, Latest, Following and Clubs tabs and one Filter menu. It was
-// the whole of Home before BRA-13; the founders brought it back under what's yours.
-export async function CommunityFeed({ sp }: { sp: Record<string, string | string[] | undefined> }) {
+// The feed: what the people you follow, your clubs and everyone else are building, what someone signed, and who's asking
+// for work like it. For you, Latest, Following and Clubs, and one Filter menu.
+export async function CommunityFeed({ sp, slots = {}, alone }: { sp: Record<string, string | string[] | undefined>; /** What sits at a set place among the posts (openings, the place for your first post). */ slots?: Record<number, React.ReactNode>; /** Shown when there is nothing at all yet. */ alone?: React.ReactNode }) {
   const asked: TabId | undefined = TABS.find((t) => t.id === sp.tab)?.id;
   const tag = typeof sp.tag === "string" ? sp.tag : "";
   const kind: Kind = KINDS.find((k) => k.id === sp.kind)?.id ?? "";
@@ -64,14 +66,10 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   const rows = (r: { data: unknown }) => (r.data ?? []) as Post[];
 
   // Who and what you're connected to: your clubs, and the people you follow or are connected with.
-  // (Who you follow is only needed here for the Following tab's proof, or the older path below:
-  // feed_page() works out the rest in the database.)
-  const needPeople = !pagesOn || asked === "following";
-  const none = Promise.resolve({ data: [] as never[] });
   const [joined, fg, conn, chapterRow] = await Promise.all([
     supabase.from("community_members").select("community_id").eq("uid", user.id).limit(200),
-    needPeople ? supabase.from("follows").select("target").eq("follower", user.id).limit(500) : none,
-    needPeople ? supabase.from("connections").select("users").contains("users", [user.id]).eq("status", "accepted").limit(500) : none,
+    supabase.from("follows").select("target").eq("follower", user.id).limit(500),
+    supabase.from("connections").select("users").contains("users", [user.id]).eq("status", "accepted").limit(500),
     // Your chapter (supabase/chapters.sql): the one you joined most recently.
     chaptersOn ? supabase.from("community_members").select("joined_at, communities!inner(id, name, network_id)").eq("uid", user.id).not("communities.network_id", "is", null).order("joined_at", { ascending: false }).limit(1) : Promise.resolve({ data: [] }),
   ]);
@@ -90,10 +88,10 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   // Proof: club-verified milestones (supabase/milestones.sql), in every tab but Latest. Milestones
   // on private projects stay out of the feed (the owner chose not to broadcast that project).
   // Fetched alongside the posts, not after them.
-  type M = { id: string; title: string; detail: string; reviewed_at: string | null; community_id: string | null; community_name: string; reviewer_name: string; vouched_by?: string; owner_id: string; project: { id: string; title: string; private: boolean } | null; owner: { id: string; first_name: string; last_name: string; avatar_path?: string | null } | null };
+  type M = { id: string; title: string; detail: string; reviewed_at: string | null; community_id: string | null; community_name: string; reviewer_name: string; reviewer_id?: string | null; vouched_by?: string; owner_id: string; project: { id: string; title: string; private: boolean } | null; owner: { id: string; first_name: string; last_name: string; headline?: string | null; avatar_path?: string | null } | null };
   const proofP: Promise<M[]> = (async () => {
     if (!proofOn || tag || (kind !== "signed" && ((kind !== "" && kind !== "result") || tab === "latest"))) return [];
-    let q = supabase.from("milestones").select(`id, title, detail, reviewed_at, community_id, community_name, reviewer_name${vouchesOn ? ", vouched_by" : ""}, owner_id, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name${mediaEnabled ? ", avatar_path" : ""})`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(kind === "signed" ? 40 : 12);
+    let q = supabase.from("milestones").select(`id, title, detail, reviewed_at, community_id, community_name, reviewer_name, reviewer_id${vouchesOn ? ", vouched_by" : ""}, owner_id, project:projects(id, title, private), owner:profiles!milestones_owner_id_fkey(id, first_name, last_name, headline${mediaEnabled ? ", avatar_path" : ""})`).eq("status", "verified").order("reviewed_at", { ascending: false }).limit(kind === "signed" ? 40 : 12);
     if (tab === "communities") q = cids.length ? q.in("community_id", cids) : q.eq("community_id", "none");
     if (tab === "chapter") q = q.eq("community_id", chapter?.id ?? "none");
     if (tab === "following") q = people.length ? q.in("owner_id", people.slice(0, 300)) : q.eq("owner_id", user.id);
@@ -118,6 +116,11 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     emptyBody = cids.length ? "Open one and start a conversation." : "Join clubs and their latest posts and verified work show up here.";
     emptyAction = <Link href="/communities" className="text-sm underline underline-offset-4">Discover clubs</Link>;
   }
+  if (kind === "saved") {
+    emptyTitle = "Nothing saved yet";
+    emptyBody = "Tap the bookmark on a post to keep it here. Only you see this.";
+    emptyAction = null;
+  }
   if (kind === "signed") {
     emptyTitle = "No signed work here yet";
     emptyBody = "When a professor, club officer or coworker signs someone's work, it shows here with who signed it.";
@@ -127,17 +130,23 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
   // Club-verified proof, woven into the posts (For you by score; the other tabs by time).
   const mineClubs = new Set(cids);
   const proofs: ProofItem[] = (await proofP).filter((m) => m.project && !m.project.private && m.owner && m.reviewed_at).map((m) => ({
-    proof: { id: m.id, title: m.title, detail: m.detail, reviewed_at: m.reviewed_at!, community_id: m.community_id, community_name: m.community_name, reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, project: { id: m.project!.id, title: m.project!.title }, owner: { id: m.owner!.id, first: m.owner!.first_name, last: m.owner!.last_name, avatar: avatarSrc(m.owner) } },
-    reason: tab === "for-you" ? (m.community_id && mineClubs.has(m.community_id) ? `From your club ${m.community_name}` : m.vouched_by ? "Signed by someone who saw it" : "Club-verified work") : "",
+    proof: { id: m.id, title: m.title, detail: m.detail, reviewed_at: m.reviewed_at!, community_id: m.community_id, community_name: m.community_name, reviewer_name: m.reviewer_name, reviewer_id: m.reviewer_id ?? null, vouched_by: m.vouched_by, project: { id: m.project!.id, title: m.project!.title }, owner: { id: m.owner!.id, first: m.owner!.first_name, last: m.owner!.last_name, avatar: avatarSrc(m.owner), sample: (m.owner!.headline ?? "").startsWith("Sample") } },
+    reason: tab === "for-you" ? (m.community_id && mineClubs.has(m.community_id) ? `From your club ${m.community_name}` : "") : "",
     at: Date.parse(m.reviewed_at!),
     score: scoreProof(m.reviewed_at!, !!m.community_id && mineClubs.has(m.community_id), now),
   })).sort((a, b) => b.score - a.score).map((p) => ({ proof: p.proof, reason: p.reason, at: p.at }));
 
   const viewer = { id: user.id, first: profile.first_name, last: profile.last_name, photo: avatarSrc(profile) };
+  // Work people are showing without a post about it: a public project with a picture or a 3D part on it. For you and Latest.
+  const plain = !kind && !tag && (tab === "for-you" || tab === "latest");
+  type W = { id: string; title: string; summary: string | null; updated_at: string; owner_id: string; owner: { id: string; first_name: string; last_name: string; headline: string | null; avatar_path?: string | null } | null };
+  const shownP = plain ? supabase.from("projects").select(`id, title, summary, updated_at, owner_id, owner:profiles!projects_owner_id_fkey(id, first_name, last_name, headline${mediaEnabled ? ", avatar_path" : ""})`).eq("private", false).neq("owner_id", user.id).order("updated_at", { ascending: false }).limit(30) : Promise.resolve({ data: [] });
   // Page 1: one call (supabase/feed-pages.sql). The browser asks for the next pages as you scroll.
   let first: FirstPage = { items: [], next: null, as_of: new Date(now).toISOString() };
   let params: FeedParams | null = null;
-  if (kind === "signed") {
+  if (kind === "saved") {
+    first = await savedPage();
+  } else if (kind === "signed") {
     // Signed work only: the verified milestones above, and no posts (so no pages to fetch).
   } else if (pagesOn && !(tab === "chapter" && !chapter)) {
     params = {
@@ -157,6 +166,17 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     if (g && isGoalKind(g.kind)) first = { ...first, items: goalFirst(first.items, { kind: g.kind, target: g.target ?? "" }, user.id) };
   } else {
     first = await legacyFirstPage();
+  }
+
+  // What you saved, newest first (only you see it).
+  async function savedPage(): Promise<FirstPage> {
+    const { data } = await supabase.from("saved").select("post_id").eq("user_id", user!.id).order("saved_at", { ascending: false }).limit(60);
+    const ids = ((data ?? []) as { post_id: string }[]).map((x) => x.post_id);
+    if (!ids.length) return { items: [], next: null, as_of: new Date(now).toISOString() };
+    const got = rows(await supabase.from("posts").select(cols).in("id", ids)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    const [projects, likes] = await Promise.all([projectsForPosts(supabase, got), supabase.from("likes").select("post_id").eq("user_id", user!.id).in("post_id", ids)]);
+    const liked = new Set((likes.data ?? []).map((l: { post_id: string }) => l.post_id));
+    return { as_of: new Date(now).toISOString(), next: null, items: got.map((p) => ({ ...p, liked: liked.has(p.id), saved: true, replies: [], reason: "", project: p.project_id ? projects[p.project_id] ?? null : null })) };
   }
 
   // Before supabase/feed-pages.sql has run: the whole feed in one go, as it was (lib/db-features.ts).
@@ -193,8 +213,8 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
       const mineClubs = new Set(cids);
       const proofs: Item[] = (await proofP).filter((m) => m.project && !m.project.private && m.owner && m.reviewed_at).map((m) => ({
         type: "proof",
-        proof: { id: m.id, title: m.title, detail: m.detail, reviewed_at: m.reviewed_at!, community_id: m.community_id, community_name: m.community_name, reviewer_name: m.reviewer_name, vouched_by: m.vouched_by, project: { id: m.project!.id, title: m.project!.title }, owner: { id: m.owner!.id, first: m.owner!.first_name, last: m.owner!.last_name, avatar: avatarSrc(m.owner) } },
-        reason: tab === "for-you" ? (m.community_id && mineClubs.has(m.community_id) ? `From your club ${m.community_name}` : m.vouched_by ? "Signed by someone who saw it" : "Club-verified work") : "",
+        proof: { id: m.id, title: m.title, detail: m.detail, reviewed_at: m.reviewed_at!, community_id: m.community_id, community_name: m.community_name, reviewer_name: m.reviewer_name, reviewer_id: m.reviewer_id ?? null, vouched_by: m.vouched_by, project: { id: m.project!.id, title: m.project!.title }, owner: { id: m.owner!.id, first: m.owner!.first_name, last: m.owner!.last_name, avatar: avatarSrc(m.owner), sample: (m.owner!.headline ?? "").startsWith("Sample") } },
+        reason: tab === "for-you" ? (m.community_id && mineClubs.has(m.community_id) ? `From your club ${m.community_name}` : "") : "",
         at: Date.parse(m.reviewed_at!),
         score: scoreProof(m.reviewed_at!, !!m.community_id && mineClubs.has(m.community_id), now),
       }));
@@ -243,11 +263,23 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
     return `/feed${s ? `?${s}` : ""}`;
   };
 
+  // What each project looks like, for the posts, the signed results and the work itself, in one read.
+  const works = ((await shownP).data ?? []) as unknown as W[];
+  const looks = await looksOf(supabase, [...first.items.map((c) => c.project_id), ...proofs.map((p) => p.proof?.project.id), ...works.map((w) => w.id)]);
+  const takes = await takesOf(supabase, first.items.map((c) => c.project_id));
+  first = { ...first, items: first.items.map((c) => ({ ...c, look: c.project_id ? looks[c.project_id] ?? null : null, takes: c.project_id ? takes[c.project_id] : undefined })) };
+  const told = new Set([...first.items.map((c) => c.project_id), ...proofs.map((p) => p.proof?.project.id)]); // one card for each piece of work
+  const shown: ProofItem[] = works.flatMap((w) => (looks[w.id] && w.owner && !told.has(w.id) ? [{ at: Date.parse(w.updated_at), work: { id: w.id, title: w.title, summary: w.summary ?? "", at: w.updated_at, look: looks[w.id], owner: { id: w.owner.id, first: w.owner.first_name, last: w.owner.last_name, headline: w.owner.headline ?? "", avatar: avatarSrc(w.owner) } } }] : [])).slice(0, 10);
+  const signed: ProofItem[] = proofs.map((p) => (p.proof ? { ...p, proof: { ...p.proof, look: looks[p.proof.project.id] ?? null } } : p));
+  // Signed work and work in progress take turns.
+  const among = signed.length || shown.length ? Array.from({ length: Math.max(signed.length, shown.length) }, (_, i) => [signed[i], shown[i]]).flat().filter((x): x is ProofItem => !!x) : [];
+  const total = first.items.length + among.length;
+  const list = <FeedList first={first} params={params} proofs={among} ranked={tab === "for-you" && sort === "best"} me={user.id} viewer={viewer} slots={plain ? slots : NONE} follow={(fg.data ?? []).map((f) => f.target as string)}
+    end={total > 0 ? <FeedEnd tab={tab} /> : null} />;
   return (
-    <section aria-labelledby="community" className="border-t border-line pt-6">
+    <section aria-labelledby="community">
       <NewPosts me={user.id} />
-      <SectionHead id="community" title="Community" note="What your clubs and the people you follow are building."
-        action={<Link href="/communities" className="shrink-0 text-xs text-muted underline-offset-4 transition hover:text-text hover:underline">Your clubs</Link>} />
+      <h2 id="community" className="sr-only">What people are building</h2>
       <FeedHeader tab={tab} chapter={Boolean(chapter)} hrefFor={(t) => href({ tab: t })}
         filter={/* One Filter menu for the feed: order, kind of post and your topics (they were a sort pill, a kind row and a topics chip). */
           <details key={`${tab}:${kind}:${tag}:${sort}`} data-tour="interests" className="group relative shrink-0">
@@ -256,13 +288,13 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
               <SlidersHorizontal className="size-4" />{filterLabel !== "Filter" && <span className="max-w-28 truncate">{filterLabel}</span>}
             </summary>
             <div className={cn(menuCls, "absolute top-full right-0 z-30 mt-1.5 w-72 p-2")}>
-              <div className="px-1 pb-1 text-[13px] font-medium text-faint">Order</div>
+              <div className="px-1 pb-1 text-[max(12px,0.8125rem)] font-medium text-faint">Order</div>
               <div className="flex items-center gap-0.5 rounded-full bg-surface-2 p-0.5" role="group" aria-label="Sort posts">
                 {SORTS.filter((x) => x.id !== "best" || tab === "for-you").map((x) => (
                   <Link key={x.id} href={href({ sort: x.id })} aria-current={sort === x.id ? "true" : undefined} className={cn("flex-1 rounded-full px-2.5 py-1 text-center text-xs whitespace-nowrap transition", sort === x.id ? "bg-text text-surface" : "text-muted hover:text-text")}>{x.label}</Link>
                 ))}
               </div>
-              <div className="px-1 pt-3 pb-1 text-[13px] font-medium text-faint">Show</div>
+              <div className="px-1 pt-3 pb-1 text-[max(12px,0.8125rem)] font-medium text-faint">Show</div>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind of post">
                 {KINDS.map((k) => (
                   <Link key={k.id || "all"} href={href({ kind: k.id })} aria-current={kind === k.id ? "true" : undefined}
@@ -272,7 +304,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
                 ))}
               </div>
               {interests.length > 0 && <>
-                <div className="px-1 pt-3 pb-1 text-[13px] font-medium text-faint">Your topics</div>
+                <div className="px-1 pt-3 pb-1 text-[max(12px,0.8125rem)] font-medium text-faint">Your topics</div>
                 <div className="flex flex-wrap gap-1.5">
                   {interests.map((t) => (
                     <Link key={t} href={href({ tag: tag === t ? "" : t })} aria-current={tag === t ? "true" : undefined}
@@ -290,15 +322,14 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
           </details>}
         />
       {(tag || kind) && (
-        <div className="mt-3 flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 py-2 text-[13px]">
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 py-2 text-[max(12px,0.8125rem)]">
           <span>Showing {kind ? <strong className="font-medium">{KINDS.find((k) => k.id === kind)?.label.toLowerCase()}</strong> : "posts"}{tag && <> tagged <strong className="font-medium">#{tag}</strong></>}{kind === "question" && " · unanswered first"}{sort === "old" && " · oldest first"}</span>
           <Link href={href({ kind: "", tag: "", sort: "" })} className="text-muted hover:text-text">Clear</Link>
         </div>
       )}
-      <div className="mt-4 flex flex-col gap-3">
-        {first.items.length === 0 && proofs.length === 0 && <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />}
-        <FeedList first={first} params={params} proofs={proofs} ranked={tab === "for-you" && sort === "best"} me={user.id} viewer={viewer} slots={{}}
-          end={first.items.length + proofs.length > 0 ? <FeedEnd tab={tab} /> : null} />
+      <div className="mt-3 flex flex-col">
+        {total === 0 && (plain && alone ? alone : <EmptyState title={emptyTitle} body={emptyBody} action={emptyAction} />)}
+        {list}
       </div>
     </section>
   );
@@ -307,7 +338,7 @@ export async function CommunityFeed({ sp }: { sp: Record<string, string | string
 // The bottom of the feed: one quiet line and the next thing worth doing.
 function FeedEnd({ tab }: { tab: TabId }) {
   return (
-    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-6 text-[13px] text-muted">
+    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-6 text-[max(12px,0.8125rem)] text-muted">
       <span>You&apos;re all caught up.</span>
       <Link href="/feed?kind=question" className="underline-offset-4 hover:text-text hover:underline">Answer a question</Link>
       {tab !== "latest" && <Link href="/feed?tab=latest" className="underline-offset-4 hover:text-text hover:underline">See everything</Link>}

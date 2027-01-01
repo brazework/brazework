@@ -62,8 +62,8 @@ export function CommunityComposer({ cid, first, last, interests, topics, userId,
       {dragging && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-3xl border-2 border-dashed border-accent bg-surface/90 text-sm font-medium backdrop-blur-sm">Drop photos or a video</div>}
       <div className="flex gap-3">
         <Avatar first={first} last={last} size={40} src={avatarSrc} />
-        <label htmlFor="c-body" className="sr-only">Post to this community</label>
-        <textarea id="c-body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={3000} rows={body ? 4 : 2} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && mediaEnabled) { e.preventDefault(); pick(f); } }} placeholder="Share with the club: a build update, a photo, a question" className="flex-1 resize-none rounded-2xl bg-surface-2/60 px-4 py-2.5 text-[15px] leading-relaxed outline-none transition placeholder:text-faint focus:bg-transparent" />
+        <label htmlFor="c-body" className="sr-only">Post to this club</label>
+        <textarea id="c-body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={3000} rows={body ? 4 : 2} onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length && mediaEnabled) { e.preventDefault(); pick(f); } }} placeholder="Share with the club: a build update, a photo, a question" className="flex-1 resize-none rounded-2xl bg-surface-2/60 px-4 py-2.5 text-[0.9375rem] leading-relaxed outline-none transition placeholder:text-faint focus:bg-transparent" />
       </div>
       {mediaEnabled && <AttachmentTray slots={att.slots} onRemove={att.remove} onRetry={att.retry} onEdit={att.edit} compare={att.compare} onCompare={att.setCompare} captions={captionsEnabled} />}
       <div role="radiogroup" aria-label="Post type" className="mt-3 inline-flex flex-wrap gap-1 rounded-full bg-surface-2 p-1">

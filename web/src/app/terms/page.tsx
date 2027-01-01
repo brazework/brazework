@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 };
 
 // The rules for using Brazework, written in plain language like /privacy. Like that page, every line
-// has to stay true to the code (18+, students never pay, Torch drafts only, sponsors pay clubs).
+// has to stay true to the code (18+, the record is free and Plus is optional, Torch drafts only, sponsors pay clubs).
 // Have a lawyer review this before relying on it in a dispute, and change LAST_UPDATED on every edit.
-const LAST_UPDATED = "1 December 2026";
+const LAST_UPDATED = "31 December 2026";
 
 const SECTIONS: { h: string; items: string[] }[] = [
   {
@@ -23,7 +23,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
   {
     h: "Your account",
     items: [
-      "You must be 18 or older. A student account needs a school email address you can receive mail at.",
+      "You must be 18 or older. Sign up with a personal, work or school email address you can receive mail at.",
       "One account per person, in your real name, with accurate details. Keep your sign-in safe; you're responsible for what happens in your account.",
     ],
   },
@@ -60,9 +60,9 @@ const SECTIONS: { h: string; items: string[] }[] = [
   {
     h: "Paid plans",
     items: [
-      "Students and student clubs never pay.",
-      "Schools pay by invoice, for a pilot or a yearly plan. The price and term are in the order or agreement the school signs, and those terms apply to it.",
-      `Plus, for professionals and companies ($${PLUS.everyone} a month), has a waitlist for now, and nothing is charged. When it opens, the price and term are shown at checkout and apply to that purchase, and card payments are handled by Stripe; Brazework won't store card details.`,
+      "Keeping a record, asking for signatures, signing and running a student club are free. Plus is optional.",
+      `Plus is optional, for anyone: $${PLUS.everyone} a month or $${PLUS.everyoneYear} a year. The price and term are shown at checkout and apply to that purchase. Card payments are handled by Stripe; Brazework won't store card details. Cancel any time from Settings: Plus stays on until the end of the term you paid for, and nothing more is charged.`,
+      "Companies pay to interview and hire: three briefs are free, then $250 for the rest of that role, and $1,000 a role when Brazework finds the people. The price is agreed in writing before anything is charged, and nothing a company buys changes what a member sees about their own work.",
       "Sponsorship money goes to the club in full. Brazework charges only for its own services.",
     ],
   },
@@ -95,13 +95,13 @@ export default function TermsPage() {
     <main>
       <div className="mx-auto max-w-2xl px-5 pt-36 pb-20 sm:px-6">
         <h1 className="bw-display text-[clamp(2.4rem,6vw,3.6rem)]">Terms of Service</h1>
-        <p className="mt-5 text-[16px] leading-relaxed text-muted">The rules for using Brazework, in plain language. Last updated {LAST_UPDATED}.</p>
+        <p className="mt-5 text-[1rem] leading-relaxed text-muted">The rules for using Brazework, in plain language. Last updated {LAST_UPDATED}.</p>
         {SECTIONS.map((s) => (
           <section key={s.h} className="mt-10">
             <h2 className="text-lg font-semibold tracking-tight">{s.h}</h2>
             <ul className="mt-3 flex flex-col gap-3">
               {s.items.map((t) => (
-                <li key={t} className="flex gap-3 text-[15px] leading-relaxed text-text-2">
+                <li key={t} className="flex gap-3 text-[0.9375rem] leading-relaxed text-text-2">
                   <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-text-2" aria-hidden="true" />
                   <span>{t}</span>
                 </li>

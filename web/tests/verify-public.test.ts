@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { encode } from "uqr";
-import { linkedinAddUrl, linkedinShareUrl, evidenceLinks, qrSvgPath, roleLabel, signerLine, stateLine, verifyUrl, type PublicVerify } from "@/lib/verify-public";
+import { linkedinAddUrl, linkedinShareUrl, evidenceLinks, qrSvgPath, roleLabel, signerFacts, signerLine, stateLine, verifyUrl, type PublicVerify } from "@/lib/verify-public";
 
 const base: PublicVerify = {
   id: "m1", title: "Static fire at 1.2 kN", detail: "", achieved_on: "2026-11-01", project: "Test stand", state: "valid",
@@ -82,4 +82,15 @@ test("Add to LinkedIn (BRA-10): our Company Page ID instead of the name, and the
   assert.equal(d.searchParams.get("organizationName"), "Brazework");
   assert.equal(d.searchParams.get("issueMonth"), "1");
   assert.equal(linkedinShareUrl("https://brazework.com/v/x?src=li"), "https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fbrazework.com%2Fv%2Fx%3Fsrc%3Dli");
+});
+
+test("who saw it: plain facts about the signer, with the ones to weigh marked", () => {
+  const facts = (f: PublicVerify["signer_facts"]) => signerFacts({ ...base, signer_facts: f });
+  assert.deepEqual(facts(undefined), [], "nothing before the database step has run");
+  assert.deepEqual(facts(null), [], "nothing on a revoked result");
+  assert.deepEqual(facts({ address: "school", people: 9, swapped: false }), [
+    { text: "Signed from a university email", weigh: false }, { text: "Has signed public work for 9 different people", weigh: false }]);
+  assert.deepEqual(facts({ address: "personal", people: 1, swapped: true }), [
+    { text: "Signed from a personal email", weigh: true }, { text: "Hasn't signed anyone else's public work yet", weigh: false }, { text: "Ben has signed their work too", weigh: true }]);
+  assert.deepEqual(facts({ address: null, people: 0, swapped: false }), [], "a club officer with nothing else to say");
 });

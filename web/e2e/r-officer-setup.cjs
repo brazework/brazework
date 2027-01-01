@@ -22,7 +22,7 @@ const NAME = "Setup Test Club E2E";
     cid = ben.url().split("/c/")[1].split("?")[0];
     const card = ben.getByRole("region", { name: "Set up your club" });
     await card.getByRole("heading", { name: "Set up your club" }).waitFor({ timeout: 15000 });
-    await card.getByText(/\d+ of \d+ done/).waitFor();
+    await card.getByText(/things left|thing left/).waitFor(); // no "n of m done" counter any more (Josh, 2026-12-31: no step trackers)
   }, ben);
 
   await step("starter rules in one tap, and the step is ticked", async () => {

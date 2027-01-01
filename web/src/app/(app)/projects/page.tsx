@@ -1,80 +1,42 @@
 import type { Metadata } from "next";
-import { BadgeCheck, FolderGit2, Lock, Search, Wrench } from "lucide-react";
-import Link from "next/link";
+import { FolderGit2, Lock } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EmptyState, Skeleton } from "@/components/app/page-ui";
-import { PlaceBar, Row, Rows, SectionHead } from "@/components/app/workspace";
-import { dbFeatures } from "@/lib/db-features";
-import { cn } from "@/lib/forge";
+import { Skeleton } from "@/components/app/page-ui";
+import { Row, Rows, SectionHead } from "@/components/app/workspace";
+import { dbFeatures, milestoneCols } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
-import { ExploreRow, type ExploreProject } from "./project-card";
-import { Workbench, type BenchProject } from "./workbench";
+import { WaitingDrafts } from "@/components/drafts/waiting-drafts";
+import { Board, type Mine } from "./board";
+import { looksOf } from "../feed/look";
 import { copilotEnabled } from "@/lib/copilot";
-import { weeklyActivity } from "@/lib/build-step";
-import { newestModels, newestOfKind } from "@/lib/project-file-types";
-import { signedUrls } from "@/lib/signed-urls";
-import { SpotlightStrip } from "../feed/discover";
-import { StripSkeleton } from "@/components/app/discover-cards";
-import { photosOf } from "@/lib/photos";
+import { parseVouch, vouchRole } from "@/lib/proof-graph";
+import { classesAmong, signerRole } from "@/lib/signed-result";
 
 export const metadata: Metadata = { title: "Projects" };
 
 export default function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   return (
-    <div className="mx-auto max-w-3xl xl:max-w-6xl">
+    <div className="mx-auto max-w-[var(--page)]">
       <Suspense fallback={<><Skeleton className="h-72 rounded-3xl" /><Skeleton className="mt-12 h-96 rounded-3xl" /></>}>
-        <Explore searchParams={searchParams} />
+        <Yours searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-// What people across Brazework are building: the proof behind every profile, newest progress first.
-// Filter by topic, status and club-verified work; search titles and summaries.
-async function Explore({ searchParams }: { searchParams: PageProps<"/projects">["searchParams"] }) {
+// Your own projects, and the ones others added you to. Everyone's signed work is in Explore, so an old link with a topic or
+// a tool in it goes there.
+async function Yours({ searchParams }: { searchParams: PageProps<"/projects">["searchParams"] }) {
   const sp = await searchParams;
+  for (const k of ["q", "topic", "tool"]) if (typeof sp[k] === "string" && sp[k]) redirect(`/explore?q=${encodeURIComponent(sp[k].slice(0, 80))}`);
+  // Shared from a phone or the browser button (app/manifest.ts, components/work/ways-in.tsx): it fills the box, and saves nothing.
+  const one = (k: string) => (typeof sp[k] === "string" ? sp[k].slice(0, 1500) : ""), said = one("add") || one("title"), link = one("link");
+  const given = [said, link && !said.includes(link) ? link : ""].filter(Boolean).join("\n");
   const { supabase, user, profile } = await getViewer();
   if (!user || !profile) redirect("/login");
-  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  const topic = typeof sp.topic === "string" ? sp.topic : "";
-  const status = sp.status === "completed" || sp.status === "in_progress" ? sp.status : "";
-  const verifiedOnly = sp.verified === "1";
-  const mine = sp.mine === "1";
-  const tool = typeof sp.tool === "string" ? sp.tool.slice(0, 40) : "";
-  const { milestones: msOn, projectTools: stackOn, projectSpecs: specsOn, projectFiles: filesOn, projectAccess: accessOn } = await dbFeatures();
+  const { milestones: msOn, projectFiles: filesOn, projectAccess: accessOn } = await dbFeatures();
 
-  let req = supabase.from("projects").select(`id, title, summary, status, year, tags, updated_at, owner_id, profiles!projects_owner_id_fkey(first_name, last_name, field)${stackOn ? ", tools" : ""}`).eq("private", false).order("updated_at", { ascending: false }).limit(120);
-  if (mine) req = req.eq("owner_id", user.id);
-  if (topic) req = req.contains("tags", [topic]);
-  if (tool && stackOn) req = req.contains("tools", [tool]);
-  if (status) req = req.eq("status", status);
-  const clean = q.replace(/[%,()*]/g, " ").trim();
-  if (clean) req = req.or(`title.ilike.*${clean}*,summary.ilike.*${clean}*`);
-  const { data } = await req;
-  type Row = Omit<ExploreProject, "owner" | "verified" | "updates"> & { profiles: ExploreProject["owner"] };
-  const rows = (data ?? []) as unknown as Row[];
-  const ids = rows.map((r) => r.id);
-
-  // How much of each project a club has verified, and how many updates it has had.
-  const [ms, ups] = ids.length
-    ? await Promise.all([
-        msOn ? supabase.from("milestones").select("project_id").in("project_id", ids).eq("status", "verified").limit(2000) : Promise.resolve({ data: [] }),
-        supabase.from("posts").select("project_id").in("project_id", ids).eq("status", "visible").limit(2000),
-      ])
-    : [{ data: [] }, { data: [] }];
-  const count = (rs: { project_id: string }[] | null) => (rs ?? []).reduce((m, r) => m.set(r.project_id, (m.get(r.project_id) ?? 0) + 1), new Map<string, number>());
-  const verified = count(ms.data as { project_id: string }[] | null), updates = count(ups.data as { project_id: string }[] | null);
-  const pics = await photosOf(supabase, rows.map((r) => r.owner_id));
-  let list: ExploreProject[] = rows.map((r) => ({ ...r, owner: r.profiles, photo: pics[r.owner_id] ?? null, verified: verified.get(r.id) ?? 0, updates: updates.get(r.id) ?? 0 }));
-  if (verifiedOnly) list = list.filter((p) => p.verified > 0);
-  // Your interests first among the topic chips.
-  const interests = profile.interests ?? [];
-  const topics = [...new Set([...interests, ...rows.flatMap((r) => r.tags)])].slice(0, 12);
-  // The tools most used across these projects, as quick filters.
-  const toolCounts = rows.flatMap((r) => (r as unknown as { tools?: string[] }).tools ?? []).reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>());
-  const topTools = [...toolCounts].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t]) => t);
-  if (tool && !topTools.includes(tool)) topTools.unshift(tool);
   // Your builds: every project of yours (private too), with where it stands on the way to proof.
   const [{ data: myRows }, copilot, { data: sharedRows }] = await Promise.all([
     supabase.from("projects").select("id, title, summary, status, private, updated_at").eq("owner_id", user.id).order("updated_at", { ascending: false }).limit(20),
@@ -85,89 +47,28 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/projects">[
   type SharedRow = { role: "admin" | "member" | "viewer"; projects: { id: string; title: string; summary: string; status: string; private: boolean; owner_first: { first_name: string; last_name: string } | null } | null };
   const shared = ((sharedRows ?? []) as unknown as SharedRow[]).filter((r) => r.projects);
   const myIds = ((myRows ?? []) as unknown as { id: string }[]).map((r) => r.id);
-  const [myMs, myUps, myFiles] = myIds.length ? await Promise.all([
-    msOn ? supabase.from("milestones").select("project_id, status").in("project_id", myIds).limit(2000) : Promise.resolve({ data: [] }),
-    supabase.from("posts").select("id, project_id, body, status, created_at").in("project_id", myIds).order("created_at", { ascending: false }).limit(2000),
-    // Each build's newest 3D model, for "View in 3D" on its card. Only a link is made here: the file
-    // itself is downloaded when the button is pressed (models are large, FIX-75).
-    filesOn ? supabase.from("project_files").select("project_id, name, path").in("project_id", myIds).eq("kind", "file").order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
-  ]) : [{ data: [] }, { data: [] }, { data: [] }];
-  const fileRows = (myFiles.data ?? []) as { project_id: string; name: string; path: string | null }[];
-  const models = newestModels(fileRows);
-  // Each build's newest photo, as the small picture on its card (a resized copy, through the image optimizer).
-  const covers = newestOfKind(fileRows, "image");
-  const srcs = models.size || covers.size ? await signedUrls(supabase, "project-files", [...models.values(), ...covers.values()].map((m) => m.path)) : new Map<string, string>();
-  const modelSrc = srcs;
-  const msRows = (myMs.data ?? []) as { project_id: string; status: string }[];
-  const upRows = (myUps.data ?? []) as (BenchProject["log"][number] & { project_id: string })[];
-  const bench: BenchProject[] = ((myRows ?? []) as unknown as Omit<BenchProject, "verified" | "waiting" | "updates" | "log" | "model" | "weeks" | "cover">[]).map((r) => {
-    const mine = upRows.filter((u) => u.project_id === r.id);
+  type M = { id: string; project_id: string; title: string; status: string; private: boolean; reviewer_name: string; reviewer_role: string | null; vouched_by: string; community_name: string; community_id: string | null };
+  const [{ data: ms }, { data: ups }, looks] = myIds.length ? await Promise.all([
+    msOn ? supabase.from("milestones").select(await milestoneCols()).in("project_id", myIds).order("achieved_on", { ascending: false }).limit(1000) : Promise.resolve({ data: [] }),
+    supabase.from("posts").select("project_id, body").in("project_id", myIds).order("created_at", { ascending: false }).limit(500),
+    looksOf(supabase, myIds),
+  ]) : [{ data: [] }, { data: [] }, {} as Awaited<ReturnType<typeof looksOf>>];
+  const classes = await classesAmong(supabase, ((ms ?? []) as unknown as M[]).map((m) => m.community_id));
+  const mine: Mine[] = ((myRows ?? []) as unknown as { id: string; title: string; summary: string; private: boolean }[]).map((r) => {
+    const here = ((ms ?? []) as unknown as M[]).filter((m) => m.project_id === r.id), s = here.find((m) => m.status === "verified"), v = s?.vouched_by ? parseVouch(s.vouched_by) : null;
     return {
-      ...r,
-      verified: msRows.filter((m) => m.project_id === r.id && m.status === "verified").length,
-      waiting: msRows.filter((m) => m.project_id === r.id && (m.status === "pending" || m.status === "disputed")).length,
-      updates: mine.length,
-      // One bar a week for twelve weeks: when you posted on this build.
-      weeks: weeklyActivity(mine.map((u) => u.created_at)),
-      model: (() => { const m = models.get(r.id), src = m && modelSrc.get(m.path); return m && src ? { name: m.name, src } : null; })(),
-      cover: (() => { const m = covers.get(r.id), src = m && srcs.get(m.path); return m && src ? { name: m.name, src } : null; })(),
-      // The update log under each card: the newest few, newest first.
-      log: mine.slice(0, 8).map(({ id, body, status, created_at }) => ({ id, body, status, created_at })),
+      id: r.id, title: r.title, summary: r.summary, private: r.private, look: looks[r.id] ?? null,
+      signed: s ? { id: s.id, title: s.title, by: (v?.name || s.reviewer_name || "Someone who saw it").trim(), role: (v && vouchRole(v)) || [signerRole(s.reviewer_role, !!s.community_id && classes.has(s.community_id)), s.community_name].filter(Boolean).join(", "), open: !s.private && !r.private } : null,
+      waiting: here.find((m) => m.status === "pending" || m.status === "disputed")?.title ?? null,
+      latest: (((ups ?? []) as { project_id: string; body: string }[]).find((u) => u.project_id === r.id)?.body ?? "").split(/\n|(?<=[.!?])\s/)[0].slice(0, 140),
     };
   });
-  const href = (patch: Record<string, string>) => {
-    const p = new URLSearchParams({ ...(q && { q }), ...(topic && { topic }), ...(tool && { tool }), ...(status && { status }), ...(verifiedOnly && { verified: "1" }), ...(mine && { mine: "1" }), ...patch });
-    for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
-    const s = p.toString();
-    return `/projects${s ? `?${s}` : ""}`;
-  };
-  const chip = (on: boolean) => cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] whitespace-nowrap transition", on ? "border-text bg-text font-medium text-surface" : "border-line bg-surface text-text-2 hover:border-line-strong hover:text-text");
-  const filtered = !!(q || topic || tool || status || verifiedOnly || mine);
-
-  const searchForm = (
-    <form action="/projects" role="search" data-tour="projects" className="relative w-full sm:w-64">
-      {topic && <input type="hidden" name="topic" value={topic} />}
-      {tool && <input type="hidden" name="tool" value={tool} />}
-      {status && <input type="hidden" name="status" value={status} />}
-      {verifiedOnly && <input type="hidden" name="verified" value="1" />}
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint" />
-      <label htmlFor="pq" className="sr-only">Search projects</label>
-      <input id="pq" name="q" defaultValue={q} placeholder="Search projects" className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-[13px] outline-none transition placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:ring-[3px] focus:ring-text/8" />
-    </form>
-  );
   return (
     <>
-      {/* BRA-84: unfiltered, the page opens on its hero (Workbench, as Home's); filtered, the slim bar
-          says where you are. Search lives with Explore, the list it searches. */}
-      {filtered && <PlaceBar heading place="projects" label="Projects" crumbs={[{ label: "Explore", href: "/projects" }, { label: q ? `“${q}”` : topic ? `#${topic}` : tool || (mine ? "Yours" : verifiedOnly ? "Club-verified" : status === "completed" ? "Completed" : "In progress") }]} />}
-      {!filtered && <Workbench eyebrow="Your work" projects={bench} interests={profile.interests ?? []} copilot={copilot} stack={stackOn} specsOn={specsOn} filesOn={filesOn} />}
-      {!filtered && shared.length > 0 && <SharedWithYou rows={shared} />}
-      {/* Spotlight moved here from Today (redesign stage 1): standout builds sit with the rest of Explore. */}
-      {!filtered && <div className="mt-14 empty:hidden"><Suspense fallback={<StripSkeleton w={280} h={250} />}><SpotlightStrip /></Suspense></div>}
-
-      <section aria-labelledby="explore-h" className={filtered ? "" : "mt-14"}>
-        <SectionHead id="explore-h" title="Explore" count={list.length} note="What people across Brazework are building" action={searchForm} />
-        <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-          <Link href={href({ verified: verifiedOnly ? "" : "1" })} className={chip(verifiedOnly)}><BadgeCheck className="size-3.5" /> Club-verified</Link>
-          <Link href={href({ status: status === "in_progress" ? "" : "in_progress" })} className={chip(status === "in_progress")}>In progress</Link>
-          <Link href={href({ status: status === "completed" ? "" : "completed" })} className={chip(status === "completed")}>Completed</Link>
-          <Link href={href({ mine: mine ? "" : "1" })} className={chip(mine)}>Yours</Link>
-          <span className="mx-1 w-px shrink-0 bg-line" aria-hidden="true" />
-          {topics.map((t) => <Link key={t} href={href({ topic: topic === t ? "" : t })} className={chip(topic === t)}>#{t}</Link>)}
-        </div>
-        {topTools.length > 0 && (
-          <div className="no-scrollbar -mx-1 mt-1 flex items-center gap-1 overflow-x-auto px-1 pb-1">
-            <span className="mr-1 inline-flex shrink-0 items-center gap-1 text-[12px] text-faint"><Wrench className="size-3.5" /> Built with</span>
-            {topTools.map((t) => <Link key={t} href={href({ tool: tool === t ? "" : t })} className={cn(chip(tool === t), "font-mono text-[11.5px]")}>{t}</Link>)}
-          </div>
-        )}
-        {list.length > 0 && (
-          <Rows label="Projects across Brazework" className="mt-3">
-            {list.map((p) => <ExploreRow key={p.id} p={p} />)}
-          </Rows>
-        )}
-        {!list.length && <div className="mt-3"><EmptyState icon={<FolderGit2 className="size-5" />} title={filtered ? "No projects match" : "No projects yet"} body={filtered ? <Link href="/projects" className="underline">Clear filters</Link> : "Add yours from your profile, or import one from GitHub."} /></div>}
-      </section>
+      <header className="pb-top"><h1>Projects</h1><p>{mine.length ? "Add to one, or start another. It shows on your portfolio." : "Everything you build lives here."}</p></header>
+      <WaitingDrafts quiet />
+      <Board projects={mine} files={filesOn} torch={copilot} start={given} />
+      {shared.length > 0 && <SharedWithYou rows={shared} />}
     </>
   );
 }

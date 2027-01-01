@@ -37,7 +37,7 @@ export function RecordYearsChart({ data, own, ember, toggle }: { data: RecordYea
   return (
     <section aria-labelledby="record-years-h" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="flex items-center gap-3"><h2 id="record-years-h" className="text-[14px] font-semibold tracking-[-0.01em]">Record by year</h2>{toggle}</span>
+        <span className="flex items-center gap-3"><h2 id="record-years-h" className="text-[max(13px,0.875rem)] font-semibold tracking-[-0.01em]">Record by year</h2>{toggle}</span>
         <p className="text-sm text-muted">{summary}</p>
       </div>
 
@@ -81,7 +81,7 @@ export function RecordYearsChart({ data, own, ember, toggle }: { data: RecordYea
             {own && y.waiting > 0 && <span className="inline-flex items-center gap-1.5"><Mark kind="waiting" small /> {y.waiting} waiting</span>}
           </p>
         </div>
-        <p className="mt-1 max-w-[62ch] text-[15px] leading-relaxed text-pretty text-text-2">{y.line}</p>
+        <p className="mt-1 max-w-[62ch] text-[0.9375rem] leading-relaxed text-pretty text-text-2">{y.line}</p>
         {y.results.length > 0 && (
           <ul className="mt-2.5 flex flex-col divide-y divide-line border-t border-line">
             {y.results.map((r) => (

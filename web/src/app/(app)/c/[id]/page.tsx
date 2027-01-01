@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
-import { CalendarDays, FileText, Globe, GraduationCap, MessagesSquare, PartyPopper, PenLine, Settings, UserPlus, BadgeCheck } from "lucide-react";
+import { CalendarDays, FileText, Globe, MessagesSquare, PartyPopper, PenLine, Settings, UserPlus, BadgeCheck } from "lucide-react";
 import { openClubChat } from "@/lib/chats";
 import Link from "next/link";
 import { BuildersThisTerm, termStart } from "./builders";
 import { ClubProjects } from "./club-projects";
-import { ClassView } from "./class-view";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { Celebrate } from "@/components/app/celebrate";
 import { CopyLink } from "@/components/app/copy-link";
 import { EmptyState, Panel, Skeleton, Tabs } from "@/components/app/page-ui";
-import { Ledger, PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
+import { PlaceBar, Properties, PropertyGroup, Row, Rows, SectionHead, btnCls, btnPrimaryCls } from "@/components/app/workspace";
 import { Kicker } from "@/components/ui";
 import { PRIVACY_LABEL, TYPE_LABEL, can, membersLabel, rank, type CommunityPost } from "@/lib/communities";
 import { PostCard } from "../../feed/post-card";
@@ -21,7 +20,7 @@ import { ClubPictureButton } from "../../communities/_components/club-picture-bu
 import { inLog, withHost, type HostedEvent } from "@/lib/events";
 import { requestTime } from "@/lib/forge";
 import { EventCard } from "../../events/event-card";
-import { CalendarImport, EventEditor, EventRow } from "../../org/org-client";
+import { CalendarImport, EventEditor, EventRow } from "@/app/(company)/org/org-client";
 import { CommunityComposer, HeldActions, JoinButton, ModRemove } from "./community-client";
 import { dbFeatures, eventWithHost, postSelect } from "@/lib/db-features";
 import Image from "next/image";
@@ -39,7 +38,7 @@ import { DISMISS_PREFIX } from "@/lib/dismiss";
 import { env } from "@/lib/env";
 import { cookies } from "next/headers";
 
-export const metadata: Metadata = { title: "Community" };
+export const metadata: Metadata = { title: "Club" };
 
 export default function CommunityPage({ params, searchParams }: PageProps<"/c/[id]">) {
   return (
@@ -58,11 +57,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
   const { supabase, user, profile, community: c, me, requested } = await loadCommunity(id);
   if (!c) notFound();
   const role = me?.role ?? null;
-  // A class has its own view, around its projects and what faculty sign (class-view.tsx).
-  if (c.type === "class") {
-    const mine = (await supabase.rpc("my_school")).data as { school?: string; domain?: string } | null;
-    return <ClassView c={c} role={role} school={mine?.school || mine?.domain || null} domain={mine?.domain ?? null} />;
-  }
+  if (c.type === "class") notFound();
   const isMod = can(role, "review");
   const canHost = can(role, "hostEvents");
   const tab = sp.tab === "held" && isMod ? "held" : sp.tab === "about" ? "about" : sp.tab === "events" ? "events" : "posts";
@@ -86,8 +81,6 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
     : { count: 0 };
   // A verified club has a school-email officer and enough members with club-verified work (verification.sql).
   const { data: clubVerified } = verifyOn ? await supabase.rpc("club_is_verified", { p_cid: id }) : { data: false };
-  // Verified by its school as one of the school's clubs (supabase/school-links.sql, step 56).
-  const { data: schoolLink } = (await dbFeatures()).schoolLinks ? await supabase.from("club_school_links").select("school_name, school_domain").eq("community_id", id).eq("status", "verified").maybeSingle() : { data: null };
   const [toVerify, joinReqs] = officer ? await Promise.all([
     msOn ? supabase.from("milestones").select("id", { count: "exact", head: true }).eq("community_id", id).in("status", ["pending", "disputed"]) : Promise.resolve({ count: 0 }),
     can(role, "approve") ? supabase.from("community_requests").select("uid", { count: "exact", head: true }).eq("community_id", id) : Promise.resolve({ count: 0 }),
@@ -117,7 +110,6 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
   const { data: inviteRows } = showSetup && invitesOn ? await supabase.from("community_invites").select("code, expires_at, max_uses, uses, revoked").eq("community_id", id).order("created_at", { ascending: false }).limit(20) : { data: [] };
   const setupInvite = reusableInvite((inviteRows ?? []) as InviteRow[], now)?.code ?? null;
   const leadPeople = members.map((m) => ({ uid: m.uid, first: m.first_name, last: m.last_name, n: leads.get(m.uid)?.n ?? 0, mine: leads.get(m.uid)?.mine ?? false }));
-  const thisWeek = posts.filter((p) => Date.parse(p.created_at) > now - 7 * 864e5).length;
   const heldPosts = (held.data ?? []) as unknown as CommunityPost[];
   const ids = posts.map((p) => p.id);
   const [[likes], replies] = await Promise.all([
@@ -136,16 +128,20 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
     { n: joinReqs.count ?? 0, label: "join requests", one: "join request", href: `/c/${c.id}/manage?tab=requests`, show: can(role, "approve") },
     { n: (held.data ?? []).length, label: "held posts to review", one: "held post to review", href: `/c/${c.id}?tab=held`, show: isMod },
   ].filter((t) => officer && t.show && t.n > 0);
+  // Nothing empty on show: events and the chat appear once the club uses them. Officers always see them,
+  // because they're the ones who start them; a link straight to the tab still opens it.
+  const showEvents = events.length > 0 || canHost || tab === "events";
+  const chatOpen = me && groupChats && (rank(role) >= 2 || !!(await supabase.from("chats").select("id").eq("community_id", id).limit(1)).data?.length);
   const kind = c.type === "study" ? "Study group" : "Club";
   return (
     <>
       {/* Clubs redesign (2026-11-30): the workspace bar, then the club in one compact row, its numbers
           as a ledger, and two columns: what to do and the club's feed on the left, who's building and
           what's been signed on the right. No tall banner; a cover photo, if the club has one, is a slim band. */}
-      <PlaceBar place="clubs" label="Clubs" crumbs={[{ label: "Your clubs", href: "/communities" }, { label: c.name }]}
+      <PlaceBar place="groups" label="Groups" crumbs={[{ label: c.name }]}
         actions={<>
-          <CopyLink path={`/c/${c.id}`} label="Share" className="h-8 rounded-md px-2.5 text-[13px] font-medium [&_svg]:size-3.5" />
-          {me && groupChats && (
+          <CopyLink path={`/c/${c.id}`} label="Share" className="h-8 rounded-md px-2.5 text-[max(12px,0.8125rem)] font-medium [&_svg]:size-3.5" />
+          {chatOpen && (
             <form action={openClubChat.bind(null, c.id)}>
               <button className={btnCls}><MessagesSquare /> Club chat</button>
             </form>
@@ -160,7 +156,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
           {me && rank(role) < 2 && msOn && (
             <Link href="/projects" className={btnPrimaryCls}><PenLine /> Get work signed</Link>
           )}
-          <span className="[&_button]:h-8 [&_button]:rounded-md [&_button]:px-3 [&_button]:text-[13px]"><JoinButton cid={c.id} privacy={c.privacy} state={me ? "member" : requested ? "requested" : "none"} isOwner={role === "owner"} /></span>
+          <span className="[&_button]:h-8 [&_button]:rounded-md [&_button]:px-3 [&_button]:text-[max(12px,0.8125rem)]"><JoinButton cid={c.id} privacy={c.privacy} state={me ? "member" : requested ? "requested" : "none"} isOwner={role === "owner"} /></span>
         </>} />
 
       {c.cover_path && (
@@ -179,55 +175,47 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <h1 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.025em]">{c.name}</h1>
             {role && role !== "member" && <RoleChip role={role} />}
-            {clubVerified && <span title="A school-email officer runs it, and its members have club-verified work" className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[12px] leading-6 font-medium text-ok"><BadgeCheck className="size-3.5" /> Verified {kind.toLowerCase()}</span>}
-            {schoolLink && <span title={`Verified as a club of ${(schoolLink as { school_name: string }).school_name}`} className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[12px] leading-6 font-medium text-ok"><GraduationCap className="size-3.5" /> {(schoolLink as { school_name: string }).school_name} club</span>}
+            {clubVerified && <span title="A school-email officer runs it, and its members have club-verified work" className="inline-flex items-center gap-1 rounded-md bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] px-2 text-[max(12px,0.75rem)] leading-6 font-medium text-ok"><BadgeCheck className="size-3.5" /> Verified {kind.toLowerCase()}</span>}
           </div>
-          {c.tagline && <p className="mt-0.5 text-[15px] text-text-2">{c.tagline}</p>}
+          {c.tagline && <p className="mt-0.5 text-[0.9375rem] text-text-2">{c.tagline}</p>}
           <Suspense fallback={null}><div><ChapterLine cid={c.id} /></div></Suspense>
-          <MetaLine parts={[membersLabel(c.member_count), PRIVACY_LABEL[c.privacy], c.field, TYPE_LABEL[c.type]]} />
-          {study && studyLine(c) && <p className="mt-1 text-[13px] font-medium text-text-2">{studyLine(c)}</p>}
+          <MetaLine parts={[membersLabel(c.member_count), PRIVACY_LABEL[c.privacy], c.field, TYPE_LABEL[c.type], ...(msOn && verifiedTerm ? [`${verifiedTerm} ${verifiedTerm === 1 ? "result" : "results"} signed this term`] : []), ...(nextEvent ? [nextIn(nextEvent.starts_at, now).replace("Next one", "Next event")] : [])]} />
+          {study && studyLine(c) && <p className="mt-1 text-[max(12px,0.8125rem)] font-medium text-text-2">{studyLine(c)}</p>}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {c.website && /^https?:\/\/\S+$/i.test(c.website) && <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-[12.5px] text-text-2 hover:text-text hover:underline"><Globe className="size-3.5" /> {c.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a>}
+            {c.website && /^https?:\/\/\S+$/i.test(c.website) && <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-[max(12px,0.7812rem)] text-text-2 hover:text-text hover:underline"><Globe className="size-3.5" /> {c.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a>}
             {/* Money paths (lib/money.ts): a quiet line for visitors to a public club, never for its members. */}
-            {!me && !study && c.privacy === "public" && <Link href={`/book?kind=chapter&club=${encodeURIComponent(c.id)}`} className="inline-flex text-[12.5px] text-muted underline-offset-4 hover:text-text hover:underline">Sponsor this chapter</Link>}
+            {!me && !study && c.privacy === "public" && <Link href={`/book?kind=chapter&club=${encodeURIComponent(c.id)}`} className="inline-flex text-[max(12px,0.7812rem)] text-muted underline-offset-4 hover:text-text hover:underline">Sponsor this chapter</Link>}
           </div>
-          {c.about && <p className="mt-2.5 max-w-2xl text-[14px] leading-relaxed text-text-2">{c.about}</p>}
+          {c.about && <p className="mt-2.5 max-w-2xl text-[max(13px,0.875rem)] leading-relaxed text-text-2">{c.about}</p>}
         </div>
         <MemberFaces faces={faces} ids={members.map((m) => m.uid)} total={c.member_count} className="shrink-0" />
       </header>
 
       {/* Where the club stands, as a ledger. Officers also see what waits on them. */}
-      <Ledger label="This club now" className="mt-6" cells={[
-        { label: "Members", value: c.member_count, hint: c.privacy === "public" ? "Open to join" : "Approval to join" },
-        { label: "Posts this week", value: thisWeek, href: `/c/${c.id}#club-feed`, hint: thisWeek ? undefined : "Quiet so far" },
-        ...(msOn ? [{ label: "Signed this term", value: verifiedTerm ?? 0, tone: (verifiedTerm ?? 0) > 0 ? ("ok" as const) : undefined, hint: "Work its officers signed" }] : []),
-        ...(officer && msOn ? [{ label: "To verify", value: toVerify.count ?? 0, href: `/c/${c.id}/manage?tab=verify`, tone: (toVerify.count ?? 0) > 0 ? ("wait" as const) : undefined, hint: (toVerify.count ?? 0) > 0 ? "Waiting on officers" : "All caught up" }] : []),
-        // When, not what: the next event's title stays its own link (To do, the Events tab), so this cell is never mistaken for it.
-        { label: "Coming up", value: upcomingEvents.length, href: `/c/${c.id}?tab=events`, hint: nextEvent ? nextIn(nextEvent.starts_at, now) : "No events planned" },
-      ]} />
-      {typeof sp.chat_error === "string" && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-[13px] text-danger">{sp.chat_error}</p>}
+      {/* No number boxes and no ranking (Josh, 2026-12-31): what the club signed is in the header line, and the work comes first. */}
+      {typeof sp.chat_error === "string" && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-[max(12px,0.8125rem)] text-danger">{sp.chat_error}</p>}
       {sp.joined === "1" && (
-        <p className="relative mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] shadow-[var(--shadow)]">
+        <p className="relative mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[max(12px,0.8125rem)] shadow-[var(--shadow)]">
           {/* A new member's next step is their own work, for these officers to verify (Linear BRA-34). */}
           <Celebrate /> <PartyPopper className="size-4 shrink-0 text-accent" /> <span className="min-w-0 flex-1">Welcome to {c.name}. Its officers verify what members build.</span>
           <Link href="/feed#first-session" className="shrink-0 font-medium text-text underline-offset-4 hover:underline">Log your work →</Link>
         </p>
       )}
       {sp.created === "chapter" && officer && <ChapterInvite cid={c.id} name={c.name} code={typeof sp.invite === "string" ? sp.invite : null} />}
-      {sp.created === "1" && <p className="relative mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] shadow-[var(--shadow)]"><Celebrate /> <PartyPopper className="size-4 text-accent" /> Your community is live. Invite your club: share this page&apos;s link.</p>}
+      {sp.created === "1" && <p className="relative mt-4 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[max(12px,0.8125rem)] shadow-[var(--shadow)]"><Celebrate /> <PartyPopper className="size-4 text-accent" /> Your community is live. Invite your club: share this page&apos;s link.</p>}
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
         {me && nextEvent && !officer && <NextUp event={nextEvent} going={goingSet.has(nextEvent.id)} now={now} />}
-        {showSetup && <ClubSetup cid={c.id} name={c.name} steps={setupSteps} origin={env.siteUrl} invite={setupInvite} />}
+        {(c.privacy === "public" || me) && <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} member={!!me} /></Suspense>}
         {officer && (
-          <section aria-label="To do" className="mt-4 first:mt-0">
+          <section aria-label="To do" className="mt-6 first:mt-0">
             <SectionHead title="To do" count={todos.reduce((n, t) => n + t.n, 0) || undefined} />
             <Rows label="Officer to-dos">
               {/* Only what waits on you: a row of zeros is noise. Nothing waiting says so in one line. */}
               {todos.map((t) => (
                 <Row key={t.label} href={t.href} title={t.n === 1 ? t.one : t.label}
-                  leading={<span className="grid h-6 min-w-6 place-items-center rounded-md bg-text px-1.5 text-[12px] font-semibold text-surface tabular-nums">{t.n}</span>} />
+                  leading={<span className="grid h-6 min-w-6 place-items-center rounded-md bg-text px-1.5 text-[max(12px,0.75rem)] font-semibold text-surface tabular-nums">{t.n}</span>} />
               ))}
               {!todos.length && <Row href={`/c/${c.id}/manage`} leading={<span className="grid size-6 place-items-center"><BadgeCheck className="size-4 text-ok" /></span>}
                 title={<span className="font-normal text-text-2">All caught up: nothing to verify, approve or review</span>} />}
@@ -239,13 +227,12 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
             </Rows>
           </section>
         )}
-        {/* The club's own projects (FIX-264): for whoever can see the club, as its posts are. */}
-        {(c.privacy === "public" || me) && <Suspense fallback={null}><ClubProjects cid={c.id} name={c.name} lead={rank(role) >= 4} interests={profile?.interests ?? []} member={!!me} /></Suspense>}
+        {showSetup && <div className="mt-4"><ClubSetup cid={c.id} name={c.name} steps={setupSteps} origin={env.siteUrl} invite={setupInvite} /></div>}
       {/* The club's feed, events and rules, under underline tabs that stay at hand. */}
       <div id="club-feed" className="sticky top-[var(--m-top)] z-20 mt-8 scroll-mt-24 bg-bg/85 backdrop-blur md:top-0">
         <Tabs active={tab} tabs={[
           { id: "posts", label: "Posts", href: `/c/${c.id}` },
-          { id: "events", label: "Events", href: `/c/${c.id}?tab=events`, count: upcomingEvents.length },
+          ...(showEvents ? [{ id: "events", label: "Events", href: `/c/${c.id}?tab=events`, count: upcomingEvents.length }] : []),
           ...(isMod ? [{ id: "held", label: "Held for review", href: `/c/${c.id}?tab=held`, count: heldPosts.length }] : []),
           { id: "about", label: "About & rules", href: `/c/${c.id}?tab=about` },
         ]} />
@@ -304,7 +291,7 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
           <Panel className="p-6">
             <Kicker>About</Kicker>
             <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-text-2">{c.about}</p>
-            {(c.topics ?? []).length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{c.topics.map((t) => <Link key={t} href={`/projects?topic=${encodeURIComponent(t)}`} className="rounded-full border border-line px-3 py-1 text-xs text-text-2 transition hover:border-transparent hover:bg-text hover:text-surface">#{t}</Link>)}</div>}
+            {(c.topics ?? []).length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{c.topics.map((t) => <Link key={t} href={`/explore?q=${encodeURIComponent(t)}`} className="rounded-full border border-line px-3 py-1 text-xs text-text-2 transition hover:border-transparent hover:bg-text hover:text-surface">#{t}</Link>)}</div>}
             <div className="mt-6"><Kicker>Rules</Kicker></div>
             <ol className="mt-3 flex flex-col gap-2">
               {rulesOf(c.rules).map((r, i) => (
@@ -328,21 +315,21 @@ async function Community({ params, searchParams }: { params: PageProps<"/c/[id]"
         {study && <StudyLeads cid={c.id} me={user.id} member={!!me} people={leadPeople} />}
         {msOn && <Suspense fallback={null}><BuildersThisTerm cid={c.id} /></Suspense>}
         <Properties label="Club details">
-          <PropertyGroup title="About" action={<Link href={`/c/${c.id}?tab=about`} className="text-[12px] text-muted hover:text-text">Rules</Link>}>
-            <dl className="space-y-1 text-[13px]">
+          <PropertyGroup title="About" action={<Link href={`/c/${c.id}?tab=about`} className="text-[max(12px,0.75rem)] text-muted hover:text-text">Rules</Link>}>
+            <dl className="space-y-1 text-[max(12px,0.8125rem)]">
               <div className="flex justify-between gap-3"><dt className="text-muted">Kind</dt><dd className="truncate">{TYPE_LABEL[c.type] ?? kind}</dd></div>
               {c.field && <div className="flex justify-between gap-3"><dt className="text-muted">Field</dt><dd className="truncate">{c.field}</dd></div>}
               <div className="flex justify-between gap-3"><dt className="text-muted">Joining</dt><dd className="truncate">{PRIVACY_LABEL[c.privacy]}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Started by</dt><dd className="truncate">{c.owner_name || "A member"}</dd></div>
             </dl>
-            {(c.topics ?? []).length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{c.topics.map((t) => <Link key={t} href={`/projects?topic=${encodeURIComponent(t)}`} className="rounded-md border border-line px-1.5 text-[12px] leading-5 text-text-2 transition hover:border-line-strong hover:text-text">#{t}</Link>)}</div>}
+            {(c.topics ?? []).length > 0 && <div className="mt-2.5 flex flex-wrap gap-1">{c.topics.map((t) => <Link key={t} href={`/explore?q=${encodeURIComponent(t)}`} className="rounded-md border border-line px-1.5 text-[max(12px,0.75rem)] leading-5 text-text-2 transition hover:border-line-strong hover:text-text">#{t}</Link>)}</div>}
           </PropertyGroup>
           {me && (
             <PropertyGroup title="From this club">
-              <ul className="-mx-1.5 space-y-0.5 text-[13px]">
+              <ul className="-mx-1.5 space-y-0.5 text-[max(12px,0.8125rem)]">
                 <li><Link href="/projects" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><PenLine className="size-3.5 text-muted" /> Log work for its officers to sign</Link></li>
                 <li><Link href="/profile#proof" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><BadgeCheck className="size-3.5 text-muted" /> Your record</Link></li>
-                <li><Link href={`/c/${c.id}?tab=events`} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><CalendarDays className="size-3.5 text-muted" /> Events</Link></li>
+                {showEvents && <li><Link href={`/c/${c.id}?tab=events`} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-text-2 transition hover:bg-hover hover:text-text"><CalendarDays className="size-3.5 text-muted" /> Events</Link></li>}
               </ul>
             </PropertyGroup>
           )}

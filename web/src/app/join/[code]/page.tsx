@@ -54,7 +54,7 @@ async function Invite({ params }: { params: PageProps<"/join/[code]">["params"] 
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted"><Users className="size-4" /> {membersLabel(c.member_count)} · {c.field}</p>
         </div>
       </div>
-      {c.about && <p className="mt-5 text-[15px] leading-relaxed text-text-2">{c.about}</p>}
+      {c.about && <p className="mt-5 text-[0.9375rem] leading-relaxed text-text-2">{c.about}</p>}
       <div className="mt-8 flex flex-col gap-3">
         {user ? (
           <JoinButton code={code} name={c.name} />
@@ -65,7 +65,7 @@ async function Invite({ params }: { params: PageProps<"/join/[code]">["params"] 
           </>
         )}
       </div>
-      <p className="mt-6 text-xs text-faint">Brazework is where clubs run and work gets signed: talk and plan with your club, show what you build, and let your club verify it so it gets you noticed.{c.privacy === "approval" ? " This invite skips the club's usual approval." : ""}</p>
+      <p className="mt-6 text-xs text-faint">Brazework is your work, signed by the people who saw it. In your club you can plan together, show what you build, and have an officer verify it.{c.privacy === "approval" ? " This invite skips the club's usual approval." : ""}</p>
     </div>
   );
 }

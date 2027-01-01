@@ -14,8 +14,8 @@ import { FeedbackForm } from "./feedback-form";
 type Run = { steps: TourStep[]; keys: string[] };
 type Box = TourBox;
 
-// The guided tour (public/js/tour.js): runs once for new members, then "What's new" walkthroughs
-// for updates shipped since. A card follows each step to its page and spotlights [data-tour] targets.
+// The guided tour (public/js/tour.js): runs when someone asks for it; "What's new" walkthroughs
+// for updates shipped since they joined start by themselves. A card follows each step to its page and spotlights [data-tour] targets.
 export function TourMount() {
   const router = useRouter();
   const pathname = usePathname();
@@ -47,7 +47,8 @@ export function TourMount() {
       if (!s) return decided("none");
       nameRef.current = s.firstName;
       const seen = new Set(s.seen);
-      if (!seen.has(WELCOME)) return later({ steps: welcomeSteps(s.firstName), keys: [WELCOME, ...UPDATES.map((u) => u.id)] });
+      // Someone new sees the app, not a tour over it (2026-12-31): Home offers one, and it runs when they ask.
+      if (!seen.has(WELCOME)) { void markToursSeen([WELCOME, ...UPDATES.map((u) => u.id)]); return decided("none"); }
       const fresh = freshUpdates(seen, s.joinedAt);
       if (fresh.length) return later({ steps: whatsNewSteps(fresh), keys: fresh.map((u) => u.id) });
       decided("none");
@@ -106,14 +107,14 @@ export function TourMount() {
       const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`)].find((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden");
       if (el) {
         target.current = el;
-        el.scrollIntoView({ block: "center", behavior: "instant" });
+        bring(el);
         setBox(measure(el));
         // The rest of the page keeps streaming in after the target shows up (a box above it loads and
         // pushes it down, or it grows): follow it, so the spotlight and the card stay where it really is.
         ro = new ResizeObserver(() => {
           if (!el.isConnected) return;
           const r = el.getBoundingClientRect();
-          if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: "center", behavior: "instant" });
+          if (r.top < 0 || r.bottom > window.innerHeight) bring(el);
           setBox(measure(el));
         });
         ro.observe(el);
@@ -133,7 +134,7 @@ export function TourMount() {
   // The page can't scroll, but the window can change size (a phone turning): follow the target.
   useEffect(() => {
     if (!showing) return;
-    const onResize = () => { if (target.current?.isConnected) { target.current.scrollIntoView({ block: "center", behavior: "instant" }); setBox(measure(target.current)); } };
+    const onResize = () => { if (target.current?.isConnected) { bring(target.current); setBox(measure(target.current)); } };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [showing]);
@@ -223,6 +224,16 @@ export function TourMount() {
       </motion.div>
     </AnimatePresence>
   );
+}
+
+// Scroll a target into view. In the middle, unless it's so tall that the card would fit neither above nor
+// below it there (the record on a laptop): then it goes near the top, and the card has the room under it.
+const CARD_ROOM = 300;
+function bring(el: HTMLElement) {
+  el.scrollIntoView({ block: "center", behavior: "instant" });
+  const r = el.getBoundingClientRect();
+  const spare = window.innerHeight - r.height;
+  if (spare / 2 < CARD_ROOM && spare > CARD_ROOM) window.scrollBy({ top: r.top - 24, behavior: "instant" });
 }
 
 // The spotlight's box around a target, a little larger than it, kept inside the screen.

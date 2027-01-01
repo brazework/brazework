@@ -12,8 +12,8 @@ const ben = psql("select id from auth.users where email = 'ben@forge.test'");
   psql(`update public.member_goals set status = 'dropped' where uid = '${ben}' and status in ('active', 'met');`);
   const page = await as(b, "ben@forge.test");
 
-  await step("Ben sets a goal on his profile and sees his path", async () => {
-    await go(page, `/u/${ben}`);
+  await step("Ben sets a goal on Progress and sees his path", async () => {
+    await go(page, "/dashboard");
     const card = page.getByRole("region", { name: "Your goal" }).first();
     await card.getByText("What are you working toward?").waitFor({ timeout: 15000 });
     await card.getByRole("button", { name: "Internship", exact: true }).click();
@@ -52,15 +52,11 @@ const ben = psql("select id from auth.users where email = 'ben@forge.test'");
     await page.getByRole("region", { name: "Torch's answer" }).getByRole("button", { name: "Close Torch's answer" }).click();
   }, page);
 
-  await step("the goal is on Home too", async () => {
-    await go(page, "/feed");
+  await step("the goal is still on Progress after a reload, with no score, percentage or streak beside it", async () => {
+    await go(page, "/dashboard");
     await page.getByText("a summer internship in power electronics").first().waitFor({ timeout: 15000 });
-  }, page);
-
-  await step("Your week checks in on the goal: how much is signed, under the goal card", async () => {
-    await go(page, "/feed");
-    const rail = page.getByRole("complementary", { name: "Your week and what's coming up" });
-    await rail.getByText(/^\d of 3 signed toward your goal\./).waitFor({ timeout: 15000 });
+    const text = await page.locator("main").innerText();
+    if (/\b\d+% (of|complete|done|signed|to)|streak/i.test(text)) throw new Error("Progress scores the person: " + text.match(/.{0,30}(% (of|complete|done|signed|to)|streak).{0,20}/i)[0]);
   }, page);
 
   const josh = await as(b, "josh@forge.test");
@@ -70,7 +66,7 @@ const ben = psql("select id from auth.users where email = 'ben@forge.test'");
   }, josh);
 
   await step("Ben edits it: the sentence comes back filled in, and he makes it only his", async () => {
-    await go(page, `/u/${ben}`);
+    await go(page, "/dashboard");
     await page.getByRole("button", { name: "Edit goal" }).first().click();
     const card = page.getByRole("region", { name: "Your goal" }).first();
     if ((await card.getByLabel(/In what field/).inputValue()) !== "power electronics") throw new Error("edit didn't keep the field");
@@ -82,7 +78,7 @@ const ben = psql("select id from auth.users where email = 'ben@forge.test'");
   }, page);
 
   await step("Ben reaches it: closed with a note, and the card asks what's next", async () => {
-    await go(page, `/u/${ben}`);
+    await go(page, "/dashboard");
     await page.getByRole("button", { name: "Goal options" }).first().click();
     await page.getByRole("menuitem", { name: "I got it!" }).click();
     await page.getByPlaceholder("e.g. Accepted an offer at Volt Systems").fill("Accepted an offer at Volt Systems");

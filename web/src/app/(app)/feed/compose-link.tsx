@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 
-// A link on Today that leads to the log-work box. The box is on this same page, and a hash change
+// A link to the box that posts an update (Clubs, What's new). The box is on this same page, and a hash change
 // alone doesn't open it (see composer.tsx), so the link also sends "forge:compose", the way the
 // sidebar's Log work button does. Links elsewhere behave as plain links.
 export function ComposeLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {

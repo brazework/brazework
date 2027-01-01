@@ -1,5 +1,7 @@
 # 3-minute demo: the loop
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for the November demo script.
+
 For YC or a club. Runs locally on demo data, so nothing touches production.
 
 ## Set up (once, 2 minutes)

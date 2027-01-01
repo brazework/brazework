@@ -55,7 +55,7 @@ async function Network({ params }: { params: PageProps<"/n/[slug]">["params"] })
         <div className="relative">
           <span className="grid size-14 place-items-center rounded-2xl bg-text text-base font-bold text-surface">{n.short.slice(0, 4)}</span>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{n.name}</h1>
-          {n.about && <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">{n.about}</p>}
+          {n.about && <p className="mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-muted">{n.about}</p>}
           <ul className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
             {[[Landmark, n.chapters.length, n.chapters.length === 1 ? "chapter" : "chapters"], [Users, total.active, `active in ${n.days} days`], [BadgeCheck, total.verified, "verified milestones"]].map(([Icon, v, label]) => {
               const I = Icon as typeof Landmark;

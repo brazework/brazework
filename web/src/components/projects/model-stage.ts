@@ -17,7 +17,9 @@ type Three = typeof THREE_NS;
 type Obj = THREE_NS.Object3D;
 type Mesh = THREE_NS.Mesh;
 export type Libs = { OrbitControls: typeof Controls; RoomEnvironment: typeof Room };
-export type Stage = { live: boolean; setView(id: ViewId): void; setLook(look: Look): void; setExplode(amount: number): void; setSpin(on: boolean): void; setPlay(on: boolean): void; setFull(on: boolean): void; dispose(): void };
+export type Stage = {
+  /** A small picture of it as it stands now. */
+  shot: () => string; live: boolean; setView(id: ViewId): void; setLook(look: Look): void; setExplode(amount: number): void; setSpin(on: boolean): void; setPlay(on: boolean): void; setFull(on: boolean): void; dispose(): void };
 type Live = (t: number) => void;
 
 const meshesOf = (o: Obj): Mesh[] => { const out: Mesh[] = []; o.traverse((c) => { if ((c as Mesh).isMesh) out.push(c as Mesh); }); return out; };
@@ -41,7 +43,7 @@ export function measure(THREE: Three, object: Obj): { size: V3; triangles: numbe
 }
 
 /** Put `object` on a stage inside `el`. Throws if the browser can't start WebGL. */
-export function createStage(THREE: Three, { OrbitControls, RoomEnvironment }: Libs, el: HTMLElement, object: Obj, opts: { spin: boolean; coarse: boolean; still: boolean; snug?: boolean; slate?: boolean; dimText: [string, string, string]; onSpin: (on: boolean) => void }): Stage {
+export function createStage(THREE: Three, { OrbitControls, RoomEnvironment }: Libs, el: HTMLElement, object: Obj, opts: { spin: boolean; coarse: boolean; still: boolean; snug?: boolean; slate?: boolean; /** Draw its hard edges in the normal look too. */ lines?: boolean; dimText: [string, string, string]; onSpin: (on: boolean) => void }): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -274,6 +276,16 @@ export function createStage(THREE: Three, { OrbitControls, RoomEnvironment }: Li
 
   const stage: Stage = {
     live: live.length > 0,
+    shot() {
+      // Drawn for a card, not for the box it loaded in: its own size and its own camera, so a tall part is never cut off
+      // and a small box never makes a small picture. Then everything goes back as it was.
+      const size = renderer.getSize(new THREE.Vector2()), ratio = renderer.getPixelRatio(), w = 960, h = 600, cam = camera.clone();
+      cam.aspect = w / h; cam.position.set(...cameraFor("angled", dims, cam.aspect)); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+      renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.render(scene, cam);
+      const url = canvas.toDataURL("image/webp", 0.88);
+      renderer.setPixelRatio(ratio); renderer.setSize(size.x, size.y, false); renderer.render(scene, camera);
+      return url;
+    },
     setView(id) {
       const p = cameraFor(id, dims, camera.aspect), k = pad(), to: V3 = [p[0] * k, p[1] * k, p[2] * k];
       if (opts.still) { camera.position.set(...to); controls.target.set(0, 0, 0); move = null; }
@@ -286,7 +298,7 @@ export function createStage(THREE: Three, { OrbitControls, RoomEnvironment }: Li
       if (setting) setting.visible = next === "solid" && !opts.slate;
       pool.visible = next !== "blueprint";
       // Slate draws its edges in the normal look too, softly; the others draw them only to see through.
-      const lines = (next !== "solid" || !!opts.slate) && total <= EDGE_LIMIT;
+      const lines = (next !== "solid" || !!opts.slate || !!opts.lines) && total <= EDGE_LIMIT;
       for (const k of kept) {
         if (next === "ghost") k.mesh.material = k.ghost ??= Array.isArray(k.solid) ? k.solid.map(ghostOf) : ghostOf(k.solid);
         else if (next === "blueprint") {
@@ -346,6 +358,6 @@ export function createStage(THREE: Three, { OrbitControls, RoomEnvironment }: Li
       canvas.remove();
     },
   };
-  if (opts.slate) stage.setLook("solid"); // draws the slate edges
+  if (opts.slate || opts.lines) stage.setLook("solid"); // draws the slate edges
   return stage;
 }

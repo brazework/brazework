@@ -32,7 +32,7 @@ export function RecordTimelineChart({ data, own, goal, toggle }: { data: RecordT
   return (
     <section aria-labelledby="record-tl-h" className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="flex items-center gap-3"><h2 id="record-tl-h" className="text-[14px] font-semibold tracking-[-0.01em]">Record over time</h2>{toggle}</span>
+        <span className="flex items-center gap-3"><h2 id="record-tl-h" className="text-[max(13px,0.875rem)] font-semibold tracking-[-0.01em]">Record over time</h2>{toggle}</span>
         <p className="text-sm text-muted">{summary}{data.since ? ` since ${data.since}` : ""}</p>
       </div>
       {goal && <p className="mt-1 flex items-center gap-1.5 text-xs text-text-2"><Flag className="size-3.5 text-muted" /> Heading toward {goal}</p>}
@@ -47,7 +47,7 @@ export function RecordTimelineChart({ data, own, goal, toggle }: { data: RecordT
             {lanes.map((lane, li) => (
               <li key={lane.id} className="grid grid-cols-1 items-center sm:grid-cols-[9.5rem_minmax(0,1fr)]">
                 {/* Two lines before it's cut: "Liquid engine test stand" reads whole instead of "Liquid engine test sta…". */}
-                <Link href={lane.href} className="line-clamp-2 pt-2 text-[13px] leading-snug text-text-2 [overflow-wrap:anywhere] sm:pt-0 sm:pr-3 transition hover:text-text hover:underline" title={lane.title}>{lane.title}</Link>
+                <Link href={lane.href} className="line-clamp-2 pt-2 text-[max(12px,0.8125rem)] leading-snug text-text-2 [overflow-wrap:anywhere] sm:pt-0 sm:pr-3 transition hover:text-text hover:underline" title={lane.title}>{lane.title}</Link>
                 <div className="relative h-12">
                   <span aria-hidden="true" className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
                   <span

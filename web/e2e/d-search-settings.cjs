@@ -1,4 +1,4 @@
-const { BASE, step, browser, as, go, hydrated, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, hydrated, summary, openLogs, saved } = require("./lib.cjs");
 const pw = require("playwright-core");
 (async () => {
   const b = await browser();
@@ -29,11 +29,11 @@ const pw = require("playwright-core");
     const box = josh.locator("#email-weekly");
     if (!(await box.isChecked())) throw new Error("the digest should be on by default");
     await box.uncheck();
-    await josh.getByText("Weekly emails are off.").waitFor({ timeout: 10000 });
+    await saved(josh);
     const after = await run();
     if (after.wouldSend + after.quiet !== before.wouldSend + before.quiet - 1) throw new Error(`turning it off should drop Josh: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
     await box.check();
-    await josh.getByText("You'll get your week by email.").waitFor({ timeout: 10000 });
+    await saved(josh);
   }, josh);
   await step("email alerts: the cron needs its secret, does a dry run, and each kind has a switch that sticks", async () => {
     const url = BASE + "/api/cron/alerts?grace=0";
@@ -56,11 +56,11 @@ const pw = require("playwright-core");
     await josh.getByText("Email alerts saved.").waitFor({ timeout: 10000 });
   }, josh);
   await step("settings: profile headline saves", async () => {
+    await go(josh, "/feed"); // from Settings itself this is only a #hash change, and the last step's "saved" note is still up
     await go(josh, "/settings#profile");
     const h = josh.locator('input[name="headline"]').first();
     await h.fill("Aero student, wind tunnels and rockets");
-    await josh.getByRole("button", { name: "Save profile" }).click();
-    await josh.getByText("Profile saved.").waitFor({ timeout: 10000 });
+    await saved(josh);
     // A real reload: going to the same URL with only a #hash change never reloads (that made this pass
     // even when saving failed).
     await josh.reload({ waitUntil: "networkidle" });
@@ -80,8 +80,7 @@ const pw = require("playwright-core");
   await step("settings: graduation year saves and shows on the profile", async () => {
     await go(josh, "/settings#profile");
     await josh.locator('select[name="grad_year"]').selectOption("2027");
-    await josh.getByRole("button", { name: "Save profile" }).click();
-    await josh.getByText("Profile saved.").waitFor({ timeout: 10000 });
+    await saved(josh);
     await josh.reload({ waitUntil: "networkidle" });
     if ((await josh.locator('select[name="grad_year"]').inputValue()) !== "2027") throw new Error("graduation year not saved");
     await go(josh, "/profile");
@@ -89,26 +88,7 @@ const pw = require("playwright-core");
   }, josh);
   // The banner (Record, sleek pass 2026-11-30): a slim cover with the photo on its edge. It went
   // missing once in a redesign with nothing to notice, so add one, see it stick, and take it off.
-  await step("profile banner: add a cover, it shows after a reload, and removing it leaves the plain banner", async () => {
-    const file = require("path").join(require("os").tmpdir(), "forge-e2e-cover.png");
-    const zlib = require("zlib"), w = 96, h = 32, raw = Buffer.alloc((w * 3 + 1) * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * (w * 3 + 1) + 1 + x * 3; raw[i] = x * 2; raw[i + 1] = 90; raw[i + 2] = y * 6; }
-    const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-    const crc = (buf) => { let r = 0xffffffff; for (const x of buf) r = table[(r ^ x) & 255] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
-    const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
-    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
-    require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
-    await go(josh, "/profile");
-    const add = josh.getByRole("button", { name: "Add a cover" });
-    await add.waitFor();
-    // The cover's own file box sits next to its button (the photo has another).
-    await add.locator("xpath=ancestor::div[contains(@class,'group')][1]").locator('input[type="file"]').setInputFiles(file);
-    await josh.getByRole("button", { name: "Change cover" }).waitFor({ timeout: 20000 });
-    await josh.reload({ waitUntil: "load" });
-    await josh.getByRole("button", { name: "Change cover" }).waitFor({ timeout: 15000 });
-    await josh.getByRole("button", { name: "Remove cover" }).click();
-    await josh.getByRole("button", { name: "Add a cover" }).waitFor({ timeout: 15000 });
-  }, josh);
+  // The profile banner went when the work itself became the top of the Portfolio (2026-12-31).
   await step("Torch & your data section is there", async () => {
     await go(josh, "/settings#ember");
     await josh.getByText("What it never reads:").waitFor();
@@ -123,13 +103,28 @@ const pw = require("playwright-core");
     await josh.waitForURL(/\/login/, { timeout: 10000 });
   }, josh);
   const cara = await as(b, "cara@forge.test");
-  await step("a company's admin reaches the company and Find builders from the sidebar; others see no Company group (BRA-125)", async () => {
+  await step("a company's admin reaches the company from the sidebar, and Find builders from Matches in the company's own menu; others see no Company group (BRA-125)", async () => {
+    // Cara has a verified company and nothing of her own yet, so she opens on its interviews; "Your own
+    // side" takes her to Home, and Home stays hers from then on (BRA-164).
+    // An earlier journey may have had her join a club, and someone in a club keeps their own Home.
+    require("child_process").execSync(`docker exec -i ${process.env.E2E_STACK || "forge-e2e"}-db psql -U postgres -h localhost -d postgres -qtA`, { input: "delete from public.community_members where uid = (select id from auth.users where email = 'cara@forge.test')" });
     await go(cara, "/feed");
+    await cara.waitForURL(/\/employers\/torch$/, { timeout: 15000 });
+    await cara.getByRole("link", { name: "Your own side" }).first().click();
+    await cara.waitForURL(/\/feed$/, { timeout: 15000 });
+    await go(cara, "/feed");
+    if (new URL(cara.url()).pathname !== "/feed") throw new Error(`Home didn't stay hers: ${cara.url()}`);
     const group = cara.getByTestId("sidebar-company");
+    // One door in her own sidebar; the company's pages are on its own side (2026-12-29).
+    if (await group.getByRole("link").count() !== 1) throw new Error("the company has more than one row in her own sidebar");
     await group.getByRole("link", { name: "Acme Aerospace" }).click();
+    await cara.waitForURL(/\/employers\/roles$/, { timeout: 15000 });
+    const side = cara.getByRole("navigation", { name: "Company", exact: true });
+    await side.getByRole("link", { name: "Company page" }).click();
     await cara.waitForURL(/\/org$/, { timeout: 15000 });
     await cara.getByText("Verified company").first().waitFor();
-    await group.getByRole("link", { name: "Find builders" }).click();
+    await side.getByRole("link", { name: "Matches" }).click();
+    await cara.getByRole("link", { name: "Search everyone" }).click();
     await cara.waitForURL(/\/talent$/, { timeout: 15000 });
     await cara.getByRole("heading", { name: "Find builders" }).waitFor();
     const m = await as(b, "maya@forge.test");
@@ -202,12 +197,14 @@ const pw = require("playwright-core");
   const ben = await as(b, "ben@forge.test");
   await step("preview profile: Ben sees his profile as others do, without his private milestone or owner tools", async () => {
     await go(ben, `/u/${process.env.BEN_ID}`);
+    await openLogs(ben);
     // exact: getByText otherwise matches substrings, case-insensitively, and the preview's own
     // banner says "private milestones".
     await ben.getByText("Private milestone", { exact: true }).first().waitFor({ timeout: 15000 }); // his own view shows it
     // Preview, Dashboard and the review packet sit in the header's More menu (profile redesign, Nov 19).
     await ben.getByRole("button", { name: "More profile actions" }).click();
-    await ben.getByRole("menuitem", { name: "Preview as a visitor" }).click();
+    await ben.keyboard.press("Escape");
+    await ben.getByRole("link", { name: "See it as a company" }).first().click();
     await ben.waitForURL(/view=visitor/);
     await ben.getByText("This is how other members see your profile").waitFor({ timeout: 15000 });
     // Only what's on screen, once the page has settled: Next keeps the page you came from in the DOM
@@ -221,44 +218,39 @@ const pw = require("playwright-core");
     await ben.waitForURL((u) => !/view=visitor/.test(u.toString()));
     await ben.getByRole("button", { name: "More profile actions" }).waitFor({ timeout: 15000 });
   }, ben);
-  await step("the weekly loop: a company looks at Ben; once he hides the checklist, Home shows his streak card (who looked) and his builds", async () => {
+  await step("the weekly loop: a company looks at Ben; once he hides the checklist, Progress shows one next step and who looked, and Projects his builds", async () => {
     await go(cara, `/u/${process.env.BEN_ID}`); // Cara is an admin of Acme Aerospace, a verified company
     await go(ben, "/feed");
     const hide = ben.getByRole("button", { name: "Hide your first five minutes" });
     if (await hide.count()) await hide.click();
-    // Your week (FIX-92): one card on wide screens (no banner over Home): streak, verified, who looked.
-    const week = ben.getByRole("region", { name: "Your week" });
-    await week.waitFor({ timeout: 15000 });
-    await week.getByText(/-week streak|No streak yet/).waitFor();
-    await week.getByText(/Acme Aerospace viewed your profile/).waitFor({ timeout: 10000 });
-    // His projects are on the Projects page, not on Home: each card shows where it stands (built,
-    // signed) and one next step.
-    if (await ben.getByRole("region", { name: "Your projects" }).count()) throw new Error("Your projects is still on Home");
+    // Your week lives on Progress, not Home: streak, verified, who looked.
+    if (await ben.getByRole("region", { name: "Your week" }).count()) throw new Error("Your week is still on Home");
+    await go(ben, "/dashboard");
+    // Progress is the work, month by month, one next step, and which companies looked.
+    await ben.getByRole("region", { name: "What to do next" }).waitFor({ timeout: 15000 });
+    await ben.getByText(/Acme Aerospace/).first().waitFor({ timeout: 10000 });
     await go(ben, "/projects");
-    const builds = ben.getByRole("region", { name: "Your projects" });
-    await builds.getByText(/signed results?/i).first().waitFor({ timeout: 15000 });
-    await builds.getByRole("list", { name: "Where this build stands" }).first().waitFor();
-    if (!(await builds.getByText(/^Next: /).count())) throw new Error("no next step on the build cards");
+    await ben.getByRole("link", { name: /Liquid engine test stand/ }).first().waitFor({ timeout: 15000 });
     await go(ben, "/feed");
     // Hidden for good: a reload keeps the checklist away.
     await ben.reload({ waitUntil: "networkidle" });
     if (await ben.getByRole("button", { name: "Hide your first five minutes" }).count()) throw new Error("the checklist came back after a reload");
-    // The club's leaderboard: verified milestones this term, from real rows.
+    // The club's signed work, from real rows.
     await go(ben, "/c/rkt");
-    await ben.getByRole("region", { name: "Builders this term" }).getByText("Ben Cho").first().waitFor({ timeout: 15000 });
+    await ben.getByRole("region", { name: "Signed in this club" }).getByText("Ben Cho").first().waitFor({ timeout: 15000 }); // no ranking any more (2026-12-31): the club shows its signed work
     // Who's building this week: Ben posted in the club today.
     await ben.getByRole("region", { name: "Who's building this week" }).getByText("Ben").first().waitFor({ timeout: 15000 });
   }, ben);
   await step("who looked, as a notification: Ben is told Acme Aerospace looked, and never which person (FIX-67)", async () => {
     await go(ben, "/notifications");
-    const row = ben.locator("main div.group", { hasText: "Acme Aerospace looked at your profile" });
+    const row = ben.locator("main li", { hasText: "Acme Aerospace looked at your profile" });
     await row.first().waitFor({ timeout: 15000 });
     if ((await row.count()) !== 1) throw new Error(`expected one company-view notification, got ${await row.count()}`);
     if (/Cara/.test(await row.first().innerText())) throw new Error("the notification names the person who looked");
     await row.getByRole("link").first().click();
     await ben.waitForURL((u) => u.pathname === "/dashboard", { timeout: 15000 });
   }, ben);
-  await step("composer: typing @ links another of your projects (no dropdown), and the menu draws above the feed tabs", async () => {
+  await step("composer: typing @ links another of your projects (no dropdown), and the menu draws above the feed's tabs", async () => {
     await go(ben, "/feed");
     const box = ben.locator("#create-box");
     await hydrated(box);
@@ -287,7 +279,8 @@ const pw = require("playwright-core");
   }, ben);
   await step("project reel: Play reel tells the build as a timeline; tapping the verified seal jumps to the club's stamp; Esc closes", async () => {
     await go(ben, "/projects/p1");
-    await ben.getByRole("link", { name: "Play reel" }).click();
+    await ben.locator("summary[aria-label='More']").click();
+    await ben.getByRole("link", { name: "Watch how it was built" }).first().click();
     const reel = ben.getByRole("dialog", { name: "Project reel" });
     await reel.waitFor({ timeout: 15000 });
     await reel.getByText("Liquid engine test stand").first().waitFor();

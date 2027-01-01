@@ -33,7 +33,7 @@ export function GoalCard({ goal, record, profileId, accountType, compact = false
   return <GoalPath goal={active} record={record} profileId={profileId} onEdit={() => setEditing(true)} returnFocus={returned} compact={compact} />;
 }
 
-const cardCls = (compact: boolean) => cn("glass-card rounded-2xl", compact ? "p-4 sm:p-5" : "p-5");
+const cardCls = (compact: boolean) => (compact ? "py-2" : "py-6");
 const tileIconCls = "grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-text-2 [&_svg]:size-4";
 const focusCls = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]";
 
@@ -81,10 +81,9 @@ function GoalSetup({ current, reached, accountType, onDone, compact }: { current
           </p>
         )}
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[15px] font-semibold tracking-tight">{current ? "Change your goal" : reached ? "What's next?" : "What are you working toward?"}</h2>
-          <span className="shrink-0 text-xs text-faint">Step 1 of 2</span>
+          <h2 className="text-[1.375rem] leading-tight font-semibold tracking-[-0.025em]">{current ? "Change your goal" : reached ? "What's next?" : "What are you working toward?"}</h2>
         </div>
-        <p className="mt-1 text-sm text-muted">Say it in your own words and Torch sets it up from your record, or pick one below. You can change it any time.</p>
+        <p className="mt-1 text-sm text-muted">Tell Torch in your own words, or pick one. You can change it any time.</p>
         <form className="mt-4" onSubmit={(e) => { e.preventDefault(); const a = torchGoalFrom(words); if (a) { askTorch(a.prompt); setWords(""); } }}>
           <label className="sr-only" htmlFor={`${id}-words`}>Where are you headed?</label>
           <div className="flex gap-2">
@@ -93,22 +92,16 @@ function GoalSetup({ current, reached, accountType, onDone, compact }: { current
           </div>
           <p id={`${id}-words-note`} className="mt-1.5 text-xs text-faint">Torch drafts the goal as a card you approve</p>
         </form>
-        <p className="mt-4 flex items-center gap-3 text-xs text-faint" aria-hidden="true"><span className="h-px flex-1 bg-[var(--border)]" />or pick one<span className="h-px flex-1 bg-[var(--border)]" /></p>
-        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="mt-5 flex flex-wrap gap-2.5">
           {choices.map(({ kind: k, label }) => {
             const Icon = GOAL_ICON[k];
-            const on = k === (kind ?? hint);
             return (
-              <li key={k} className="min-w-0">
+              <li key={k}>
                 <button ref={(el) => { tiles.current[k] = el; }} type="button" onClick={() => pick(k)} aria-label={label} aria-describedby={`${id}-${k}`}
-                  className={cn("group flex h-full w-full gap-3 rounded-xl border p-3 text-left transition", focusCls,
-                    on ? "border-line-strong bg-surface-2" : "border-line bg-surface/40 hover:border-line-strong hover:bg-hover")}>
-                  <span aria-hidden="true" className={cn(tileIconCls, "hidden transition group-hover:text-text sm:grid")}><Icon /></span>
-                  <span className="min-w-0">
-                    <span aria-hidden="true" className="flex items-center gap-1.5 text-sm font-medium text-text"><Icon className="size-3.5 shrink-0 text-text-2 sm:hidden" />{label}{k === hint && !kind && <span className="rounded-full border border-line px-1.5 text-[10px] font-normal text-muted">Your pick</span>}</span>
-                    <span id={`${id}-${k}`} className="mt-0.5 block text-xs leading-snug text-muted">{GOAL_HELP[k].line}{k === hint && !kind ? " (you picked this when you signed up)" : ""}</span>
-                  </span>
+                  className={cn("inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4.5 text-[0.9375rem] font-medium shadow-[var(--card)] transition hover:bg-hover", focusCls, k === (kind ?? hint) && "outline-2 outline-text")}>
+                  <Icon aria-hidden="true" className="size-4 text-text-2" />{label}
                 </button>
+                <span id={`${id}-${k}`} className="sr-only">{GOAL_HELP[k].line}{k === hint && !kind ? " (you picked this when you signed up)" : ""}</span>
               </li>
             );
           })}
@@ -130,7 +123,7 @@ function GoalSetup({ current, reached, accountType, onDone, compact }: { current
         <span className="text-xs text-faint">Step 2 of 2</span>
       </div>
       <form className="mt-2 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <h2 className="flex items-center gap-3 text-[15px] font-semibold tracking-tight">
+        <h2 className="flex items-center gap-3 text-[0.9375rem] font-semibold tracking-tight">
           <span aria-hidden="true" className={tileIconCls}><Icon /></span>
           <span>{labelOf(kind)}<span className="block text-xs font-normal text-muted">{help.line}</span></span>
         </h2>
@@ -159,7 +152,7 @@ function GoalSetup({ current, reached, accountType, onDone, compact }: { current
         </fieldset>
 
         <div className="rounded-xl border border-dashed border-line px-3 py-2.5" aria-live="polite">
-          <p className="text-[13px] font-medium text-faint">{visible ? "How it reads on your profile" : "Only you will see"}</p>
+          <p className="text-[max(12px,0.8125rem)] font-medium text-faint">{visible ? "How it reads on your profile" : "Only you will see"}</p>
           <p className="mt-1 flex items-center gap-2 text-sm text-text"><GoalMark className="size-3.5 shrink-0 text-muted" /> <span className="min-w-0">Working toward {preview}</span></p>
         </div>
 
@@ -213,7 +206,7 @@ function GoalPath({ goal, record, profileId, onEdit, returnFocus, compact }: { g
         <span aria-hidden="true" className={cn(tileIconCls, "mt-0.5 hidden sm:grid")}><Icon /></span>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">Working toward</p>
-          <h2 className="text-[17px] leading-snug font-semibold tracking-tight text-balance">{goalTitle(goal)}</h2>
+          <h2 className="text-[1.0625rem] leading-snug font-semibold tracking-tight text-balance">{goalTitle(goal)}</h2>
           <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-faint [&_svg]:size-3.5">
             {goal.visible ? <><Eye /> On your profile, for {GOAL_KINDS[goal.kind].looking}</> : <><Lock /> Only you can see it</>}
           </p>
@@ -250,7 +243,7 @@ function GoalPath({ goal, record, profileId, onEdit, returnFocus, compact }: { g
                 <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-[var(--border)]">
                   <span className={cn("block h-full rounded-full bg-text transition-[width] duration-700", s.state === "done" ? "w-full" : s.state === "now" ? "w-1/3" : "w-0")} />
                 </span>
-                <span className="mt-2 flex items-center gap-1.5 text-[13px] font-medium">
+                <span className="mt-2 flex items-center gap-1.5 text-[max(12px,0.8125rem)] font-medium">
                   <span aria-hidden="true" className={cn("grid size-4 shrink-0 place-items-center rounded-full text-[10px] tabular-nums", s.state === "done" ? "bg-text text-bg" : "border border-line-strong text-muted")}>{s.state === "done" ? <Check className="size-2.5" strokeWidth={3} /> : i + 1}</span>
                   {s.title}
                   <span className={cn("ml-auto text-[11px] font-normal", s.state === "now" ? "text-text" : "text-faint")}>{s.state === "done" ? "Done" : s.state === "now" ? "Now" : "Next"}</span>
@@ -262,7 +255,7 @@ function GoalPath({ goal, record, profileId, onEdit, returnFocus, compact }: { g
           <div className="mt-4 rounded-xl border border-line bg-surface-2/60 p-3.5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-muted">Next step</p>
+                <p className="text-[max(12px,0.8125rem)] font-medium text-muted">Next step</p>
                 <p className="mt-0.5 text-sm leading-snug text-text-2">{next.text}</p>
               </div>
               {/* Torch does it: the ask opens in the Ask Torch bar, with cards to approve (FIX-95). The way to do it yourself stays beside it. */}

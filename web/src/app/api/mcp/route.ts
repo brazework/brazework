@@ -1,3 +1,5 @@
+import { WHAT } from "@/lib/product";
+import { EMBER_DAILY_LIMIT } from "@/lib/pricing";
 import { createHash, randomBytes } from "node:crypto";
 import { MCP_PROTOCOLS, MCP_TOOLS, absolutize, annotationsFor, mcpDb, scopeFlags, sourceArgs, tokenHash, toolsFor } from "@/lib/mcp";
 import { actionPayload } from "@/lib/tool-actions";
@@ -34,8 +36,11 @@ async function unauthorized(message: string, origin: string) {
 const toolError = (id: Msg["id"], text: string) => rpc(id, { result: { content: [{ type: "text", text: withFix(text) }], isError: true } });
 
 const CARD_TOOLS = new Set(["log_milestone", "draft_milestone"]);
+// One allowance for Torch and connected tools: 15 a day free, 50 on Plus (lib/pricing.ts), refilled at midnight UTC.
+const ALLOWANCE_USED = `The member has used today's Torch allowance (${EMBER_DAILY_LIMIT.free} a day free, ${EMBER_DAILY_LIMIT.plus} on Plus), which connected tools share. It refills at midnight UTC; reading still works, and so does Brazework itself.`;
+const ALLOWANCE_NOTE = ` Each thing a tool adds (a post, a milestone, a draft, an action) takes one unit of the member's daily Torch allowance, ${EMBER_DAILY_LIMIT.free} a day free and ${EMBER_DAILY_LIMIT.plus} on Plus; reading is free.`;
 
-const ABOUT = "Brazework is the record of what people build, signed by the people who saw it, and home base for their clubs.";
+const ABOUT = WHAT;
 function instructions(s: { canDraft: boolean; canPost: boolean }) {
   const reads = "These tools read the member's Brazework (profile and club-verified work, clubs, events, projects, notifications, messages, search, and a résumé of their signed work); verified company admins can also find builders by signed work (find_builders).";
   const playbooks = `For the tools people in each field use and the moments worth recording, read ${PLAYBOOK_INDEX_URI}; the prompts shipped, result, week, ask_signature and setup run the common workflows, club_week helps club officers, and career_fair gets the member ready for a career fair.`;
@@ -88,7 +93,7 @@ export async function POST(req: Request) {
         protocolVersion: MCP_PROTOCOLS.includes(asked) ? asked : MCP_PROTOCOLS[1],
         capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } },
         serverInfo: mcpServerInfo(env.siteUrl),
-        instructions: instructions(can) + (can.canDraft ? MESSAGES : ""),
+        instructions: instructions(can) + (can.canDraft ? MESSAGES : "") + (can.canDraft ? ALLOWANCE_NOTE : ""),
       } });
     }
     case "ping":
@@ -130,6 +135,11 @@ export async function POST(req: Request) {
       if (tool.needs === "draft" && !can.canDraft) return toolError(msg.id, "This token can only read. Make a new token in Brazework → Settings → Your tools to leave drafts for the member to approve.");
       const input = (msg.params?.arguments ?? {}) as Record<string, unknown>;
       if (tool.name === "search" && String(input.query ?? "").trim().length < 2) return toolError(msg.id, "Give at least 2 characters to search for.");
+      // What a tool adds takes one unit of the member's daily allowance, the one Torch uses (supabase/mcp-allowance.sql).
+      if (tool.writes || tool.needs || tool.act) {
+        const take = await db.rpc("mcp_take", { p_hash: hash });
+        if (!take.error && take.data === -1) return toolError(msg.id, ALLOWANCE_USED);
+      }
       if (tool.name === "request_signature") return requestSignature(msg.id, hash, tool.args(input));
       // Actions shared with Torch (lib/tool-actions.ts): done with a token that posts, else drafted.
       const { data, error } = tool.act

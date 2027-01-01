@@ -80,7 +80,7 @@ export function CheckFlow({ token, check }: { token: string; check: OpenCheck })
         <div className="mt-6">
           <div className="grid size-11 place-items-center rounded-xl bg-surface-2 text-lg font-semibold" aria-hidden="true">{check.company.slice(0, 1).toUpperCase()}</div>
           <h1 className="mt-4 text-2xl font-semibold tracking-tight text-balance">{check.company} wants to see your work.</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-text-2">For the {check.role_title} role. Show one project you built and answer three short questions about it. It takes about five minutes, and you don&apos;t need an account.</p>
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-text-2">For the {check.role_title} role. Show one project you built and answer three short questions about it. It takes about five minutes, and you don&apos;t need an account.</p>
           <div className="mt-5 rounded-xl border border-line bg-surface-2/50 p-4">
             <p className="text-sm font-semibold">You stay in control</p>
             <ul className="mt-2.5 flex flex-col gap-2 text-sm text-text-2">
@@ -202,7 +202,7 @@ export function Done({ company, again = false }: { company: string; again?: bool
     <section className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-7" data-step={4}>
       <CheckCircle2 className="size-8 text-ok" aria-hidden="true" />
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">{again ? "Sent." : "Sent. Nice work."}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-text-2">{company} has your project and answers. Torch&apos;s report explains, and their team decides.</p>
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-text-2">{company} has your project and answers. Torch&apos;s report explains, and their team decides.</p>
       <div className="mt-5 rounded-xl border border-line p-4">
         <p className="text-sm font-semibold">Keep it for the next application</p>
         <p className="mt-1 text-sm text-muted">Start a free Brazework record and add this project, so the next company can see it without asking again.</p>

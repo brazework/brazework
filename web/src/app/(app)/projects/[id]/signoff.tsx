@@ -24,7 +24,7 @@ export function ProjectSignoff({ projectId, results, done }: { projectId: string
     <section aria-labelledby="signoff-h" className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="signoff-h" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight"><PenLine className="size-4 text-muted" /> {done ? "Get this project signed off" : "Get several results signed at once"}</h2>
+          <h2 id="signoff-h" className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight"><PenLine className="size-4 text-muted" /> {done ? "Get this project signed off" : "Get several results signed at once"}</h2>
           <p className="mt-1 text-sm text-muted">One email to the person who saw the work. They sign each result they saw, on one page.</p>
         </div>
         {!open && <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 shrink-0 items-center rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent transition hover:opacity-90">Ask for a sign-off</button>}
@@ -40,8 +40,8 @@ export function ProjectSignoff({ projectId, results, done }: { projectId: string
             </ul>
           </fieldset>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
-            <label className="text-xs text-muted">Their email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" className="mt-1 block h-10 w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-text outline-none focus:border-line-strong" /></label>
-            <label className="text-xs text-muted">They&apos;re<select value={relationship} onChange={(e) => setRelationship(e.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-line bg-surface px-2 text-[15px] text-text">
+            <label className="text-xs text-muted">Their email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" className="mt-1 block h-10 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem] text-text outline-none focus:border-line-strong" /></label>
+            <label className="text-xs text-muted">They&apos;re<select value={relationship} onChange={(e) => setRelationship(e.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-line bg-surface px-2 text-[0.9375rem] text-text">
               {Object.entries(RELATIONSHIPS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select></label>
           </div>

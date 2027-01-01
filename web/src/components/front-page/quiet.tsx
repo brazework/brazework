@@ -8,9 +8,9 @@ import { Hiring } from "./hiring";
 // questions and the footer. No pinning here; the scenes around them carry the motion.
 
 const PEOPLE = [
-  { who: "Students", pic: "soarm-1", at: "50% 30%", body: "Your projects outlive the semester. Get them signed while your professor still remembers.", cta: "Start your record", href: "/signup", more: "/for/students", eg: ["The rover’s planner reached 48 of 50 goals", "Prof. Iyer", "CS 485 professor"] },
-  { who: "Professionals", pic: "rover-3", at: "50% 50%", body: "The ticket closes and the credit fades. Keep what you shipped, signed by the people you shipped it with.", cta: "Start as a professional", href: "/signup?goal=job", more: "/for/professionals", eg: ["Cut deploys from 40 minutes to 6", "R. Okoro", "Tech lead"] },
-  { who: "Clubs", pic: "doggo-1", at: "50% 60%", body: "Everybody saw it fly. Officers sign for who did what, and every member leaves with proof.", cta: "Bring your club", href: "#pilot", more: "/for/clubs", eg: ["The flight computer fired both parachutes", "A. Novak", "Club president"] },
+  { who: "Students", pic: "soarm-1", at: "50% 30%", body: "Your projects outlive the semester. Get them signed while your professor still remembers.", cta: "Start your record", href: "/signup", eg: ["The rover’s planner reached 48 of 50 goals", "Prof. Iyer", "CS 485 professor"] },
+  { who: "Professionals", pic: "rover-3", at: "50% 50%", body: "The ticket closes and the credit fades. Keep what you shipped, signed by the people you shipped it with.", cta: "Start as a professional", href: "/signup?goal=job", eg: ["Cut deploys from 40 minutes to 6", "R. Okoro", "Tech lead"] },
+  { who: "Clubs", pic: "doggo-1", at: "50% 60%", body: "Everybody saw it fly. Officers sign for who did what, and every member leaves with proof.", cta: "Bring your club", href: "#pilot", eg: ["The flight computer fired both parachutes", "A. Novak", "Club president"] },
 ] as const;
 
 export function People() {
@@ -29,7 +29,6 @@ export function People() {
               <p className="pp-say">{p.body}</p>
               <p className="pp-eg"><span className="sr-only">Example: </span>{p.eg[0]}<small>Example, signed by {p.eg[1]}, {p.eg[2].toLowerCase().replace("cs", "CS")}</small></p>
               <p className="pp-go">
-                <Link href={p.more} className="pp-more">How it works for {p.who.toLowerCase()}</Link>
                 <Link href={p.href} className="pp-start">{p.cta}</Link>
               </p>
             </li>
@@ -99,7 +98,7 @@ export function HomeFooter() {
           <p className="mt-6 text-[max(12px,0.8125rem)] text-[var(--bw-muted)]">© <Year /> Brazework, Inc.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[max(13px,0.875rem)] text-[var(--bw-muted)] sm:grid-cols-3">
-          {[["/#work", "What counts"], ["/#how", "How it works"], ["/for/students", "For students"], ["/for/professionals", "For professionals"], ["/for/clubs", "For clubs"], ["/companies", "For companies"], ["/schools", "For schools"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (
+          {[["/#kinds", "What counts"], ["/#record", "How it works"], ["/companies", "For companies"], ["/#pilot", "For schools"], ["/pricing", "Pricing"], ["/plus", "Plus"], ["/ai", "Connect your AI"], ["/#pilot", "Start a pilot"], ["/login", "Log in"], ["/signup", "Sign up"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["#site-top", "Back to top"]].map(([h, l]) => (
             <a key={h} href={h} className="hover:text-[var(--bw-text)]">{l}</a>
           ))}
         </nav>

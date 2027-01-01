@@ -1,8 +1,8 @@
 // Which features are free and which belong to Plus. Moving a feature is one word here, nothing else.
-// Plus isn't sold yet (no billing; see /pricing), so:
+// Billing is built and held back (lib/billing.ts plusOnSale), so:
 //   "free"          everyone, unlabelled. Free features stay free ("Nothing in Free moves to Plus").
 //   "plus-preview"  everyone for now, labelled "Plus preview", so moving it to "plus" later breaks no promise.
-//   "plus"          only members with Plus (nobody until billing exists); everyone else sees what it is.
+//   "plus"          only members with Plus (pass `plus` from has_plus()); everyone else sees what it is.
 // Tested in tests/review-packet.test.ts.
 export type Access = "free" | "plus-preview" | "plus";
 export type Feature = "reviewPacket";
@@ -12,11 +12,10 @@ export const FEATURE_ACCESS: Record<Feature, Access> = {
   reviewPacket: "plus-preview",
 };
 
-/** Whether this member has Plus. There's no billing yet, so nobody does. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const hasPlus = (_viewer: { id: string }): boolean => false;
+/** Whether this member has Plus: what has_plus() in the database said, read by the page. Not asked means no. */
+export const hasPlus = (viewer: { id: string; plus?: boolean }): boolean => viewer.plus === true;
 
-export function canUse(feature: Feature, viewer: { id: string }, access: Record<Feature, Access> = FEATURE_ACCESS): boolean {
+export function canUse(feature: Feature, viewer: { id: string; plus?: boolean }, access: Record<Feature, Access> = FEATURE_ACCESS): boolean {
   const a = access[feature];
   return a !== "plus" || hasPlus(viewer);
 }

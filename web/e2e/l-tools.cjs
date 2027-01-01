@@ -234,7 +234,21 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
   // ---------- Intents shared with Torch (supabase/tool-actions.sql, lib/tool-actions.ts) ----------
   const call = async (name, args, t) => (await (await mcp("tools/call", { name, arguments: args }, t)).json()).result;
   const stamp = Date.now() % 100000;
+  // What a tool adds takes one of the member's 15 a day (supabase/mcp-allowance.sql). This journey adds far more than
+  // a day's worth for Ben, so it starts each part with a fresh day, after checking the limit itself once.
+  const refill = () => psql(`delete from public.copilot_usage where user_id = '${process.env.BEN_ID}'`);
+
+  await step("the allowance: the 16th thing a tool adds in a day is refused, and reading still works", async () => {
+    refill();
+    psql(`insert into public.copilot_usage (user_id, day, uses) values ('${process.env.BEN_ID}', (now() at time zone 'UTC')::date, 15)`);
+    const r = await call("post_update", { body: `Allowance check ${stamp}` }, cc);
+    if (!r?.isError || !/used today’s Torch allowance|used today's Torch allowance/.test(r.content?.[0]?.text ?? "")) throw new Error(`the 16th post wasn't refused: ${JSON.stringify(r).slice(0, 200)}`);
+    if (psql(`select count(*) from public.posts where body = 'Allowance check ${stamp}'`) !== "0") throw new Error("the refused post was saved");
+    if ((await call("my_projects", {}, cc))?.isError) throw new Error("reading was refused too");
+    refill();
+  }, ben);
   await step("intents: a drafting token's new project and teammate wait on /drafts as Torch's cards; Ben confirms one and dismisses the other", async () => {
+    refill();
     const proj = await call("create_project", { title: `Hopper drone ${stamp}`, summary: "A tethered hopper to test the engine gimbal.", tags: ["Aerospace", "Not a topic"], link: "https://github.com/ben/hopper" }, readOnly);
     if (proj?.isError || proj.structuredContent?.drafted !== true || !/\/drafts$/.test(proj.structuredContent.open ?? "") || !/as a card/.test(proj.structuredContent.next ?? "")) throw new Error(`create_project as a draft: ${JSON.stringify(proj).slice(0, 240)}`);
     const mate = await call("add_teammate", { project_id: "p1", person_id: process.env.JOSH_ID }, readOnly);
@@ -272,6 +286,7 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
   }, ben);
 
   await step("intents: Ben asks for a spot at Rocketry Club's build night; the draft waits as Torch's RSVP card, he confirms, then Claude Code gives the spot back", async () => {
+    refill();
     const ev = `mcp-ev-${stamp}`;
     psql(`insert into public.events (id, community_id, title, type, format, topic, location, starts_at, ends_at) values ('${ev}', 'rkt', 'Build night ${stamp}', 'Workshop', 'In person', 'Aerospace', 'Hangar 2', now() + interval '2 days', now() + interval '2 days 2 hours')`);
     const listed = (await call("upcoming_events", { days: 7 }, readOnly)).structuredContent?.items ?? [];
@@ -293,6 +308,7 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
   }, ben);
 
   await step("intents: Ben's assistant reads Josh's message and drafts a reply; it waits as Torch's message card and goes only when Ben confirms. Claude Code joins a club and accepts an invite", async () => {
+    refill();
     const conv = psql(`begin; select set_config('request.jwt.claim.sub', '${process.env.JOSH_ID}', true) is not null; select public.start_conversation('${process.env.BEN_ID}'); commit;`).split("\n").filter((l) => /^[0-9a-f-]{36}$/.test(l))[0];
     psql(`insert into public.messages (conversation_id, sender_id, body) values ('${conv}', '${process.env.JOSH_ID}', 'Can you look at my thrust curve before Friday? ${stamp}')`);
     const inbox = (await call("my_inbox", {}, readOnly)).structuredContent?.items ?? [];
@@ -327,6 +343,7 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
   }, ben);
 
   await step("officers: Ben (Rocketry's owner) reads Torch's weekly brief over MCP, drafts an announcement and an event; both wait as Torch's cards and go out only when he confirms", async () => {
+    refill();
     const brief = (await call("club_brief", { club_id: "rkt" }, cc)).structuredContent;
     if (brief?.club !== "Rocketry Club" || typeof brief.posts?.this_week !== "number" || !brief.can_host_events || !/manage\?tab=verify$/.test(brief.milestones?.review_in_brazework ?? "")) throw new Error(`club_brief: ${JSON.stringify(brief).slice(0, 240)}`);
     const body = `This week at Rocketry: ${brief.members} members, ${brief.posts.this_week} posts. Build night Thursday! ${stamp}`;
@@ -354,6 +371,7 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
   }, ben);
 
   await step("career: Ben's résumé lists his signed work with links; /career_fair chains the tools; Acme (a verified company) finds Ben by signed work in Claude as on /talent; Ben's members can't search", async () => {
+    refill();
     const cv = (await call("my_resume", {}, cc)).structuredContent;
     const lines = (cv?.projects ?? []).flatMap((p) => p.signed ?? []);
     if (!lines.length || !lines.every((l) => l.signed_by && /^http/.test(l.link ?? ""))) throw new Error(`my_resume: ${JSON.stringify(cv).slice(0, 240)}`);
@@ -378,6 +396,7 @@ const { step, browser, as, go, summary, BASE } = require("./lib.cjs");
   }, ben);
 
   await step("goals: Ben sets a quiet goal from chat (visibility must be his choice), my_goal shows his progress and ranks his work by it, and /week drafts toward it", async () => {
+    refill();
     const asked = await call("set_goal", { kind: "internship", target: "liquid rocket engines" }, cc);
     if (!asked?.isError || !/whether companies should see/.test(asked.content[0].text)) throw new Error("set_goal assumed whether companies see the goal");
     const set = (await call("set_goal", { kind: "internship", target: "liquid rocket engines", visible: false }, cc)).structuredContent;

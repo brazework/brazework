@@ -37,18 +37,13 @@ struct MainTabs: View {
   @State private var nav = AppNav()
 
   var body: some View {
-    TabView(selection: $nav.tab) {
-      // The same five places as the web, each answering one question: what needs me, what am I
-      // making, what's my team doing, what have I done and who signed it, who's reaching out.
-      Tab("Home", image: "lc.house", value: AppTab.feed) { FeedView() }
-        .badge(session.unreadAlerts)
-      Tab("Projects", image: "lc.folder-git-2", value: AppTab.build) { BuildView() }
-      Tab("Clubs", image: "lc.users", value: AppTab.clubs) { ClubsView() }
-      Tab("Record", image: "lc.badge-check", value: AppTab.me) { MeView() }
-      Tab("Inbox", image: "lc.inbox", value: AppTab.messages) { MessagesView() }
-        .badge(session.unreadMessages)
+    // The system keeps each place's screen and scroll as you move between them; the bar is ours (PlaceBar.swift).
+    TabView(selection: $nav.place) {
+      Tab(value: Place.home) { FeedView().toolbarVisibility(.hidden, for: .tabBar) }
+      Tab(value: Place.record) { RecordView().toolbarVisibility(.hidden, for: .tabBar) }
+      Tab(value: Place.opportunities) { OpportunitiesView().toolbarVisibility(.hidden, for: .tabBar) }
     }
-    .tabBarMinimizeBehavior(.onScrollDown)
+    .fullScreenCover(item: $nav.torch) { start in EmberView(initial: start.question, initialDraft: start.draft) }
     .environment(nav)
     .onChange(of: phase) { if phase == .active { Task { await session.refreshBadges() } } }
     .task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(30)); await session.refreshBadges() } }

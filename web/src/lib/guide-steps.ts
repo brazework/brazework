@@ -30,8 +30,8 @@ export type LoopFacts = {
   milestones: boolean;
 };
 
-/** True when their work is signed through a club: every student, and anyone who has joined one. */
-export const clubPath = (f: Pick<LoopFacts, "student" | "inClub">) => f.student || f.inClub;
+/** True when a club can sign their work: anyone in one. Nobody is told to join one first; whoever saw the work can sign it. */
+export const clubPath = (f: Pick<LoopFacts, "inClub">) => f.inClub;
 
 /** How Torch should describe them when it drafts for them ("a Physics student", "a design professional"). */
 export const describeMember = (field: string | null | undefined, student: boolean) => `a ${field?.trim() ? `${field.trim()} ` : ""}${student ? "student" : "professional"}`;
@@ -40,7 +40,6 @@ export function loopSteps(f: LoopFacts): GuideStep[] {
   const project: GuideStep = { id: "project", label: "Add what you're building", done: f.hasProject, href: "/profile#projects", why: "A project with photos and specs. No repo needed; Torch can import one from GitHub.", ask: "Help me turn something I've built into a project on my profile." };
   if (clubPath(f)) {
     return [
-      { id: "club", label: "Join your club", done: f.inClub, href: "/communities?tab=discover", why: "Your club is who verifies your work. Not here yet? Create it, or invite your officer." },
       project,
       { id: "update", label: "Post an update about it", done: f.hasUpdate, href: "/feed#composer", why: "Pick the project in the composer and share it with your club." },
       ...(f.milestones ? [

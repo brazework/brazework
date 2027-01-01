@@ -18,7 +18,7 @@ export function WorksWith() {
   return (
     <section id="with" aria-labelledby="with-h" className="bw-with">
       <div className="mx-auto max-w-6xl px-5 text-center sm:px-6">
-        <h2 id="with-h" className="text-[13px] font-medium tracking-[0.01em] text-[var(--bw-muted)]">From the tools you build in, wherever you build</h2>
+        <h2 id="with-h" className="text-[max(12px,0.8125rem)] font-medium tracking-[0.01em] text-[var(--bw-muted)]">From the tools you build in, wherever you build</h2>
       </div>
       <div className="bw-marquee mt-6" tabIndex={0} aria-label="Tools people build in">
         <ul className="bw-marquee-track">

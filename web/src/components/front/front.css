@@ -1,0 +1,19 @@
+/* /pricing's plans (landing/price-list.tsx) and the example brief on /companies. The rest of the marketing pages'
+   look is the homepage's (home.css) and room.css. Loaded by every page around the homepage (home/site.tsx). */
+.fp-brief { width: 100%; }
+
+.fp-switch { position: sticky; top: calc(env(safe-area-inset-top) + 4.75rem); z-index: 30; display: flex; gap: 0.25rem; width: fit-content; margin: 0 auto clamp(2.5rem, 5vw, 4rem); padding: 0.3rem; border-radius: 99px; background: color-mix(in oklab, var(--bw-paper-2) 88%, transparent); box-shadow: inset 0 0 0 1px var(--bw-hair), 0 10px 30px -18px rgb(15 16 18 / 0.4); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.fp-switch a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 1.35rem; border-radius: 99px; font-size: 15.5px; font-weight: 500; color: var(--bw-muted); transition: color 0.25s, background 0.25s; }
+.fp-switch a:hover { color: var(--bw-text); }
+.fp-switch a[aria-current] { color: var(--bw-text); background: var(--bw-card); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--bw-hair), 0 2px 6px rgb(15 16 18 / 0.1); }
+.fp-plans { display: grid; gap: 1rem; margin-top: clamp(2rem, 4vw, 2.75rem); }
+@media (min-width: 900px) { .fp-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); row-gap: 0; } .fp-plan { grid-row: span 5; display: grid; grid-template-rows: subgrid; } }
+.fp-plan { padding: clamp(1.4rem, 2.4vw, 2rem); }
+.fp-plan-n { font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.012em; }
+.fp-plan-p { margin-top: 0.4rem; font-size: clamp(2rem, 2.9vw, 2.5rem); font-weight: 390; line-height: 1.1; letter-spacing: -0.038em; }
+.fp-plan-note { margin-top: 0.75rem; font-size: 15px; line-height: 1.5; color: var(--bw-muted); }
+.fp-plan-cta { margin-top: 1.5rem; }
+.fp-plan ul { margin-top: 1.5rem; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.fp-plan li { padding-block: 0.7rem; border-top: 1px solid var(--bw-hair); }
+.fp-soon { font-size: 0.93em; color: var(--bw-muted); white-space: nowrap; }
+.fp-soon::before { content: "("; } .fp-soon::after { content: ")"; }

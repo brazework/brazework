@@ -1,5 +1,7 @@
 # 3D: one good viewer, in the product and on the landing page
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 Date: 2026-11-16 · Status: **approved by Josh in conversation ("Yes, build it")** · Linear FIX-98 · Follows the landing redesign (FIX-117, PR #73)
 
 ## Why

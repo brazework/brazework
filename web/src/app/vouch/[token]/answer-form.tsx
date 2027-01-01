@@ -51,7 +51,7 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
 
   if (done?.ok) return (
     <>
-      <p role="status" className="mt-6 flex items-start gap-2 rounded-xl border border-line bg-surface-2/60 p-4 text-sm"><BadgeCheck className="mt-0.5 size-4 shrink-0" /> {done.message}</p>
+      <p role="status" className="flex items-start gap-2 rounded-xl border border-line bg-surface-2/60 p-4 text-sm"><BadgeCheck className="mt-0.5 size-4 shrink-0" /> {done.message}</p>
       {/* Signer tools (signer-tools.sql): everything signed from this address, for letters and reviews. */}
       <p className="mt-4 text-sm text-muted">Keep a list of everything you sign, for recommendation letters and reviews: sign in to Brazework with <b className="font-medium text-text-2">{email}</b> and open <Link href="/signed" className="font-medium text-text underline underline-offset-4">What you&apos;ve signed</Link>.</p>
       {/* Witness invitations (FIX-129): the people who sign are builders too. */}
@@ -62,10 +62,10 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
       </div>
     </>
   );
-  const field = "mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none transition focus:border-line-strong";
-  const chip = "rounded-full border border-line px-2.5 py-1 text-xs text-text-2 transition hover:border-line-strong hover:text-text";
+  const field = "mt-1.5 w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-base outline-none transition focus:border-line-strong";
+  const chip = "min-h-9 rounded-full border border-line px-3 py-1 text-[max(12px,0.8125rem)] text-text-2 transition hover:border-line-strong hover:text-text";
   return (
-    <form className="mt-6 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); send(true); }}>
+    <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); send(true); }}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">Your name<input required minLength={2} maxLength={80} autoComplete="name" value={f.name} onFocus={recall} onChange={set("name")} className={field} /></label>
         <label className="text-sm font-medium">Your role <span className="font-normal text-faint">(optional)</span><input maxLength={80} placeholder="e.g. Assistant Professor" autoComplete="organization-title" value={f.title} onChange={set("title")} className={field} /></label>
@@ -84,7 +84,7 @@ export function AnswerForm({ token, domain, email }: { token: string; domain: st
           {KNOWS_STARTERS.map((p) => <button key={p} type="button" onMouseDown={(e) => e.preventDefault()} onClick={starter("knowsFrom", p)} className={chip}>{p}…</button>)}
         </div>
       </div>
-      <p className="text-xs text-faint">Shown on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote. You sign as yourself, as someone who saw it, not on behalf of your employer.</p>
+      <p className="text-[max(12px,0.8125rem)] leading-normal text-muted">Shown on their record as your name, role and <b className="font-medium">{domain}</b>, with what you wrote. You sign as yourself, as someone who saw it, not on behalf of your employer.</p>
       {done && !done.ok && <p role="alert" className="text-sm text-danger">{done.message}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}><BadgeCheck className="size-4" /> Sign it</Button>

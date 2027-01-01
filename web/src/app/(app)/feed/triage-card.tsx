@@ -65,7 +65,7 @@ export function TriageCard({ draft, project, clubs }: { draft: TriageDraft; proj
         {draft.source && <span className="min-w-0 truncate">{draft.source}</span>}
         <span className="ml-auto shrink-0 text-faint">{timeAgo(draft.created_at)}</span>
       </header>
-      <p className="mt-2 line-clamp-3 text-[15px] leading-snug font-medium">{!isPost && <BadgeCheck className="mr-1 inline size-4 -translate-y-px text-muted" aria-label="Milestone" />}{title}</p>
+      <p className="mt-2 line-clamp-3 text-[0.9375rem] leading-snug font-medium">{!isPost && <BadgeCheck className="mr-1 inline size-4 -translate-y-px text-muted" aria-label="Milestone" />}{title}</p>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
         <span>{isPost ? "Post" : "Milestone"}{project && ` · ${project}`}</span>
         {!isPost && !!p.evidence?.length && <span className="inline-flex items-center gap-1"><Link2 className="size-3" />{p.evidence.length} {p.evidence.length === 1 ? "link" : "links"} as evidence</span>}

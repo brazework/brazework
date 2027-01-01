@@ -25,7 +25,7 @@ export function ProductHuntWelcome({ place }: { place: "landing" | "signup" }) {
     <div role="status" aria-label="Welcome from Product Hunt"
       className={cn("flex items-center gap-3 border border-[#ff6154]/30 bg-[#ff6154]/8 text-sm text-text",
         place === "landing" ? "fixed inset-x-0 bottom-4 z-50 mx-auto w-[min(calc(100%-2rem),46rem)] rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow)] backdrop-blur" : "relative mb-5 rounded-xl px-3.5 py-2.5")}>
-      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ff6154] text-[13px] font-bold text-white">P</span>
+      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ff6154] text-[max(12px,0.8125rem)] font-bold text-white">P</span>
       <p className="min-w-0 flex-1 pr-6">
         <b className="font-semibold">Welcome, Product Hunt.</b>{" "}
         {place === "landing"

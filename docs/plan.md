@@ -1,5 +1,7 @@
 # Brazework build plan: one loop
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for what was built, phase by phase.
+
 > Join a club → post what you're building → your club verifies it → it becomes proof on your profile → companies find you.
 
 Based on [current-state.md](current-state.md) (the map of what exists). Work goes phase by phase in small commits, never pushed without asking. ✅ exists, 🟡 partly, ⬜ to build.

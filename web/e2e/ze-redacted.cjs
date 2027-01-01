@@ -3,7 +3,7 @@
 // 2. Josh sees it on Ben's profile and printable résumé as the line, "verified by a club's officers"
 //    and the month, and never the milestone's private title.
 const { execSync } = require("child_process");
-const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, summary, openLogs } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const ben = psql("select id from auth.users where email = 'ben@forge.test'");
@@ -15,6 +15,7 @@ const LINE = "Shipped a payments migration";
 
   await step("Ben writes a public line for private signed work (not its title)", async () => {
     await go(page, `/u/${ben}`);
+    await openLogs(page);
     const row = page.locator("li").filter({ hasText: "Private milestone" }).filter({ has: page.getByRole("button", { name: "Add a public line" }) }).last();
     await row.getByRole("button", { name: "Add a public line" }).click();
     // The editor replaces the button, so it's found on the page (only one is open).

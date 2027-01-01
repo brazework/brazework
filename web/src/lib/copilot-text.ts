@@ -52,7 +52,10 @@ export type Inline = { t: "text"; v: string } | { t: "bold"; v: string } | { t: 
 export type Block = { t: "p"; lines: Inline[][] } | { t: "ul"; items: Inline[][] } | { t: "ol"; items: Inline[][]; start: number };
 
 const PLACE_LABEL: Record<string, string> = { c: "Open club", events: "Open event", u: "Open profile", projects: "Open project", post: "Open post" };
-const TOKEN = /(\*\*[^*\n]+?\*\*|https:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?]|(?<![\w/])\/(?:c|events|u|projects|post)\/[A-Za-z0-9-]{1,64})/g;
+const PLACE = String.raw`\/(?:c|events|u|projects|post)\/[A-Za-z0-9-]{1,64}`;
+// [words](address), as Torch sometimes writes it. A link off Brazework always shows where it goes.
+const NAMED = new RegExp(String.raw`^\[([^\]\n]{1,120})\]\((${PLACE}|https:\/\/[^\s<>()"']+)\)$`);
+const TOKEN = /(\*\*[^*\n]+?\*\*|\[[^\]\n]{1,120}\]\((?:\/(?:c|events|u|projects|post)\/[A-Za-z0-9-]{1,64}|https:\/\/[^\s<>()"']+)\)|https:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?]|(?<![\w/])\/(?:c|events|u|projects|post)\/[A-Za-z0-9-]{1,64})/g;
 
 export function inlines(line: string): Inline[] {
   const out: Inline[] = [];
@@ -62,6 +65,10 @@ export function inlines(line: string): Inline[] {
     if (at > last) out.push({ t: "text", v: line.slice(last, at) });
     const tok = m[0];
     if (tok.startsWith("**")) out.push({ t: "bold", v: tok.slice(2, -2) });
+    else if (tok.startsWith("[")) {
+      const [, words, href] = NAMED.exec(tok)!, external = href.startsWith("https://");
+      out.push({ t: "link", href, label: external ? `${words} (${new URL(href).hostname.replace(/^www\./, "")})` : words, external });
+    }
     else if (tok.startsWith("https://")) out.push({ t: "link", href: tok, label: tok.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""), external: true });
     else out.push({ t: "link", href: tok, label: PLACE_LABEL[tok.split("/")[1]] ?? tok, external: false });
     last = at + tok.length;

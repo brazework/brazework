@@ -57,6 +57,18 @@ test("who signed: a club officer, a voucher with their domain, and pro sign-offs
   assert.equal(both[1].orgKind, "company");
 });
 
+test("a personal email address is a person, never an organization", () => {
+  for (const label of ["Chris Lane · gmail.com (personal email)", "Chris Lane · gmail.com", "Chris Lane · somewhere.example (personal email)"]) {
+    const [s] = signaturesOf(ms({ community_id: null, community_name: "", reviewer_name: "", reviewer_role: "other", vouched_by: label }));
+    assert.equal(s.person, "Chris Lane");
+    assert.equal(s.org, "", label);
+    assert.equal(s.title, "personal email", "the reader still sees what kind of address it was");
+  }
+  const g = buildProofGraph({ member, milestones: [ms(), ms({ id: "m9", community_id: null, community_name: "", reviewer_name: "", reviewer_role: "other", vouched_by: "Chris Lane · gmail.com (personal email)" })] });
+  assert.equal(g.totals.people, 2);
+  assert.equal(g.totals.orgs, 1, "only the club counts");
+});
+
 test("one node per person and per organization, with an edge only where there's a signature", () => {
   const g = buildProofGraph({
     member,

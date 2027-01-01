@@ -4,7 +4,6 @@ import { MessageSquare, Send, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/ui";
-import { Row, Rows, SectionHead, btnCls } from "@/components/app/workspace";
 import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
 
@@ -29,8 +28,8 @@ function Intro() {
   return (
     <div className="flex flex-col items-center text-center">
       <div className="grid size-10 place-items-center rounded-lg border border-line text-muted"><MessageSquare className="size-4" /></div>
-      <p className="mt-3 text-[15px] font-medium">Pick a conversation, or start one</p>
-      <p className="mt-1 max-w-xs text-[13px] text-muted">People you&apos;re not connected with arrive as requests, so your inbox stays yours.</p>
+      <p className="mt-3 text-[0.9375rem] font-medium">Pick a conversation, or start one</p>
+      <p className="mt-1 max-w-xs text-[max(12px,0.8125rem)] text-muted">People you&apos;re not connected with arrive as requests, so your inbox stays yours.</p>
     </div>
   );
 }
@@ -52,39 +51,34 @@ async function Starts() {
   const { data: pics } = people.length ? await supabase.from("profiles").select("id, avatar_path").in("id", people.map((p) => p.uid)) : { data: [] };
   const pic = new Map(((pics ?? []) as { id: string; avatar_path?: string | null }[]).map((p) => [p.id, avatarSrc(p)]));
   const rooms = ((chats.data ?? []) as { id: string; kind: string; title: string; subtitle: string }[]).filter((c) => c.kind !== "event").slice(0, 4);
+  // People first: the ones who were there. Then the rooms you share with them.
   return (
-    <div className="mx-auto max-w-lg">
-      <Intro />
-      {/* No club chats and nobody in a club yet: say where the first conversation can come from. */}
+    <div className="ch-start">
+      <h2>{people.length ? "Say hello to someone who was there." : "Pick a conversation, or start one"}</h2>
+      <p>People you&apos;re not connected with arrive as requests, so your inbox stays yours.</p>
       {!rooms.length && !people.length && (
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Link href="/network?tab=suggested" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-medium text-on-accent"><Users className="size-4" /> Find people</Link>
-          <Link href="/communities?tab=discover" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium transition hover:bg-hover">Join a club</Link>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link href="/network?tab=suggested" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-accent px-5 text-[0.9375rem] font-medium text-on-accent"><Users className="size-4" /> Find people</Link>
+          <Link href="/communities?tab=discover" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-5 text-[0.9375rem] font-medium transition hover:bg-hover">Join a club</Link>
         </div>
       )}
-      {rooms.length > 0 && (
-        <section className="mt-8">
-          <SectionHead title="Your club chats" count={rooms.length} />
-          {/* One column: this panel is narrow even on wide screens, and two columns cut club names off. */}
-          <Rows label="Your club chats">
-            {rooms.map((c) => (
-              <Row key={c.id} href={`/messages/g/${c.id}`} title={c.title} meta={c.subtitle}
-                leading={<span className="grid size-7 place-items-center rounded-md border border-line text-text-2"><Users className="size-3.5" /></span>} />
-            ))}
-          </Rows>
-        </section>
-      )}
       {people.length > 0 && (
-        <section className="mt-6">
-          <SectionHead title="People in your clubs" note="Open their record, or say hello" />
-          <Rows label="People in your clubs">
-            {people.map((p) => (
-              // The row opens their Record; the button starts the chat.
-              <Row key={p.uid} href={`/u/${p.uid}`} title={`${p.first_name} ${p.last_name}`.trim()} meta={p.headline || undefined}
-                leading={<Avatar first={p.first_name} last={p.last_name} size={28} src={pic.get(p.uid)} />}
-                trailing={<Link href={`/messages/new?to=${p.uid}`} className={btnCls}><Send /> Message</Link>} />
-            ))}
-          </Rows>
+        <ul className="ch-people" aria-label="People in your clubs">
+          {people.map((m) => {
+            const name = `${m.first_name} ${m.last_name}`.trim();
+            return (
+              <li key={m.uid}>
+                <Link href={`/u/${m.uid}`}><span aria-hidden="true"><Avatar first={m.first_name} last={m.last_name} size={72} src={pic.get(m.uid)} /></span><b>{name}</b></Link>{m.headline && <span>{m.headline}</span>}
+                <Link href={`/messages/new?to=${m.uid}`} className="ch-say"><Send aria-hidden="true" /> Message<span className="sr-only"> {name}</span></Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {rooms.length > 0 && (
+        <section aria-labelledby="rooms-h">
+          <h3 id="rooms-h">Your club chats</h3>
+          <ul className="ch-rooms">{rooms.map((c) => <li key={c.id}><Link href={`/messages/g/${c.id}`}><Users aria-hidden="true" /><b>{c.title}</b><span>{c.subtitle}</span></Link></li>)}</ul>
         </section>
       )}
     </div>

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { copilotRequest } from "@/lib/copilot-request";
-import { ASK_PLACEHOLDER, BAR_TURNS, askShortcut, barHistory, cardLabels, cardSummary, pageContext, pickedFrom, carryOnSteps, followsAfter, FOLLOWS_PER_ASK, type BarTurn } from "@/lib/ember-bar";
+import { ASK_PLACEHOLDER, BAR_TURNS, askShortcut, barHistory, cardLabels, cardSummary, hereOf, pageContext, pickedFrom, carryOnSteps, followsAfter, FOLLOWS_PER_ASK, type BarTurn } from "@/lib/ember-bar";
 import { threadMessages, type CardOutcome } from "@/lib/ember-thread";
 
 test("the bar knows the project, club or event it's on, from the path", () => {
@@ -52,7 +52,8 @@ test("a card in the page says what it does; elsewhere it's unchanged", () => {
 test("the request carries the page, and refuses an id that isn't one", () => {
   assert.equal(copilotRequest.safeParse({ task: "ask", input: "Got the PID loop stable", page: { kind: "project", id: "p1" } }).success, true);
   assert.equal(copilotRequest.safeParse({ task: "ask", input: "x", page: { kind: "project", id: "bad id" } }).success, false);
-  assert.equal(copilotRequest.safeParse({ task: "ask", input: "x", page: { kind: "person", id: "u1" } }).success, false);
+  assert.equal(copilotRequest.safeParse({ task: "ask", input: "x", page: { kind: "person", id: "u1" } }).success, true, "Torch knows whose profile it is on");
+  assert.equal(copilotRequest.safeParse({ task: "ask", input: "x", page: { kind: "settings", id: "u1" } }).success, false);
   assert.equal(copilotRequest.safeParse({ task: "ask", input: "x" }).success, true, "the page is optional");
 });
 
@@ -159,4 +160,14 @@ test("askTorch sends the trimmed question to the bar as one event, and nothing w
   askTorch("  Plan my week  "); askTorch("   ");
   g.window = had;
   assert.deepEqual(got, ["Plan my week"]);
+});
+
+test("the box knows every page it can help on, and nothing about the rest", () => {
+  assert.deepEqual(hereOf("/projects/abc/reel"), { kind: "project", id: "abc" });
+  assert.deepEqual(hereOf("/projects"), { kind: "place", id: "projects" });
+  assert.deepEqual(hereOf("/u/d72516f0-ea79-488e-98a5-dfa269a909bd#proof"), { kind: "person", id: "d72516f0-ea79-488e-98a5-dfa269a909bd" });
+  assert.deepEqual(hereOf("/work/receipts/d72516f0-ea79-488e-98a5-dfa269a909bd"), { kind: "card", id: "d72516f0-ea79-488e-98a5-dfa269a909bd" });
+  assert.deepEqual(hereOf("/employers/interviews/d72516f0-ea79-488e-98a5-dfa269a909bd"), { kind: "brief", id: "d72516f0-ea79-488e-98a5-dfa269a909bd" });
+  assert.equal(hereOf("/settings"), null);
+  assert.equal(hereOf("/messages/abc"), null);
 });

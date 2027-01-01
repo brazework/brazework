@@ -1,5 +1,7 @@
 # Product Hunt launch kit
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for the launch kit and its checklists.
+
 Everything for the listing, in one place. What we want from launch day: a visitor signs up and has a
 real milestone on their record, waiting for a signature, about 90 seconds after "Create account".
 

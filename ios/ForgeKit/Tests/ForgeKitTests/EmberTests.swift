@@ -57,29 +57,29 @@ final class EmberTests: XCTestCase {
     XCTAssertEqual(review.webPath, "/c/rkt/manage?tab=verify")
   }
 
-  // web/tests/ember-actions.test.ts: "someone who works is never sent to a club to get work signed"
-  func testSomeoneWhoWorksIsNeverSentToAClub() {
-    let work = EmberLogic.actions(field: "Mechanical", student: false)
-    XCTAssertEqual(work.first { $0.id == "sign" }?.label, "Get it signed")
-    XCTAssertFalse(work.contains { $0.text.contains("club") })
-    XCTAssertEqual(EmberLogic.actions(field: "", student: true).first { $0.id == "sign" }?.label, "Get it verified")
-  }
-
-  // "the field goes into the ask, and a missing one still reads"
-  func testTheFieldGoesIntoTheAsk() {
-    XCTAssertEqual(EmberLogic.actions(field: "Aerospace", student: true).last?.text, "Find someone in Aerospace worth meeting and draft an intro message.")
-    XCTAssertEqual(EmberLogic.actions(field: "  ", student: true).last?.text, "Find someone in my field worth meeting and draft an intro message.")
-    XCTAssertEqual(EmberLogic.actions(field: "", student: true).count, 8)
+  // The four ways to start: none sends anyone to a club, and an opening to answer takes the second one's place.
+  func testTheStartsNeverSendAnyoneToAClub() {
+    let plain = EmberLogic.starts(opening: nil)
+    XCTAssertEqual(plain.map(\.id), ["result", "opening", "sign", "resume"])
+    XCTAssertFalse(plain.contains { $0.text.lowercased().contains("club") || $0.label.lowercased().contains("club") })
+    XCTAssertEqual(plain.first { $0.id == "sign" }?.label, "Get something signed")
+    let named = EmberLogic.starts(opening: "Acme's propulsion internship")
+    XCTAssertEqual(named[1].label, "Answer Acme's propulsion internship")
+    XCTAssertEqual(named[1].text, "Send my proof to Acme's propulsion internship.")
+    XCTAssertEqual(named.count, 4)
   }
 
   func testGreetingAndHistoryAsTheRouteAcceptsIt() {
-    XCTAssertEqual(EmberLogic.greeting("Josh"), "Hi Josh, what are we getting done?")
-    XCTAssertEqual(EmberLogic.greeting(""), "What are we getting done?")
-    let turns = (0..<20).map { (user: $0 % 2 == 0, text: "turn \($0)") }
-    let h = EmberLogic.history(turns + [(user: false, text: "")])
-    XCTAssertEqual(h.count, 12, "the route takes at most 12")
-    XCTAssertEqual(h.last?["content"], "turn 19")
-    XCTAssertEqual(h.first?["role"], "user")
-    XCTAssertEqual(EmberLogic.history([(user: true, text: String(repeating: "a", count: 7000))])[0]["content"]?.count, 6000)
+    XCTAssertEqual(EmberLogic.greeting("Josh"), "What did you make, Josh?")
+    XCTAssertEqual(EmberLogic.greeting(""), "What did you make?")
+    // The chat so far (TorchThread.history): at most 20 turns, each capped, failed turns and empty replies left out.
+    var turns = (0..<24).map { TorchTurn(user: $0 % 2 == 0, raw: "turn \($0)") }
+    turns.append(TorchTurn(user: false, raw: "", failed: true))
+    let h = TorchThread.history(turns, [:])
+    XCTAssertEqual(h.count, 20, "the route takes at most 20")
+    XCTAssertEqual(h.last?["content"] as? String, "turn 23")
+    XCTAssertEqual(h.first?["role"] as? String, "user")
+    let long = TorchThread.history([TorchTurn(user: true, raw: String(repeating: "a", count: 7000))], [:])
+    XCTAssertEqual((long[0]["content"] as? String)?.count, 6000)
   }
 }

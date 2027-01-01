@@ -7,14 +7,14 @@ struct FeedView: View {
   @State private var store = FeedStore()
   @State private var compose: ComposeStart?
   @State private var path = NavigationPath()
-  @State private var inbox: [InboxEntry]?
   @State private var events: [ForgeEvent] = []
   @State private var going: Set<String> = []
   @State private var people: [Profile] = []
   @State private var clubs: [Club] = []
   @State private var showAlerts = false
   @State private var goal: WeekGoal?
-  @State private var ember: EmberStart?
+  @State private var film = ScrollFilm()
+  @Environment(AppNav.self) private var nav
   @State private var balance: RecordBalance?
   @State private var builds: [Build] = []
   @State private var asking = false
@@ -24,7 +24,6 @@ struct FeedView: View {
 
   struct SearchRoute: Hashable {}
   struct ComposeStart: Identifiable { let id = UUID(); let kind: String; let photo: Bool }
-  struct EmberStart: Identifiable { let id = UUID(); var question = "" }
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -32,23 +31,16 @@ struct FeedView: View {
         ScrollView {
           LazyVStack(spacing: 12) {
             Color.clear.frame(height: 0).id("top")
-            // The record as a balance, under the forge (BRA-86), as at the top of Home on the web.
-            HomeHero(name: session.profile?.firstName ?? "", balance: balance, unreadAlerts: session.unreadAlerts,
+            HomeHero(name: session.profile?.firstName ?? "", balance: balance, film: film, unreadAlerts: session.unreadAlerts,
                      alerts: { showAlerts = true }, search: { path.append(SearchRoute()) },
-                     logResult: { compose = ComposeStart(kind: "result", photo: false) }, askToSign: ask,
                      me: session.profile, openProfile: { if let id = session.profile?.id { path.append(PersonRoute(id: id)) } },
                      editProfile: { editingProfile = true }, settings: { showSettings = true })
-            // What needs you first: this week's goal, the same next step as Home on the web.
+              .padding(.horizontal, -16)
+            // What needs you first: the same next step as Home on the web.
             NextStepView(goal: goal, log: { compose = ComposeStart(kind: "update", photo: false) }, newProject: { newProject = true }, ask: ask)
-            if let balance {
-              HomeHooks(balance: balance, eventsThisWeek: thisWeek.count) { withAnimation(.snappy) { proxy.scrollTo("week", anchor: .top) } }
-            }
-            if !thisWeek.isEmpty {
-              WeekEvents(events: Array(thisWeek.prefix(3)), going: going, toggle: toggleGoing).id("week")
-            }
-            AskEmberBar { ember = EmberStart() }
-            ComposerPrompt { kind, photo in compose = ComposeStart(kind: kind, photo: photo) }
-            MessagesCard(entries: inbox)
+            if !thisWeek.isEmpty { WeekEvents(events: Array(thisWeek.prefix(3)), going: going, toggle: toggleGoing).id("week") }
+            Text("What's new").font(.system(size: 24, weight: .light)).tracking(-0.7).foregroundStyle(p.text)
+              .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 18).accessibilityAddTraits(.isHeader)
             FeedFilterBar(store: store).padding(.top, 4)
             if let error = store.error {
               Label(error, icon: "exclamationmark.triangle").font(.footnote).foregroundStyle(p.danger).frame(maxWidth: .infinity, alignment: .leading)
@@ -71,7 +63,6 @@ struct FeedView: View {
             }
           }
           .padding(.horizontal, 16)
-          .padding(.top, 4)
           .padding(.bottom, 24)
           .animation(.snappy, value: store.visible.map(\.id))
         }
@@ -93,7 +84,9 @@ struct FeedView: View {
         }
         #endif
       }
+      .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in film.y = y }
       .background(p.bg)
+      .placeRoot()
       // The band carries the page's name, the bell and search (BRA-86), so Home has no bar of its own.
       .navigationTitle("Home")
       .toolbarVisibility(.hidden, for: .navigationBar)
@@ -118,7 +111,6 @@ struct FeedView: View {
           try? await Task.sleep(for: .seconds(30))
           guard phase == .active, let me = session.userId else { continue }
           await store.checkForNew(me: me)
-          inbox = await InboxSummary.load(me: me)
         }
       }
       #if DEBUG
@@ -127,12 +119,12 @@ struct FeedView: View {
         if env["FORGE_TEST_COMPOSE"] != nil { compose = ComposeStart(kind: "update", photo: false) }
         if env["FORGE_TEST_SEARCH"] != nil, path.isEmpty { path.append(SearchRoute()) }
         if let id = env["FORGE_TEST_PROFILE"].flatMap(UUID.init(uuidString:)), path.isEmpty { path.append(PersonRoute(id: id)) }
-        // Opens Ember; a value other than "1" is asked at once.
-        if let q = env["FORGE_TEST_EMBER"] { ember = EmberStart(question: q == "1" ? "" : q) }
+        // Opens Torch; a value other than "1" is asked at once.
+        if let q = env["FORGE_TEST_EMBER"] { nav.torch = TorchStart(question: q == "1" ? "" : q) }
       }
       #endif
       .onChange(of: compose == nil) { VideoCoordinator.shared.suspended = compose != nil }
-      .fullScreenCover(item: $ember, onDismiss: { Task { await reload(); await loadGoal() } }) { start in EmberView(initial: start.question) }
+      .onChange(of: nav.torch == nil) { if nav.torch == nil { Task { await reload(); await loadGoal(); await loadRecord() } } }
       .sheet(item: $compose) { start in
         ComposerView(initialKind: start.kind, openPicker: start.photo) { Task { store.tab = .forYou; await reload(); await loadGoal() } }
           .presentationDetents([.medium, .large])
@@ -173,7 +165,7 @@ struct FeedView: View {
     VStack(spacing: 8) {
       Icon("checkmark.circle").font(.title2).foregroundStyle(p.faint)
       Text("You're all caught up").font(.subheadline.weight(.semibold)).foregroundStyle(p.text2)
-      Text(clubs.isEmpty ? "Post something, or check back later." : "Find more in Clubs and Events.").font(.footnote).foregroundStyle(p.muted)
+      Text(clubs.isEmpty ? "Post something, or check back later." : "Find more in Opportunities.").font(.footnote).foregroundStyle(p.muted)
     }
     .padding(.vertical, 28)
     .frame(maxWidth: .infinity)
@@ -186,7 +178,6 @@ struct FeedView: View {
 
   private func loadModules() async {
     guard let me = session.userId else { return }
-    async let i = InboxSummary.load(me: me)
     async let e = (try? await API.upcomingEvents()) ?? []
     async let g = API.goingTo(me: me)
     async let pp = API.suggestedPeople(me: me, interests: session.profile?.interests ?? [], field: session.profile?.field ?? "")
@@ -194,10 +185,10 @@ struct FeedView: View {
     async let all = (try? await API.discoverClubs()) ?? []
     async let next: Void = loadGoal()
     async let record: Void = loadRecord()
-    let (inboxNow, eventsNow, goingNow, peopleNow) = await (i, e, g, pp)
+    let (eventsNow, goingNow, peopleNow) = await (e, g, pp)
     let mineIds = Set(await mine.map(\.id))
     let clubsNow = await all.filter { !mineIds.contains($0.id) }
-    withAnimation(.snappy) { inbox = inboxNow; events = eventsNow; going = goingNow; people = peopleNow; clubs = clubsNow }
+    withAnimation(.snappy) { events = eventsNow; going = goingNow; people = peopleNow; clubs = clubsNow }
     await next
     await record
   }

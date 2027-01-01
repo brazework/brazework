@@ -1,5 +1,5 @@
 "use client";
-import { FIX, HOME_LINE } from "@/components/front-page/words";
+import { BOTH } from "@/components/front-page/words";
 import { ArrowDown, ArrowRight, Box, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,10 +26,10 @@ const SHOTS: Shot[] = [
   { at: 1, x: 0.2, y: -0.03, zoom: 1.06, turn: 2.5, tilt: 1.24, heat: 0.03 },
 ];
 const PHONE: Shot[] = [
-  { at: 0, x: 0, y: 0.47, zoom: 0.92 },
-  { at: 0.1, x: 0, y: 0.38, zoom: 0.88 },
-  { at: 0.18, x: 0, y: -0.17, zoom: 0.78 },
-  { at: 0.4, x: 0, y: -0.17, zoom: 0.78 },
+  { at: 0, x: 0, y: 0.31, zoom: 0.84, explode: 0.35 },
+  { at: 0.1, x: 0, y: 0.27, zoom: 0.84, explode: 0.25 },
+  { at: 0.18, x: 0, y: -0.17, zoom: 0.78, explode: 0 },
+  { at: 0.4, x: 0, y: -0.17, zoom: 0.78, explode: 0 },
   { at: 0.47, x: 0, y: -0.25, zoom: 1.02 },
   { at: 0.74, x: 0, y: -0.25, zoom: 1.02 },
   { at: 0.8, x: 0, y: -0.2, zoom: 0.8 },
@@ -80,8 +80,10 @@ function Opening() {
     <Act from={0} to={0.12} aria-labelledby="top-h" role="region">
       <div className="film-in"><div className="ff-open">
         {/* components/front-page/words.ts PAIN, broken where it reads best */}
-        <h1 id="top-h" className="film-h ff-h1">Applying <br />and hearing <br />nothing?</h1>
-        <p className="film-p"><strong className="ff-fix">{FIX}</strong> {HOME_LINE}</p>
+        <h1 id="top-h" className="film-h ff-h1">Interviews <br />should be <br />about the work.</h1>
+        <p className="film-p"><strong className="ff-fix">{BOTH}</strong></p>
+        <div className="ff-doors"><a href="#hero-build" className="bw-btn">Get asked about what you built</a><Link href="/companies" className="bw-btn">Know what to ask <ArrowRight className="size-4" aria-hidden="true" /></Link></div>
+        {/* The builder's door: the old opening line, now where builders start. */}
         <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="ff-form">
           <label htmlFor="hero-build" className="sr-only">What did you build?</label>
           <div className="bw-ask">
@@ -90,7 +92,6 @@ function Opening() {
           </div>
           <p className="ff-note">Free to start. No account needed to sign.</p>
         </form>
-        <Link href="/companies" className="ff-hiring">Hiring? Check that they really did the work <ArrowRight className="size-4" aria-hidden="true" /></Link>
       </div></div>
       <a href="#build" className="ff-cue"><span>Watch one get made</span><ArrowDown className="size-4" aria-hidden="true" /></a>
     </Act>

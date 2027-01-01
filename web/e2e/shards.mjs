@@ -23,7 +23,6 @@ export const browser = [
   { file: "e2e/c-messages-projects.cjs", shard: "b6" },
   { file: "e2e/d-search-settings.cjs", shard: "b4" },
   { file: "e2e/e-chat.cjs", shard: "b4" },
-  // Reads .results/school-domain.txt, which a-signup-post.cjs writes earlier in this list. Same shard.
   { file: "e2e/h-challenges.cjs", shard: "b7" },
   { file: "e2e/i-chapters.cjs", shard: "b2" },
   { file: "e2e/j-pro.cjs", shard: "b7" },
@@ -51,7 +50,6 @@ export const browser = [
   { file: "e2e/ze-redacted.cjs", shard: "b4" },
   { file: "e2e/zd-review.cjs", shard: "b5" },
   { file: "e2e/zf-tour.cjs", shard: "b2" },
-  { file: "e2e/zg-school-link.cjs", shard: "b6" },
   { file: "e2e/zh-attach-later.cjs", shard: "b4" },
   { file: "e2e/zj-team-chats.cjs", shard: "b7" },
   { file: "e2e/zk-linkedin.cjs", shard: "b5" },
@@ -61,12 +59,12 @@ export const browser = [
   { file: "e2e/zn-view-only.cjs", shard: "b5" },
   { file: "e2e/zp-post-files.cjs", shard: "b4" },
   { file: "e2e/zq-club-projects.cjs", shard: "b2" },
-  { file: "e2e/zr-school-portal.cjs", shard: "b4" },
+  { file: "e2e/zr-opportunities.cjs", shard: "b3" },
+  { file: "e2e/zt-career.cjs", shard: "b4" },
   { file: "e2e/zt-progress.cjs", shard: "b6" },
+  { file: "e2e/zu-matches.cjs", shard: "b6" },
   { file: "e2e/zv-project-steps.cjs", shard: "b2" },
-  { file: "e2e/zw-campus-admins.cjs", shard: "b5" },
   { file: "e2e/zs-sponsors.cjs", shard: "b1" },
-  { file: "e2e/zx-class-signoffs.cjs", shard: "b3" },
   { file: "e2e/zy-home-balance.cjs", shard: "b1" },
   // BRA-100: seeds Demo University into its runner's stack (e2e/demo-university.sh). b1: the lightest shard.
   { file: "e2e/zz-signed-result.cjs", shard: "b1" },
@@ -77,6 +75,10 @@ export const browser = [
   { file: "e2e/g-account.cjs", shard: "b7" },
   { file: "e2e/zj-milestone-log.cjs", shard: "b3" },
   // BRA-132: an applicant's work check on a phone, against a stand-in GitHub. b1: the lightest shard.
+  // Cards, the seal and the Portfolio wall (2026-12-31).
+  { file: "e2e/zz-cards.cjs", shard: "b5" },
+  { file: "e2e/zz-seal.cjs", shard: "b1" },
+  { file: "e2e/zz-portfolio-wall.cjs", shard: "b1" },
   { file: "e2e/zz-work-check.cjs", shard: "b1" },
 ];
 

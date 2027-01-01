@@ -87,7 +87,7 @@ const HINTS: [RegExp, string][] = [
   [/always left as a draft/i, "Call it again with draft: true; the member confirms it in Brazework."],
   [/whether companies should see this goal/i, "Ask: \"Should companies searching Brazework see this goal, or keep it to you?\" Then call set_goal again with visible."],
   [/changed your goal a lot today/i, "This is a limit, not an error. Try again tomorrow."],
-  [/admins of a verified company or school/i, "Company search is for verified organizations. The member can register theirs at brazework.com/org with a work email."],
+  [/admins of a verified company/i, "Company search is for verified organizations. The member can register theirs at brazework.com/org with a work email."],
   [/admins and owner can host/i, "A moderator can still draft an announcement (draft_announcement) and ask an admin to publish the event."],
   [/moderators, admins and owner/i, "my_clubs shows the member's role in each club."],
   [/invite link has expired/i, "Or ask to join the club instead (join_club)."],

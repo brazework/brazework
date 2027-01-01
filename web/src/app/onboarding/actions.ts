@@ -1,16 +1,22 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ALL_TOPICS, FIELDS, ageFrom, friendlyError } from "@/lib/forge";
 import { dbFeatures } from "@/lib/db-features";
-import { signupGoalFrom } from "@/lib/goals";
+import { goalFrom } from "@/lib/goals";
 import { joinRememberedInvite } from "@/lib/invites";
+import { keepCards } from "@/lib/torch/keep";
+import { WAY_IN_COOKIE } from "@/lib/signup-path";
+import { GOAL_COOKIE } from "@/lib/way";
 import { LINKEDIN_ADD_HERE, cleanLinkedin } from "@/lib/linkedin";
 import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
 import { parseGradYear } from "@/lib/profile-meta";
 import { getViewer } from "@/lib/supabase/server";
 import { cleanBuild, firstHeadline, starterInterests } from "@/lib/front-door";
 import { addMilestone } from "@/lib/milestones";
+import { WELCOME } from "@/lib/tours";
+import { markToursSeen } from "@/components/tour/actions";
 import { startProject } from "@/lib/projects";
 import { RELATIONSHIPS } from "@/lib/vouch-email";
 import { joinCommunity } from "../(app)/communities/actions";
@@ -59,9 +65,11 @@ export async function finishSignup(_: FinishState, form: FormData): Promise<Fini
   }
   // Where they're headed, if they said (optional; private until they choose otherwise). A goal that
   // can't be saved never stops sign-up: Torch offers to set one later.
-  const goal = signupGoalFrom(form.get("goalKind"), form.get("goalTarget"), accountType);
+  const goal = goalFrom(form.get("goalKind"), form.get("goalTarget"));
   if (goal && (await dbFeatures()).goals) await supabase.rpc("set_goal", { p_kind: goal.kind, p_target: goal.target, p_visible: false });
-  redirect("/onboarding");
+  (await cookies()).delete(GOAL_COOKIE);
+  // Someone hiring sets up their company next; anyone else may have a card waiting (onboarding/card).
+  redirect((await cookies()).get(WAY_IN_COOKIE)?.value === "hiring" ? "/onboarding" : "/onboarding/card");
 }
 
 const schema = z.object({
@@ -90,7 +98,8 @@ export async function completeOnboarding(_: OnboardState, form: FormData): Promi
   // Otherwise a student finds their club next (its officers verify their work), before the feed.
   // Someone already working may not have one, so they go straight to Today, which starts with their
   // work and a person who saw it (lib/guide-steps.ts). Clubs are still one tap away, under Club.
-  redirect((await joinRememberedInvite()) ?? (profile?.account_type === "professional" ? "/feed" : "/onboarding/club"));
+  // Answered a company's interview before they had an account: their card is waiting (lib/torch/keep.ts).
+  redirect((await joinRememberedInvite()) ?? (await keepCards()) ?? (profile?.account_type === "professional" ? "/feed" : "/onboarding/club"));
 }
 
 // Build-first onboarding (docs/superpowers/specs/2026-11-19-product-hunt-launch-design.md): the three
@@ -199,6 +208,9 @@ export async function finishFirstBuild(input: FirstBuildInput): Promise<FirstBui
     }).eq("id", user.id);
     if (error) return { ok: false, message: friendlyError(error), step: "build", projectId };
   }
+  // They've just been walked through it, so the welcome tour doesn't open over their first screen. It stays in the
+  // menu on their photo.
+  await markToursSeen([WELCOME]);
   const welcome = new URLSearchParams({ welcome: "1" });
   if (milestoneId) welcome.set("result", milestoneId);
   redirect(`/u/${user.id}?${welcome}`);

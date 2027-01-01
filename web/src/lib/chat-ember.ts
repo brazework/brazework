@@ -14,7 +14,7 @@ import { takeEmberCredits } from "@/lib/ember-quota";
 type R = { ok: boolean; message: string; text?: string };
 const ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 // In a group, Torch answers and looks things up; it never prepares actions (cards belong to one person).
-const READ_TOOLS = TOOLS.filter((t) => !t.name.startsWith("propose_"));
+const READ_TOOLS = TOOLS.filter((t) => !t.name.startsWith("propose_") && t.name !== "read_link");
 
 async function transcript(chatId: string) {
   const ctx = await memberContext();

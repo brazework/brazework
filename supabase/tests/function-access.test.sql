@@ -39,7 +39,18 @@ insert into allowed values
   -- A school's public showcase (school-showcase.sql, step 116): public, signed work only, for an official school.
   ('public_school_showcase'),
   -- A class project's plan, signed by its professor by link (class-signoffs.sql, step 119): the link is the proof.
-  ('class_plan_preview'), ('answer_class_plan');
+  ('class_plan_preview'), ('answer_class_plan'),
+  -- An introduction a member sent to a company (career.sql, step 133): read and answered with no account. The
+  -- link's own secret is the only key, and it gives back a company name, a first name and whether it was answered.
+  ('career_intro_for'), ('open_career_intro'), ('answer_career_intro'),
+  -- A portfolio its owner made public, and the files they chose to lead with (portfolio.sql, step 135).
+  ('public_portfolio'), ('portfolio_file'),
+  -- A card's link (work-cards.sql): only a card that's on, by its unguessable id, and only what's public already.
+  ('work_card'), ('card_file'), ('saw_card'),
+  -- Signing by emailed link, with no account (torch-via.sql, torch-checks.sql): keyed on the link's token hash only;
+  -- they give back the tool a draft was made with, and what Torch saw. mcp_take (mcp-allowance.sql): /api/mcp
+  -- calls it with the anon key, keyed on a token hash, and it only counts a run against that token's day.
+  ('vouch_via'), ('vouch_torch_check'), ('mcp_take');
 
 select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as extra from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype

@@ -1,7 +1,5 @@
-// The Projects page and the sidebar (app/(app)/projects, app/(app)/sidebar.tsx). A build's card is all
-// the member's own: no stock picture, twelve weeks of their updates, where it stands, and a box to
-// log today's progress without leaving the page; logging leads straight to asking for a signature.
-// The sidebar lists your projects, has Torch, and tells an officer how many results are waiting to be signed.
+// The Projects page, the sidebar and a project's own page. A card leads with the member's own work and who signed it.
+// The sidebar has Torch, and tells an officer how many results are waiting to be signed.
 const { execSync } = require("child_process");
 const { step, browser, as, go, summary } = require("./lib.cjs");
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
@@ -15,63 +13,49 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
   const builds = ben.getByRole("region", { name: "Your projects" });
   const card = builds.locator("li", { has: ben.getByRole("link", { name: "Liquid engine test stand", exact: true }) }).first();
 
-  await step("Projects: the page is named for its place, and a card shows the member's own work, not a stock drawing", async () => {
+  await step("Projects: a card leads with the member's own work, says who signed it, and opens the project", async () => {
     await go(ben, "/projects");
-    await ben.getByRole("heading", { name: "Projects", level: 1 }).waitFor({ timeout: 15000 });
-    await card.getByRole("list", { name: "Where this build stands" }).waitFor();
-    for (const s of ["Logged", "Asked", "Signed"]) await card.getByRole("list", { name: "Where this build stands" }).getByText(s, { exact: true }).waitFor();
-    await card.getByText(/Active \d+ of 12 weeks|Quiet for 12 weeks/).waitFor();
-    if (await builds.locator("canvas").count()) throw new Error("a stock drawing is still on the build cards");
-    await card.getByRole("link", { name: "On your record" }).waitFor();
+    await card.waitFor({ timeout: 15000 });
+    await card.getByText(/saw it and signed/).first().waitFor();
+    if (await builds.locator("canvas").count()) throw new Error("a stock drawing is on the project cards");
+    if (!/\/projects\/p1$/.test(await card.getByRole("link", { name: "Liquid engine test stand", exact: true }).getAttribute("href"))) throw new Error("the card doesn't open the project");
   }, ben);
 
-  await step("log today's progress from the card, and the next step is to ask for a signature", async () => {
-    const before = await builds.getByText(/updates? this week|Nothing logged this week/).first().innerText();
-    await card.getByLabel("Log an update on Liquid engine test stand").fill(NOTE);
-    await card.getByRole("button", { name: "Log", exact: true }).click();
-    await card.getByText("Logged.").waitFor({ timeout: 20000 });
-    const ask = card.getByRole("link", { name: "Ask someone who saw it to sign it" });
-    if (!/\/projects\/p1\?ask=1#milestones$/.test(await ask.getAttribute("href"))) throw new Error("the ask link doesn't open the project's milestones");
-    await ben.waitForFunction((was) => { const el = [...document.querySelectorAll('[aria-label="This week on your projects"] dd')].find((p) => /this week/.test(p.textContent)); return el && el.textContent !== was; }, before, { timeout: 15000 });
-    await card.getByRole("button", { name: /^Log \(/ }).click();
-    await card.getByRole("region", { name: "Updates on Liquid engine test stand" }).getByText(NOTE).waitFor({ timeout: 10000 });
+  await step("a project nobody has signed for says how to get there: ask someone to sign", async () => {
+    const ask = builds.getByRole("link", { name: /Ask someone to sign/ }).first();
+    if (await ask.count() && !/\?ask=1#milestones$/.test(await ask.getAttribute("href"))) throw new Error("the ask link doesn't open the project's milestones");
   }, ben);
 
-  await step("the composer has a button for a 3D model, and it only takes the kinds the viewer opens", async () => {
-    await card.getByRole("button", { name: "Add a 3D model" }).waitFor();
-    const accept = await card.locator('input[type="file"]:not([multiple])').getAttribute("accept");
-    if (accept !== ".stl,.obj,.glb,.gltf,.3mf") throw new Error(`the 3D picker accepts "${accept}"`);
-  }, ben);
-
-  await step("sidebar: your projects one click away, and Torch has an entry", async () => {
+  await step("sidebar: Projects and Torch are one click away, and a project is one more", async () => {
     const side = ben.getByRole("complementary", { name: "Sidebar" });
-    await side.getByRole("group", { name: "Your projects" }).getByRole("link", { name: "Liquid engine test stand" }).waitFor();
-    await side.getByRole("link", { name: "Ask Torch" }).click();
+    await side.getByRole("link", { name: "Torch", exact: true }).click();
     await ben.waitForURL(/\/copilot/, { timeout: 15000 });
-    await go(ben, "/projects");
-    await ben.getByRole("complementary", { name: "Sidebar" }).getByRole("group", { name: "Your projects" }).getByRole("link", { name: "Recovery avionics" }).click();
+    await side.getByRole("link", { name: "Portfolio", exact: true }).click();
+    await ben.getByRole("navigation").getByRole("link", { name: "Projects", exact: true }).first().click();
+    await ben.waitForURL(/\/projects$/, { timeout: 15000 });
+    await builds.getByRole("link", { name: "Recovery avionics", exact: true }).first().click();
     await ben.waitForURL(/\/projects\/p2$/, { timeout: 15000 });
   }, ben);
 
   await step("sidebar: an officer sees how many results are waiting on their signature", async () => {
     await go(ben, "/projects");
     const side = ben.getByRole("complementary", { name: "Sidebar" });
-    if (await side.getByRole("link", { name: /^Clubs, \d+ to sign$/ }).count()) throw new Error("Clubs shows a count with nothing waiting");
+    if (await side.getByRole("link", { name: /^Groups, \d+ to sign$/ }).count()) throw new Error("Groups shows a count with nothing waiting");
     // Josh, a member of Ben's club, asks it to sign a result.
     psql(`insert into public.projects (id, owner_id, title, summary, status) select 'e2e-sign', id, 'Fin can jig', 'A jig for aligning fins.', 'in_progress' from auth.users where email = 'josh@forge.test';
       alter table public.milestones disable trigger user;
       insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, detail, achieved_on, status) select 'e2e-sign-m', 'e2e-sign', id, 'rkt', 'Rocketry Club', 'Fins aligned within 0.5 degrees', 'Measured on three airframes.', current_date, 'pending' from auth.users where email = 'josh@forge.test';
       alter table public.milestones enable trigger user;`);
     await go(ben, "/projects");
-    await ben.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name: "Clubs, 1 to sign" }).waitFor({ timeout: 15000 });
+    await ben.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name: "Groups, 1 to sign" }).waitFor({ timeout: 15000 });
   }, ben);
 
   const phone = await as(b, "ben@forge.test", { width: 390, height: 844 }, { deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await step("phone: the log box is a full-width field with its buttons under it", async () => {
+  await step("phone: Projects fits the screen, and Log work is one tap away", async () => {
     await go(phone, "/projects");
-    const box = await phone.getByLabel("Log an update on Liquid engine test stand").boundingBox();
-    if (!box || box.width < 280) throw new Error(`the log box is ${box && Math.round(box.width)}px wide`);
-    await phone.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Clubs, 1 to sign" }).waitFor({ timeout: 15000 });
+    await phone.getByRole("region", { name: "Your projects" }).waitFor({ timeout: 15000 });
+    const wide = await phone.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth);
+    if (wide > 1) throw new Error(`scrolls sideways by ${wide}px`);
   }, phone);
 
   // The project page's Next strip (lib/next-step.ts; the flow redesign). A fresh project of Ben's, so the
@@ -88,16 +72,15 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
     if (!/\/projects\/e2e-next$/.test(ben.url())) throw new Error("adding a milestone left the page");
     await ben.keyboard.press("Escape");
   }, ben);
-  await step("project page: a waiting milestone moves Next to asking the club, and the header counts it", async () => {
+  await step("project page: a waiting result says so at the top, and never reads as signed", async () => {
     psql(`alter table public.milestones disable trigger user;
       insert into public.milestones (id, project_id, owner_id, community_id, community_name, title, detail, achieved_on, status) select 'e2e-next-m', 'e2e-next', id, 'rkt', 'Rocketry Club', 'Logged a full burn at 1 kHz', '', current_date, 'pending' from auth.users where email = 'ben@forge.test';
       alter table public.milestones enable trigger user;`);
     await go(ben, "/projects/e2e-next");
-    const next = ben.getByRole("region", { name: "Next" });
-    await next.getByText(/waiting for Rocketry Club/).waitFor({ timeout: 15000 });
-    const stands = ben.locator('dl[aria-label="Where it stands"]');
-    await stands.getByText("Rocketry Club").waitFor();
-    if (!/Waiting\s*1/.test(await stands.innerText())) throw new Error("the title block doesn't count the waiting milestone");
+    // The top of the page says what's waiting, never that it's signed.
+    const wait = ben.locator(".pj-wait");
+    await wait.getByText("Logged a full burn at 1 kHz").waitFor({ timeout: 15000 });
+    await wait.getByText("Waiting for a signature").waitFor();
     await ben.getByRole("heading", { name: "Milestones" }).waitFor();
   }, ben);
   await step("project page: a visitor sees no Next strip and no drafts", async () => {

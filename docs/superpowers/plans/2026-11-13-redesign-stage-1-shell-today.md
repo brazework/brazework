@@ -1,5 +1,7 @@
 # Redesign stage 1 (shell and Today) Implementation Plan
 
+> **Out of date on what the product is.** For that, read [product.md](../../product.md) (29 December 2026). This page is kept for the decisions made at the time.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The signed-in app shows five places (Today, Build, Club, Proof, Inbox) with no More drawer, an Ember bar, place tabs, and a Today screen that leads with one next step.

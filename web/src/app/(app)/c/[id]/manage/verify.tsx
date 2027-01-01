@@ -7,6 +7,8 @@ import { useState, useTransition } from "react";
 import { Celebrate } from "@/components/app/celebrate";
 import { Avatar } from "@/components/ui";
 import { cn } from "@/lib/forge";
+import { ProofMediaList } from "@/components/projects/proof-media";
+import { splitProof } from "@/lib/proof-media";
 import { resolveDispute, reviewMilestone, revokeMilestone } from "@/lib/milestones";
 
 export type QueueItem = {
@@ -14,7 +16,7 @@ export type QueueItem = {
   status: "pending" | "verified" | "declined" | "refused" | "revoked" | "disputed" | "draft"; reviewer_name: string; review_note: string;
   dispute_note?: string; escalated?: boolean; revoked_reason?: string;
   // More evidence (verification.sql), and the AI tool that logged it (mcp-milestones.sql), if any.
-  evidence_items?: { type: string; url?: string; path?: string; event_id?: string }[]; via?: string | null;
+  evidence_items?: { type: string; url?: string; path?: string; poster?: string; event_id?: string }[]; via?: string | null;
   project: { title: string; summary: string } | null;
   owner: { first_name: string; last_name: string; headline: string } | null;
   photo?: string | null;
@@ -66,16 +68,18 @@ function QueueCard({ m, result, onDone }: { m: QueueItem; result?: "verified" | 
       <div className="mt-3 border-l-2 border-dashed border-line-strong pl-3.5">
         <div className="font-semibold leading-snug">{m.title}</div>
         {m.detail && <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-text-2">{m.detail}</p>}
-        {/* Every link: the main one, then the rest (commits, pull requests, videos, docs). */}
+        {/* The photos and videos themselves, then every link (commits, pull requests, docs). */}
         {(() => {
-          const links = [...new Set([m.evidence, ...(m.evidence_items ?? []).map((e) => e.url ?? "")].filter((u) => /^https?:\/\//.test(u)))];
-          return links.length > 0 && (
+          const all = [...new Set([m.evidence, ...(m.evidence_items ?? []).map((e) => e.url ?? "")].filter((u) => /^https?:\/\//.test(u)))];
+          const shown = splitProof(m.evidence_items ?? [], all.map((url) => ({ url })));
+          const links = shown.links.map((l) => l.url);
+          return <><ProofMediaList media={shown.media} className="mt-3" />{links.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
               {links.map((u, i) => (
                 <li key={u}><a href={u} title={u} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-xs font-medium text-text underline underline-offset-4"><ExternalLink className="size-3.5" /> {links.length > 1 ? evidenceLabel(u, i) : "Open the evidence"}</a></li>
               ))}
             </ul>
-          );
+          )}</>;
         })()}
       </div>
       {result ? (

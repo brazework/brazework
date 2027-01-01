@@ -3,6 +3,8 @@ import { BW_FONTS } from "./fonts";
 import { HomeNav } from "./nav";
 import { HomeFooter } from "./quiet";
 import "./home.css";
+import "@/components/front/front.css";
+import "@/components/front/room.css";
 
 // The shell for the marketing pages around the landing page (redesign 2026-12): /schools, /for/*,
 // /pricing, /plus, /ai and /book wear the landing page's bar, type, colours and footer, so the site

@@ -1,0 +1,35 @@
+/* Your agent (opportunities/your-agent.tsx): one live card. The work it carries as photos, what it found, the switch. */
+.ya { margin-top: clamp(1.25rem, 3vw, 2rem); padding: 1.35rem 1.5rem 1.25rem; font-size: 0.9375rem; }
+.ya-top { display: flex; align-items: flex-start; gap: 1rem; }
+.ya-top > div { flex: 1; min-width: 0; }
+.ya-top h2 { font-size: 1.1875rem; font-weight: 620; letter-spacing: -0.024em; line-height: 1.25; text-wrap: pretty; }
+.ya-top p { max-width: 46rem; margin-top: 0.3rem; line-height: 1.5; color: var(--text-2); }
+.ya [role="switch"] { flex: none; width: 3.4rem; height: 2rem; margin-top: 0.15rem; padding: 0.2rem; border-radius: 99px; background: var(--border-strong); transition: background 0.25s; }
+.ya [role="switch"] i { display: block; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); transition: translate 0.3s var(--ease); }
+.ya [aria-checked="true"] { background: var(--ok); }
+.ya [aria-checked="true"] i { translate: 1.4rem 0; }
+.ya .btn-ink { display: inline-flex; flex: none; align-items: center; gap: 0.4rem; min-height: 2.6rem; padding-inline: 1.1rem; border-radius: 99px; font-weight: 560; font-size: 0.9062rem; }
+.ya .btn-ink svg { width: 1rem; }
+.ya-work { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem; margin-top: 1.1rem; }
+.ya-work li { position: relative; min-width: 0; border-radius: 1rem; overflow: hidden; }
+.ya-work .wp { aspect-ratio: 4 / 3; border-radius: 1rem; }
+.ya-work .wp b { font-size: 0.9375rem; }
+.ya-plain { display: flex; flex-direction: column; gap: 0.2rem; height: 100%; padding: 0.9rem 1rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--surface); }
+.ya-plain svg { width: 1.2rem; color: var(--ok); }
+.ya-plain b { font-size: 0.9375rem; font-weight: 580; line-height: 1.3; letter-spacing: -0.012em; }
+.ya-plain span { font-size: max(12px, 0.8125rem); color: var(--ok); }
+.ya-more { display: grid; place-items: center; min-height: 6rem; border: 1px dashed var(--border-strong); color: var(--text-2); font-weight: 560; }
+.ya-found { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.ya-found h3 { font-size: 1rem; font-weight: 600; letter-spacing: -0.012em; }
+.ya-found ul { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.6rem; }
+.ya-found li { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 0.85rem 1rem; border-radius: 0.9rem; background: var(--surface); border: 1px solid var(--border); }
+.ya-found li > div:first-child { flex: 1; min-width: 0; }
+.ya-found li b { display: block; font-size: 0.9687rem; font-weight: 600; letter-spacing: -0.012em; }
+.ya-found li p { margin-top: 0.2rem; line-height: 1.45; color: var(--text-2); font-size: max(13px, 0.875rem); }
+.ya-why em { font-style: normal; font-weight: 600; color: var(--ok); }
+.ya-go { flex: none; max-width: 16rem; }
+.ya-go p { font-size: max(12px, 0.8125rem); color: var(--text-2); line-height: 1.4; }
+.ya-quiet { margin-top: 1rem; color: var(--text-2); line-height: 1.5; }
+.ya-fine { margin-top: 1rem; font-size: max(12px, 0.8125rem); line-height: 1.5; color: var(--muted); }
+@media (width < 40rem) { .ya { padding: 1.1rem 1.1rem 1rem; } .ya-top { flex-wrap: wrap; } .ya-found li { flex-direction: column; align-items: stretch; } .ya-go { max-width: none; } }
+.ya-work .wp { min-height: 0; }

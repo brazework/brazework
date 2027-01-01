@@ -1,10 +1,13 @@
 "use server";
+import type { Checked } from "@/lib/torch-check-words";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { friendlyError } from "@/lib/forge";
 import { LINKEDIN_ADD_HERE } from "@/lib/linkedin";
 import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
+import { sealDue } from "@/lib/seal-run";
 import type { Signature } from "@/lib/signatures";
 import { createClient, getViewer } from "@/lib/supabase/server";
 import { RELATIONSHIPS, type Relationship, type SignerRole } from "@/lib/vouch-email";
@@ -71,6 +74,7 @@ export async function answerVouch(input: { token: string; vouch: boolean; name: 
   const d = v.data;
   const { data, error } = await supabase.rpc("answer_vouch", { p_token_hash: hash(d.token), p_vouch: d.vouch, p_name: d.name, p_title: d.title, p_saw: d.saw, p_knows_from: d.knowsFrom });
   if (error) return { ok: false, message: reason(error) };
+  if (data === "vouched") after(() => sealDue().catch(() => {}));
   return { ok: true, message: data === "vouched" ? "Thank you. Your signature is on their record, with your name on it." : "Done. We've let them know, and nothing was added to their record." };
 }
 
@@ -81,10 +85,28 @@ export async function previewVouch(token: string) {
   const { data } = await supabase.rpc("vouch_preview", { p_token_hash: hash(token) });
   return (data ?? null) as null | {
     state: "asked" | "vouched" | "declined" | "expired" | "withdrawn"; email: string; relationship: SignerRole; member: string; project: string;
-    title: string; detail: string; evidence: string; evidence_items: { type: string; url?: string }[]; achieved_on: string | null; expires_at: string;
+    title: string; detail: string; evidence: string; evidence_items: { type: string; url?: string; path?: string; poster?: string }[]; achieved_on: string | null; expires_at: string;
     // The class a professor's end-of-project ask is for (supabase/class-signoffs.sql); null otherwise.
     class?: string | null;
   };
+}
+
+/** The tool that drafted the milestone, "Torch" or a connected AI tool, or "" (supabase/torch-via.sql). */
+export async function vouchVia(token: string): Promise<string> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return "";
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("vouch_via", { p_token_hash: hash(token) });
+  return typeof data === "string" ? data : "";
+}
+
+/** What Torch saw when it read the milestone's evidence (supabase/torch-checks.sql), or null. */
+export async function vouchTorchCheck(token: string): Promise<Checked | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("vouch_torch_check", { p_token_hash: hash(token) });
+  if (error || !data || typeof data !== "object") return null;
+  const c = data as Checked;
+  return Array.isArray(c.claims) && c.claims.length && c.line ? c : null;
 }
 
 // ---------- Several asks at once (supabase/signer-tools.sql) ----------
@@ -118,6 +140,7 @@ export async function answerVouches(input: { token: string; name: string; title:
   const rows = (data ?? []) as { id: number; ok: boolean; result?: string; message?: string }[];
   const results = rows.map((r) => ({ id: Number(r.id), ok: r.ok, message: r.ok ? (r.result === "vouched" ? "Signed." : "Declined.") : r.message ?? "That one didn't go through." }));
   const done = results.filter((r) => r.ok).length;
+  if (rows.some((r) => r.result === "vouched")) after(() => sealDue().catch(() => {}));
   return { ok: done > 0, results, message: done === results.length ? `Done: ${done} answered. Thank you.` : `${done} of ${results.length} answered. The rest say why below.` };
 }
 

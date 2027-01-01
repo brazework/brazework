@@ -57,10 +57,21 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Schools came out of the product (2026-12-28): links already out there land somewhere useful. Not
+  // permanent, so browsers don't hold on to them if a page comes back.
+  async redirects() {
+    return [
+      ...["/schools", "/request-school", "/for/:path*", "/showcase/:path*", "/plan/:path*"].map((source) => ({ source, destination: "/", permanent: false })),
+      { source: "/school/:path*", destination: "/feed", permanent: false },
+      // What's new is Home now: one feed. Its tab, tag, project and #composer come along.
+      { source: "/communities/feed", destination: "/feed", permanent: false },
+    ];
+  },
   // One-click connect for AI assistants (lib/mcp-oauth.ts): the OAuth discovery documents live at
   // well-known paths, served by route handlers.
   async rewrites() {
     return [
+      { source: "/.well-known/brazework-seal-keys.json", destination: "/api/seal-keys" },
       { source: "/.well-known/oauth-protected-resource", destination: "/api/oauth-protected-resource" },
       { source: "/.well-known/oauth-protected-resource/:path*", destination: "/api/oauth-protected-resource" },
       { source: "/.well-known/oauth-authorization-server", destination: "/api/oauth-authorization-server" },

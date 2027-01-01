@@ -1,5 +1,7 @@
 # Launch runbook: Product Hunt, Sunday, November 22
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for the launch checklists.
+
 Brazework goes live on Product Hunt at **12:01 am PT on Sunday, November 22, 2026**. This page ties
 everything for the launch together: what's live, what only a founder can do, the days before and
 after, the checks, and how to undo a bad deploy. The listing itself (tagline, first comment, gallery,

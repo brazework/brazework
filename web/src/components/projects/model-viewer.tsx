@@ -3,6 +3,7 @@ import { BoxSelect, Component, DraftingCompass, Loader2, Maximize2, Minimize2, P
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/forge";
 import { VIEWS, dimTexts, sizeLabel, trianglesLabel, type Look, type V3, type ViewId } from "@/lib/model-view";
+import { keepShot } from "@/lib/model-shot";
 import { extOf } from "@/lib/project-file-types";
 import type { Stage } from "./model-stage";
 import { SAMPLE_EXT, type SampleId } from "./sample-models";
@@ -21,7 +22,7 @@ import { SAMPLE_EXT, type SampleId } from "./sample-models";
 type State = "idle" | "ready" | "nogl" | "error";
 type Info = { size: V3; triangles: number; parts: number };
 
-export function ModelViewer({ url, name, sample, className }: { url?: string; name: string; sample?: SampleId; className?: string }) {
+export function ModelViewer({ url, name, sample, className, turnTo, file, onShot }: { /** A small picture of it, once it's drawn. */ onShot?: (picture: string) => void; /** The file itself, for one that isn't saved yet. */ file?: File; url?: string; name: string; sample?: SampleId; className?: string; /** The side to turn to, when something else on the page is about it. */ turnTo?: ViewId | null }) {
   const box = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
@@ -63,37 +64,21 @@ export function ModelViewer({ url, name, sample, className }: { url?: string; na
         object = buildSample(THREE, sample, { RoundedBoxGeometry });
       }
       else {
-        const res = await fetch(url ?? "");
-        if (!res.ok) throw new Error("fetch");
+        const res = file ?? (await fetch(url ?? ""));
+        if ("ok" in res && !res.ok) throw new Error("fetch");
         const buf = await res.arrayBuffer();
-        // A plain surface for files that carry no materials of their own: light enough to read on
-        // either theme, with a little sheen so curves show.
-        const clay = () => new THREE.MeshStandardMaterial({ color: 0xd3d7de, metalness: 0.12, roughness: 0.5, side: THREE.DoubleSide });
-        if (ext === "stl") {
-          const { STLLoader } = await import("three/examples/jsm/loaders/STLLoader.js");
-          const geo = new STLLoader().parse(buf);
-          geo.computeVertexNormals();
-          object = new THREE.Mesh(geo, geo.hasAttribute("color") ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }) : clay());
-        } else if (ext === "obj") {
-          const { OBJLoader } = await import("three/examples/jsm/loaders/OBJLoader.js");
-          object = new OBJLoader().parse(new TextDecoder().decode(buf));
-          object.traverse((c) => { if ((c as import("three").Mesh).isMesh) (c as import("three").Mesh).material = clay(); });
-        } else if (ext === "3mf") {
-          const { ThreeMFLoader } = await import("three/examples/jsm/loaders/3MFLoader.js");
-          object = new ThreeMFLoader().parse(buf);
-        } else {
-          const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
-          object = (await new GLTFLoader().parseAsync(buf, "")).scene;
-        }
-        // STL and 3MF from CAD tools are Z-up; stand them up the way three.js expects (Y-up).
-        if (ext === "3mf" || ext === "stl") { const up = new THREE.Group(); object.rotation.x = -Math.PI / 2; up.add(object); object = up; }
+        // Files that carry no materials of their own look like what they are, a machined part: satin metal
+        // that takes the room's light, with its edges drawn in.
+        const clay = () => new THREE.MeshStandardMaterial({ color: 0xa8adb5, metalness: 0.78, roughness: 0.34, side: THREE.DoubleSide });
+        const { readModel } = await import("@/lib/torch/eyes");
+        object = await readModel(THREE, buf, ext, clay);
       }
       if (gone) return;
       const m = measure(THREE, object);
       setInfo(m);
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       try {
-        stage.current = createStage(THREE, { OrbitControls, RoomEnvironment }, el, object, { spin: !still, coarse: window.matchMedia("(pointer: coarse)").matches, still, snug: !!sample, slate: !!sample, dimText: dimTexts(ext, m.size), onSpin: (on) => { setSpinning(on); setView(null); } });
+        stage.current = createStage(THREE, { OrbitControls, RoomEnvironment }, el, object, { spin: !still, coarse: window.matchMedia("(pointer: coarse)").matches, still, snug: !!sample, slate: !!sample, lines: ext === "stl" || ext === "obj", dimText: dimTexts(ext, m.size), onSpin: (on) => { setSpinning(on); setView(null); } });
         setSpinning(!still);
         setCanPlay(stage.current.live);
         setPlaying(stage.current.live && !still);
@@ -101,7 +86,7 @@ export function ModelViewer({ url, name, sample, className }: { url?: string; na
       } catch { setState("nogl"); }
     })().catch(() => { if (!gone) setState("error"); });
     return () => { gone = true; stage.current?.dispose(); stage.current = null; };
-  }, [url, name, sample, near, ext]);
+  }, [url, file, name, sample, near, ext]);
 
   // Full screen: the browser's own where it has one for elements, otherwise the viewer fills the window.
   useEffect(() => {
@@ -126,18 +111,28 @@ export function ModelViewer({ url, name, sample, className }: { url?: string; na
     try { await el.requestFullscreen(); } catch { setPseudo(true); }
   };
 
+  const shoot = useRef(onShot);
+  useEffect(() => { shoot.current = onShot; });
+  useEffect(() => {
+    if (state !== "ready" || (!url && !shoot.current)) return;
+    const t = setTimeout(() => { const s = stage.current?.shot(); if (s) { if (url) keepShot(url, s); shoot.current?.(s); } }, 500);
+    return () => clearTimeout(t);
+  }, [state, url]);
+
   const pick = (id: ViewId) => { setView(id); stage.current?.setView(id); };
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the page turned it, not a tap: the buttons follow
+  useEffect(() => { if (turnTo && state === "ready") { setView(turnTo); setSpinning(false); stage.current?.setSpin(false); stage.current?.setView(turnTo); } }, [turnTo, state]);
   // See-through and Blueprint are two ways of drawing the same model: one at a time.
   const draw = (next: Look) => { const to = look === next ? "solid" : next; setLook(to); stage.current?.setLook(to); };
   const loading = near && state === "idle";
   const size = info ? sizeLabel(ext, info.size) : null;
-  const tool = "grid size-8 place-items-center rounded-lg bg-surface/90 text-text-2 ring-1 ring-line transition hover:text-text aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:ring-transparent";
+  const tool = "grid size-8 place-items-center rounded-lg bg-surface/90 pointer-coarse:size-11 text-text-2 ring-1 ring-line transition hover:text-text aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:ring-transparent";
 
   return (
     <div ref={box} data-state={loading ? "loading" : state} data-look={look} data-finish={sample ? "slate" : undefined} data-model-viewer=""
       className={cn("model-bg @container relative w-full overflow-hidden text-text [&:fullscreen]:rounded-none", pseudo ? "fixed inset-0 z-[200] h-dvh" : className ?? "aspect-[4/3] rounded-2xl border border-line")}>
       {/* The picture sits between the readout and the controls (two rows of them when the viewer is narrow), so neither covers the model. */}
-      <div ref={host} className="absolute inset-x-0 top-9 bottom-[5.75rem] @md:bottom-12" role="img" aria-label={`3D model: ${name}. Drag to turn it.`} />
+      <div ref={host} className="absolute inset-x-0 top-9 bottom-[5.75rem] pointer-coarse:bottom-[6.75rem] @md:bottom-12 @md:pointer-coarse:bottom-16" role="img" aria-label={`3D model: ${name}. Drag to turn it.`} />
 
       {/* What it is, in numbers. Shown even where the picture can't be drawn. */}
       {info && size && (
@@ -156,7 +151,7 @@ export function ModelViewer({ url, name, sample, className }: { url?: string; na
         <div className="absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-end justify-between gap-2">
           <div role="group" aria-label="View" className="flex rounded-lg bg-surface/90 p-0.5 ring-1 ring-line">
             {VIEWS.map((v) => (
-              <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => pick(v.id)} className="h-7 rounded-md px-2.5 text-xs text-text-2 transition hover:text-text aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-on-accent">{v.label}</button>
+              <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => pick(v.id)} className="h-7 rounded-md px-2.5 text-xs pointer-coarse:h-10 text-text-2 transition hover:text-text aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-on-accent">{v.label}</button>
             ))}
           </div>
           <div className="ml-auto flex gap-1.5">

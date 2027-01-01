@@ -19,7 +19,7 @@ begin perform set_config('request.jwt.claim.sub', current_setting('t.' || who), 
 create function t.refused(call text, state text, what text) returns void language plpgsql as $$
 begin
   execute call;
-  raise exception 'FAILED: % (it was allowed)', what;
+  raise exception using errcode = 'ZZ001', message = 'allowed'; -- its own code, so it can't pass for the refusal
 exception when others then
   if sqlstate = state then raise notice 'ok: %', what; else raise exception 'FAILED: % (got %: %)', what, sqlstate, sqlerrm; end if;
 end $$;
@@ -124,7 +124,7 @@ select t.ok((select bool_and(m->>'status' in ('draft', 'pending'))
 -- ---------- Signatures ----------
 set local role anon;
 select t.refused(format($$select public.mcp_request_vouch(repeat('d', 64), %L, 'prof.lee@utexas.edu', 'professor', repeat('9', 64))$$, :'nc'::jsonb->>'id'), 'P0001', 'a token that can''t post can''t ask for a signature');
-select t.refused(format($$select public.mcp_request_vouch(repeat('e', 64), %L, 'prof.lee@gmail.com', 'professor', repeat('9', 64))$$, :'nc'::jsonb->>'id'), 'P0001', 'free mail is refused, as in the app');
+select t.refused(format($$select public.mcp_request_vouch(repeat('e', 64), %L, 'prof.lee@mailinator.com', 'professor', repeat('9', 64))$$, :'nc'::jsonb->>'id'), 'P0001', 'a throwaway inbox is refused, as in the app');
 select t.refused(format($$select public.mcp_request_vouch(repeat('e', 64), %L, 'prof.lee@utexas.edu', 'professor', repeat('9', 64))$$, 'm1'), 'P0001', 'a verified milestone isn''t waiting for proof');
 select t.refused(format($$select public.mcp_request_vouch(repeat('1', 64), %L, 'prof.lee@utexas.edu', 'professor', repeat('9', 64))$$, :'nc'::jsonb->>'id'), 'P0001', 'Josh''s token can''t ask about Ben''s milestone (it can''t post, either)');
 select (public.mcp_request_vouch(repeat('e', 64), :'nc'::jsonb->>'id', 'Prof.Lee@UTexas.edu', 'professor', repeat('9', 64))) as v \gset

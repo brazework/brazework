@@ -1,4 +1,4 @@
-const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, closeTour, hydrated, summary, openEdit } = require("./lib.cjs");
 const BEN = process.env.BEN_ID, JOSH = process.env.JOSH_ID; // set by run.sh
 // A sent message shows at once; reload until the server has it, so the other person can see it.
 async function saved(page, path, text) {
@@ -68,33 +68,29 @@ async function saved(page, path, text) {
   }, josh);
   const title = `Wind tunnel rig ${Date.now() % 1000}`;
   await step("Josh adds a project", async () => {
-    await go(josh, `/u/${JOSH}`);
-    await josh.getByRole("button", { name: "Add project" }).first().click();
-    await josh.fill('input[name="title"]', title);
-    await josh.fill('textarea[name="summary"]', "A small open-loop wind tunnel for testing fin shapes.");
-    // Adding a project goes in steps (lib/project-steps.ts): the specs are on the last one.
-    const dialog = josh.locator("dialog[open]");
-    await dialog.getByRole("button", { name: "Next" }).click();
-    await dialog.getByRole("button", { name: "Next" }).click();
-    await josh.locator('input[name="spec_label"]').first().fill("Test section");
-    await josh.locator('input[name="spec_value"]').first().fill("30 × 30 cm");
-    await josh.getByRole("button", { name: "Add project" }).last().click();
-    await josh.getByText(title).first().waitFor({ timeout: 15000 });
+    // Logging work makes the project: say it, and it has its own page.
+    await go(josh, "/projects");
+    const box = josh.locator("#add-work");
+    await hydrated(box);
+    await box.fill(`${title}\nA small open-loop wind tunnel for testing fin shapes.`);
+    await josh.locator("form.ab button[type=submit]").first().click();
+    await josh.getByRole("heading", { level: 1, name: title }).waitFor({ timeout: 30000 }); // it opens on the project
   }, josh);
-  await step("Josh adds Maya to the project's team (and its specs show)", async () => {
-    await josh.getByRole("link", { name: title }).first().click();
+  await step("Josh adds Maya to the project's team", async () => {
+    await go(josh, "/projects");
+    await josh.getByRole("region", { name: "Your projects" }).getByRole("link", { name: title }).first().click();
     await josh.waitForURL(/\/projects\/[^/]+$/, { timeout: 15000 });
     const opt = await josh.locator("#team-add option", { hasText: "Maya Patel" }).getAttribute("value");
     await josh.locator("#team-add").selectOption(opt);
     await josh.getByRole("button", { name: "Add teammate" }).click();
     await josh.locator('[aria-label="Team"]').getByText("Maya Patel").waitFor({ timeout: 15000 });
-    await josh.getByText("Built by the team").waitFor();
-    await josh.getByText("30 × 30 cm").waitFor(); // the spec saved with the project shows on its page
+    await josh.getByText(/Josh Menzies and 1 other/).first().waitFor();
   }, josh);
   await step("Josh posts an update about the project, shared with Rocketry Club", async () => {
     const stamp = Date.now() % 100000;
     await go(josh, "/feed");
     // No dropdown: the post links to your latest project on its own, shown as a chip under the box.
+    await hydrated(josh.locator("#create-box")); await josh.locator("#create-box").click(); // one line until it's opened
     const linked = josh.getByRole("group", { name: "Linked project" });
     await linked.waitFor({ timeout: 15000 });
     const picked = (await linked.innerText()).trim();
@@ -132,6 +128,7 @@ async function saved(page, path, text) {
     await go(josh, `/u/${JOSH}`); // back to the profile for the milestone steps
   }, josh);
   await step("Josh asks Rocketry Club to verify a milestone", async () => {
+    await openEdit(josh);
     const card = josh.locator("article, li, div").filter({ hasText: title }).filter({ has: josh.getByRole("button", { name: /Add milestone/ }) }).last();
     await card.getByRole("button", { name: /Add milestone/ }).click();
     await josh.fill('input[name="title"]', "Measured lift on 3 fin shapes");
@@ -140,19 +137,19 @@ async function saved(page, path, text) {
     await josh.press('input[name="evidence"]', "Enter");
     await josh.getByRole("list", { name: "Proof added" }).getByRole("listitem").first().waitFor({ timeout: 10000 });
     await josh.fill('input[name="evidence"]', "youtu.be/fin-shapes-run3");
+    // A photo from his device goes with the links, and the officer sees the photo itself.
+    await josh.getByLabel("Choose a photo or video", { exact: true }).setInputFiles({ name: "fins.png", mimeType: "image/png", buffer: await josh.screenshot() });
+    await josh.getByRole("list", { name: "Photos and videos added" }).getByText("fins.png").waitFor({ timeout: 15000 });
     // Who can sign is said before he asks (lib/signers.ts): the club's officers, not him.
     await josh.getByText(/can sign this\. They'll see it on Home\./).waitFor({ timeout: 10000 });
     await josh.getByRole("button", { name: /Ask for verification/ }).click();
     await josh.getByText(/Measured lift on 3 fin shapes/).first().waitFor({ timeout: 15000 });
-    const saved = require("child_process").execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -tA", { input: "select evidence || '|' || (evidence_items->0->>'url') from public.milestones where title = 'Measured lift on 3 fin shapes' order by created_at desc limit 1" }).toString().trim();
-    if (saved !== "https://github.com/josh/wind-tunnel/commit/3f2a9c1|https://youtu.be/fin-shapes-run3") throw new Error(`both links weren't saved: ${saved}`);
+    const saved = require("child_process").execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -tA", { input: "select evidence || '|' || (evidence_items->0->>'type') || '|' || (evidence_items->1->>'url') from public.milestones where title = 'Measured lift on 3 fin shapes' order by created_at desc limit 1" }).toString().trim();
+    if (saved !== "https://github.com/josh/wind-tunnel/commit/3f2a9c1|image|https://youtu.be/fin-shapes-run3") throw new Error(`the photo and both links weren't saved: ${saved}`);
   }, josh);
-  await step("Ben's week on Home says a milestone is waiting for him", async () => {
-    await go(ben, "/feed");
-    const week = ben.getByRole("region", { name: /Your week/ });
-    await week.getByText(/milestones? waiting for you to verify/).waitFor({ timeout: 15000 });
-    const href = await week.getByRole("link", { name: /waiting for you to verify/ }).getAttribute("href");
-    if (!/^\/c\/rkt\/manage\?tab=verify$/.test(href || "")) throw new Error("link: " + href);
+  await step("Ben's sidebar says a milestone is waiting for him", async () => {
+    await go(ben, "/dashboard");
+    await ben.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name: /^Groups, \d+ to sign$/ }).waitFor({ timeout: 15000 });
   }, ben);
   await step("Ben (club owner) sees the request on Today and verifies it right there", async () => {
     await go(ben, "/feed");
@@ -168,6 +165,7 @@ async function saved(page, path, text) {
     await go(josh, "/notifications");
     await josh.getByText(/verified your milestone/).first().waitFor({ timeout: 15000 });
     await go(josh, `/u/${JOSH}`);
+    await josh.locator("#proof > summary").click(); // the signed results fold (profile-parts.tsx), since the Portfolio has no tabs now
     await josh.getByRole("region", { name: "Club-verified work" }).getByText("Measured lift on 3 fin shapes").first().waitFor({ timeout: 15000 });
   }, josh);
   await step("the proof card appears in Ben's feed", async () => {

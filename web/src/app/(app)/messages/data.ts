@@ -37,7 +37,7 @@ export async function loadConversations() {
         status: c.status,
         startedByMe: c.started_by === me,
         other: { id: otherId, firstName: info.firstName ?? "", lastName: info.lastName ?? "", headline: info.headline ?? "" },
-        lastBody: c.last_body ?? "",
+        lastBody: inWords(c.last_body ?? ""),
         lastAt: c.last_message_at,
         lastFromMe: c.last_sender === me,
         unread: !!lastAt && c.last_sender !== me && lastAt > (Date.parse(readAt.get(c.id) ?? "") || 0),
@@ -66,7 +66,11 @@ export async function loadGroups(): Promise<{ on: boolean; groups: GroupChat[] }
   const clubs = clubProfile ? [...new Set(groups.filter((g) => g.kind !== "event" && g.community_id).map((g) => g.community_id as string))] : [];
   const { data: logoRows } = clubs.length ? await supabase.from("communities").select("id, logo_path").in("id", clubs) : { data: [] };
   const logos = new Map(((logoRows ?? []) as { id: string; logo_path?: string | null }[]).map((c) => [c.id, c.logo_path || null]));
-  return { on: true, groups: groups.map((g) => (g.kind !== "event" && g.community_id ? { ...g, logo: logos.get(g.community_id) ?? null } : g)) };
+  return { on: true, groups: groups.map((g) => ({ ...g, lastBody: inWords(g.lastBody ?? "") })).map((g) => (g.kind !== "event" && g.community_id ? { ...g, logo: logos.get(g.community_id) ?? null } : g)) };
 }
+
+const SHARED: Record<string, string> = { post: "a post", projects: "a project", u: "a person", c: "a club", events: "an event", w: "a card", v: "a signature" };
+/** The last message in a list: something shared is said in words, not shown as its address. */
+export const inWords = (body: string) => body.replace(/(?:https?:\/\/[^\s/]+)?\/(post|projects|u|c|events|w|v)\/[A-Za-z0-9-]{1,64}(?=\s|$)/g, (_, k: string) => `Shared ${SHARED[k]}`).trim();
 
 export const isRequestToMe = (c: Conv) => c.status === "request" && !c.startedByMe;

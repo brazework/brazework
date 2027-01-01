@@ -29,7 +29,7 @@ export default async function AskPage() {
   const projects = target.kind === "one" ? [] : target.projects;
   return (
     <div className="mx-auto max-w-2xl">
-      <PlaceBar place="projects" label="Ask for a signature" heading />
+      <PlaceBar place="record" label="Ask for a signature" heading />
       <p className="mb-4 text-sm text-muted">Getting ready to apply? Get your best work signed: a professor, PI, mentor or your club signs what they saw, and it shows on your record.</p>
       {drafts.length > 0 && <>
         <h2 className="mb-2 text-sm font-medium">Not signed yet</h2>

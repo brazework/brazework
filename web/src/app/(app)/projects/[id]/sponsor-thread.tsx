@@ -33,7 +33,7 @@ export function SponsorThread({ projectId, company, messages, canReply }: { proj
                 {m.from_sponsor && <Building2 className="size-3.5" aria-hidden="true" />}
                 <span className="font-medium text-text-2">{m.name}</span>{m.from_sponsor ? <> · {m.company ?? company}</> : null} · <time dateTime={m.at}>{when(m.at)}</time>
               </p>
-              <p className="mt-1 text-[15px] whitespace-pre-wrap text-text">{m.body}</p>
+              <p className="mt-1 text-[0.9375rem] whitespace-pre-wrap text-text">{m.body}</p>
             </li>
           ))}
         </ol>
@@ -41,7 +41,7 @@ export function SponsorThread({ projectId, company, messages, canReply }: { proj
       {canReply && (
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="mt-4 space-y-2">
           <label className="block text-xs text-muted">Reply to {company}
-            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={1000} className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-[15px] text-text outline-none focus-visible:border-line-strong focus-visible:ring-2 focus-visible:ring-line-strong/40" />
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={1000} className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-[0.9375rem] text-text outline-none focus-visible:border-line-strong focus-visible:ring-2 focus-visible:ring-line-strong/40" />
           </label>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <button type="submit" disabled={pending || body.trim().length < 2} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium transition hover:bg-hover disabled:opacity-40">

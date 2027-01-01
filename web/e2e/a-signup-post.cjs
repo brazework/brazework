@@ -1,12 +1,8 @@
-const { BASE, step, browser, as, go, closeTour, hydrated, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, closeTour, hydrated, summary, toSignup } = require("./lib.cjs");
 const { execSync } = require("child_process");
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
-// With no project yet, Home's one box is the first-project question; the log box is a tap away.
 async function openBox(pg) {
-  // Home streams in: wait for whichever of the two boxes it shows.
-  await pg.locator('#create-box, button:has-text("Post an update instead")').first().waitFor({ timeout: 15000 });
-  const instead = pg.getByRole("button", { name: "Post an update instead" });
-  if (await instead.count()) { await hydrated(instead); await instead.click(); }
+  // Home streams in: wait for the box to post in.
   await pg.locator("#create-box").waitFor({ timeout: 15000 });
 }
 (async () => {
@@ -14,7 +10,6 @@ async function openBox(pg) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 950 } });
   const page = await ctx.newPage(); page.errs = []; page.on("pageerror", (e) => page.errs.push(e.message));
   const email = `dana${Date.now() % 100000}@forge.edu`;
-  const schoolDomain = `college${Date.now() % 100000}.qc.ca`;
   // About you: the second step for every way in (account type, name, birthday), after an account
   // made with just an email and a password. Locally the email is confirmed at once.
   async function aboutYou(kind, first, last, birthday) {
@@ -26,15 +21,25 @@ async function openBox(pg) {
     await page.fill('input[name="birthday"]', birthday);
     await page.getByRole("button", { name: "Continue" }).click();
   }
-  await step("sign-up asks only for an email and a password, step 1 of 5", async () => {
+  await step("sign-up starts with where you're headed, and Back changes it", async () => {
     await go(page, "/signup");
-    await page.getByText("Step 1 of 5").waitFor();
+    const pick = page.getByRole("button", { name: /^A research lab/ });
+    await hydrated(pick);
+    if (await page.locator('input[name="email"]').count()) throw new Error("it asks for an email before the goal");
+    await pick.click();
+    await page.getByRole("heading", { name: "What kind of lab?" }).waitFor();
+    await page.getByRole("button", { name: "Change goal" }).click();
+    await page.getByRole("heading", { name: "Where are you headed?" }).waitFor();
+  }, page);
+  await step("sign-up asks only for an email and a password, on the Account step", async () => {
+    await toSignup(page);
+    await page.getByText(/^Account\. (Next:|The last step)/).waitFor();
     for (const gone of ["firstName", "lastName", "birthday"]) if (await page.locator(`input[name="${gone}"]`).count()) throw new Error(`/signup still asks for ${gone}`);
     if (await page.getByRole("button", { name: /^Student/ }).count()) throw new Error("/signup still asks student or professional");
     await page.getByText("Use a personal, work, or school email.").waitFor();
   }, page);
-  await step("a student with a personal email can skip their first result and request a school from Settings", async () => {
-    await go(page, "/signup");
+  await step("a student with a personal email can skip their first result and set up a profile instead", async () => {
+    await toSignup(page);
     await page.fill('input[name="email"]', `sam${Date.now() % 100000}@gmail.com`); await page.fill('input[name="password"]', "forge-test-pass-1");
     await page.locator('button[type="submit"]').click();
     await page.getByText("Check your inbox").first().waitFor({ timeout: 20000 });
@@ -44,22 +49,11 @@ async function openBox(pg) {
     await page.fill('input[name="headline"]', "Design student");
     await page.getByRole("button", { name: "Enter Brazework" }).click();
     await page.waitForURL(/\/onboarding\/club/);
-    await go(page, "/settings#school-email");
-    await page.getByLabel("School email", { exact: true }).fill(`sam@${schoolDomain}`);
-    await page.getByRole("button", { name: "Switch to school email" }).click();
-    await page.getByText(/We don’t recognize this school email/).waitFor();
-    await page.locator("#request-school").click();
-    await page.waitForURL(/\/request-school/);
-    if ((await page.locator("#school-domain").inputValue()) !== schoolDomain) throw new Error("domain not prefilled");
-    await page.fill("#school-name", "Test College");
-    await page.getByRole("button", { name: "Request my school" }).click();
-    await page.getByText(/^Requested\./).waitFor({ timeout: 15000 });
-    require("fs").writeFileSync(require("path").join(__dirname, ".results", "school-domain.txt"), schoolDomain);
     await ctx.clearCookies();
   }, page);
   // The front door: what a visitor types on the landing page rides into sign-up in the link
   // (lib/front-door.ts), where it says it came along. It's waiting in the
-  // first-build box once they're in (below).
+  // box on Home once they're in (below).
   const BUILD = "A line-following robot for the fall expo";
   await step("landing: what you type in the hero goes into the sign-up link", async () => {
     await go(page, "/");
@@ -86,13 +80,13 @@ async function openBox(pg) {
   await step("once confirmed (auto-confirmed locally), the app opens on About you; setting up a profile instead", async () => {
     await go(page, "/feed");
     await page.waitForURL(/onboarding/, { timeout: 15000 });
-    await page.getByText("Step 2 of 5").waitFor({ timeout: 15000 });
+    await page.getByText(/^About you\. (Next:|The last step)/).waitFor({ timeout: 15000 });
     await aboutYou("student", "Dana", "Reyes", "2003-05-01");
     // Build-first is the way in (e2e/ab-build-first.cjs); Dana sets up her profile instead.
-    await page.getByText("Step 3 of 5").waitFor({ timeout: 20000 });
+    await page.getByText(/^Your build\. (Next:|The last step)/).waitFor({ timeout: 20000 });
     await hydrated(page.getByRole("link", { name: /Set up your profile instead/ }));
     await page.getByRole("link", { name: /Set up your profile instead/ }).click();
-    await page.getByText("Step 3 of 4").waitFor({ timeout: 20000 });
+    await page.getByText(/^Your work\. (Next:|The last step)/).waitFor({ timeout: 20000 });
     await page.waitForFunction(() => { const el = document.querySelector('input[name="headline"]'); return el && Object.keys(el).some((k) => k.startsWith("__reactProps")); }, null, { timeout: 15000 });
   }, page);
   await step("finish onboarding (field, 3 interests)", async () => {
@@ -112,30 +106,34 @@ async function openBox(pg) {
     await page.waitForURL(/\/feed/, { timeout: 20000 });
   }, page);
   await closeTour(page);
-  await step("the build typed on the landing page is waiting in the first-build box on Today", async () => {
-    await page.waitForFunction((b) => document.querySelector("#first-build")?.value === b, BUILD, { timeout: 15000 });
+  await step("Home says what this place is to someone new, and the build typed on the landing page is waiting in the box", async () => {
+    await page.getByRole("heading", { name: "People show their work here. The people who saw it sign it." }).waitFor({ timeout: 15000 });
+    await page.waitForFunction((b) => document.querySelector("#create-box")?.value === b, BUILD, { timeout: 15000 });
   }, page);
-  // Home: what needs you and the box to post an update on top, then the community feed, which is
-  // never empty for a new member (2026-11-30: the feed is back under the desk).
-  await step("Home has the box to post an update, then the community feed, never empty for a new member", async () => {
-    await page.getByRole("heading", { name: "Post an update" }).waitFor({ timeout: 10000 });
+  await step("Home is the feed: the box to post, everyone's work, and the place a first post goes", async () => {
     for (const tab of ["For you", "Latest", "Following"]) await page.getByRole("link", { name: tab, exact: true }).first().waitFor({ timeout: 10000 });
-    await page.getByRole("region", { name: "Community" }).locator("article").first().waitFor({ timeout: 10000 });
+    const feed = page.getByRole("region", { name: "What people are building" });
+    await feed.locator("article").first().waitFor({ timeout: 10000 });
+    await page.getByRole("region", { name: "Your first post" }).waitFor({ timeout: 10000 });
+    if ((await page.locator("[data-next-move]:visible").count()) > 1) throw new Error("Home should have at most one next thing to do");
+    if (/\b0 (likes?|replies|comments?|people)\b/i.test(await page.locator("main:visible").innerText())) throw new Error("a 0 stands in for activity");
+  }, page);
+  await step("the old What's new address opens Home, with its tab kept", async () => {
+    await page.goto(`${BASE}/communities/feed?tab=latest`);
+    await page.waitForURL(/\/feed\?tab=latest$/, { timeout: 15000 });
   }, page);
   const body = `Hello Brazework! Thanks @Ben Cho for the static fire writeup ${Date.now() % 1000}`;
-  // The first session (Linear BRA-34): the shortest path, build → first milestone → who saw it, is the
-  // one next step; the first-five-minutes checklist waits until it's done or skipped.
-  await step("Home leads with the first session in three steps, and the checklist waits", async () => {
-    const card = page.getByRole("region", { name: "Your first build" });
-    await card.waitFor({ timeout: 15000 });
-    const steps = await card.getByRole("list", { name: /Your first build, in three steps/ }).innerText();
-    for (const s of ["Your build", "First milestone", "Who saw it"]) if (!steps.includes(s)) throw new Error(`the steps don't include ${s}: ${steps}`);
-    if (await page.getByRole("region", { name: "Get started" }).count()) throw new Error("the checklist shows next to the first-session card");
+  await step("Torch's tab opens on one question, with the box to answer it", async () => {
+    await go(page, "/copilot");
+    const torch = page.getByRole("region", { name: "Torch", exact: true });
+    await torch.getByRole("heading", { name: /What did you make\?$/ }).waitFor({ timeout: 15000 });
+    await torch.getByRole("form", { name: "Talk to Torch" }).getByRole("textbox").waitFor();
   }, page);
   await step("post with an @mention (autocomplete picks Ben)", async () => {
+    await go(page, "/feed");
     await openBox(page);
     const box = page.locator("#create-box");
-    await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
+    await box.fill(""); await box.click(); await box.pressSequentially("Hello Brazework! Thanks @Be", { delay: 25 });
     await page.getByRole("option", { name: /Ben Cho/ }).waitFor({ timeout: 10000 });
     await box.press("Enter");
     await box.pressSequentially(`for the static fire writeup ${Date.now() % 1000}`, { delay: 5 });
@@ -144,7 +142,7 @@ async function openBox(pg) {
     await page.locator("article a", { hasText: "@Ben Cho" }).first().waitFor({ timeout: 15000 });
   }, page);
   // Your new post shows first in the community feed, so what you posted is right there.
-  const yours = (pg) => pg.getByRole("region", { name: "Community" }).locator("article");
+  const yours = (pg) => pg.getByRole("region", { name: "What people are building" }).locator("article");
   await step("your new post shows first in For you (desktop and phone)", async () => {
     await go(page, "/feed");
     const first = await yours(page).first().innerText();
@@ -163,7 +161,7 @@ async function openBox(pg) {
     await page.waitForURL(/[?&]kind=signed/, { timeout: 15000 });
     await page.getByText("Showing", { exact: false }).filter({ hasText: "signed work" }).first().waitFor();
     const cards = await page.locator("main article").allInnerTexts();
-    const plain = cards.filter((t) => !t.includes("Signed work"));
+    const plain = cards.filter((t) => !/saw it and signed|Signed/.test(t));
     if (plain.length) throw new Error(`a plain post shows under Signed work: ${plain[0].slice(0, 80)}`);
     if (cards.some((t) => t.includes("Hello Brazework! Thanks"))) throw new Error("the new post shows under Signed work");
     if (!cards.length) await page.getByText("No signed work here yet").waitFor();
@@ -205,7 +203,7 @@ async function openBox(pg) {
     await saved.first().waitFor({ timeout: 15000 }).catch(() => { throw new Error("answer missing after opening the post"); });
     if ((await saved.count()) !== 1) throw new Error(`answer shown ${await saved.count()} times after opening the post`);
     // A new load of the same page, after the one the save just rendered. The answer has to still be there.
-    await ben.reload({ waitUntil: "domcontentloaded" });
+    await ben.reload({ waitUntil: "networkidle" }); // while a page streams in, its parts are briefly there twice
     await saved.first().waitFor({ timeout: 15000 }).catch(() => { throw new Error("answer missing after reload"); });
     if ((await saved.count()) !== 1) throw new Error(`answer shown ${await saved.count()} times after reload`);
   }, ben);
@@ -222,7 +220,7 @@ async function openBox(pg) {
     require("fs").writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
     await go(page, "/feed");
     await openBox(page);
-    await page.locator('input[type="file"][accept^="image"]').first().setInputFiles(file);
+    await page.locator('input[type="file"][accept^="image"]:not([aria-label$="for Torch"])').first().setInputFiles(file);
     const prompt = page.getByRole("button", { name: "Add description" });
     await prompt.waitFor({ timeout: 20000 });
     await prompt.click();
@@ -251,7 +249,7 @@ async function openBox(pg) {
     page.on("request", (r) => { if (r.url().includes("/storage/v1/upload/resumable")) resumable.push(r.method()); });
     await go(page, "/feed");
     await openBox(page);
-    // Home streams its stream above the composer, so wait for the composer itself to hydrate before
+    // The page streams in, so wait for the composer itself to hydrate before
     // picking the file (go() only waits for the first input on the page, the Ask Torch bar).
     await hydrated(page.locator("#create-box"));
     await page.locator('input[type="file"][accept^="video"]').first().setInputFiles(file);

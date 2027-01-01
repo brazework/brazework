@@ -120,7 +120,8 @@ const { step, browser, as, go, summary } = require("./lib.cjs");
   await step("reports: Josh reports Ben's project; a Brazework admin sees it and resolves it", async () => {
     const detail = `Photos are from another team ${Date.now() % 10000}`;
     await go(josh, "/projects/p1");
-    await josh.getByRole("button", { name: "Report", exact: true }).click(); // the project's, not a post's "Report post"
+    await josh.locator("summary[aria-label='More']").click(); // small tools sit behind "…"
+    await josh.getByRole("button", { name: /^Report( this project)?$/ }).click(); // the project's, not a post's "Report post"
     const dlg = josh.getByRole("dialog", { name: "Report" });
     await dlg.getByLabel(/Fake or misleading/).check();
     await dlg.locator("#report-detail").fill(detail);
@@ -134,14 +135,6 @@ const { step, browser, as, go, summary } = require("./lib.cjs");
     await row.getByText(/by Ben Cho/).waitFor({ timeout: 15000 });
     await row.getByRole("button", { name: "Actioned" }).click();
     await reports.getByText(detail).waitFor({ state: "detached", timeout: 15000 });
-  }, maya);
-  await step("a Brazework admin adds a requested school (from the sign-up spec)", async () => {
-    const domain = require("fs").readFileSync(require("path").join(__dirname, ".results", "school-domain.txt"), "utf8").trim();
-    await go(maya, "/admin");
-    const list = maya.getByRole("region", { name: "School requests" });
-    const row = list.locator("div").filter({ hasText: "@" + domain }).filter({ has: maya.getByRole("button", { name: "Add school" }) }).last();
-    await row.getByRole("button", { name: "Add school" }).click();
-    await list.getByText("@" + domain).waitFor({ state: "detached", timeout: 15000 });
   }, maya);
   await step("an officer claims a club someone else started; a Brazework admin approves; they own it", async () => {
     // Robotics Society was started by Maya; Josh, not a member, says he's its real president.

@@ -21,8 +21,9 @@ test("signed links are only made where they're reused (lib/signed-urls.ts) or wh
 });
 
 // Videos stream only after a tap (FIX-10): preload="none" everywhere, with a poster image instead. The
-// exceptions: the reel (opening it is asking to watch) and previews of a file still on your device.
-const PRELOAD_OK = new Set(["app/(app)/projects/[id]/reel/player.tsx", "components/media/annotate.tsx", "components/media/attach.tsx"]);
+// work card and work page player (work/work-video.tsx) starts at "none" too, and reads only a video's start once it is on
+// screen, for the frame and the shape. The exceptions: the reel (opening it is asking to watch) and previews of a file still on your device.
+const PRELOAD_OK = new Set(["app/(app)/projects/[id]/reel/player.tsx", "components/media/annotate.tsx", "components/media/attach.tsx", "components/work/peek.tsx", "app/(app)/feed/first-work.tsx"]);
 test("every Storage <video> has preload=\"none\" (nothing downloads until someone taps play)", () => {
   const bad = all.flatMap((f) => videoTags(f.text).filter((tag) => (PRELOAD_OK.has(f.path) ? !/\bpreload="(none|metadata)"/.test(tag) : !/\bpreload="none"/.test(tag))).map(() => f.path));
   assert.deepEqual(bad, [], "add preload=\"none\" and a poster, so a video doesn't download before anyone plays it");

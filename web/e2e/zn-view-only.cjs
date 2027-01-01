@@ -3,7 +3,7 @@
 // the page, but gets no download button, and opening the file's address in a tab is refused. Nobody,
 // not even Ben, gets a download button.
 const fs = require("fs"), os = require("os"), path = require("path"), { execSync } = require("child_process");
-const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, summary, openModel } = require("./lib.cjs");
 
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const stamp = Date.now() % 100000;
@@ -44,7 +44,7 @@ const settled = (v) => v.evaluate((el) => new Promise((ok) => { const t = setInt
     await step("Ben posts a PDF and a 3D model on his project", async () => {
       await go(ben, "/projects/p1");
       await ben.getByLabel("Post an update").fill(NOTE);
-      await ben.locator('input[type="file"][multiple]').first().setInputFiles([pdf, path.join(__dirname, "fixtures", "cube.stl")]);
+      await ben.locator('input[type="file"][multiple]:not([aria-label$="for Torch"])').first().setInputFiles([pdf, path.join(__dirname, "fixtures", "cube.stl")]);
       await ben.getByRole("list", { name: "Attached" }).getByText(PDF_NAME).waitFor();
       await ben.getByRole("button", { name: /^Post/ }).last().click();
       for (let i = 0; i < 60 && psql(`select count(*) from public.project_files f join public.posts p on p.id = f.post_id where p.body = '${NOTE}'`) !== "2"; i++) await ben.waitForTimeout(500);
@@ -58,6 +58,7 @@ const settled = (v) => v.evaluate((el) => new Promise((ok) => { const t = setInt
       await go(cara, "/projects/p1");
       const box = cara.locator('div[aria-label="Attachments"]', { has: cara.getByText(PDF_NAME) }).first();
       await box.waitFor({ timeout: 20000 });
+      await openModel(box);
       const v = box.locator("[data-model-viewer]");
       await v.scrollIntoViewIfNeeded();
       if ((await settled(v)) === "error") throw new Error("the model couldn't be shown to a visitor");

@@ -22,6 +22,15 @@ export function signerRole(role: string | null | undefined, inClass = false): st
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** Which of these groups were classes, so someone who signed there reads as faculty (classes went away, their signatures didn't). */
+export async function classesAmong(supabase: { from: (t: "communities") => unknown }, ids: (string | null | undefined)[]): Promise<Set<string>> {
+  const some = [...new Set(ids.filter((x): x is string => !!x))];
+  if (!some.length) return new Set();
+  const q = supabase.from("communities") as { select: (c: string) => { eq: (a: string, b: string) => { in: (a: string, b: string[]) => PromiseLike<{ data: { id: string }[] | null }> } } };
+  const { data } = await q.select("id").eq("type", "class").in("id", some);
+  return new Set((data ?? []).map((c) => c.id));
+}
+
 /** A signature's date, "Dec 2, 2026", from a day ("2026-12-02") or a timestamp. Empty when there's none. */
 export function signedOn(at: string | null | undefined): string {
   if (!at) return "";

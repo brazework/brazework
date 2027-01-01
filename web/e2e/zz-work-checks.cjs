@@ -42,7 +42,7 @@ const sendAsCara = (email, role) => last(psql(`begin; set local role authenticat
       await link.waitFor({ timeout: 20000 });
       await link.click();
       await page.waitForURL(/\/org\/checks$/);
-      await page.getByRole("heading", { name: "Know they really did the work." }).waitFor({ timeout: 20000 });
+      await page.getByRole("heading", { name: "See how they explain their work." }).waitFor({ timeout: 20000 });
       await page.getByText("Waiting on them").waitFor();
       await page.getByText("Ready to read").waitFor();
       await page.getByText("Proof the applicant chose to share, not a background check. Torch explains; your team decides.").waitFor();
@@ -165,7 +165,7 @@ const sendAsCara = (email, role) => last(psql(`begin; set local role authenticat
       await ben.getByRole("heading", { name: /Nothing built here/ }).waitFor({ timeout: 20000 });
       await go(ben, "/org/checks");
       await ben.getByRole("heading", { name: /Nothing built here/ }).waitFor({ timeout: 20000 });
-      if (await ben.getByText("Know they really did the work.").count()) throw new Error("someone who runs no company sees the Checks page");
+      if (await ben.getByText("See how they explain their work.").count()) throw new Error("someone who runs no company sees the Checks page");
     }, ben);
   } finally {
     await b.close();

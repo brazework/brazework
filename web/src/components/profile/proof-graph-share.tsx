@@ -12,7 +12,7 @@ export function ProofGraphShare({ token: initial }: { token: string | null }) {
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
-  const btn = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium transition hover:bg-hover disabled:opacity-60";
+  const btn = "brain-chip gap-1.5 font-medium disabled:opacity-60";
   const set = (on: boolean) => start(async () => {
     const r = await shareProofGraph(on);
     setNote(r.message);
@@ -23,20 +23,20 @@ export function ProofGraphShare({ token: initial }: { token: string | null }) {
     return (
       <div className="flex flex-col items-end gap-1">
         <button type="button" data-share-graph onClick={() => set(true)} disabled={pending} className={btn}>{pending ? "Sharing…" : "Share as a link"}</button>
-        {note && <p role="status" className="text-xs text-muted">{note}</p>}
+        {note && <p role="status" className="text-xs text-[var(--ink-3)]">{note}</p>}
       </div>
     );
   }
   return (
     <div className="flex flex-col items-end gap-1.5">
       <div className="flex flex-wrap justify-end gap-2">
-        <a href={linkedinShareUrl(url)} target="_blank" rel="noopener noreferrer" data-graph-linkedin className={`${btn} border-transparent bg-accent text-on-accent hover:bg-accent hover:opacity-90`}>Post on LinkedIn</a>
+        <a href={linkedinShareUrl(url)} target="_blank" rel="noopener noreferrer" data-graph-linkedin className={`${btn} !bg-[#fff8f1] !text-[#1b120d]`}>Post on LinkedIn</a>
         <button type="button" onClick={() => navigator.clipboard?.writeText(url).then(() => setCopied(true)).catch(() => {})} className={btn}>{copied ? "Copied" : "Copy link"}</button>
         <a href={`/g/${token}`} target="_blank" rel="noopener noreferrer" data-graph-public className={btn}><ExternalLink className="size-4" /> Open</a>
       </div>
-      <p role="status" className="text-xs text-muted">
-        {note || "Anyone with the link can see this graph."}{" "}
-        <button type="button" data-stop-graph onClick={() => set(false)} disabled={pending} className="underline underline-offset-2 hover:text-text">Stop sharing</button>
+      <p role="status" className="text-xs text-[var(--ink-3)]">
+        {note || "Anyone with the link can ask this record a question."}{" "}
+        <button type="button" data-stop-graph onClick={() => set(false)} disabled={pending} className="underline underline-offset-2 hover:text-[var(--ink)]">Stop sharing</button>
       </p>
     </div>
   );

@@ -2,7 +2,8 @@
 // thing that moves it forward. Run: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { goalPath, goalTitle, isGoalKind, nextStep, signupGoalFrom, signupGoals } from "../src/lib/goals";
+import { goalCookie, goalFromCookie } from "../src/lib/way";
+import { GOAL_KINDS, goalPath, goalTitle, goalFrom, isGoalKind, nextStep, signupGoals } from "../src/lib/goals";
 
 const g = { kind: "internship" as const, target: "power electronics" };
 
@@ -41,22 +42,27 @@ test("each goal has its own bar and signers", () => {
   assert.equal(isGoalKind("fame"), false);
 });
 
-// Sign-up's "Where are you headed?" (app/onboarding/finish-signup-form.tsx).
-test("sign-up offers goals that fit a student or someone who works, most likely first", () => {
-  assert.equal(signupGoals("student")[0].kind, "internship");
-  assert.equal(signupGoals("professional")[0].kind, "job");
-  assert.ok(!signupGoals("professional").some((g) => g.kind === "internship"));
-  for (const t of ["student", "professional"] as const) for (const g of signupGoals(t)) { assert.ok(isGoalKind(g.kind)); assert.ok(g.example && g.label); }
+// Sign-up's first question, "Where are you headed?" (components/auth/goal-start.tsx).
+test("sign-up offers every goal once, before it knows whether someone studies or works", () => {
+  assert.deepEqual(signupGoals().map((g) => g.kind).sort(), Object.keys(GOAL_KINDS).sort());
+  for (const g of signupGoals()) { assert.ok(isGoalKind(g.kind)); assert.ok(g.label); }
 });
 
-test("sign-up's goal is read safely: nothing picked, a kind that doesn't fit, or a bad target never blocks", () => {
-  assert.equal(signupGoalFrom("", "x", "student"), null);
-  assert.equal(signupGoalFrom("hacker", "x", "student"), null);
-  assert.equal(signupGoalFrom("internship", "x", "professional"), null);
-  assert.deepEqual(signupGoalFrom("internship", "  power   electronics ", "student"), { kind: "internship", target: "power electronics" });
-  assert.deepEqual(signupGoalFrom("funding", null, "professional"), { kind: "funding", target: "" });
-  assert.deepEqual(signupGoalFrom("job", "<script>", "professional"), { kind: "job", target: "" });
-  assert.deepEqual(signupGoalFrom("grad", "x".repeat(81), "student"), { kind: "grad", target: "" });
+test("sign-up's goal is read safely: nothing picked, one that isn't ours, or a bad target never blocks", () => {
+  assert.equal(goalFrom("", "x"), null);
+  assert.equal(goalFrom("hacker", "x"), null);
+  assert.deepEqual(goalFrom("internship", "  power   electronics "), { kind: "internship", target: "power electronics" });
+  assert.deepEqual(goalFrom("funding", null), { kind: "funding", target: "" });
+  assert.deepEqual(goalFrom("job", "<script>"), { kind: "job", target: "" });
+  assert.deepEqual(goalFrom("grad", "x".repeat(81)), { kind: "grad", target: "" });
+});
+
+test("the goal waits in a cookie through the confirmation email, and a broken one is only ever no goal", () => {
+  const g = { kind: "research" as const, target: "battery | materials; 100%" };
+  assert.deepEqual(goalFromCookie(goalCookie(g)), g);
+  assert.ok(!/[;,\s]/.test(goalCookie(g)));
+  assert.deepEqual(goalFromCookie(goalCookie({ kind: "job", target: "" })), { kind: "job", target: "" });
+  for (const bad of [undefined, null, "", "%E0%A4%A", "hacker%7Cx"]) assert.equal(goalFromCookie(bad), null);
 });
 
 // Torch does the next step (26 Nov): each ask is about this goal and where the member is on the path,

@@ -1,3 +1,4 @@
+import { PERSONAL_DOMAINS } from "@/lib/signup-path";
 import { roleLabel } from "@/lib/verify-public";
 
 // The proof graph (BRA-11): a member's record as a small node diagram. The member in the middle, then
@@ -66,6 +67,8 @@ const personKey = (name: string, real: boolean, orgKey: string) => (real ? `p:${
 /** Only public, signed work: the milestone and its project public, and signed now. */
 export const showsInGraph = (m: Pick<GraphMilestone, "status" | "private" | "project">) => m.status === "verified" && !m.private && !m.project.private;
 
+const isPersonalAddress = (domain: string) => domain.endsWith("(personal email)") || PERSONAL_DOMAINS.includes(domain);
+
 /** "Dr. Priya Lee, Assistant Professor · utexas.edu" → its parts. */
 export function parseVouch(label: string): { name: string; title: string; domain: string } {
   const dot = label.lastIndexOf(" · ");
@@ -75,6 +78,10 @@ export function parseVouch(label: string): { name: string; title: string; domain
   return { name: (comma >= 0 ? who.slice(0, comma) : who).trim(), title: comma >= 0 ? who.slice(comma + 2).trim() : "", domain };
 }
 
+/** What goes beside a signer's name: their title, and the note about their address ("utexas.edu", "northwind.io (company not
+ *  verified)"). The note always travels with the name. */
+export const vouchRole = (v: { title: string; domain: string }) => [v.title, v.domain].filter(Boolean).join(", ");
+
 /** Everyone who stands behind one milestone, with where they're from. */
 export function signaturesOf(m: GraphMilestone): Signature[] {
   const out: Signature[] = [];
@@ -82,8 +89,11 @@ export function signaturesOf(m: GraphMilestone): Signature[] {
   if (m.vouched_by) {
     const v = parseVouch(m.vouched_by);
     const name = m.reviewer_name || v.name || "Someone who saw it";
-    const orgKey = v.domain ? `domain:${v.domain}` : `person-only:${norm(name)}`;
-    out.push({ person: name, role: roleLabel(m.reviewer_role ?? ""), title: v.title, org: v.domain, orgKind: /\.edu$/.test(v.domain) ? "school" : "company", personKey: personKey(name, !!(m.reviewer_name || v.name), orgKey), orgKey, personHref: href, orgHref: href });
+    // A personal email address says who signed, not where they work: it's never an organization.
+    const personal = isPersonalAddress(v.domain);
+    const org = personal ? "" : v.domain;
+    const orgKey = org ? `domain:${org}` : `person-only:${norm(name)}`;
+    out.push({ person: name, role: roleLabel(m.reviewer_role ?? ""), title: v.title || (personal ? "personal email" : ""), org, orgKind: /\.edu$/.test(org) ? "school" : "company", personKey: personKey(name, !!(m.reviewer_name || v.name), orgKey), orgKey, personHref: href, orgHref: href });
   } else if (m.community_id) {
     const name = m.reviewer_name || "A club officer";
     const orgKey = `club:${m.community_id}`;

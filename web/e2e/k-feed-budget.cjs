@@ -118,7 +118,7 @@ const KB = 1024;
     if (!vids.every((x) => x.status === 206)) throw new Error(`video answered ${vids.map((x) => x.status).join(",")} (expected 206 partial content)`);
   }, page);
 
-  await step("back to Home reuses the cached pages (no new feed request)", async () => {
+  await step("back to What's new reuses the cached pages (no new feed request)", async () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     const mark = gw().length;

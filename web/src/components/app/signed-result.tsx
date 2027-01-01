@@ -71,32 +71,32 @@ export function SignedResult(p: SignedResultProps) {
         kind === "waiting" && cn("border border-dashed border-[color-mix(in_oklab,var(--wait)_50%,var(--line))] bg-[color-mix(in_oklab,var(--wait)_5%,var(--surface))]", card ? "p-5" : "px-4 py-3"),
         p.className,
       )}>
-      {card && p.eyebrow && <p className="mb-3 flex items-center gap-2 text-[12px] text-muted"><Mark kind={kind} size={18} />{p.eyebrow}</p>}
+      {card && p.eyebrow && <p className="mb-3 flex items-center gap-2 text-[max(12px,0.75rem)] text-muted"><Mark kind={kind} size={18} />{p.eyebrow}</p>}
       <div className="flex items-start gap-3">
         {!card && <span className="mt-0.5 shrink-0"><Mark kind={kind} size={20} /></span>}
         <div className="min-w-0 flex-1">
-          <h3 className={cn("font-medium tracking-[-0.01em] text-text", card ? "line-clamp-2 text-[16px] leading-snug" : "text-[14.5px] leading-snug")}>{title}</h3>
-          {p.outcome && <p className={cn("mt-0.5 text-text-2", card ? "line-clamp-3 text-[13.5px]" : "line-clamp-2 text-[13px]")}>{p.outcome}</p>}
-          {place.length > 0 && <p className="mt-1 truncate text-[12.5px] text-muted">{place.map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}</p>}
+          <h3 className={cn("font-medium tracking-[-0.01em] text-text", card ? "line-clamp-2 text-[1rem] leading-snug" : "text-[max(13px,0.9062rem)] leading-snug")}>{title}</h3>
+          {p.outcome && <p className={cn("mt-0.5 text-text-2", card ? "line-clamp-3 text-[max(12px,0.8438rem)]" : "line-clamp-2 text-[max(12px,0.8125rem)]")}>{p.outcome}</p>}
+          {place.length > 0 && <p className="mt-1 truncate text-[max(12px,0.7812rem)] text-muted">{place.map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}</p>}
         </div>
       </div>
 
       {kind === "signed" && (
         <div className={cn(card ? "mt-4 border-t border-line pt-2" : "mt-2")}>
-          {card && p.signer && <p className="sig truncate text-[28px] leading-none text-text" aria-hidden="true">{p.signer}</p>}
-          <p className={cn("text-[12px] text-muted", card && "mt-1.5", !card && "pl-8")}>
+          {card && p.signer && <p className="sig truncate text-[1.75rem] leading-none text-text" aria-hidden="true">{p.signer}</p>}
+          <p className={cn("text-[max(12px,0.75rem)] text-muted", card && "mt-1.5", !card && "pl-8")}>
             Signed by <span className="font-medium text-text-2">{p.signer || "an officer"}</span>{role && <>, {role}</>}{day && <> · <time dateTime={p.on ?? undefined}>{day}</time></>}
           </p>
         </div>
       )}
       {kind === "backed" && (
-        <p className={cn("mt-2 text-[12px] text-info", !card && "pl-8")}>
+        <p className={cn("mt-2 text-[max(12px,0.75rem)] text-info", !card && "pl-8")}>
           <GitMerge className="mr-1 inline size-3 align-[-2px]" aria-hidden="true" />
           Backed by GitHub{p.backing ? <> · {p.backingHref ? <a href={p.backingHref} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">{p.backing}</a> : p.backing}</> : null} · not signed by a person
         </p>
       )}
       {kind === "waiting" && (
-        <p className={cn("mt-2 text-[12px] text-wait", !card && "pl-8")}>
+        <p className={cn("mt-2 text-[max(12px,0.75rem)] text-wait", !card && "pl-8")}>
           Waiting for {p.signer ? <span className="font-medium">{p.signer}</span> : "a signature"}{day && <> · asked <time dateTime={p.on ?? undefined}>{day}</time></>}
         </p>
       )}
@@ -106,7 +106,7 @@ export function SignedResult(p: SignedResultProps) {
           {p.visibility === "private" && <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-medium text-muted"><EyeOff className="size-3" aria-hidden="true" /> Only you can see this</span>}
           {p.visibility === "shared" && <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--ok)_12%,transparent)] px-2 py-0.5 text-[11.5px] font-medium text-ok"><ShieldCheck className="size-3" aria-hidden="true" /> On your Record for verified employers</span>}
           {p.evidenceHref && (
-            <Link href={p.evidenceHref} className="inline-flex h-8 items-center gap-1 rounded-full border border-line bg-surface px-3 text-[12.5px] font-medium text-text-2 transition hover:border-line-strong hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
+            <Link href={p.evidenceHref} className="inline-flex h-8 items-center gap-1 rounded-full border border-line bg-surface px-3 text-[max(12px,0.7812rem)] font-medium text-text-2 transition hover:border-line-strong hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text">
               View evidence <ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only"> for {p.title}</span>
             </Link>
           )}

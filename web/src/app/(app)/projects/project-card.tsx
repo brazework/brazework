@@ -33,23 +33,23 @@ export function ExploreRow({ p }: { p: ExploreProject }) {
     <li className="group relative flex items-center gap-3 px-3.5 py-2.5 transition hover:bg-hover/50">
       <span className="grid size-7 shrink-0 place-items-center rounded-md border border-line text-text-2 transition group-hover:text-text"><ProjectIcon tools={tools} className="size-3.5" /></span>
       <span className="min-w-0 flex-1">
-        <Link href={`/projects/${p.id}`} className="block truncate text-[14px] font-medium text-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-text">{p.title}</Link>
-        <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+        <Link href={`/projects/${p.id}`} className="block truncate text-[max(13px,0.875rem)] font-medium text-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-text">{p.title}</Link>
+        <span className="mt-0.5 block truncate text-[max(12px,0.7812rem)] text-muted">
           {p.summary}
           {tools.length > 0 && <span className="font-mono text-[11px] text-faint">{p.summary ? "  ·  " : ""}{tools.slice(0, 3).join(" · ")}{tools.length > 3 ? ` +${tools.length - 3}` : ""}</span>}
         </span>
       </span>
-      <span className="hidden w-40 shrink-0 items-center gap-2 text-[12.5px] text-text-2 md:flex">
+      <span className="hidden w-40 shrink-0 items-center gap-2 text-[max(12px,0.7812rem)] text-text-2 md:flex">
         <Avatar first={p.owner?.first_name ?? ""} last={p.owner?.last_name ?? ""} src={p.photo} size={20} className="text-[8px]" />
         <Link href={`/u/${p.owner_id}`} className="relative z-10 truncate hover:text-text hover:underline">{name}</Link>
       </span>
-      <span className={`hidden w-20 shrink-0 items-center gap-1 text-[12.5px] sm:inline-flex ${p.verified ? "font-medium text-ok" : "text-faint"}`}>
+      <span className={`hidden w-20 shrink-0 items-center gap-1 text-[max(12px,0.7812rem)] sm:inline-flex ${p.verified ? "font-medium text-ok" : "text-faint"}`}>
         {p.verified > 0 ? <><BadgeCheck className="size-3.5" /> {p.verified} signed</> : "Not signed"}
       </span>
-      <span className="hidden w-32 shrink-0 items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted lg:inline-flex">
+      <span className="hidden w-32 shrink-0 items-center gap-1.5 text-[max(12px,0.7812rem)] whitespace-nowrap text-muted lg:inline-flex">
         {p.status === "completed" ? <><CheckCircle2 className="size-3.5 text-ok" /> Completed{p.year ? ` ${p.year}` : ""}</> : <><Gem size="xs"><Hammer /></Gem> Building</>}
       </span>
-      <span suppressHydrationWarning className="w-10 shrink-0 text-right text-[12px] text-faint tabular-nums">{timeAgo(p.updated_at)}</span>
+      <span suppressHydrationWarning className="w-10 shrink-0 text-right text-[max(12px,0.75rem)] text-faint tabular-nums">{timeAgo(p.updated_at)}</span>
     </li>
   );
 }

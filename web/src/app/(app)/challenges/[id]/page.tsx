@@ -84,7 +84,7 @@ async function ChallengeView({ params }: { params: PageProps<"/challenges/[id]">
 
       <Panel className="mt-4 p-6">
         <Kicker>The brief</Kicker>
-        <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line text-text-2">{c.brief}</p>
+        <p className="mt-2 text-[0.9375rem] leading-relaxed whitespace-pre-line text-text-2">{c.brief}</p>
       </Panel>
 
       {mine && (

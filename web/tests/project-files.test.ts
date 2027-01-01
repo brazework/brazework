@@ -16,8 +16,10 @@ test("files are sorted into the right kind by extension, case-insensitively", ()
   assert.equal(extOf("no-extension"), "");
 });
 
-test("web pages, SVGs and programs are refused", () => {
-  for (const name of ["index.html", "page.htm", "logo.svg", "run.exe", "x.sh", "noext"]) assert.equal(kindOfFile(name), null, name);
+test("programs are refused, and a page or an SVG is only ever stored and sent as plain bytes", () => {
+  for (const name of ["run.exe", "setup.msi", "app.dmg", "macro.docm", "noext"]) assert.equal(kindOfFile(name), null, name);
+  // They're shown in a sealed frame (lib/peek.ts), never served as something a browser would run on this site.
+  for (const name of ["index.html", "page.htm", "logo.svg", "x.sh"]) assert.equal(storedType(name), "application/octet-stream", name);
 });
 
 test("only photos, video, PDFs and plain text keep a type a browser would display", () => {
@@ -29,7 +31,7 @@ test("only photos, video, PDFs and plain text keep a type a browser would displa
 });
 
 test("the app and the database accept the same extensions", () => {
-  const sql = readFileSync(new URL("../../supabase/project-files.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/project-files-more.sql", import.meta.url), "utf8");
   const list = sql.match(/project_file_ext_ok[\s\S]*?array\[([\s\S]*?)\]\)/)?.[1] ?? "";
   const dbExts = [...list.matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]).sort();
   assert.deepEqual([...ACCEPTED_EXTS].sort(), dbExts);

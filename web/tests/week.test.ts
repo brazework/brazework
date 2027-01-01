@@ -23,8 +23,8 @@ test("wording is exact: plurals and when", () => {
   assert.equal(w[2].text, "1 new post in your clubs this week");
 });
 
-test("one next step: club first, then a project, then a quiet project", () => {
-  assert.equal(buildWeek({ ...quiet, hasClub: false }).at(-1)?.id, "join");
+test("one next step: a project, then someone to sign it, then a quiet project", () => {
+  assert.equal(buildWeek({ ...quiet, hasClub: false, hasMilestone: false }).at(-1)?.id, "ask");
   assert.equal(buildWeek({ ...quiet, hasProject: false }).at(-1)?.id, "project");
   const q = buildWeek({ ...quiet, quietProject: { id: "p1", title: "Test stand", days: 9 } }).at(-1)!;
   assert.equal(q.text, "No update on Test stand in 9 days");
@@ -43,7 +43,7 @@ test("who looked: companies by name first, otherwise a count", () => {
 test("the week's goal: others first, then what makes your work verifiable, then the streak", () => {
   const base = { ...quiet, hasMilestone: true };
   assert.equal(weekGoal({ ...base, toVerify: { clubId: "rkt", n: 2 } }, true).text, "Verify 2 milestones for your club");
-  assert.equal(weekGoal({ ...base, hasClub: false }, false).id, "join");
+  assert.equal(weekGoal({ ...base, hasClub: false, hasMilestone: false }, false).text, "Ask someone who saw your work to sign it");
   assert.equal(weekGoal({ ...base, hasProject: false }, false).id, "project");
   assert.equal(weekGoal({ ...base, hasMilestone: false }, false).id, "ask");
   assert.deepEqual(weekGoal(base, true), { id: "done", text: "You've shown your work this week", href: "/profile", action: "", done: true });
@@ -64,7 +64,7 @@ test("the build loop: done, now and next from real state, with one action each",
   assert.equal(going[0].cta, null);
   const noClub = buildLoopSteps({ ...base, hasClub: false }, { shownThisWeek: true, verified: 0, me: "u1" });
   assert.deepEqual(noClub.map((x) => x.state), ["done", "now", "next"]);
-  assert.equal(noClub[1].cta?.href, "/communities?tab=discover");
+  assert.equal(noClub[1].cta?.href, "/ask");
 });
 
 // The goal check-in (lib/week.ts goalWeekItem): progress on the path, the one next step, and how many
@@ -122,7 +122,7 @@ test("a working member who is in a club, and a student with none, read as before
   assert.equal(weekGoal({ ...quiet, working: true, hasMilestone: false }, false).text, "Ask your club to verify your first milestone");
   assert.equal(buildWeek({ ...quiet, working: true, myPending: 1 })[0].text, "1 milestone of yours waiting for your club");
   assert.equal(buildLoopSteps({ ...quiet, working: true }, { shownThisWeek: true, verified: 0, me: "u1" })[1].title, "Verify");
-  // A student with no club is still pointed at one.
-  assert.equal(buildWeek({ ...quiet, hasClub: false, working: false }).at(-1)?.id, "join");
-  assert.equal(weekGoal({ ...quiet, hasClub: false, working: false, hasMilestone: true }, false).id, "join");
+  // A student with no club asks a person, like anyone else: nobody is sent to join one first.
+  assert.deepEqual(buildWeek({ ...quiet, hasClub: false, working: false, hasMilestone: false }).at(-1)?.id, "ask");
+  assert.equal(weekGoal({ ...quiet, hasClub: false, working: false, hasMilestone: true }, false).id, "share");
 });

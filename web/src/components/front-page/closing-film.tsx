@@ -15,7 +15,7 @@ const SHOTS: Shot[] = [
   { at: 0.64, heat: 0.03, draw: 0, sparks: 0 },
   { at: 1, explode: 0, heat: 0.03, draw: 0, sparks: 0, turn: 0.25, tilt: 1.24, zoom: 1.02 },
 ];
-const PHONE: Shot[] = [{ at: 0, x: 0, y: 0.33, zoom: 0.9 }, { at: 1, x: 0, y: 0.33, zoom: 0.9 }];
+const PHONE: Shot[] = [{ at: 0, x: 0, y: 0.2, zoom: 0.76 }, { at: 1, x: 0, y: 0.2, zoom: 0.76 }];
 const LINES = [["Do the work.", "0 0.12"], ["Get it signed.", "0.16 0.32"], ["Send it.", "0.36 0.5"]] as const;
 /** This much typed and the machine stands finished. */
 const ENOUGH = 20;

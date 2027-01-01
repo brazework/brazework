@@ -1,10 +1,12 @@
 # Your first day: running the app and opening a pull request in an hour
 
+> **Out of date on what the product is.** For that, read [product.md](product.md) (29 December 2026). This page is kept for setting up and how work flows.
+
 This page is all you need on day one. Follow it top to bottom on a fresh laptop and you'll have Brazework running, a Linear issue picked, and a passing pull request open in under an hour. If a step here breaks, that's a bug in this page: tell the team and we'll fix it.
 
 ## What Brazework is
 
-Brazework is the record of what people build, signed by the people who saw it. Members (students and working engineers) post their projects; someone who watched the work happen (a club officer, a professor, a coworker) verifies a milestone, and Brazework records who vouched and when. Clubs run their members, events and chat here; schools pay for the campus view; companies find proven builders by verified work instead of résumés anyone can write. Ember (sometimes Torch), the built-in AI helper, drafts but never acts without a person's approval. More: [today.md](today.md) and [overview.md](overview.md).
+Brazework is the record of what people build, signed by the people who saw it. Members (students and working engineers) post their projects; someone who watched the work happen (a club officer, a professor, a coworker) verifies a milestone, and Brazework records who vouched and when. Clubs run their members, events and chat here; schools pay for the campus view; companies find proven builders by verified work instead of résumés anyone can write. Torch (sometimes Torch), the built-in AI helper, drafts but never acts without a person's approval. More: [today.md](today.md) and [overview.md](overview.md).
 
 ## How it's built
 
@@ -19,7 +21,7 @@ Next.js 16 app (web/)  ── deployed by Vercel from main (team "brazework")
 Supabase: Postgres with row-level security, Auth, Storage, Realtime
   schema = supabase/*.sql, applied in supabase/order.txt order
       │
-      └── Anthropic (Ember), Stripe (payments), Resend (email)
+      └── Anthropic (Torch), Stripe (payments), Resend (email)
 ```
 
 - **The database is the security boundary.** Row-level security, column grants and checked functions decide what each member can see and do. The app never gets more access than the member using it.
@@ -141,7 +143,7 @@ You're done with day one when that pull request is open and its checks are green
 
 **You need none to build, test and ship.** The app and every test run on the local database with fixed local keys (`web/e2e/local-supabase.sh` writes them). The dev server refuses to start against production's database (`web/src/lib/preview-guard.ts`).
 
-When you work on an integration that calls a real service (Ember's AI, email, payments), the keys come from exactly two places:
+When you work on an integration that calls a real service (Torch's AI, email, payments), the keys come from exactly two places:
 
 1. **Vercel's Development environment**, pulled by you in your own terminal (not by an AI session):
    ```bash

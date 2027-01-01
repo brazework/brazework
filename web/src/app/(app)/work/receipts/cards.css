@@ -1,0 +1,4 @@
+/* The form that starts an interview with Torch, on the Cards page (page.tsx). */
+.ck-sheet { padding: 1.5rem; border-radius: var(--r); background: var(--surface); box-shadow: var(--card); } .ck-one { max-width: 40rem; } .ck-add { position: relative; } .ck-add summary { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.6rem; padding-inline: 1.1rem; border-radius: 99px; font-size: max(13px, 0.9062rem); font-weight: 550; list-style: none; cursor: pointer; } .ck-add summary::-webkit-details-marker { display: none; } .ck-add summary svg { width: 1.05rem; height: 1.05rem; } .ck-add[open] .ck-sheet { position: absolute; z-index: 20; top: calc(100% + 0.6rem); right: 0; width: min(30rem, calc(100vw - 2.5rem)); box-shadow: var(--float); animation: ck-in 0.25s var(--ease); }
+@keyframes ck-in { from { opacity: 0; translate: 0 -6px; } }
+.ck-add { margin-top: 1rem; } .ck-add .ck-sheet { position: static; width: auto; max-width: 42rem; }

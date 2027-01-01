@@ -1,6 +1,7 @@
 // Torch asks a person to sign (Linear FIX-216), tested on the real tool code with a database that
 // refuses every write:
-//  - a new milestone needs a real https proof link, never an invented one;
+//  - a new milestone with no proof still gets its card, which asks for the proof; a link that isn't a real
+//    https one never reaches it, and nobody can be asked to sign without proof (cardNeedsProof);
 //  - the signer's email is only ever what the member gave: a made-up or malformed one is dropped,
 //    and the card still shows so the member types it;
 //  - a milestone that is already waiting can be asked about; one that isn't the member's, or isn't
@@ -11,6 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TOOL_LABEL, type Proposal } from "@/lib/copilot-agent";
 import { TOOLS, makeExec } from "@/lib/copilot-tools";
+import { cardNeedsProof } from "@/lib/ember-bar";
 
 const ME = "00000000-0000-0000-0000-000000000001";
 type Sig = Extract<Proposal, { kind: "signature" }>;
@@ -32,7 +34,7 @@ function readOnlyDb(milestone: Record<string, unknown> | null = null) {
 const run = async (args: Record<string, unknown>, milestone: Record<string, unknown> | null = null) => {
   const { db, writes } = readOnlyDb(milestone);
   const cards: Proposal[] = [];
-  const result = (await makeExec(db, ME, (p) => cards.push(p))("propose_signature", args)) as { error?: string; shown_to_member?: boolean };
+  const result = (await makeExec(db, ME, (p) => cards.push(p))("propose_signature", args)) as { error?: string; shown_to_member?: boolean; note?: string };
   return { result, cards: cards as Sig[], writes };
 };
 const NEW = { project_id: "p1", title: "Checkout p95 down to 310 ms", evidence: "https://github.com/acme/checkout/pull/1187" };
@@ -55,12 +57,29 @@ test("a new milestone becomes one card, and nothing is written", async () => {
   assert.deepEqual(card, { kind: "signature", milestone_id: "", project_id: "p1", project_title: "Checkout", title: NEW.title, evidence: NEW.evidence, detail: "Before and after on the dashboard", achieved_on: "2026-11-18", email: "sam.rivera@northwind.example", relationship: "manager" });
 });
 
-test("a new milestone needs a real proof link", async () => {
+test("with no real proof link the card still shows, empty, and asks for the proof itself", async () => {
   for (const evidence of [undefined, "", "the dashboard", "http://insecure.example.com/x", "javascript:alert(1)"]) {
     const { result, cards } = await run({ ...NEW, evidence });
-    assert.match(result.error ?? "", /needs evidence/i, `evidence ${String(evidence)} must be refused`);
-    assert.equal(cards.length, 0);
+    assert.equal(result.shown_to_member, true, `evidence ${String(evidence)}: the member still gets the card`);
+    assert.match(result.note ?? "", /no proof on it yet/, "Torch is told what's missing, so it doesn't ask for it twice");
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0].evidence, "", `evidence ${String(evidence)} must never reach the card`);
+    assert.equal(cardNeedsProof(cards[0]), true, "and the ask can't go out yet");
   }
+  const { result, cards } = await run(NEW);
+  assert.doesNotMatch(result.note ?? "", /no proof/);
+  assert.equal(cardNeedsProof(cards[0]), false);
+});
+
+test("the ask is held until the card has a photo, a video or a full https link", () => {
+  const card = { id: "c", kind: "signature", milestone_id: "", project_id: "p1", project_title: "Rig", title: "x", evidence: "", detail: "", achieved_on: "2026-12-28", email: "", relationship: "other" } as Sig;
+  const photo = [{ type: "image" as const, path: `${ME}/arm.webp` }];
+  for (const evidence of ["", "  ", "http://x.example/a", "the dashboard"]) assert.equal(cardNeedsProof({ ...card, evidence }), true, evidence);
+  assert.equal(cardNeedsProof({ ...card, evidence: "https://example.com/log" }), false);
+  assert.equal(cardNeedsProof({ ...card, media: photo }), false, "a photo handed to Torch");
+  assert.equal(cardNeedsProof(card, photo), false, "a photo added on the card");
+  assert.equal(cardNeedsProof({ ...card, milestone_id: "m1" }), false, "work already on the record keeps its own rules");
+  assert.equal(cardNeedsProof({ id: "j", kind: "join", club_id: "c1", club_name: "Rocketry" } as unknown as Proposal), false);
 });
 
 test("the signer's email is the member's or nothing; the relationship is one the database knows", async () => {
@@ -99,8 +118,28 @@ test("a milestone that isn't theirs, or isn't waiting, can't be asked about", as
   assert.match((await run({ milestone_id: "not an id!" })).result.error ?? "", /open_milestones/);
 });
 
-test("with no project, Torch is told to make one first", async () => {
+test("with no project, Torch is told to start one on the same card", async () => {
   const r = await run({ title: NEW.title, evidence: NEW.evidence });
-  assert.match(r.result.error ?? "", /propose_project first/);
+  assert.match(r.result.error ?? "", /new_project/);
   assert.equal(r.cards.length, 0);
+});
+
+test("one card: photos and videos are the proof, and new work starts its project on confirm", async () => {
+  const { db, writes } = readOnlyDb();
+  const cards: Proposal[] = [];
+  const media = [{ type: "image" as const, path: `${ME}/arm.webp` }];
+  const exec = makeExec(db, ME, (p) => cards.push(p), () => {}, { media });
+  const r = (await exec("propose_signature", { new_project: "  Robot   arm ", title: "Cycle time down 2.3 s" })) as { shown_to_member?: boolean };
+  assert.equal(r.shown_to_member, true);
+  const c = cards[0] as Sig;
+  assert.deepEqual([c.project_id, c.project_title, c.new_project, c.evidence, c.media], ["", "Robot arm", true, "", media]);
+  // An id that isn't theirs never becomes a new project.
+  assert.match((await run({ project_id: "not an id!", new_project: "Robot arm", title: "x", evidence: NEW.evidence })).result.error ?? "", /project id/i);
+  assert.deepEqual(writes, []);
+});
+
+test("a drafting note never reaches work someone will sign", async () => {
+  const { cards } = await run({ ...NEW, detail: "Down from 480 ms. [Add how you measured it.]" });
+  assert.equal(cards[0].detail, "Down from 480 ms.");
+  assert.match((await run({ ...NEW, title: "[what happened]" })).result.error ?? "", /what happened/i);
 });

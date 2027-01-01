@@ -13,7 +13,7 @@ export function BookForm({ kind: start, club, clubName, email }: { kind: SalesKi
   const [state, action, pending] = useActionState<MoneyState, FormData>(requestSales, { ok: false, message: "" });
   const [kind, setKind] = useState<SalesKind>(start);
   const kinds = (Object.keys(SALES) as SalesKind[]).filter((k) => k !== "plus" || start === "plus");
-  if (state.ok) return <p role="status" className="flex items-start gap-2 rounded-2xl border border-line bg-surface-2 p-4 text-[15px]"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> {state.message}</p>;
+  if (state.ok) return <p role="status" className="flex items-start gap-2 rounded-2xl border border-line bg-surface-2 p-4 text-[0.9375rem]"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> {state.message}</p>;
   const org = SALES[kind].org;
   return (
     <form onSubmit={submitWithoutReset(action)} className="flex flex-col gap-5">
@@ -39,7 +39,7 @@ export function BookForm({ kind: start, club, clubName, email }: { kind: SalesKi
       </Field>
       {state.message && <p role="alert" className="text-sm text-danger">{state.message}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-[15px] font-medium text-on-accent hover:opacity-90 disabled:opacity-60">
+        <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90 disabled:opacity-60">
           {pending && <Loader2 className="size-4 animate-spin" />} {kind === "plus" ? "Join the waitlist" : "Send request"}
         </button>
         <span className="text-sm text-muted">We reply to {email || "your account email"}.</span>

@@ -2,6 +2,7 @@
 import { LINKEDIN_ADD_HERE } from "@/lib/linkedin";
 import { needsLinkedin, saveLinkedinFrom } from "@/lib/linkedin-gate";
 import { addMilestone, type MilestoneState } from "@/lib/milestones";
+import type { ProofMedia } from "@/lib/proof-media";
 import { getViewer } from "@/lib/supabase/server";
 import { requestVouch } from "@/lib/vouches";
 
@@ -16,6 +17,8 @@ export type SignAsk = {
   milestone_id: string;
   project_id: string; title: string; evidence: string; detail: string; achieved_on: string;
   email: string; relationship: string;
+  /** Photos and videos handed to Torch with it (checked again in addMilestone). */
+  media?: ProofMedia[];
   /** The member's LinkedIn profile link, when the card asked for it. */
   linkedin?: string;
 };
@@ -29,6 +32,7 @@ export async function emberAskToSign(a: SignAsk): Promise<MilestoneState> {
     f.set("vouchEmail", email); f.set("vouchRelationship", a.relationship);
     f.set("title", a.title); f.set("detail", a.detail); f.set("evidence", a.evidence); f.set("achievedOn", a.achieved_on);
     f.set("showOnProfile", "on");
+    if (a.media?.length) f.set("evidenceMedia", JSON.stringify(a.media));
     if (a.linkedin) f.set("linkedin", a.linkedin);
     return addMilestone({ ok: false, message: "" }, f);
   }
