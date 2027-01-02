@@ -9,7 +9,8 @@ import { clamp, ramp, seen } from "@/lib/film";
 //   data-on="a"         it gets data-lit from a
 // The device height keeps the smallest phones on the plain layout for good: on those the browser's own bars
 // sliding away would otherwise cross the line in the middle of a scroll.
-export const FILM_PLAYS = "(prefers-reduced-motion: no-preference) and (min-height: 560px) and (min-device-height: 700px)";
+// Never on a phone: a screen that stays put while a thumb swipes reads as a page that won't scroll (2027-01-01).
+export const FILM_PLAYS = "(prefers-reduced-motion: no-preference) and (min-width: 900px) and (min-height: 560px) and (min-device-height: 700px)";
 
 export function usePlay(track: React.RefObject<HTMLElement | null>, also?: (p: number) => void) {
   useEffect(() => {

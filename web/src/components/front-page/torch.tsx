@@ -1,7 +1,8 @@
 "use client";
 import { ArrowRight, Check, FileText, Link2, MessageSquareText } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fire } from "@/components/front/fire";
 import { Act } from "@/components/front-page/film";
 import { FILM_PLAYS, usePlay } from "@/components/front-page/play";
 import { SignSheet } from "@/components/front-page/sign-sheet";
@@ -45,7 +46,11 @@ function standAt(p: number, small: boolean, w: number, h: number) {
 /** Where in the scroll each stage has come to rest. */
 const SETTLES = [0, 0.25, 0.4, 0.6, 0.9];
 
+/** Whether the scene holds still and plays as you scroll (play.ts). It can change while the page is open: a tablet turned on its side. */
+const plays = { now: () => matchMedia(FILM_PLAYS).matches, watch: (tell: () => void) => { const q = matchMedia(FILM_PLAYS); q.addEventListener("change", tell); return () => q.removeEventListener("change", tell); } };
+
 export function Torch() {
+  const playing = useSyncExternalStore(plays.watch, plays.now, () => false);
   const track = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), heart = useRef<HTMLDivElement>(null);
   const at = useRef(0), rest = useRef(0), sparks = useRef<Sparks | null>(null);
   const [stage, setStage] = useState(0);
@@ -65,9 +70,9 @@ export function Torch() {
   useEffect(() => {
     const c = canvas.current, h = heart.current;
     if (!c || !h) return;
-    const narrow = matchMedia("(max-width: 899px)"), still = !matchMedia(FILM_PLAYS).matches, held = !still && calm();
+    const narrow = matchMedia("(max-width: 899px)"), still = !playing, held = !still && calm();
     // Held still on a slow computer, the scene still changes as you scroll: the flame is drawn once a stage, where that stage settles.
-    const made = createSparks(c, { count: narrow.matches ? 6000 : 15000, still: still || held, place: (w, hi) => {
+    const made = createSparks(c, { count: narrow.matches ? 6000 : 15000, still: calm(), place: (w, hi) => {
       const f = still ? { x: w * (narrow.matches ? 0.5 : 0.72), y: hi * 0.9, tall: hi * (narrow.matches ? 0.46 : 0.66) } : standAt(held ? rest.current : at.current, narrow.matches, w, hi);
       h.style.setProperty("--fx", `${f.x.toFixed(1)}px`); h.style.setProperty("--fy", `${f.y.toFixed(1)}px`); h.style.setProperty("--tall", `${f.tall.toFixed(1)}px`);
       return f;
@@ -78,12 +83,12 @@ export function Torch() {
     const ro = new ResizeObserver(() => { if (Math.abs(c.clientWidth - w) > 8) { w = c.clientWidth; window.clearTimeout(t); t = window.setTimeout(() => setTurn((n) => n + 1), 200); } });
     ro.observe(c);
     return () => { window.clearTimeout(t); ro.disconnect(); made?.stop(); sparks.current = null; };
-  }, []);
+  }, [playing]);
 
   const own = typed.replace(/\s+/g, " ").trim();
   useEffect(() => {
     const c = canvas.current, s = sparks.current;
-    if (!c || !s || !matchMedia(FILM_PLAYS).matches) return;
+    if (!c || !s || !playing) return;
     const wait = window.setTimeout(() => {
       rest.current = SETTLES[stage];
       const small = matchMedia("(max-width: 899px)").matches, w = c.clientWidth, h = c.clientHeight, N = small ? 6000 : 15000;
@@ -101,7 +106,10 @@ export function Torch() {
       else s.to(peopleShape(N, { x: 0, y: T * 0.54, r: T * 0.36 }));
     }, own && stage === 2 ? 320 : 0);
     return () => window.clearTimeout(wait);
-  }, [stage, ask, own, turn]);
+  }, [stage, ask, own, turn, playing]);
+  // Where the scene reads down the page, the big flame is already out of sight above, so a small one under the box writes it.
+  const [spelled, setSpelled] = useState("");
+  useEffect(() => { const t = window.setTimeout(() => setSpelled(own), 320); return () => window.clearTimeout(t); }, [own]);
 
   const now = JOBS[ask];
   return (
@@ -126,6 +134,7 @@ export function Torch() {
             <h3 className="film-h">It finds what you really did.</h3>
             <p className="film-p">Give it a public GitHub link or one sentence. Torch pulls out the result and the numbers behind it.</p>
             <div className="bw-ask tf-try"><input value={typed} maxLength={80} autoComplete="off" aria-label="Type something you built, and Torch spells it out" placeholder="Try it: type something you built" onChange={(e) => { setTyped(e.target.value); sparks.current?.feed(0.2); }} /></div>
+            {!playing && own && <Fire say={spelled} className="tf-own" />}
           </div></div>
         </Act>
         <Act from={0.465} to={0.735}>
