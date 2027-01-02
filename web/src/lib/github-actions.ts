@@ -32,11 +32,16 @@ export async function linkRepo(form: FormData): Promise<Result> {
   // Their installation (RLS: members see only their own), and not paused.
   const { data: inst } = await me.supabase.from("github_installations").select("installation_id, suspended_at").eq("installation_id", installationId).maybeSingle();
   if (!inst || inst.suspended_at) return { ok: false, message: "Connect GitHub again: that installation isn't yours or is paused." };
-  const repo = (await installationRepos(c, installationId)).find((r) => r.id === repoId);
+  const reach = await installationRepos(c, installationId).catch(() => null);
+  if (!reach) return { ok: false, message: "GitHub didn't answer. Try again in a minute." };
+  const repo = reach.find((r) => r.id === repoId);
   if (!repo) return { ok: false, message: "That repo isn't one you gave Brazework access to." };
 
   const { error } = await db.from("project_repos").upsert({ project_id: projectId, installation_id: installationId, repo_id: repo.id, full_name: repo.full_name, html_url: repo.html_url, default_branch: repo.default_branch, linked_by: me.user.id }, { onConflict: "project_id,repo_id" });
-  if (error) return { ok: false, message: "Couldn't connect the repo. Try again." };
+  if (error) {
+    console.error("linkRepo", error.code, error.message);
+    return { ok: false, message: "Couldn't connect the repo. Try again." };
+  }
 
   // The last 90 days, through the same rules as live webhooks; failure here only means an emptier log.
   try {

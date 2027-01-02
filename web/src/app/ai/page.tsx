@@ -77,7 +77,7 @@ export default function AiGuidePage() {
           <section aria-labelledby="commands" className="reveal">
             <h2 id="commands" className={H2}>What to ask</h2>
             <p className="mt-4 max-w-2xl text-[1rem] leading-relaxed text-muted">Plain words work. These commands run the common ones step by step; in Claude, type <kbd className="rounded bg-surface-2 px-1.5 py-0.5 font-sans text-sm">/</kbd> to see them.</p>
-            <ul className="phone-row mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul tabIndex={0} aria-label="Commands" className="phone-row mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {COMMANDS.map((c) => (
                 <li key={c.name} className="panel-raised flex flex-col rounded-2xl p-4">
                   <span className="flex items-center justify-between gap-3">

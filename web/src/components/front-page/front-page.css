@@ -1297,5 +1297,5 @@ html:root[data-front] .front.bw { --bw-ink-color: light-dark(#f4f4f2, #070709); 
   .front .hs { gap: 1.8rem; } .front .hs-list li { padding-block: 1rem; } .front .ss h2 + p { margin-top: 1.2rem; }
   .front .tf .film-act:last-of-type { padding-bottom: 0.5rem; } .front .tf .ff-answer { min-height: 9.5rem; } .front .tf .ff-eg { position: static; padding: 0 1.25rem 1rem; }
   /* What comes into view is there at once: a blur or a tilt under a moving thumb reads as a page still loading. */
-  .front :is(.st-panel, .kw-wall li, .pp-one, .bw-faq details, .pl-card, .film-h, #for-h, #faq-h) { animation: none; } .front :is(.kw-wall img, .pp-shot img, .st-shot img) { animation: none; scale: none; }
+  .front :is(.bw-person, .bw-faq > *, .bw-pilot, .bw-yours, .st-panel, .kw-wall li, .pp-one, .bw-faq details, .pl-card, .film-h, #for-h, #faq-h) { animation: none; } .front :is(.kw-wall img, .pp-shot img, .st-shot img) { animation: none; scale: none; }
 }

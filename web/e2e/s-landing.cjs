@@ -333,9 +333,9 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
   await step("phone: every photo of the work fits the screen, and Torch answers a tap", async () => {
     await go(phone, "/");
     // They're a row you swipe: each one fits the screen whole once it's reached, and the row never widens the page.
-    const out = await phone.locator("#kinds a").evaluateAll((els) => els.filter((e) => { e.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length);
+    const out = await phone.locator("#kinds a").evaluateAll((els) => els.filter((e) => { e.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); const r = e.getBoundingClientRect(); return r.left < 0 || r.right > document.documentElement.clientWidth; }).length);
     if (out) throw new Error(`${out} photos can't be seen whole`);
-    const size = await phone.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, screens: document.documentElement.scrollHeight / innerHeight }));
+    const size = await phone.evaluate(() => ({ wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, screens: document.documentElement.scrollHeight / innerHeight }));
     if (size.wide > 0) throw new Error(`the page is ${size.wide}px wider than the phone`);
     if (size.screens > 14.9) throw new Error(`the homepage is ${size.screens.toFixed(1)} phone screens long`);
     await filmAt(phone, "torch", 0.95);

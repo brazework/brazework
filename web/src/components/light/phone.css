@@ -1,8 +1,8 @@
-/* A phone, on every page (2027-01-02). Last in the cascade (app/layout.tsx), so a page's own look stays in its own file.
+/* A phone, on every page (2027-01-02). The homepage's own sheet loads after this one, so what it animates is switched off there.
    A thumb moves the page in flicks: what arrives is there at once, not fading in under it, since a card half-lit mid-flick reads as
    a page still loading. Anything that answers a tap still moves. */
 @media (max-width: 599px) {
-  :is(.landing, .bw, .front) :is(.reveal, .bw-person, .bw-faq > *, .bw-pilot, .bw-yours, .faq-row, .pilot-point) { animation: none; }
+  :is(.landing, .bw, .front) :is(.reveal, .faq-row, .pilot-point) { animation: none; }
 
   /* A long list of like cards is one row, swiped, with the next card showing at the edge. position: relative keeps hidden text in
      cards past the edge from widening the page. */

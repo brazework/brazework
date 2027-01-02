@@ -3,6 +3,7 @@ import { linkRepo, unlinkRepo } from "@/lib/github-actions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { GithubMark } from "@/components/brand-logos";
 import { ReadyButton } from "@/components/ready-button";
+import { RepoForm } from "./repo-form";
 
 // The owner's GitHub repository settings (Linear FIX-92, phase 3): connect, pick a repo, or see
 // which one is live. Hidden until the GitHub App's variables are set.
@@ -18,19 +19,19 @@ export async function GitHubConnect({ supabase, projectId, linked, note }: { sup
   if (!c) return null;
   // A plain link, not next/link: it leaves the site (to GitHub), so there's nothing to prefetch.
   const connect = `/api/github/connect?project=${encodeURIComponent(projectId)}`;
-  async function link(form: FormData) { "use server"; await linkRepo(form); }
-  async function unlink(form: FormData) { "use server"; await unlinkRepo(form); }
+  async function link(_: unknown, form: FormData) { "use server"; return linkRepo(form); }
+  async function unlink(_: unknown, form: FormData) { "use server"; return unlinkRepo(form); }
   const message = note && NOTES[note] ? <p role="status" className="mt-2 text-sm text-danger">{NOTES[note]}</p> : null;
 
   if (linked.length) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
         {linked.map((r) => (
-          <form key={r.repo_id} action={unlink} className="inline-flex items-center gap-2">
+          <RepoForm key={r.repo_id} action={unlink} className="inline-flex items-center gap-2">
             <input type="hidden" name="project" value={projectId} /><input type="hidden" name="repo" value={r.repo_id} />
             <span className="inline-flex items-center gap-1"><GithubMark className="size-3.5" /> {r.full_name} is live in this log</span>
             <ReadyButton className="underline underline-offset-4 hover:text-text">Disconnect</ReadyButton>
-          </form>
+          </RepoForm>
         ))}
       </div>
     );
@@ -51,11 +52,11 @@ export async function GitHubConnect({ supabase, projectId, linked, note }: { sup
         <ul className="mt-3 flex flex-col gap-1">
           {repos.slice(0, 30).map((r) => (
             <li key={`${r.installation}-${r.id}`}>
-              <form action={link} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-hover">
+              <RepoForm action={link} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-hover">
                 <input type="hidden" name="project" value={projectId} /><input type="hidden" name="installation" value={r.installation} /><input type="hidden" name="repo" value={r.id} />
                 <span className="min-w-0 truncate text-sm">{r.full_name}{r.private && <span className="ml-1.5 text-xs text-faint">private</span>}</span>
                 <ReadyButton className="inline-flex h-8 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-medium transition hover:bg-hover">Connect</ReadyButton>
-              </form>
+              </RepoForm>
             </li>
           ))}
         </ul>

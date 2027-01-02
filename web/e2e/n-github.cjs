@@ -150,10 +150,14 @@ function startGitHub() {
     // On a slow connection the button is there before the page's scripts are. Tapped then, it used to come back as a blank page.
     await benPage.route("**/_next/static/**", async (r) => { await new Promise((k) => setTimeout(k, 1500)); await r.continue().catch(() => {}); });
     await benPage.reload({ waitUntil: "commit" });
+    const sent = []; benPage.on("response", (r) => { if (r.request().method() === "POST" && r.url().startsWith(BASE)) sent.push(`${r.status()} ${new URL(r.url()).pathname}`); });
     await card.getByRole("button", { name: "Connect" }).click();
     await benPage.unroute("**/_next/static/**");
     const log = benPage.getByRole("region", { name: "Build log" });
-    await benPage.getByText("bencho/flight-computer is live in this log").waitFor({ timeout: 20000 });
+    await benPage.getByText("bencho/flight-computer is live in this log").waitFor({ timeout: 20000 }).catch(async () => {
+      const said = await card.getByRole("alert").allTextContents();
+      throw new Error(`not live. linked: ${psql(`select count(*) from project_repos where project_id = '${avionics}'`)}; the card said: ${said.join(" ") || "nothing"}; sent: ${sent.join(", ") || "nothing"}; errors: ${benPage.errs.join(" | ").slice(0, 200)}`);
+    });
     await log.getByRole("link", { name: /Merged #7: Kalman filter for altitude/ }).waitFor();
     await log.getByRole("link", { name: /Released Flight computer v0\.3/ }).waitFor();
     if (await log.getByText(/Abandoned idea/).count()) throw new Error("an unmerged pull request was logged");
