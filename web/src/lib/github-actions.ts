@@ -58,7 +58,11 @@ export async function unlinkRepo(form: FormData): Promise<Result> {
   const db = createAdminClient();
   const me = await ownerOf(projectId);
   if (!db || !me || !Number.isSafeInteger(repoId)) return { ok: false, message: "Only the project's owner can disconnect a repo." };
-  await db.from("project_repos").delete().eq("project_id", projectId).eq("repo_id", repoId);
+  const { error } = await db.from("project_repos").delete().eq("project_id", projectId).eq("repo_id", repoId);
+  if (error) {
+    console.error("unlinkRepo", error.code, error.message);
+    return { ok: false, message: "Couldn't disconnect the repo. Try again." };
+  }
   revalidatePath(`/projects/${projectId}`);
   return { ok: true, message: "Disconnected. What it already logged stays in the build log." };
 }

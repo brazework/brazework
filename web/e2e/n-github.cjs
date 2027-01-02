@@ -147,16 +147,18 @@ function startGitHub() {
     await benPage.waitForURL((u) => u.searchParams.get("github") === "pick", { timeout: 20000 });
     if (psql("select installed_by || ':' || account_login from github_installations where installation_id = 9101") !== `${ben}:bencho`) throw new Error("the installation wasn't recorded as Ben's");
     await card.getByText("bencho/flight-computer").waitFor({ timeout: 15000 });
+    // What each press lands on, for the message below.
+    await benPage.addInitScript(() => { window.__press = []; for (const t of ["mousedown", "mouseup", "click", "submit", "focusin"]) document.addEventListener(t, (e) => { const el = e.target; window.__press.push(`${t} ${el.closest?.(".dock") ? "Torch's box" : `${el.tagName} ${(el.textContent || "").slice(0, 14)}`}${el.disabled ? " (off)" : ""} @${Math.round(performance.now())}`); }, true); });
     // On a slow connection the button is there before the page's scripts are. Tapped then, it used to come back as a blank page.
     await benPage.route("**/_next/static/**", async (r) => { await new Promise((k) => setTimeout(k, 1500)); await r.continue().catch(() => {}); });
     await benPage.reload({ waitUntil: "commit" });
-    const sent = []; benPage.on("response", (r) => { if (r.request().method() === "POST" && r.url().startsWith(BASE)) sent.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+    const sent = []; benPage.on("request", (q) => { if (q.method() === "POST" && q.url().startsWith(BASE)) sent.push((q.postData() || "").includes("installation") ? "connect" : `other ${(q.postData() || "").slice(0, 40)}`); });
     await card.getByRole("button", { name: "Connect" }).click();
     await benPage.unroute("**/_next/static/**");
     const log = benPage.getByRole("region", { name: "Build log" });
     await benPage.getByText("bencho/flight-computer is live in this log").waitFor({ timeout: 20000 }).catch(async () => {
       const said = await card.getByRole("alert").allTextContents();
-      throw new Error(`not live. linked: ${psql(`select count(*) from project_repos where project_id = '${avionics}'`)}; the card said: ${said.join(" ") || "nothing"}; sent: ${sent.join(", ") || "nothing"}; errors: ${benPage.errs.join(" | ").slice(0, 200)}`);
+      throw new Error(`not live. linked: ${psql(`select count(*) from project_repos where project_id = '${avionics}'`)}; the card said: ${said.join(" ") || "nothing"}; sent: ${sent.join(", ") || "nothing"}; errors: ${benPage.errs.join(" | ").slice(0, 200)}; presses: ${(await benPage.evaluate(() => window.__press)).join(", ")}; now: ${await benPage.evaluate(() => `${document.activeElement?.tagName} at ${location.search}${location.hash}, ${document.querySelector('[aria-label="Connect GitHub"]')?.innerText.replace(/\s+/g, " ") ?? "no card"}`)}`);
     });
     await log.getByRole("link", { name: /Merged #7: Kalman filter for altitude/ }).waitFor();
     await log.getByRole("link", { name: /Released Flight computer v0\.3/ }).waitFor();
