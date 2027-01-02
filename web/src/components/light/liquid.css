@@ -52,5 +52,5 @@ html .app-backdrop :is(.dock-field, .tb-row):focus-within { box-shadow: inset 0 
 /* No graphics card (calm.ts): nothing is blurred, and what was glass is solid. */
 html[data-calm] *, html[data-calm] *::before, html[data-calm] *::after { backdrop-filter: none !important; }
 html[data-calm] :is(.bw-bar.bw-bar[data-float], .app-backdrop .glass-tabs, .app-backdrop .sidebar-sheet, .app-backdrop header.glass.glass.glass, .app-backdrop nav.fixed > .glass.glass.glass, .dock-here.dock-here) { background: var(--surface, var(--bw-card)); }
-html[data-calm] [class*="bg-bg/"][class*="backdrop-blur"]:not(.inset-0) { background: var(--bg); }
+html[data-calm] [class*="bg-bg/"][class*="backdrop-blur"]:not(.inset-0, dialog) { background: var(--bg); }
 @media print { html .app-backdrop :is(.pane, .glass-card, .panel-raised, .feed-sheet, .op-sheet) { background: none; box-shadow: none; } }
