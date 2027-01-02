@@ -8,7 +8,7 @@
 // fonts, timestamps or animation frame. Every page is also screenshotted to e2e/.results/layout/,
 // which CI keeps for each run, so a person can look at what changed.
 const fs = require("fs"), path = require("path"), { execSync } = require("child_process");
-const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
+const { swipeUp, BASE, step, browser, as, go, summary } = require("./lib.cjs");
 const SHOTS = path.join(__dirname, ".results", "layout");
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -116,8 +116,7 @@ async function check(page, vp, name) {
     const sheet = phone.getByRole("dialog", { name: "Menu" }), out = sheet.getByRole("button", { name: "Log out" });
     await sheet.waitFor();
     await phone.waitForTimeout(700);
-    const cdp = await phone.context().newCDPSession(phone);
-    for (let i = 0; i < 2; i++) await cdp.send("Input.synthesizeScrollGesture", { x: 190, y: 540, yDistance: -320, speed: 1200, gestureSourceType: "touch" });
+    for (let i = 0; i < 2; i++) { await swipeUp(phone, 190, 560, 340); await phone.waitForTimeout(500); }
     const r = await out.boundingBox();
     if (!r || r.y + r.height > 664) throw new Error(`a swipe doesn't scroll the menu: Log out is at ${r && Math.round(r.y)} of 664`);
     await phone.context().close();

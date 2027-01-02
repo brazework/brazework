@@ -999,7 +999,7 @@ html:root[data-front] { overscroll-behavior-y: none; transition: none; }
   .front .tf-given[data-n="0"] { --dx: -2.2rem; --dy: -6.6rem; } .front .tf-given[data-n="1"] { --dx: 4.6rem; --dy: -0.4rem; } .front .tf-given[data-n="2"] { --dx: -3rem; --dy: 3.4rem; }
 }
 /* Not playing: the light stands behind the first words and the rest reads down the page. */
-@media (prefers-reduced-motion: reduce), (max-width: 899px), (max-height: 559px), (max-device-height: 699px) { .front .tf-given { display: none; } .front .tf .film-act:first-of-type { min-height: min(100svh, 60rem); } }
+@media (prefers-reduced-motion: reduce), (max-width: 899px), (max-height: 559px), (max-device-height: 699px) { .front .tf-given { display: none; } .front .tf .film-act:first-of-type { min-height: min(100svh, 60rem); } .front :is(.tf-canvas, .tf-heart) { height: min(100svh, 60rem); } .front .tf-own.nt-fire { height: 9rem; margin-top: 1.5rem; } }
 
 /* The pain and its answer (home/reply-scene.tsx): applications nobody answered, then the one page to send. */
 .front .film.rp { background: var(--forge); color: var(--film-text); }

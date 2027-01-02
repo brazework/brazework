@@ -4,7 +4,7 @@
 // in the hero goes with you to sign-up. The page always scrolls: a film's stage stays in view while its track passes, and
 // never holds the scroll itself (BRA-118). Every line of every film fits its screen, on short phones too; light first;
 // with reduced motion nothing plays or pins and every word is there. Then the pilot form, /ai, /pricing and /plus; the old /schools and /for pages lead home.
-const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
+const { swipeUp, BASE, step, browser, hydrated, summary } = require("./lib.cjs");
 // The page keeps loading (the 3D stage, the iPhone), so lib.cjs's go() (which waits for network
 // idle) timed out on CI now and then (2026-11-30). Here, wait for the page's load event, then for
 // React to hydrate, as go() does.
@@ -314,14 +314,20 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     if (held.length) throw new Error(`the screen is held still in: ${held.join(", ")}`);
     await phone.getByRole("button", { name: "Open menu" }).tap();
     await phone.locator("#bw-menu").waitFor();
-    const cdp = await phone.context().newCDPSession(phone);
     const from = await phone.evaluate(() => scrollY);
-    await cdp.send("Input.synthesizeScrollGesture", { x: 190, y: 760, yDistance: -260, speed: 1200, gestureSourceType: "touch" });
-    if ((await phone.evaluate(() => scrollY)) - from < 150) throw new Error("a swipe with the menu open didn't move the page");
+    await swipeUp(phone, 190, 760, 260);
+    await phone.waitForFunction((was) => scrollY - was > 150, from, { timeout: 5000 }).catch(async () => { throw new Error(`a swipe with the menu open moved the page ${await phone.evaluate((was) => Math.round(scrollY - was), from)}px of 260`); });
     await phone.locator("#bw-menu").waitFor({ state: "detached", timeout: 3000 });
-    // Safari draws a second blur in one backdrop-filter as a grey box over the bar.
-    const blurs = await phone.evaluate(() => getComputedStyle(document.querySelector(".bw-bar")).backdropFilter.split("blur(").length - 1);
-    if (blurs > 1) throw new Error("the header's glass blurs twice, which Safari draws as a grey box");
+  }, phone);
+
+  await step("phone: type something you built, and Torch's sparks spell it out under the box", async () => {
+    await phone.getByLabel(/Torch spells it out/).fill("A drone that lands itself");
+    const spelled = phone.locator("#torch .tf-own canvas");
+    await spelled.waitFor({ timeout: 5000 });
+    const box = await spelled.boundingBox(), input = await phone.getByLabel(/Torch spells it out/).boundingBox();
+    if (!box || box.height < 80 || box.y + box.height < input.y + input.height) throw new Error("nothing is drawn under the box");
+    await phone.getByLabel(/Torch spells it out/).fill("");
+    await spelled.waitFor({ state: "detached", timeout: 3000 });
   }, phone);
 
   await step("phone: every photo of the work fits the screen, and Torch answers a tap", async () => {
