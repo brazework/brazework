@@ -277,7 +277,7 @@ export function MobileBar({ first, last, badges, avatar, company = null, parts }
     const active = here === t.id && !talking;
     const { count, label } = waiting(t, badges);
     return (
-      <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} aria-label={label} className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium transition active:scale-90", active ? "text-text" : "text-faint")}>
+      <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} aria-label={label} className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] tracking-[-0.01em] font-medium transition active:scale-90", active ? "text-text" : "text-faint")}>
         {active && <motion.span layoutId="tab-pill" className="absolute inset-0.5 rounded-xl bg-hover" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
         <span className="relative">
           <t.icon className={cn("size-[23px]", active && "bz-here")} />
@@ -314,7 +314,7 @@ export function MobileBar({ first, last, badges, avatar, company = null, parts }
       <motion.nav layoutRoot data-tour="menu" aria-label="Main" className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 md:hidden">
         <div className="glass grid grid-cols-4 items-center rounded-2xl border border-line p-1 shadow-[var(--shadow-float)]">
           {TABS.map(tab)}
-          <button type="button" onClick={() => openTorch()} aria-current={talking ? "page" : undefined} className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium transition active:scale-90", talking ? "text-text" : "text-muted")}>
+          <button type="button" onClick={() => openTorch()} aria-current={talking ? "page" : undefined} className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] tracking-[-0.01em] font-medium transition active:scale-90", talking ? "text-text" : "text-muted")}>
             {talking && <motion.span layoutId="tab-pill" className="absolute inset-0.5 rounded-xl bg-hover" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
             <span className="relative grid size-[22px] place-items-center"><Ember size={24} /></span>
             <span className="relative">Torch</span>

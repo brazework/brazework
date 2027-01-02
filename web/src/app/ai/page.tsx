@@ -77,7 +77,7 @@ export default function AiGuidePage() {
           <section aria-labelledby="commands" className="reveal">
             <h2 id="commands" className={H2}>What to ask</h2>
             <p className="mt-4 max-w-2xl text-[1rem] leading-relaxed text-muted">Plain words work. These commands run the common ones step by step; in Claude, type <kbd className="rounded bg-surface-2 px-1.5 py-0.5 font-sans text-sm">/</kbd> to see them.</p>
-            <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul tabIndex={0} aria-label="Commands" className="phone-row mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {COMMANDS.map((c) => (
                 <li key={c.name} className="panel-raised flex flex-col rounded-2xl p-4">
                   <span className="flex items-center justify-between gap-3">
@@ -131,7 +131,7 @@ export default function AiGuidePage() {
             <nav aria-label="Fields" className="mt-6 flex flex-wrap gap-2">
               {FIELDS.map((f) => <a key={f.id} href={`#${f.id}`} className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm text-text-2 transition hover:border-line-strong hover:text-text">{f.field}</a>)}
             </nav>
-            <div className="mt-8 grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <div className="phone-row mt-8 grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3">
               {FIELDS.map((f) => (
                 <section key={f.id} id={f.id} aria-labelledby={`${f.id}-h`} className="panel-raised scroll-mt-28 rounded-2xl">
                   <div className="px-4 pt-4">

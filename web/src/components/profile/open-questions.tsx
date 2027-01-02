@@ -1,3 +1,4 @@
+import { ReadyButton } from "@/components/ready-button";
 import Link from "next/link";
 import { Ember } from "@/components/ember/ember";
 import { closeQuestion } from "@/lib/opportunity-actions";
@@ -23,7 +24,7 @@ export async function OpenQuestions({ limit = 3 }: { limit?: number }) {
             <p className="mt-1.5 text-[max(13px,0.875rem)] text-muted">{r.times > 1 ? `Asked ${r.times} times. ` : ""}{r.missing ? `What would answer it: ${r.missing}.` : r.found === "partly" ? "Your signed work answers part of it." : "Nothing signed answers it yet."}</p>
             <div className="mt-4 flex items-center gap-2">
               <Link href={`/copilot?q=${encodeURIComponent(`Someone asked my record: "${r.question}" Help me get work signed that answers it.`)}`} className="btn-ink inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium"><Ember size={16} /> Get this signed</Link>
-              <form action={closeQuestion}><input type="hidden" name="id" value={r.id} /><button className="h-10 rounded-lg px-3 text-sm text-muted transition hover:bg-hover hover:text-text">Not for me</button></form>
+              <form action={closeQuestion}><input type="hidden" name="id" value={r.id} /><ReadyButton className="h-10 rounded-lg px-3 text-sm text-muted transition hover:bg-hover hover:text-text">Not for me</ReadyButton></form>
             </div>
           </li>
         ))}

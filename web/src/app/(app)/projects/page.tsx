@@ -67,7 +67,7 @@ async function Yours({ searchParams }: { searchParams: PageProps<"/projects">["s
   return (
     <>
       <header className="pb-top"><h1>Projects</h1><p>{mine.length ? "Add to one, or start another. It shows on your portfolio." : "Everything you build lives here."}</p></header>
-      <WaitingDrafts quiet />
+      <div className="mb-5 empty:hidden"><WaitingDrafts quiet /></div>
       <Board projects={mine} files={filesOn} torch={copilot} start={given} />
       {shared.length > 0 && <SharedWithYou rows={shared} />}
     </>

@@ -6,7 +6,7 @@ const results = [];
 async function step(name, fn, page) {
   const t = Date.now();
   try { await fn(); results.push(["PASS", name, Date.now() - t]); console.log("PASS", name); }
-  catch (e) { results.push(["FAIL", name, Date.now() - t, e.message.split("\n")[0]]); console.log("FAIL", name, "→", e.message.split("\n")[0].slice(0, 160)); if (page) await page.screenshot({ path: `${OUT}/fail-${name.replace(/\W+/g, "-").slice(0, 40)}.png` }).catch(() => {}); }
+  catch (e) { results.push(["FAIL", name, Date.now() - t, e.message.split("\n")[0]]); console.log("FAIL", name, "→", e.message.split("\n")[0].slice(0, 1200)); if (page) await page.screenshot({ path: `${OUT}/fail-${name.replace(/\W+/g, "-").slice(0, 40)}.png` }).catch(() => {}); }
 }
 // E2E_NO_GPU=1 draws in software, as CI does: run it when something moves (components/light/calm.ts).
 // Uses your installed Chrome (no browser download). Set E2E_BROWSER=chromium to use Playwright's.

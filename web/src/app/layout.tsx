@@ -9,6 +9,7 @@ import { BW_FONTS } from "@/components/home/fonts";
 import "./globals.css";
 import "@/components/light/light.css";
 import "@/components/light/liquid.css";
+import "@/components/light/phone.css";
 
 // One type across the site and the product (BRA-79): the landing page's Hanken Grotesk for everything,
 // Caveat only where someone signs (components/home/fonts.ts), Geist Mono for codes and addresses.
