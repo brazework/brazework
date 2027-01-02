@@ -2,7 +2,7 @@
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
 
@@ -64,19 +64,16 @@ export function HomeNav({ home = true }: { home?: boolean }) {
   const links = LINKS.map((l) => (!home && l.href.startsWith("#") ? { ...l, href: `/${l.href}` } : l));
   const current = (href: string) => (home ? href === `#${here}` : href === path);
   const [open, setOpen] = useState(false);
-  const bar = useRef<HTMLElement>(null);
-  // The menu gets out of the way as soon as you go back to the page: a scroll, a touch outside it, or Escape.
   useEffect(() => {
     if (!open) return;
-    const from = scrollY, shut = () => setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && shut(), onScroll = () => { if (Math.abs(scrollY - from) > 12) shut(); }, onDown = (e: PointerEvent) => { if (!bar.current?.contains(e.target as Node)) shut(); };
-    addEventListener("keydown", onKey); addEventListener("scroll", onScroll, { passive: true }); addEventListener("pointerdown", onDown);
-    return () => { removeEventListener("keydown", onKey); removeEventListener("scroll", onScroll); removeEventListener("pointerdown", onDown); };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
   }, [open]);
   return (
     <>
       <header data-home-nav className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-4">
-        <nav ref={bar} aria-label="Main" data-float={scrolled || open || undefined} className="bw-bar relative flex w-full max-w-[78rem] flex-wrap items-center gap-x-2 rounded-[1.1rem] px-3 py-2 sm:px-4">
+        <nav aria-label="Main" data-float={scrolled || open || undefined} className="bw-bar relative flex w-full max-w-[78rem] flex-wrap items-center gap-x-2 rounded-[1.1rem] px-3 py-2 sm:px-4">
           <span aria-hidden="true" className="bw-bar-read" />
           <Link href="/" aria-label="Brazework home" className="rounded-lg px-1 py-1"><Logo /></Link>
           <ul className="ml-2 hidden items-center gap-0.5 min-[840px]:flex lg:ml-5">

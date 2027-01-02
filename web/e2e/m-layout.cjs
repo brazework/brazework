@@ -8,7 +8,7 @@
 // fonts, timestamps or animation frame. Every page is also screenshotted to e2e/.results/layout/,
 // which CI keeps for each run, so a person can look at what changed.
 const fs = require("fs"), path = require("path"), { execSync } = require("child_process");
-const { swipeUp, BASE, step, browser, as, go, summary } = require("./lib.cjs");
+const { BASE, step, browser, as, go, summary } = require("./lib.cjs");
 const SHOTS = path.join(__dirname, ".results", "layout");
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -109,19 +109,6 @@ async function check(page, vp, name) {
   // The Ask Torch bar (components/ember/ask-bar.tsx; docs/superpowers/specs/2026-11-19-app-flow-redesign-design.md).
   const me = await as(b, "ben@forge.test");
   const bar = me.getByRole("search", { name: "Ask Torch or search Brazework" });
-  await step("phone: the app's menu scrolls with a swipe, down to Log out", async () => {
-    const phone = await as(b, "ben@forge.test", { width: 390, height: 664 }, { isMobile: true, hasTouch: true });
-    await go(phone, "/projects");
-    await phone.locator("header").getByRole("button", { name: /menu/i }).tap();
-    const sheet = phone.getByRole("dialog", { name: "Menu" }), out = sheet.getByRole("button", { name: "Log out" });
-    await sheet.waitFor();
-    await phone.waitForTimeout(700);
-    for (let i = 0; i < 2; i++) { await swipeUp(phone, 190, 560, 340); await phone.waitForTimeout(500); }
-    const r = await out.boundingBox();
-    if (!r || r.y + r.height > 664) throw new Error(`a swipe doesn't scroll the menu: Log out is at ${r && Math.round(r.y)} of 664`);
-    await phone.context().close();
-  }, me);
-
   await step("Ask Torch bar: on a project page, / jumps to it and Enter asks Torch right there", async () => {
     await go(me, "/projects/p1");
     // Down a long page the box folds to a button (ask-bar.tsx), so the field may be tiny until / opens it.

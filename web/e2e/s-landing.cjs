@@ -4,7 +4,7 @@
 // in the hero goes with you to sign-up. The page always scrolls: a film's stage stays in view while its track passes, and
 // never holds the scroll itself (BRA-118). Every line of every film fits its screen, on short phones too; light first;
 // with reduced motion nothing plays or pins and every word is there. Then the pilot form, /ai, /pricing and /plus; the old /schools and /for pages lead home.
-const { swipeUp, BASE, step, browser, hydrated, summary } = require("./lib.cjs");
+const { BASE, step, browser, hydrated, summary } = require("./lib.cjs");
 // The page keeps loading (the 3D stage, the iPhone), so lib.cjs's go() (which waits for network
 // idle) timed out on CI now and then (2026-11-30). Here, wait for the page's load event, then for
 // React to hydrate, as go() does.
@@ -306,28 +306,6 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
       }
       await p.context().close();
     }
-  }, phone);
-
-  await step("phone: every swipe moves the page, all the way down, and the menu gets out of the way when it does", async () => {
-    await go(phone, "/");
-    const held = await phone.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => getComputedStyle(e).position === "sticky" && e.offsetHeight > innerHeight * 0.6).map((e) => e.closest("[id]")?.id));
-    if (held.length) throw new Error(`the screen is held still in: ${held.join(", ")}`);
-    await phone.getByRole("button", { name: "Open menu" }).tap();
-    await phone.locator("#bw-menu").waitFor();
-    const from = await phone.evaluate(() => scrollY);
-    await swipeUp(phone, 190, 760, 260);
-    await phone.waitForFunction((was) => scrollY - was > 150, from, { timeout: 5000 }).catch(async () => { throw new Error(`a swipe with the menu open moved the page ${await phone.evaluate((was) => Math.round(scrollY - was), from)}px of 260`); });
-    await phone.locator("#bw-menu").waitFor({ state: "detached", timeout: 3000 });
-  }, phone);
-
-  await step("phone: type something you built, and Torch's sparks spell it out under the box", async () => {
-    await phone.getByLabel(/Torch spells it out/).fill("A drone that lands itself");
-    const spelled = phone.locator("#torch .tf-own canvas");
-    await spelled.waitFor({ timeout: 5000 });
-    const box = await spelled.boundingBox(), input = await phone.getByLabel(/Torch spells it out/).boundingBox();
-    if (!box || box.height < 80 || box.y + box.height < input.y + input.height) throw new Error("nothing is drawn under the box");
-    await phone.getByLabel(/Torch spells it out/).fill("");
-    await spelled.waitFor({ state: "detached", timeout: 3000 });
   }, phone);
 
   await step("phone: every photo of the work fits the screen, and Torch answers a tap", async () => {

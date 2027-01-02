@@ -109,14 +109,4 @@ async function openModel(scope) {
   const b = scope.getByRole("button", { name: /\.(stl|step|stp|glb|gltf|3mf|obj)\b/i }).first();
   if (await b.count()) await b.click();
 }
-// One finger, one swipe up, from (x, y): down, twelve moves, up. Real touch events, so what the page does with a touch decides if it scrolls.
-async function swipeUp(page, x, y, by) {
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type, at) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at == null ? [] : [{ x, y: at }] });
-  await touch("touchStart", y);
-  for (let i = 1; i <= 12; i++) { await touch("touchMove", y - (by * i) / 12); await page.waitForTimeout(16); }
-  await touch("touchEnd");
-  await cdp.detach();
-}
-
-module.exports = { swipeUp, openModel, saved, toSignup, openTools, openEdit, BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };
+module.exports = { openModel, saved, toSignup, openTools, openEdit, BASE, step, browser, as, go, openLogs, closeTour, hydrated, summary, results };

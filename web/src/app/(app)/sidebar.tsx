@@ -1,6 +1,6 @@
 "use client";
 import { openTorch } from "@/lib/ember-bar";
-import { AnimatePresence, motion, useDragControls } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, ChevronRight, ChevronsUpDown, Compass, LogOut, Plus, Settings, Sparkles, SunMoon, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -357,10 +357,8 @@ export function MobileBar({ first, last, badges, avatar, company = null, parts }
   );
 }
 
-// A bottom sheet that slides up over the page, clear of the home indicator. Only its top drags it away: dragging from
-// anywhere turned off the list's own scrolling, and what was below the screen couldn't be reached.
+// A bottom sheet that slides up over the page, clear of the home indicator.
 function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
-  const pull = useDragControls();
   return (
     <AnimatePresence>
       {open && (
@@ -374,22 +372,18 @@ function Sheet({ open, title, onClose, children }: { open: boolean; title: strin
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             drag="y"
-            dragListener={false}
-            dragControls={pull}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, i) => { if (i.offset.y > 90 || i.velocity.y > 500) onClose(); }}
             transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border-t border-line bg-surface"
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
           >
-            <div onPointerDown={(e) => pull.start(e)} className="shrink-0 touch-none px-5 pt-3 pb-2">
-              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-strong" aria-hidden />
-              <div className="flex items-center justify-between">
-                <span className="text-base font-semibold">{title}</span>
-                <button onClick={onClose} aria-label="Close" className="-mr-2 grid size-11 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-5" /></button>
-              </div>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" aria-hidden />
+            <div className="mb-3 flex items-center justify-between px-1">
+              <span className="text-base font-semibold">{title}</span>
+              <button onClick={onClose} aria-label="Close" className="grid size-10 place-items-center rounded-full text-faint hover:bg-hover hover:text-text"><X className="size-4" /></button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+            {children}
           </motion.div>
         </motion.div>
       )}

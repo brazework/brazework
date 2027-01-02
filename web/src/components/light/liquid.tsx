@@ -53,7 +53,7 @@ export function Liquid() {
         const id = `lens-${++n}`, f = attrs(document.createElementNS(NS, "filter"), { id, x: "0", y: "0", width: `${w}`, height: `${h}`, filterUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" });
         f.append(attrs(document.createElementNS(NS, "feImage"), { href: lens(w, h, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 16), x: "0", y: "0", width: `${w}`, height: `${h}`, result: "m" }), attrs(document.createElementNS(NS, "feDisplacementMap"), { in: "SourceGraphic", in2: "m", scale: "46", xChannelSelector: "R", yChannelSelector: "G" }));
         svg.append(f); if (was) svg.querySelector(was.rule.match(/#[\w-]+/)![0])?.remove();
-        had.set(sel, { el, size, rule: `${sel} { --lens: blur(7px) url(#${id}); }` }); changed = true;
+        had.set(sel, { el, size, rule: `${sel} { --lens: url(#${id}); }` }); changed = true;
       }
       if (changed) rules.textContent = [...had.values()].map((v) => v.rule).join("\n");
     };
