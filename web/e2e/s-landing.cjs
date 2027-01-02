@@ -308,6 +308,22 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     }
   }, phone);
 
+  await step("phone: every swipe moves the page, all the way down, and the menu gets out of the way when it does", async () => {
+    await go(phone, "/");
+    const held = await phone.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => getComputedStyle(e).position === "sticky" && e.offsetHeight > innerHeight * 0.6).map((e) => e.closest("[id]")?.id));
+    if (held.length) throw new Error(`the screen is held still in: ${held.join(", ")}`);
+    await phone.getByRole("button", { name: "Open menu" }).tap();
+    await phone.locator("#bw-menu").waitFor();
+    const cdp = await phone.context().newCDPSession(phone);
+    const from = await phone.evaluate(() => scrollY);
+    await cdp.send("Input.synthesizeScrollGesture", { x: 190, y: 760, yDistance: -260, speed: 1200, gestureSourceType: "touch" });
+    if ((await phone.evaluate(() => scrollY)) - from < 150) throw new Error("a swipe with the menu open didn't move the page");
+    await phone.locator("#bw-menu").waitFor({ state: "detached", timeout: 3000 });
+    // Safari draws a second blur in one backdrop-filter as a grey box over the bar.
+    const blurs = await phone.evaluate(() => getComputedStyle(document.querySelector(".bw-bar")).backdropFilter.split("blur(").length - 1);
+    if (blurs > 1) throw new Error("the header's glass blurs twice, which Safari draws as a grey box");
+  }, phone);
+
   await step("phone: every photo of the work fits the screen, and Torch answers a tap", async () => {
     await go(phone, "/");
     const out = await phone.locator("#kinds a").evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length);

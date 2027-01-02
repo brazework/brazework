@@ -67,7 +67,7 @@ export function Torch() {
     if (!c || !h) return;
     const narrow = matchMedia("(max-width: 899px)"), still = !matchMedia(FILM_PLAYS).matches, held = !still && calm();
     // Held still on a slow computer, the scene still changes as you scroll: the flame is drawn once a stage, where that stage settles.
-    const made = createSparks(c, { count: narrow.matches ? 6000 : 15000, still: still || held, place: (w, hi) => {
+    const made = createSparks(c, { count: narrow.matches ? 6000 : 15000, still: calm(), place: (w, hi) => {
       const f = still ? { x: w * (narrow.matches ? 0.5 : 0.72), y: hi * 0.9, tall: hi * (narrow.matches ? 0.46 : 0.66) } : standAt(held ? rest.current : at.current, narrow.matches, w, hi);
       h.style.setProperty("--fx", `${f.x.toFixed(1)}px`); h.style.setProperty("--fy", `${f.y.toFixed(1)}px`); h.style.setProperty("--tall", `${f.tall.toFixed(1)}px`);
       return f;
