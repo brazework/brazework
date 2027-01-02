@@ -102,7 +102,7 @@ export function createSparks(c: HTMLCanvasElement, o: Opts): Sparks | null {
     to(s) {
       // Wherever each spark is now is where it leaves from, so a change halfway through never jumps.
       for (let i = 0; i < N; i++) { const j = i * 4, m = sm(mixed * 1.75 - (seed[j + 3] * (1 - inLine) + goal[j + 3] * inLine) * 0.75); for (let k = 0; k < 3; k++) from[j + k] += (goal[j + k] - from[j + k]) * m; }
-      goal.set(s && s.at.length === N * 4 ? s.at : none); inLine = s?.inLine ? 1 : 0; flows = s?.flows ? 1 : 0; holds = s ? 1 : 0; mixed = o.still ? 1 : 0;
+      goal.set(s && s.at.length === N * 4 ? s.at : none); inLine = s?.inLine ? 1 : 0; flows = s?.flows ? 1 : 0; holds = s ? 1 : 0; mixed = o.still ? 1 : 0; if (o.still) held = holds;
       gl.bindBuffer(gl.ARRAY_BUFFER, A); gl.bufferSubData(gl.ARRAY_BUFFER, 0, from); gl.bindBuffer(gl.ARRAY_BUFFER, B); gl.bufferSubData(gl.ARRAY_BUFFER, 0, goal);
       draw(); wake();
     },

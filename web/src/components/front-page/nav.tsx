@@ -18,6 +18,7 @@ const LINKS = [
 export const CHAPTERS = [
   { id: "top", label: "Start" },
   { id: "openings", label: "Opportunities" },
+  { id: "companies", label: "Hiring" },
   { id: "compare", label: "Why it counts" },
   { id: "builders", label: "Builders" },
   { id: "torch", label: "Torch" },
