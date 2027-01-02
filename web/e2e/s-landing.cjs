@@ -69,10 +69,10 @@ const LEARNING = /\bcourses?\b|\bgrad(e|es|ed|ing)\b|gradebook|quiz|attendance|r
     await page.waitForFunction((t) => document.querySelector(".hv-title")?.textContent !== t && document.querySelector(".hv-title").innerText !== t, first, { timeout: 25000 });
   }, page);
 
-  await step("the page runs the opening, what work opens up, who saw it, builders, Torch, any work, companies, who it's for, questions, the pilot and the end", async () => {
+  await step("the page runs the opening, what work opens up, hiring in short, who saw it, builders, Torch, any work, companies, who it's for, questions, the pilot and the end", async () => {
     await go(page, "/");
     const order = await page.locator("main section[id], main .film[id]").evaluateAll((els) => els.filter((el) => !el.parentElement.closest("section[id], .film[id]")).map((el) => el.id));
-    if (order.join(",") !== "top,openings,compare,builders,torch,kinds,hiring,for,faq,pilot,finale") throw new Error(`the page runs ${order.join(", ")}`);
+    if (order.join(",") !== "top,openings,companies,compare,builders,torch,kinds,hiring,for,faq,pilot,finale") throw new Error(`the page runs ${order.join(", ")}`);
     // The bar's own links land on sections that exist.
     for (const id of ["record", "builders", "torch"]) if (!(await page.locator(`#${id}`).count())) throw new Error(`the bar links to #${id}, which isn't on the page`);
     if (page.errs.length) throw new Error(page.errs[0]);

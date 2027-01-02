@@ -1273,3 +1273,10 @@ html:root[data-front] .front.bw { --bw-ink-color: light-dark(#f4f4f2, #070709); 
 @media (min-width: 60rem) { .front .uo { min-height: min(100svh, 60rem); } .front .uo-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(3rem, 6vw, 6rem); } }
 @media (prefers-reduced-motion: no-preference) { .front :is(.uo-work, .uo-why) > * { animation: ff-in 0.45s ease both; } .front .uo-why > * { animation-delay: 0.5s; } .front .uo-bars i { animation: uo-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; } .front .uo-dots i { animation: ff-in 0.3s calc(var(--i) * 7ms) both; } }
 @keyframes uo-grow { from { transform: scaleX(0); } }
+
+/* The short section for companies, near the top (story.tsx, HiringShort). */
+.front .hs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(2.5rem, 6vw, 6rem); align-items: center; padding-block: clamp(4rem, 8vw, 7rem); }
+.front .hs .film-h { max-width: 11ch; font-size: clamp(2.6rem, 5.2vw, 4.9rem); }
+.front .hs-list li { padding: clamp(1.3rem, 2.2vw, 1.8rem) 0; border-top: 1px solid var(--bw-hair); } .front .hs-list li:last-child { border-bottom: 1px solid var(--bw-hair); }
+.front .hs-list h3 { font-size: clamp(1.45rem, 2.1vw, 1.9rem); font-weight: 400; line-height: 1.15; letter-spacing: -0.032em; } .front .hs-list p { max-width: 34rem; margin-top: 0.45rem; font-size: 1.05rem; line-height: 1.5; color: var(--bw-muted); text-wrap: pretty; }
+@media (max-width: 859px) { .front .hs { grid-template-columns: minmax(0, 1fr); } }

@@ -5,7 +5,7 @@ import { Opening } from "@/components/front-page/opening";
 import { OpeningsScene } from "@/components/front-page/openings";
 import { KindsScene } from "@/components/front-page/kinds-scene";
 import { SawScene } from "@/components/front-page/saw-scene";
-import { BuilderStory, CompanyStory } from "@/components/front-page/story";
+import { BuilderStory, CompanyStory, HiringShort } from "@/components/front-page/story";
 import { HomeNav } from "@/components/front-page/nav";
 import { Faq, HomeFooter, People } from "@/components/front-page/quiet";
 import { LegacyLinks } from "@/components/landing/legacy-links";
@@ -34,6 +34,7 @@ export default function Landing() {
         <ProductHuntWelcome place="landing" />
         <Opening />
         <OpeningsScene />
+        <HiringShort />
         <SawScene />
         <BuilderStory />
         <Torch />

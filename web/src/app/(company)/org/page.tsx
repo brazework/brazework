@@ -59,9 +59,9 @@ async function Org() {
   const f = await dbFeatures(), matching = f.matches && org.type === "company" && org.verification_status === "verified";
   const needs = matching ? (((await supabase.rpc("org_needs", { p_org: org.id })).data ?? []) as Need[]).filter((n) => n.state === "open").slice(0, 5) : [];
   // Roles a company listed before matching: what people sent to them is still here to read, and one that's still open
-  // can be closed from its page even when nobody has answered (members can still find it until then).
+  // can be closed from its page even when nobody has answered (members can still find it until then). Open ones come first.
   const roles = f.opportunities && f.torchInterviews && f.torchFlow && org.type === "company" && org.verification_status === "verified" ? ((await supabase.rpc("org_roles", { p_org: org.id })).data ?? []) as { id: string; title: string; state: string }[] : [];
-  const answered = (await Promise.all(roles.slice(0, 30).map(async (r) => ({ id: r.id, title: r.title, open: r.state === "open", n: ((await supabase.rpc("role_proofs_for", { p_role: r.id })).data ?? []).length })))).filter((r) => r.n || r.open);
+  const answered = (await Promise.all([...roles].sort((a, b) => Number(b.state === "open") - Number(a.state === "open")).slice(0, 30).map(async (r) => ({ id: r.id, title: r.title, open: r.state === "open", n: ((await supabase.rpc("role_proofs_for", { p_role: r.id })).data ?? []).length })))).filter((r) => r.n || r.open);
   const hiring = f.hiringLoop && org.type === "company" && org.verification_status === "verified";
   const [hires, terms] = hiring ? await Promise.all([supabase.rpc("org_hires", { p_org: org.id }), supabase.rpc("org_hire_terms", { p_org: org.id })]).then(([h, t]) => [(h.data ?? []) as Hire[], (t.data as HireTerms[] | null)?.[0]] as const) : [[] as Hire[], undefined] as const;
   return (

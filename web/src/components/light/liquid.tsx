@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { calm, slowToDraw } from "./calm";
 
 // Liquid glass, the part CSS can't do by itself (liquid.css has the rest). One listener for the whole site: the card under the
 // pointer learns where the pointer is, so its light follows; and the bars bend what passes behind their edges, where the
@@ -33,11 +34,10 @@ export function Liquid() {
       was = e.target;
       if (at && !raf) raf = requestAnimationFrame(light);
     };
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!calm) addEventListener("pointermove", move, { passive: true });
+    if (!calm()) addEventListener("pointermove", move, { passive: true });
 
     const ua = navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } };
-    const bends = !!ua.userAgentData?.brands.some((b) => b.brand === "Chromium") && !matchMedia("(prefers-reduced-transparency: reduce)").matches;
+    const bends = !slowToDraw() && !!ua.userAgentData?.brands.some((b) => b.brand === "Chromium") && !matchMedia("(prefers-reduced-transparency: reduce)").matches;
     if (!bends) return () => { removeEventListener("pointermove", move); cancelAnimationFrame(raf); };
     // The lens goes on by a rule in a stylesheet, never on the element, so the page React made is left as it is.
     const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), rules = document.createElement("style"), had = new Map<string, { el: Element; size: string; rule: string }>(); let n = 0, soon = 0, due = 0;

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Act } from "@/components/front-page/film";
 import { FILM_PLAYS, usePlay } from "@/components/front-page/play";
 import { SignSheet } from "@/components/front-page/sign-sheet";
+import { calm } from "@/components/light/calm";
 import { ramp } from "@/lib/film";
 import { createSparks, pageShape, pathsShape, peopleShape, wordsShape, type Shape, type Sparks } from "./sparks";
 
@@ -41,9 +42,12 @@ function standAt(p: number, small: boolean, w: number, h: number) {
   return { x: w * 0.5, y: h * (0.9 - 0.42 * up - 0.12 * top), tall: h * (0.48 - 0.17 * up - 0.07 * top) };
 }
 
+/** Where in the scroll each stage has come to rest. */
+const SETTLES = [0, 0.25, 0.4, 0.6, 0.9];
+
 export function Torch() {
   const track = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), heart = useRef<HTMLDivElement>(null);
-  const at = useRef(0), sparks = useRef<Sparks | null>(null);
+  const at = useRef(0), rest = useRef(0), sparks = useRef<Sparks | null>(null);
   const [stage, setStage] = useState(0);
   const [ask, setAsk] = useState(0);
   const [typed, setTyped] = useState("");
@@ -61,9 +65,10 @@ export function Torch() {
   useEffect(() => {
     const c = canvas.current, h = heart.current;
     if (!c || !h) return;
-    const narrow = matchMedia("(max-width: 899px)"), still = !matchMedia(FILM_PLAYS).matches;
-    const made = createSparks(c, { count: narrow.matches ? 6000 : 15000, still, place: (w, hi) => {
-      const f = still ? { x: w * (narrow.matches ? 0.5 : 0.72), y: hi * 0.9, tall: hi * (narrow.matches ? 0.46 : 0.66) } : standAt(at.current, narrow.matches, w, hi);
+    const narrow = matchMedia("(max-width: 899px)"), still = !matchMedia(FILM_PLAYS).matches, held = !still && calm();
+    // Held still on a slow computer, the scene still changes as you scroll: the flame is drawn once a stage, where that stage settles.
+    const made = createSparks(c, { count: narrow.matches ? 6000 : 15000, still: still || held, place: (w, hi) => {
+      const f = still ? { x: w * (narrow.matches ? 0.5 : 0.72), y: hi * 0.9, tall: hi * (narrow.matches ? 0.46 : 0.66) } : standAt(held ? rest.current : at.current, narrow.matches, w, hi);
       h.style.setProperty("--fx", `${f.x.toFixed(1)}px`); h.style.setProperty("--fy", `${f.y.toFixed(1)}px`); h.style.setProperty("--tall", `${f.tall.toFixed(1)}px`);
       return f;
     } });
@@ -80,9 +85,10 @@ export function Torch() {
     const c = canvas.current, s = sparks.current;
     if (!c || !s || !matchMedia(FILM_PLAYS).matches) return;
     const wait = window.setTimeout(() => {
+      rest.current = SETTLES[stage];
       const small = matchMedia("(max-width: 899px)").matches, w = c.clientWidth, h = c.clientHeight, N = small ? 6000 : 15000;
       // Measured where it will stand, not where it's passing.
-      const f = standAt([0, 0.25, 0.4, 0.6, 0.9][stage], small, w, h), wide = small ? w * 0.84 : Math.min(w * 0.42, 620), T = f.tall;
+      const f = standAt(SETTLES[stage], small, w, h), wide = small ? w * 0.84 : Math.min(w * 0.42, 620), T = f.tall;
       const face = getComputedStyle(c.parentElement!).fontFamily, pen = getComputedStyle(c).fontFamily;
       const words = (text: string, lines: number): Shape => wordsShape(N, text, (px) => `600 ${px}px ${face}`, { x: 0, y: T * (small ? 0.62 : 0.56), wide, px: small ? 34 : 58, lines, share: 0.86 });
       if (stage === 0) s.to(null);

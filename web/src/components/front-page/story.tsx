@@ -70,6 +70,28 @@ export function BuilderStory() {
   );
 }
 
+// For someone hiring who won't scroll to the whole story (#hiring): the three things the app does for them, near the top.
+const FOR_HIRING = [
+  ["Tell us what you need", "A sentence or two about the work. We check your company first."],
+  ["Meet people who’ve built it", "Torch, our AI agent, suggests up to three at a time. You see the work first, and who did it when they say yes."],
+  ["Pay only when you hire", "Meeting people is free. You pay one flat fee, agreed before your first introduction."],
+] as const;
+
+export function HiringShort() {
+  return (
+    <section id="companies" aria-labelledby="companies-h" className="st hs">
+      <div>
+        <h2 id="companies-h" className="film-h">Hiring? <br />Start with the&nbsp;work.</h2>
+        <p className="st-go"><Link href="/signup?as=hiring" className="bw-btn">Tell us what you need <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/companies" className="st-more">See how it works</Link></p>
+      </div>
+      <div>
+        <ul className="hs-list">{FOR_HIRING.map(([what, how]) => <li key={what}><h3>{what}</h3><p>{how}</p></li>)}</ul>
+        {!introductionsOn() && <p className="st-soon">{NOT_YET.companies}</p>}
+      </div>
+    </section>
+  );
+}
+
 // Three people for one need (a platform team's, 2027-01-01), then a practice problem, then how paying works. No amounts here: they're on /pricing (founders, 2026-11-27).
 const THREE = [
   ["Priya N.", "Moved 30 services onto one pipeline, one team at a time", "Confirmed by the staff engineer who reviewed it"],
