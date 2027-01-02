@@ -120,7 +120,7 @@ export function Torch() {
           {GIVEN.map((g, i) => (
             <span key={g.kind} aria-hidden="true" data-fill={`${0.14 + i * 0.03} ${0.25 + i * 0.03}`} className="tf-given" data-n={i}><g.icon className="size-[18px]" /><span><b>{g.kind}</b>{g.what}</span></span>
           ))}
-          {stage === 4 && ask === 0 && FITS.map((w, i) => <p key={w.title} className="tf-fit" style={{ "--x": ENDS[i].x, "--y": ENDS[i].y, "--i": i } as React.CSSProperties}><b>{w.title}</b>{w.by}</p>)}
+          {playing && stage === 4 && ask === 0 && FITS.map((w, i) => <p key={w.title} className="tf-fit" style={{ "--x": ENDS[i].x, "--y": ENDS[i].y, "--i": i } as React.CSSProperties}><b>{w.title}</b>{w.by}</p>)}
         </div>
 
         <Act from={0} to={0.165}>

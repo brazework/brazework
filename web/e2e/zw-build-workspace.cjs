@@ -42,7 +42,8 @@ const clean = () => psql(`delete from public.posts where project_id = '${PID}'; 
       if (await cara.getByRole("button", { name: "Add to my log" }).count()) throw new Error("a visitor sees the draft");
       await go(page, PAGE);
       const yes = page.getByRole("button", { name: "Add to my log" }); await hydrated(yes); await yes.click();
-      await yes.waitFor({ state: "detached", timeout: 20000 });
+      // The button says "Saving" while it saves, so its name going away isn't the end of it: the card's own word is.
+      await page.locator(".bp-done").getByRole("status").waitFor({ timeout: 20000 });
       if (posts() !== 1 || !/Add a flat to the shaft/.test(psql(`select body from public.posts where project_id = '${PID}'`))) throw new Error(`${posts()} posts`);
     }, page);
 

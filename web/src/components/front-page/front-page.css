@@ -1280,3 +1280,22 @@ html:root[data-front] .front.bw { --bw-ink-color: light-dark(#f4f4f2, #070709); 
 .front .hs-list li { padding: clamp(1.3rem, 2.2vw, 1.8rem) 0; border-top: 1px solid var(--bw-hair); } .front .hs-list li:last-child { border-bottom: 1px solid var(--bw-hair); }
 .front .hs-list h3 { font-size: clamp(1.45rem, 2.1vw, 1.9rem); font-weight: 400; line-height: 1.15; letter-spacing: -0.032em; } .front .hs-list p { max-width: 34rem; margin-top: 0.45rem; font-size: 1.05rem; line-height: 1.5; color: var(--bw-muted); text-wrap: pretty; }
 @media (max-width: 859px) { .front .hs { grid-template-columns: minmax(0, 1fr); } }
+
+/* On a phone the page is half as long (2027-01-01): what's a set of like things goes side by side and is swiped, with the next one
+   showing at the edge, and the gaps between parts are a thumb's width and not a desk's. Nothing is left out. */
+@media (max-width: 599px) {
+  .front :is(.kw-wall, .pp, .st-list) { position: relative; display: flex; align-items: stretch; gap: 0.8rem; width: 100vw; min-width: 0; margin: 1.6rem 0 0 -1.25rem; padding: 0.2rem 1.25rem 1.6rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem; scrollbar-width: none; }
+  .front :is(.kw-wall, .pp, .st-list)::-webkit-scrollbar { display: none; }
+  .front :is(.kw-wall, .pp, .st-list) > li { flex: none; width: 84%; scroll-snap-align: start; }
+  .front .kw-wall a, .front .kw-wall li:nth-child(-n + 2) a { height: 19rem; }
+  .front :is(.kw-wall a, .pp-one, .st-list .st-panel > *) { box-shadow: 0 10px 20px -14px rgb(0 0 0 / 0.4); }
+  .front .pp-shot { height: 11.5rem; }
+  .front .st-ch { align-content: start; gap: 1.2rem; } .front .st-say h3 { font-size: 1.5rem; } .front .st-say p { font-size: 1rem; margin-top: 0.6rem; }
+  .front :is(.st, .kw, .hs) { padding-block: 2.75rem; } .front .st-sent li { padding: 0.8rem 0; }
+  .front .film-act:not([data-first]) { padding-block: 1.6rem; } .front .tf .film-act[data-first] { min-height: min(62svh, 33rem); padding-block: 1.5rem 0; } .front .tf-canvas { height: min(62svh, 33rem); }
+  .front :is(#for, #faq) { padding-block: 2.75rem; } .front #pilot { padding-bottom: 2rem; } .front .uo { padding-top: 4rem; padding-bottom: 2rem; } .front #finale { padding-block: 3rem; } .front .ss .film-stage > * { padding-block: 2rem; }
+  .front .hs { gap: 1.8rem; } .front .hs-list li { padding-block: 1rem; } .front .ss h2 + p { margin-top: 1.2rem; }
+  .front .tf .film-act:last-of-type { padding-bottom: 0.5rem; } .front .tf .ff-answer { min-height: 9.5rem; } .front .tf .ff-eg { position: static; padding: 0 1.25rem 1rem; }
+  /* What comes into view is there at once: a blur or a tilt under a moving thumb reads as a page still loading. */
+  .front :is(.st-panel, .kw-wall li, .pp-one, .bw-faq details, .pl-card, .film-h, #for-h, #faq-h) { animation: none; } .front :is(.kw-wall img, .pp-shot img, .st-shot img) { animation: none; scale: none; }
+}

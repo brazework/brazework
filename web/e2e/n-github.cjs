@@ -147,7 +147,11 @@ function startGitHub() {
     await benPage.waitForURL((u) => u.searchParams.get("github") === "pick", { timeout: 20000 });
     if (psql("select installed_by || ':' || account_login from github_installations where installation_id = 9101") !== `${ben}:bencho`) throw new Error("the installation wasn't recorded as Ben's");
     await card.getByText("bencho/flight-computer").waitFor({ timeout: 15000 });
+    // On a slow connection the button is there before the page's scripts are. Tapped then, it used to come back as a blank page.
+    await benPage.route("**/_next/static/**", async (r) => { await new Promise((k) => setTimeout(k, 1500)); await r.continue().catch(() => {}); });
+    await benPage.reload({ waitUntil: "commit" });
     await card.getByRole("button", { name: "Connect" }).click();
+    await benPage.unroute("**/_next/static/**");
     const log = benPage.getByRole("region", { name: "Build log" });
     await benPage.getByText("bencho/flight-computer is live in this log").waitFor({ timeout: 20000 });
     await log.getByRole("link", { name: /Merged #7: Kalman filter for altitude/ }).waitFor();

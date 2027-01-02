@@ -2,6 +2,7 @@ import { githubConfig, installationRepos, type Repo } from "@/lib/github-app";
 import { linkRepo, unlinkRepo } from "@/lib/github-actions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { GithubMark } from "@/components/brand-logos";
+import { ReadyButton } from "@/components/ready-button";
 
 // The owner's GitHub repository settings (Linear FIX-92, phase 3): connect, pick a repo, or see
 // which one is live. Hidden until the GitHub App's variables are set.
@@ -28,7 +29,7 @@ export async function GitHubConnect({ supabase, projectId, linked, note }: { sup
           <form key={r.repo_id} action={unlink} className="inline-flex items-center gap-2">
             <input type="hidden" name="project" value={projectId} /><input type="hidden" name="repo" value={r.repo_id} />
             <span className="inline-flex items-center gap-1"><GithubMark className="size-3.5" /> {r.full_name} is live in this log</span>
-            <button className="underline underline-offset-4 hover:text-text">Disconnect</button>
+            <ReadyButton className="underline underline-offset-4 hover:text-text">Disconnect</ReadyButton>
           </form>
         ))}
       </div>
@@ -53,7 +54,7 @@ export async function GitHubConnect({ supabase, projectId, linked, note }: { sup
               <form action={link} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-hover">
                 <input type="hidden" name="project" value={projectId} /><input type="hidden" name="installation" value={r.installation} /><input type="hidden" name="repo" value={r.id} />
                 <span className="min-w-0 truncate text-sm">{r.full_name}{r.private && <span className="ml-1.5 text-xs text-faint">private</span>}</span>
-                <button className="inline-flex h-8 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-medium transition hover:bg-hover">Connect</button>
+                <ReadyButton className="inline-flex h-8 shrink-0 items-center rounded-lg border border-line px-3 text-xs font-medium transition hover:bg-hover">Connect</ReadyButton>
               </form>
             </li>
           ))}
