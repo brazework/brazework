@@ -9,7 +9,7 @@ import { createClient, getViewer } from "@/lib/supabase/server";
 import { CommunityBadge } from "../../(app)/communities/_components/badge";
 import { JoinButton } from "./join-button";
 
-export const metadata: Metadata = { title: "You're invited", description: "You've been invited to a club on Brazework, where what you build is signed by the people who saw it." };
+export const metadata: Metadata = { title: "You're invited", description: "You've been invited to a club on Brazework, where people build real work and get it verified." };
 
 type Preview = { community_id: string; name: string; about: string; field: string; privacy: string; member_count: number };
 
@@ -65,7 +65,7 @@ async function Invite({ params }: { params: PageProps<"/join/[code]">["params"] 
           </>
         )}
       </div>
-      <p className="mt-6 text-xs text-faint">Brazework is your work, signed by the people who saw it. In your club you can plan together, show what you build, and have an officer verify it.{c.privacy === "approval" ? " This invite skips the club's usual approval." : ""}</p>
+      <p className="mt-6 text-xs text-faint">Brazework is where people in STEM build real work, get it verified, and get the opportunities it earns. In your club you can plan together, show what you build, and have an officer verify it.{c.privacy === "approval" ? " This invite skips the club's usual approval." : ""}</p>
     </div>
   );
 }

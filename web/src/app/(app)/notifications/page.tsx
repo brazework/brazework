@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -40,7 +39,7 @@ async function Notifications() {
       {anyUnread && <MarkRead />}
       <div className="mt-6">
         {!groups.length ? (
-          <EmptyState icon={<Bell className="size-5" />} title="No notifications yet" body="Likes, comments, follows and requests show up here. Posting what you're building is the fastest way to get some." action={<Link href="/feed#composer" className="text-sm underline underline-offset-4">Post an update</Link>} />
+          <EmptyState title="No notifications yet" body="Likes, comments, follows and requests show up here. Posting what you're building is the fastest way to get some." action={<Link href="/feed#composer" className="text-sm underline underline-offset-4">Post an update</Link>} />
         ) : (
           // What's new first, then the rest. What was new stays there until you leave.
           [["New", groups.filter((g) => g.items.some((n) => !n.read))], ["Earlier", groups.filter((g) => g.items.every((n) => n.read))]].map(([title, some]) => (some as typeof groups).length > 0 && (

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -77,7 +76,7 @@ async function Network({ searchParams }: { searchParams: PageProps<"/network">["
               </div>
             </Panel>
           ) : (
-            <EmptyState icon={<Users className="size-5" />} title="No invitations right now" body="When someone asks to connect, it shows up here." />
+            <EmptyState title="No invitations right now" body="When someone asks to connect, it shows up here." />
           ))}
 
         {tab === "connections" &&
@@ -89,7 +88,7 @@ async function Network({ searchParams }: { searchParams: PageProps<"/network">["
               })}
             </List>
           ) : (
-            <EmptyState icon={<Users className="size-5" />} title="No connections yet" action={<Link className="text-sm underline" href="/network?tab=suggested">Find people you may know</Link>} />
+            <EmptyState title="No connections yet" action={<Link className="text-sm underline" href="/network?tab=suggested">Find people you may know</Link>} />
           ))}
 
         {tab === "sent" &&
@@ -154,7 +153,7 @@ async function Suggested({ me, interests, field, known }: { me: string; interest
     .sort((a, b) => b.shared.length - a.shared.length || Number(b.field === field) - Number(a.field === field))
     .slice(0, 20);
 
-  if (!people.length) return <EmptyState icon={<Users className="size-5" />} title="No suggestions right now" body="As more people join in your fields, they'll show up here. People in your clubs are the quickest first connections." action={<Link href="/communities" className="text-sm underline underline-offset-4">Find your club</Link>} />;
+  if (!people.length) return <EmptyState title="No suggestions right now" body="As more people join in your fields, they'll show up here. People in your clubs are the quickest first connections." action={<Link href="/communities" className="text-sm underline underline-offset-4">Find your club</Link>} />;
   return (
     <>
       <p className="mb-3 text-sm text-muted">Based on your field and interests.</p>

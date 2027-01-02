@@ -29,7 +29,7 @@ export function RecordYearsChart({ data, own, ember, toggle }: { data: RecordYea
   // Up to five years have room for bigger nodes, even on a phone; more than that and they shrink to fit.
   const roomy = years.length <= 5;
   const summary = [
-    `${data.proven} proven`,
+    `${data.proven} confirmed`,
     data.people ? `signed by ${data.people} ${data.people === 1 ? "person" : "people"}` : null,
     data.from === data.to ? `${data.from}` : `${data.from} to ${data.to}`,
   ].filter(Boolean).join(" · ");
@@ -54,7 +54,7 @@ export function RecordYearsChart({ data, own, ember, toggle }: { data: RecordYea
                 onClick={() => setPicked(x.year)}
                 onFocus={() => setPicked(x.year)}
                 aria-pressed={on}
-                aria-label={`${x.year}: ${proven ? `${proven} proven` : `${x.waiting} waiting to be signed`}`}
+                aria-label={`${x.year}: ${proven ? `${proven} confirmed` : `${x.waiting} waiting to be signed`}`}
                 className="group relative flex w-full flex-col items-center rounded-lg outline-offset-2"
               >
                 <span className={cn("grid place-items-center", roomy ? "h-14" : "h-12")}>

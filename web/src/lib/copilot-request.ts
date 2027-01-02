@@ -31,7 +31,7 @@ export const copilotRequest = z.object({
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   // The page the Ask Torch bar was used on (lib/ember-bar.ts pageContext): only the id; the server
   // reads the rest as the member (lib/copilot-page.ts).
-  page: z.object({ kind: z.enum(["project", "club", "event", "person", "card", "brief", "place"]), id: z.string().regex(PAGE_ID) }).optional(),
+  page: z.object({ kind: z.enum(["project", "club", "event", "person", "card", "place"]), id: z.string().regex(PAGE_ID) }).optional(),
 }).superRefine((r, ctx) => {
   if (!r.follow && !r.input) ctx.addIssue({ code: "custom", path: ["input"], message: "Write a few words first." });
   if (r.follow && (r.task !== "ask" || !r.choices)) ctx.addIssue({ code: "custom", path: ["follow"], message: "Only a page that can carry on asks Torch to." });

@@ -110,7 +110,7 @@ test("a working member with no club is asked to get work signed, never to join a
 
   const steps = buildLoopSteps({ ...solo, hasMilestone: false }, { shownThisWeek: true, verified: 0, me: "u1" });
   const verify = steps.find((s) => s.id === "verify")!;
-  assert.equal(verify.title, "Get it signed");
+  assert.equal(verify.title, "Get it verified");
   assert.equal(verify.line, "Ask someone who saw your work to sign it");
   assert.deepEqual(verify.cta, { label: "Ask for a signature", href: "/ask" });
   assert.equal(buildLoopSteps({ ...solo, myPending: 1 }, { shownThisWeek: true, verified: 0, me: "u1" })[1].line, "1 milestone waiting to be signed");

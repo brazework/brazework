@@ -1,9 +1,9 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/forge";
-import { Ember, type EmberMood } from "@/components/ember/ember";
+import type { EmberMood } from "@/components/ember/ember";
+import { Flame } from "@/components/light/flame";
 import { TabRow } from "@/components/app/tab-row";
-import { Gem } from "@/components/app/gem";
 
 // Shared building blocks for signed-in pages, so every screen looks like one product.
 
@@ -37,13 +37,12 @@ export function Panel({ className, children, id }: { className?: string; childre
 
 // An empty list (docs/design/app.md): on the drawing-sheet grid, it says what goes here and offers the
 // first action. Left-aligned, so it reads as a start, not a dead end. Torch waits beside it.
-export function EmptyState({ icon, title, body, action, mood = "idle" }: { icon?: React.ReactNode; title: string; body?: React.ReactNode; action?: React.ReactNode; mood?: EmberMood }) {
+export function EmptyState({ title, body, action, mood = "idle" }: { title: string; body?: React.ReactNode; action?: React.ReactNode; mood?: EmberMood }) {
   return (
     // Clean glass (2026-11-26, the founders' call: no grid or dashed lines anywhere).
     <div className="panel-raised flex flex-col items-start gap-4 rounded-2xl px-5 py-6 sm:flex-row sm:items-center sm:px-6">
       <div className="relative shrink-0">
-        <Ember size={52} mood={mood} />
-        {icon && <Gem size="sm" className="absolute -right-2 -bottom-1.5 size-7 rounded-lg [&_svg]:size-3.5">{icon}</Gem>}
+        <Flame size={112} busy={mood === "thinking"} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="font-semibold text-text">{title}</div>

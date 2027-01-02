@@ -1,113 +1,98 @@
 "use client";
-import { ArrowRight, ArrowUpRight, Link2, Mail, Paperclip, RotateCcw } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { BOTH, PAIN } from "@/components/front-page/words";
-import { Seal } from "@/components/home/braid";
-import { cleanBuild, signupHref } from "@/lib/front-door";
+import { calm } from "@/components/light/calm";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Forge } from "@/components/front-page/forge";
+import { HEADLINE, HOW } from "@/components/front-page/words";
 
-// The homepage's opening (Josh, 2026-12-31 night: no robot arm, cleaner, something to touch). The pain, one line for
-// both sides, the two doors, and the product itself on the right: a record that goes through the whole loop with the
-// visitor's own words. They type what they built and watch it become a piece of work; press, and someone who saw it
-// signs; press again, and Torch asks about it; press once more, and it's one link to send. Every name and answer is an
-// example and the page says so. What's typed goes along to sign-up (?build=, lib/front-door.ts); the form works without
-// JavaScript. The picture is real open work from the web, credited; its makers aren't members and nothing here is signed.
-const WORK = "Made a steel gear for our rover’s drive after the plastic one stripped";
-const SIGNER = "Dana Ruiz";
-const ROVER = { href: "https://github.com/nasa-jpl/open-source-rover", by: "NASA JPL Open Source Rover" };
-const STEPS = ["Build", "Sign", "Ask", "Send"] as const;
-const ASKS = {
-  torch: "What stripped the plastic gear first, the load or the fit?",
-  answer: "The fit. The bore was a hair wide, so it rocked under load and chewed the teeth.",
-  next: ["Why steel, and not a stronger plastic?", "How long did it run on the new gear?"],
-};
+// The homepage's opening (2027-01-01). The headline, one line, one button, and a fire whose
+// sparks cool into a photo of something a person really built (forge.ts), three in turn. Nothing else: what's open, what backs
+// work up and the box to start all come further down. Each line of the headline glows once as the photo forms. Nothing holds
+// the scroll; leaving, the photo goes back to sparks. Without motion, WebGL or JavaScript it's all there, finished.
+// The photos are real projects, credited and linked; their makers aren't members, and the page says so.
+type Build = { id: string; src: string; alt: string; at: readonly [number, number]; title: string; credit: { by: string; href: string; licence: string } };
+const BUILDS: readonly Build[] = [
+  { id: "dog", src: "/open/doggo-0.jpg", alt: "A four-legged robot standing in a stone courtyard", at: [0.5, 0.8], title: "A four-legged robot that jumps", credit: { by: "Stanford Student Robotics, MIT", href: "https://github.com/Nate711/StanfordDoggoProject", licence: "/open/licenses/doggo.txt" } },
+  { id: "solar", src: "/open/mppt-0.jpg", alt: "A green power board with a copper-wound coil and large capacitors", at: [0.5, 0.3], title: "A board that turns sun into a charged battery", credit: { by: "Libre Solar, CERN-OHL-W 2.0", href: "https://github.com/LibreSolar/mppt-2420-hc", licence: "/open/licenses/mppt.txt" } },
+  { id: "light", src: "/open/colorimeter-0.jpg", alt: "A dark grey colorimeter with a screen, and a cuvette of yellow liquid in front of it", at: [0.5, 0.5], title: "A lab instrument you can open up and change", credit: { by: "IO Rodeo, cropped, CC BY 4.0", href: "https://github.com/iorodeo/open_colorimeter", licence: "https://creativecommons.org/licenses/by/4.0/" } },
+];
+const LINES = HEADLINE.split(/(?<=\.) /);
 
 export function Opening() {
-  const [typed, setTyped] = useState("");
-  const [name, setName] = useState("");
-  const [step, setStep] = useState(0);
-  const [inked, setInked] = useState(false);
-  const built = cleanBuild(typed) || WORK, signer = name.trim() || SIGNER;
-  const own = Boolean(cleanBuild(typed));
-  // The signature draws itself a beat after the sign step opens.
-  useEffect(() => { if (step !== 1) return; const t = setTimeout(() => setInked(true), 250); return () => clearTimeout(t); }, [step]);
-  const go = (to: number) => { setInked(false); setStep(to); };
-  const next = () => go(Math.min(3, step + 1));
+  const top = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), shot = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), forge = useRef<Forge | null>(null);
+  const pics = useRef<(HTMLImageElement | null)[]>([]);
+  const [at, setAt] = useState(0);
+  // 0 the fire, then a line of the headline each. 4: nothing plays, all of it is there.
+  const [beat, setBeat] = useState(0), [run, setRun] = useState(0);
+  const shown = useRef(0), b = BUILDS[at];
+
+  // The photo comes apart as it leaves.
+  useEffect(() => {
+    let raf = 0;
+    const read = () => { raf = 0; const s = shot.current; if (!s) return; const r = s.getBoundingClientRect(); forge.current?.leave((innerHeight * 0.2 - (r.top + r.height * 0.5)) / (innerHeight * 0.34)); };
+    const go = () => { if (!raf) raf = requestAnimationFrame(read); };
+    read(); addEventListener("scroll", go, { passive: true }); addEventListener("resize", go);
+    return () => { cancelAnimationFrame(raf); removeEventListener("scroll", go); removeEventListener("resize", go); };
+  }, []);
+
+  // The fire comes once the page is up. The words never wait for it.
+  useEffect(() => {
+    const c = canvas.current, s = shot.current, st = stage.current;
+    if (!c || !s || !st) return;
+    let off = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows whether anything should move
+    if (calm()) { setBeat(4); return; }
+    const plain = () => { if (!off) { st.dataset.plain = ""; setBeat(4); } };
+    void (async () => {
+      try {
+        const img = pics.current[0]!; await img.decode().catch(() => {});
+        const { createForge } = await import("@/components/front-page/forge");
+        if (off) return;
+        const small = innerWidth < 900;
+        const made = createForge(c, img, BUILDS[0].at, { small, radius: small ? 18 : 22, box: () => { const q = c.getBoundingClientRect(), r = s.getBoundingClientRect(); return { x: r.left - q.left, y: r.top - q.top, w: r.width, h: r.height }; } });
+        if (!made) return plain();
+        forge.current = made; st.dataset.live = ""; setRun(1);
+      } catch { plain(); }
+    })();
+    return () => { off = true; forge.current?.stop(); forge.current = null; delete st.dataset.live; };
+  }, []);
+
+  const go = useCallback((i: number) => {
+    const img = pics.current[i]; setAt(i);
+    if (!forge.current || !img) return;
+    const swap = () => { forge.current?.turn(img, BUILDS[i].at); setRun((n) => n + 1); };
+    if (img.complete && img.naturalWidth) swap(); else void img.decode().then(swap, () => {});
+  }, []);
+
+  // The play: the photo, then the next build, once round.
+  useEffect(() => {
+    const f = forge.current;
+    if (!run || !f) return;
+    const first = run === 1, start = first ? 900 : 250, t: number[] = [], later = (ms: number, fn: () => void) => t.push(window.setTimeout(fn, ms));
+    later(start, () => { f.make(1, first ? 2.7 : 1.9); if (first) setBeat(1); });
+    if (first) { later(start + 1500, () => setBeat(2)); later(start + 3000, () => setBeat(3)); later(start + 4600, () => setBeat(4)); }
+    later(start + 8200, () => { if (document.hidden || scrollY > innerHeight * 0.5 || shown.current >= BUILDS.length) return; shown.current += 1; go(shown.current % BUILDS.length); });
+    return () => t.forEach(clearTimeout);
+  }, [run, go]);
 
   return (
-    <section id="top" aria-labelledby="top-h" className="op">
-      <div className="op-in">
-        <div className="op-words">
-          <h1 id="top-h" className="film-h ff-h1 op-h">{PAIN}</h1>
-          <p className="film-p op-both">{BOTH}</p>
-          <div className="ff-doors">
-            <a href="#record" className="bw-btn">Get asked about what you built</a>
-            <Link href="/companies" className="bw-btn bw-btn-quiet">Know what to ask <ArrowRight className="size-4" aria-hidden="true" /></Link>
-          </div>
-          <form action="/signup" onSubmit={(e) => { e.preventDefault(); location.assign(signupHref("", cleanBuild(typed))); }} className="ff-form">
-            <label htmlFor="hero-build" className="sr-only">What did you build?</label>
-            <div className="bw-ask">
-              <input id="hero-build" name="build" value={typed} maxLength={300} autoComplete="off" enterKeyHint="go" placeholder="What did you build?"
-                onChange={(e) => { setTyped(e.target.value); if (step > 0) go(0); }}
-                className="min-w-0 flex-1 bg-transparent px-5 text-[16px] outline-none placeholder:text-[var(--bw-faint)]" />
-              <button type="submit" className="bw-btn shrink-0">Start your record</button>
-            </div>
-            <p className="ff-note" aria-live="polite">{own ? "That’s your first piece. Watch it go through on the right." : "Free to start. No account needed to sign."}</p>
-          </form>
+    <section id="top" ref={top} aria-labelledby="top-h" className="hv">
+      <div className="hv-in">
+        <div className="hv-say">
+          <h1 id="top-h">{LINES.map((w, i) => <span key={w} data-glow={beat === i + 1 || undefined}>{w.replace("it earns", "it\u00a0earns")} </span>)}</h1>
+          <p className="hv-how">{HOW}</p>
+          <p className="hv-go"><Link href="/signup" className="bw-btn">Start your record</Link></p>
         </div>
 
-        <div id="record" className="op-stage" aria-label="How it works, with your own words">
-          <ol className="op-steps" aria-label="Steps">
-            {STEPS.map((s, i) => <li key={s} data-on={i <= step || undefined} data-now={i === step || undefined}><button type="button" onClick={() => go(i)} aria-current={i === step ? "step" : undefined}>{s}</button></li>)}
-          </ol>
-          <article className="op-card" data-step={step}>
-            <div className="op-shot">
-              <Image src="/open/rover-1.jpg" alt="A small steel gear with a worn hub on a cutting mat, next to a caliper" fill priority sizes="(min-width: 60rem) 34rem, 100vw" />
-              <a href={ROVER.href} target="_blank" rel="noreferrer" className="op-credit">Open project, from the web · {ROVER.by}<ArrowUpRight aria-hidden="true" /></a>
-              {step >= 1 && <span className="op-stamp" data-on={inked || undefined}><Seal size={18} />Signed</span>}
+        <div ref={stage} className="hv-stage" data-beat={beat}>
+          <canvas ref={canvas} aria-hidden="true" />
+          <article id="record" aria-label="Something a person built">
+            <div ref={shot} className="hv-shot">
+              {BUILDS.map((x, i) => <Image key={x.id} ref={(n) => { pics.current[i] = n; }} src={x.src} alt={i === at ? x.alt : ""} aria-hidden={i !== at || undefined} data-on={i === at || undefined} fill priority={i === 0} loading={i === 0 ? undefined : "eager"} fetchPriority={i === 0 ? "high" : "low"} sizes="(min-width: 900px) 42rem, 100vw" quality={90} style={{ objectPosition: `${x.at[0] * 100}% ${x.at[1] * 100}%` }} />)}
             </div>
-            <div className="op-body">
-              <p className="op-work" key={own ? "own" : "eg"}>{built}</p>
-              <p className="op-files">{own ? <span><Paperclip aria-hidden="true" />Next you’d add a photo, a file or a link</span> : <><span><Paperclip aria-hidden="true" />gear-v2.step</span><span><Paperclip aria-hidden="true" />run-log-dec-9.csv</span></>}</p>
-
-              {step === 0 && (
-                <div className="op-act">
-                  <p>This is your record: what you did, with the files that show it.</p>
-                  <button type="button" onClick={next} className="bw-btn">Ask someone who saw it to sign <ArrowRight className="size-4" aria-hidden="true" /></button>
-                </div>
-              )}
-              {step === 1 && (
-                <div className="op-act">
-                  <p className="op-mail"><Mail aria-hidden="true" />An email goes to the person who saw it. They read it and sign their own name. No account.</p>
-                  <div className="op-pen" data-on={inked || undefined} aria-hidden="true"><span>x</span><b className="bw-script">{signer}</b><i /></div>
-                  <label htmlFor="hero-name" className="sr-only">Type a name to sign it</label>
-                  <input id="hero-name" value={name} maxLength={24} autoComplete="off" onChange={(e) => setName(e.target.value)} placeholder="Type a name to sign it" className="op-name" />
-                  <p className="op-by">Prof. {signer} · Robotics professor · Dec 11, 2026</p>
-                  <button type="button" onClick={next} className="bw-btn">Now a company asks about it <ArrowRight className="size-4" aria-hidden="true" /></button>
-                </div>
-              )}
-              {step === 2 && (
-                <div className="op-act">
-                  <p className="op-q"><span className="bw-torch-mark" aria-hidden="true">T</span><span><span className="sr-only">Torch asks: </span>{ASKS.torch}</span></p>
-                  <p className="bw-said">{ASKS.answer}</p>
-                  <p className="op-next"><b>Two questions for your engineer</b>{ASKS.next.map((q) => <span key={q}>{q}</span>)}</p>
-                  <button type="button" onClick={next} className="bw-btn">Send it <ArrowRight className="size-4" aria-hidden="true" /></button>
-                </div>
-              )}
-              {step === 3 && (
-                <div className="op-act">
-                  <p className="op-link"><Link2 aria-hidden="true" />brazework.com/v/8f2k4q</p>
-                  <p>One link. Anyone can open it, see the work and who signed, with no account. Put it on LinkedIn, your résumé or an application.</p>
-                  <div className="op-end">
-                    <Link href={signupHref("", cleanBuild(typed))} className="bw-btn">Start your record <ArrowRight className="size-4" aria-hidden="true" /></Link>
-                    <button type="button" onClick={() => { go(0); setName(""); }} className="op-again"><RotateCcw aria-hidden="true" />Start over</button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <p className="hv-title">{b.title}<small>Photo: <a href={b.credit.href} target="_blank" rel="noreferrer">{b.credit.by}</a> (<a href={b.credit.licence} target="_blank" rel="noreferrer">licence</a>). Not a Brazework member.</small></p>
           </article>
-          <p className="op-eg">Example work, people and answers. The photo is real open work, credited; its makers aren’t members.</p>
         </div>
       </div>
     </section>

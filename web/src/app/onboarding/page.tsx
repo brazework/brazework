@@ -11,7 +11,7 @@ import { isProvider, namesFrom, providerLabel } from "@/lib/oauth";
 import { PERSONAL_DOMAINS, WAY_IN_COOKIE } from "@/lib/signup-path";
 import { GOAL_COOKIE, goalFromCookie } from "@/lib/way";
 import { StartForm } from "../(company)/company/start/start-form";
-import { torchCompany } from "../(company)/employers/roles/company";
+import { companyHome, torchCompany } from "../(company)/employers/roles/company";
 import { FinishSignupForm } from "./finish-signup-form";
 import { FirstBuildWizard, type WizardClub } from "./first-build-wizard";
 import { OnboardingForm } from "./onboarding-form";
@@ -41,11 +41,12 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboardi
     return <FinishSignupForm email={user.email} provider={isProvider(via) ? providerLabel(via) : undefined} {...namesFrom(claims.user_metadata)} way={hiring ? "hiring" : "person"} goal={hiring ? null : goalFromCookie((await cookies()).get(GOAL_COOKIE)?.value)} />;
   }
   if (profile?.onboarded) redirect("/feed");
-  // Someone hiring (/signup?as=hiring) sets up their company next, then goes to their interviews.
+  // Someone hiring (/signup?as=hiring) sets up their company next, then says what they need.
   if (hiring) {
-    if ((await torchCompany()).company) redirect("/employers/roles");
+    const next = await companyHome();
+    if ((await torchCompany()).company) redirect(next);
     const domain = (user.email ?? "").split("@")[1]?.toLowerCase() ?? "";
-    return <StartForm inline domain={domain} personal={PERSONAL_DOMAINS.includes(domain)} />;
+    return <StartForm inline next={next} domain={domain} personal={PERSONAL_DOMAINS.includes(domain)} />;
   }
   const student = profile?.account_type === "student";
   // Build-first (the Product Hunt launch): the way in is the first milestone. Someone who hasn't
@@ -69,7 +70,8 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboardi
     const { data: goal } = (await dbFeatures()).goals ? await supabase.from("member_goals").select("kind, target").eq("uid", user.id).eq("status", "active").limit(1).maybeSingle() : { data: null };
     return <FirstBuildWizard goal={goal ? goalFrom(goal.kind, goal.target) : null} firstName={profile.first_name ?? ""} student={student} userId={user.id} clubs={clubs} askLinkedin={!student && (await needsLinkedin(supabase))} />;
   }
+  const { data: goalOf } = (await dbFeatures()).goals ? await supabase.from("member_goals").select("kind, target").eq("uid", user.id).eq("status", "active").limit(1).maybeSingle() : { data: null };
   // Graduation year is asked of students only, once supabase/grad-year.sql has run.
   const askGradYear = student && (await dbFeatures()).gradYear;
-  return <OnboardingForm firstName={profile?.first_name ?? ""} student={student} askGradYear={askGradYear} />;
+  return <OnboardingForm target={(goalOf ? goalFrom(goalOf.kind, goalOf.target) : null)?.target} email={user.email} firstName={profile?.first_name ?? ""} student={student} askGradYear={askGradYear} />;
 }

@@ -31,9 +31,9 @@ test("every tool is listed exactly once: reads apart from what it drafts and doe
   for (const g of groups) for (const t of g.tools) assert.ok(t.body.length > 10 && t.body.length < 400, `${t.name}: a one-sentence summary`);
 });
 
-test("the loop is three steps, ending with a person signing; the rules cover yes, signing, deleting and the app's limits", () => {
+test("the loop is three steps, ending with a person confirming it; the rules cover yes, signing, deleting and the app's limits", () => {
   assert.equal(FLOW.length, 3);
-  assert.match(FLOW[2].title, /signs/);
+  assert.match(FLOW[2].title, /confirms it/);
   const rules = RULES.join(" ");
   for (const w of [/without your yes/, /never verifies or signs/, /never deletes/, /same rules and limits/]) assert.match(rules, w);
   assert.ok(ASSISTANTS.includes("Claude Code") && !ASSISTANTS.includes("GitHub Actions"), "assistants, not the automation");

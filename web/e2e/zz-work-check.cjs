@@ -167,10 +167,10 @@ function startGitHub() {
       if (result !== "green") throw new Error(`result ${result}: ${col("reasons")}`);
       if (reasons !== "3") throw new Error(`${reasons} reasons`);
       if (reader !== "rules") throw new Error(`read by ${reader}: without Claude the report must say the rules read it`);
-      if (Number(follow) < 1) throw new Error("no interview follow-up");
+      if (Number(follow) !== 0) throw new Error("the report still suggests interview questions"); // removed 2027-01-01
       if (voucher !== "mentor@demo.edu") throw new Error(`voucher ${voucher}`);
       const report = JSON.parse(col("report"));
-      // The keys the company's page reads (BRA-133): the project, one note per question, the follow-ups.
+      // The keys the company's page reads (BRA-133): the project and one note per question.
       if (report.project?.name !== "rover-firmware") throw new Error("report project: " + JSON.stringify(report.project));
       if (report.notes?.length !== 3 || !report.notes.every((n) => n.matches === null && n.note)) throw new Error("report notes: " + JSON.stringify(report.notes));
       if (!JSON.parse(col("answers")).every((x) => x.length >= 10)) throw new Error("the answers weren't kept");

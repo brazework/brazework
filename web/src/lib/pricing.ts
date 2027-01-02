@@ -11,11 +11,16 @@
 // promotion) and to see every company that looked. One price for
 // everyone, and nobody needs it: the record, signing and clubs are free for good. Torch: 15 a day free, 50 with Plus, no packs.
 
+import { introductionsOn } from "@/lib/introductions";
 import { FEATURE_ACCESS } from "@/lib/plans";
 
 // Monthly, and by the year at a third off: review cycles come once or twice a year, so a year is the
 // natural unit for a professional. Yearly checkout needs its Stripe prices (lib/billing.ts plusPriceEnv).
 export const PLUS = { name: "Plus", everyone: 12, everyoneYear: 96 };
+// What a company pays (2027-01-01: reversible here): nothing to meet people, and a flat fee when it
+// hires one of them. Only companies ever pay for an introduction. A builder is
+// never charged to be found, matched or introduced, and nobody on Plus is introduced until it ends (supabase/hiring-loop.sql): employment agency law needs the two kept apart.
+export const HIRE = { from: 3000, to: 5000, line: "$3,000 to $5,000" } as const;
 export const SPONSORSHIP = { chapter: 2500, challengePrizes: 5000, serviceFee: 500 };
 export const EMBER_DAILY_LIMIT = { free: 15, plus: 50 } as const;
 export const EMBER_RESET = "Torch refills at midnight UTC.";
@@ -23,7 +28,10 @@ export const EMBER_RESET = "Torch refills at midnight UTC.";
 export const TALENT = { plan: 15000, planSeats: 2, starter: 4800 };
 // What Plus will add but doesn't yet. Every page that lists Plus marks these "coming soon", so nobody
 // pays for something that isn't built. Move an item out of this list when it ships.
-export const PLUS_SOON = ["A PDF portfolio of your signed work", "More AI drafts from your tools"];
+export const PLUS_SOON = ["A PDF portfolio of your verified work", "More AI drafts from your tools"];
+
+/** Until the founders open introductions, every line that sells one says so. */
+const SOON = introductionsOn() ? "" : " (coming soon)";
 
 export type Audience = "builders" | "companies";
 export type Tier = {
@@ -35,50 +43,51 @@ export type Tier = {
 // Companies first, then the people who do the work (founders, 2026-12-18): the record, clubs and
 // signing are free. Anyone can add Plus.
 export const AUDIENCES: { id: Audience; label: string; line: string }[] = [
-  { id: "companies", label: "Companies", line: "Interview and hire on real work. Three briefs free, then $250 a role." },
-  { id: "builders", label: "People", line: "Your record is free, always. Plus is optional, for anyone who wants more." },
+  { id: "companies", label: "Companies", line: "Meeting people is free. You pay when you hire." },
+  { id: "builders", label: "People", line: "Your record and introductions are free. Plus is more of Torch, working on your record." },
 ];
 
-// Company prices (settled 2026-12-31, reversible): three briefs free, then $250 for the rest of that role; $1,000 a role
-// when Brazework finds the people. TALENT and SPONSORSHIP keep the older numbers for sales calls.
+// TALENT and SPONSORSHIP keep the older numbers for sales calls.
 // Each audience has one primary call to action (featured); the other cards' are quieter.
 export const TIERS: Tier[] = [
   {
-    id: "free", audience: "builders", name: "Free", price: "$0", note: "For students, clubs and anyone building. Always, with no ads", featured: true,
-    points: ["Your record: every project, with the people who signed it", "Ask a professor, your club, a coworker, a client or a mentor to sign", "A share card for every milestone, signed or waiting", `Torch: ${EMBER_DAILY_LIMIT.free} a day`, "Keep it all when you graduate: move to a personal email", "Be found by companies, and see who looked"],
+    id: "free", audience: "builders", name: "Free", price: "$0", note: "For everyone who builds. Always, with no ads", featured: true,
+    points: ["Your record: every project, with what backs it up", `Found, matched and introduced to companies, always free${SOON}`, "Anyone who was there can confirm it, with no account", `Torch: ${EMBER_DAILY_LIMIT.free} jobs a day`, "A share card for every result", "Keep it all when you change jobs or emails"],
     cta: { label: "Start your record", href: "/signup" },
   },
   {
     id: "plus", audience: "builders", name: PLUS.name, price: `$${PLUS.everyoneYear}/yr`,
-    note: `For anyone who wants more, or $${PLUS.everyone}/mo. You never need it to keep a record or get signed. Join the waitlist while paid plans are being set up.`,
+    note: `Torch keeps your record up to date. Or $${PLUS.everyone}/mo. It covers your record only: introductions are free and wait while you have Plus. Join the waitlist while paid plans are being set up.`,
     points: [
-      "Everything in Free",
+      `${EMBER_DAILY_LIMIT.plus} Torch jobs a day (Free has ${EMBER_DAILY_LIMIT.free}), shared with the AI tools you connect`,
       // Free while it's a Plus preview (lib/plans.ts), and the card says so: one word there changes both.
-      `Review packets: your signed work over any period, ready for a performance review or a promotion case${FEATURE_ACCESS.reviewPacket === "plus-preview" ? " (free for everyone during launch)" : ""}`,
-      `Torch: ${EMBER_DAILY_LIMIT.plus} a day (Free has ${EMBER_DAILY_LIMIT.free}). Nothing to buy or top up`,
-      "See verified companies that viewed your profile in the last 90 days",
+      `A review packet: your verified work over any period, ready for a review or a promotion${FEATURE_ACCESS.reviewPacket === "plus-preview" ? " (free for everyone during launch)" : ""}`,
+      "Every verified company that opened your profile in the last 90 days",
+      "Everything in Free",
       ...PLUS_SOON.map((x) => `${x} (coming soon)`),
     ],
     cta: { label: "See Plus", href: "/plus" },
   },
   {
-    id: "clubs", audience: "builders", name: "Clubs", price: "Free", note: "For every student club and study group",
+    id: "clubs", audience: "builders", name: "Clubs", price: "Free", note: "For every club and build team",
     points: ["Members, events, chat, roles and officer handoff", "Officers verify members' work", "Club projects and a page that shows what the club builds"],
     cta: { label: "Bring your club", href: "/#pilot" },
   },
   {
-    id: "interviews", audience: "companies", name: "Briefs", short: "Briefs", price: "3 free, then $250 a role", note: "Three briefs on us for your first role. After that, $250 covers every candidate for a role.", featured: true,
-    points: ["Send a candidate a link: Torch asks about one real project of theirs", "Read one page on what held up, and what to ask next", "Candidates never pay, and they keep their own card", "Only your company's admins can open its interviews"],
-    cta: { label: "Set up your company", href: "/signup?as=hiring" },
+    id: "talent", audience: "companies", name: "Hire", short: "Hire", price: `${HIRE.line} a hire`, featured: true,
+    note: "Tell us what you need. Meet three people who’ve built something like it.",
+    points: [`Three people at a time, their verified work first${SOON}`, "You learn who they are when they say yes to you", "Meeting people is free, however many you meet", "The fee is agreed in writing before your first introduction"],
+    cta: { label: "Tell us what you need", href: "/signup?as=hiring" },
   },
   {
-    id: "talent", audience: "companies", name: "We find them", short: "Find", price: "$1,000 a role", note: "Say what you're working on. Brazework finds the people whose signed work fits and introduces you; the briefs are included.",
-    points: ["Search members by signed work and field", "Message them in their Requests", "They can see you looked, so your message isn't a surprise", "Chapter sponsorships and challenges are separate"],
-    cta: { label: "Book a pilot", href: "/book?kind=talent" },
+    id: "problems", audience: "companies", name: "Post a practice problem", short: "Problem", price: "First one free",
+    note: "Post one your team has already solved. Builders solve it their way, and your engineer confirms what works.",
+    points: ["One open problem at a time, free", "See how someone works before you ever talk", "Builders keep what they make, and you agree not to use it", "Add a prize and it goes to the winners in full, through a sponsorship"],
+    cta: { label: "Post a problem", href: "/signup?as=hiring" },
   },
   {
     id: "sponsor", audience: "companies", name: "Sponsor a chapter or a challenge", short: "Sponsor", price: "Custom", note: "Per chapter, per semester. All of it goes to the club; a separate service fee covers our work.",
-    points: ["Your name on a chapter's page and its members' signed work", "Challenges with prizes that go to the winners in full", "Meet the members who win, signed by their clubs", "The service fee covers setup, coordination and reporting; it never comes out of club funds or prizes"],
+    points: ["Your name on a chapter's page and its members' verified work", "Challenges with prizes that go to the winners in full", "Meet the members who win, signed by their clubs", "The service fee covers setup, coordination and reporting; it never comes out of club funds or prizes"],
     cta: { label: "Sponsor a chapter", href: "/book?kind=chapter" },
   },
 ];
@@ -93,7 +102,7 @@ export const tiersFor = (a: Audience) => TIERS.filter((t) => t.audience === a);
 export const SALES_KINDS = ["talent", "chapter", "challenge", "plus"] as const;
 export type SalesKind = (typeof SALES_KINDS)[number];
 export const SALES: Record<SalesKind, { label: string; ask: string; org: string | null }> = {
-  talent: { label: "Hire through Brazework", ask: "Three briefs free, then $250 a role; $1,000 when we find the people.", org: "Company" },
+  talent: { label: "Hire through Brazework", ask: `Meet people for free. Pay ${HIRE.line} when you hire one, agreed before your first introduction.`, org: "Company" },
   chapter: { label: "Sponsor a chapter", ask: "Your name on a chapter, with reporting on what its members build.", org: "Company" },
   challenge: { label: "Sponsor a build challenge", ask: "A challenge clubs opt into, and the members who win it.", org: "Company" },
   plus: { label: "Join the Plus waitlist", ask: "We'll email you when Plus opens, at the launch price.", org: null },

@@ -154,7 +154,7 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
     <>
       <header className="fb-top">
         <h1>Find builders</h1>
-        <p>By the work itself. Every result here was signed by someone who saw it, with their role and the date.</p>
+        <p>By the work itself. Every result here shows its evidence and who confirmed it, with their role and the date.</p>
         <p className="fb-as">Searching as {org.name}. Members choose what shows here.</p>
       </header>
       <form action="/talent" className="fb-search">
@@ -258,7 +258,6 @@ async function Talent({ searchParams }: { searchParams: PageProps<"/talent">["se
       </div>
       {!list.length && (
         <EmptyState
-          icon={<Search className="size-5" />}
           title={all.length ? "No one matches that yet" : "No public signed work yet"}
           body={all.length ? "Try fewer words, or clear a filter." : "As people sign work and members show it on their Record, it shows up here."}
           action={all.length ? <Button href="/talent" variant="outline">Clear search</Button> : undefined}

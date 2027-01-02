@@ -63,7 +63,7 @@ export const PUBLIC_EXPLAIN_PROMPT = [
 export function setupPrompt(endpoint: string): string {
   const site = endpoint.replace(/\/api\/mcp\/?$/, "");
   return [
-    `Help me set up Brazework (${site}): a record of what I built, signed by people who saw it.`,
+    `Help me set up Brazework (${site}): where I build real work, get it verified, and get the opportunities it earns.`,
     "",
     "1. Check whether you already have Brazework tools. If you do, go to step 3.",
     `2. If not, tell me exactly how to add a custom connector (a remote MCP server) in the app I'm using right now, as numbered steps, including any setting I have to switch on first. The address is ${endpoint}. It signs me in with OAuth, so there is no key to paste. Wait until I say it's connected.`,

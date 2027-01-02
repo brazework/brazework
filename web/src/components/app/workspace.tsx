@@ -55,7 +55,7 @@ export function PlaceBar({ place, label, crumbs = [], tabs, active, actions, cla
             const on = t.id === active;
             return (
               <Link key={t.id} href={t.href} aria-current={on ? "page" : undefined}
-                className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[max(12px,0.8125rem)] font-medium transition", on ? "bg-surface text-text shadow-[inset_0_1px_0_var(--raised-top),0_0_0_1px_var(--border),0_1px_3px_rgb(15_16_18/0.1)]" : "text-muted hover:text-text")}>
+                className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-3 max-md:h-9 text-[max(12px,0.8125rem)] font-medium transition", on ? "bg-surface text-text shadow-[inset_0_1px_0_var(--raised-top),0_0_0_1px_var(--border),0_1px_3px_rgb(15_16_18/0.1)]" : "text-muted hover:text-text")}>
                 {t.label}
                 {t.count ? <span className="rounded-full bg-text px-1.5 font-mono text-[10px] leading-4 text-surface tabular-nums">{t.count > 99 ? "99+" : t.count}</span> : null}
               </Link>

@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { AUDIENCES, PLUS, PLUS_TIER, SALES, SALES_KINDS, TIERS, tiersFor } from "@/lib/pricing";
 
-test("every audience has two or three tiers and exactly one primary call to action", () => {
+test("every audience has two to four tiers and exactly one primary call to action", () => {
   for (const a of AUDIENCES) {
-    assert.ok([2, 3].includes(tiersFor(a.id).length), a.id);
+    assert.ok([2, 3, 4].includes(tiersFor(a.id).length), a.id);
     assert.equal(tiersFor(a.id).filter((t) => t.featured).length, 1, `${a.id}: one primary`);
   }
   for (const t of TIERS) {
@@ -21,7 +21,7 @@ test("companies come first, the record and clubs are free, Plus is for anyone wh
   for (const t of tiersFor("builders").filter((t) => t.id !== "plus")) assert.match(t.price, /^(\$0|Free)$/, t.id);
   assert.deepEqual(tiersFor("builders").map((t) => t.id), ["free", "plus", "clubs"]);
   assert.equal(PLUS_TIER.cta.href, "/plus");
-  assert.match(PLUS_TIER.note, /For anyone who wants more.*never need it/);
+  assert.match(PLUS_TIER.note, /introductions are free and wait while you have Plus/);
   for (const f of ["lib/money.ts", "app/plus/page.tsx"]) assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /account_type/, `${f}: Plus isn't closed to students`);
   assert.ok(!("student" in PLUS) && !("studentYear" in PLUS), "one price for everyone");
   // Interviews start in the product; hiring and sponsorship start with a call.
@@ -62,25 +62,20 @@ test("Plus leads with the review packet, says plainly it's free during launch, a
   assert.ok(plus.price.includes(`$${PLUS.everyoneYear}`), plus.price);
   assert.ok(PLUS.everyoneYear < PLUS.everyone * 12, "a year costs less than twelve months");
   // Torch: a daily allowance, more with Plus, and nothing to buy on top.
-  assert.ok(plus.points.some((p) => /Torch: \d+ a day \(Free has \d+\)\. Nothing to buy or top up/.test(p)));
+  assert.ok(plus.points.some((p) => /\d+ Torch jobs a day \(Free has \d+\)/.test(p)));
 });
 
 
-test("companies see the offer in figures: three briefs free, then $250 a role, $1,000 when Brazework finds the people; sponsorships never cut club money", async () => {
-  // Settled 2026-12-31 (reversible): company prices show on the site. TALENT and SPONSORSHIP keep the older numbers for sales calls.
-  const { SPONSORSHIP, TALENT } = await import("@/lib/pricing");
-  const briefs = TIERS.find((t) => t.id === "interviews")!;
-  assert.equal(briefs.price, "3 free, then $250 a role");
-  assert.match(briefs.note, /\$250/);
-  assert.ok(tiersFor("companies")[0].featured, "briefs lead");
-  assert.match(AUDIENCES.find((a) => a.id === "companies")!.line, /\$250/);
-  const talent = TIERS.find((t) => t.id === "talent")!;
-  assert.equal(talent.price, "$1,000 a role");
-  assert.ok(talent.points.some((p) => /sponsorships.*separate/i.test(p)));
-  assert.ok(TALENT.plan > 0 && TALENT.starter > 0 && SPONSORSHIP.serviceFee > 0, "the figures are still kept for sales calls");
-  const sponsor = TIERS.find((t) => t.id === "sponsor")!;
-  assert.match(sponsor.points.join(" "), /never comes out of club funds or prizes/);
-  assert.match(sponsor.points.join(" "), /go to the winners in full/);
-  assert.match(TIERS.find((t) => t.id === "free")!.points.join(" "), /Torch: 15 a day/);
-  assert.match(PLUS_TIER.points.join(" "), /Torch: 50 a day \(Free has 15\)/);
+test("meeting people is free, a company pays when it hires, and no plan sells a builder being found", async () => {
+  const { HIRE } = await import("@/lib/pricing");
+  const companies = tiersFor("companies");
+  assert.deepEqual(companies.map((t) => t.id), ["talent", "problems", "sponsor"]);
+  assert.ok(companies[0].featured && companies[0].price.includes(HIRE.line), "hiring leads, with its fee");
+  assert.equal(HIRE.line, "$3,000 to $5,000");
+  assert.match(companies[0].points.join(" "), /Meeting people is free/);
+  assert.match(companies[0].points.join(" "), /agreed in writing before your first introduction/);
+  assert.equal(AUDIENCES.find((a) => a.id === "companies")!.line, "Meeting people is free. You pay when you hire.");
+  // Employment agency law and the promise: a builder is never charged to be found, matched or introduced.
+  assert.match(tiersFor("builders")[0].points.join(" "), /Found, matched and introduced to companies, always free/);
+  assert.doesNotMatch(PLUS_TIER.points.filter((p) => p !== "Everything in Free").join(" "), /match|introduc|be found|opening/i);
 });

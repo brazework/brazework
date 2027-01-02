@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  BANNED, QUESTIONS_SYSTEM, READING_SYSTEM, buildReport, fence, questionsPrompt, readingPrompt, cleanLogin, countAuthorship, floorResult, followUps, mergeQuestions, parseRepo, parseTorchQuestions, parseTorchReading,
-  readmeLine, repeatsReadme, ruleFlags, rulesQuestions, rulesReading, rulesReasons, rulesResult, sourceFiles, thinnest, yourShareLine,
+  BANNED, QUESTIONS_SYSTEM, READING_SYSTEM, buildReport, fence, questionsPrompt, readingPrompt, cleanLogin, countAuthorship, floorResult, mergeQuestions, parseRepo, parseTorchQuestions, parseTorchReading,
+  readmeLine, repeatsReadme, ruleFlags, rulesQuestions, rulesReading, rulesReasons, rulesResult, sourceFiles, yourShareLine,
   type GhCommit, type RepoReading,
 } from "@/lib/work-check-torch";
 
@@ -142,18 +142,6 @@ test("three plain reasons, honest that the account is typed and that nobody comp
   assert.match(rulesReasons(a, ["Short one.", ...GOOD.slice(1)])[2], /one briefly/);
 });
 
-test("the interview follow-up aims at the thinnest answer", () => {
-  const a = countAuthorship(COMMITS, "ava-demo", NOW);
-  const qs = rulesQuestions(REPO, "ava-demo");
-  const answers = [GOOD[0], "It was buggy before.", GOOD[2]];
-  assert.equal(thinnest(answers), 1);
-  assert.equal(thinnest(GOOD, [true, true, false]), 2, "an answer that didn't match the code comes first");
-  const f = followUps(a, qs, answers);
-  assert.match(f[0], /commit a100000/);
-  assert.match(f[0], /shortest answer/);
-  assert.match(followUps({ ...a, theirs: 3 }, qs, GOOD)[1], /other 75% of the commits/);
-});
-
 test("Torch's questions count only when they name a real file or commit; the rules top them up to three", () => {
   const raw = `Here you go: {"questions": [
     {"q": "Why does loop.c hold the current in two steps?", "where": "src/control/loop.c"},
@@ -183,7 +171,6 @@ test("Torch's reading can't call the work better than the facts allow, and keeps
   assert.equal(r.reader, "torch");
   assert.equal(r.result, "green");
   assert.deepEqual(r.notes.map((n) => n.matches), [true, true, false]);
-  assert.equal(r.followUps[0], "Ask them to sketch the CAN queue they'd add to bus.c.");
 
   const notTheirs = countAuthorship(COMMITS, "nobody", NOW);
   const up = parseTorchReading(said, notTheirs, qs, GOOD, REPO.readme);
@@ -245,12 +232,11 @@ test("the report is in the keys the company's page reads, and says when the rule
   assert.equal(reading.result, "green");
   assert.equal(reading.reasons.length, 3);
   const rep = buildReport(REPO, reading);
-  assert.deepEqual(Object.keys(rep).sort(), ["follow_ups", "notes", "project", "reader"]);
+  assert.deepEqual(Object.keys(rep).sort(), ["notes", "project", "reader"]);
   assert.deepEqual(rep.project, { name: "rover-firmware", summary: "Drive firmware for a six-wheel rover." });
   assert.equal(rep.notes.length, 3, "one note per question, in order");
   assert.ok(rep.notes.every((n) => n.matches === null), "nobody compared them with the code, so no finding either way");
   assert.equal(rep.reader, "rules");
-  assert.ok(rep.follow_ups.length >= 1);
   assert.ok(JSON.stringify({ rep, GOOD, qs }).length < 20000, "fits work_checks.report");
   // The authorship kept by start_work_check has the keys the company's page reads.
   for (const k of ["theirs", "total", "from", "to", "proven"]) assert.ok(k in a, k);

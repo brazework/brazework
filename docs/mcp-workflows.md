@@ -14,7 +14,7 @@ What it looks like:
   as evidence: "Merged: live arrival times". On your phone, you open **Drafts**, fix the title, and tap
   *Send to club*. The club's officers verify it.
 - You finish a FEA run in ANSYS. You type `/shipped` in Claude. It reads the run, finds the version, and
-  shows you "Gearbox v4: max von Mises 182 MPa at 450 N, safety factor 1.9" with the report linked. You say
+  shows you "Drone arm v4: max von Mises 182 MPa at 450 N, safety factor 1.9" with the report linked. You say
   yes.
 - Your W&B run beats the baseline. `/result` turns it into "Crop disease classifier: 94.1% on the field-trial
   photos, +3.1 over the baseline" with the run linked.
@@ -73,6 +73,8 @@ takes an optional `field` (it defaults to the field on your profile) and reads y
 
 | Command | What it does |
 |---|---|
+| `pick_up` | Opens your build where you left it: the next step, what's still broken, what you decided. Then you start on it together. |
+| `wrap_up` | Ends a session: what you did, what broke, what you decided and the next step, saved with `save_progress` as a private draft on your build. |
 | `start` | Your first minute: it reads your field, looks at the last 30 days in the tools you've connected, picks the strongest finished work that has proof, and turns it into your first milestone. It ends with the link. |
 | `shipped` | Finished work (a merged PR, a new version, a passed test) becomes a milestone with 1 to 8 evidence links, for your club to verify or for someone to sign. |
 | `result` | A number (a run, a test, a measurement, a sales total) becomes a result post with the specifics. |
@@ -106,6 +108,8 @@ and `brazework://playbooks/<field>`, for example `brazework://playbooks/data-ai`
 | Tool | Needs | What it does |
 |---|---|---|
 | `me`, `my_clubs`, `my_projects`, `notifications`, `search`, `upcoming_events`, `my_review_requests` | read | Read your Brazework. `my_projects` now lists `open_milestones`: the ones still waiting for a club or a signature, with their ids. |
+| `my_build` | read | Your build as you left it: the next step, the plan, what's still broken, what you decided, its log and what landed on GitHub. With no `project_id`, the one you worked on last. |
+| `save_progress` | draft | Saves a working session as a private draft on your build, marked AI-assisted. Always a draft, whatever the token may do: you add it to your log, or keep it private, from Brazework. |
 | `draft_post`, `draft_milestone` | draft | Leave a post or a milestone in your **Drafts**. Same fields as the live tools, plus `source` (shown on the draft) and `source_key` (send the same key again and you get the first draft back, so re-runs never duplicate). |
 | `post_update`, `log_milestone` | post | Post, or log a milestone, straight away after asking you. `log_milestone` no longer needs a club: with no club, the milestone waits for a signature. |
 | `request_signature` | post | Email someone who saw the work a one-time link to sign a milestone. |
@@ -323,7 +327,7 @@ Who signs: the rocketry club's officers, the launch's range safety officer, or a
 
 Moments worth recording:
 
-- **A new design version passes simulation** → build update: “Gearbox v4: max von Mises 182 MPa at 450 N, safety factor 1.9”. Proof: the version link and the FEA report.
+- **A new design version passes simulation** → build update: “Drone arm v4: max von Mises 182 MPa at 450 N, safety factor 1.9”. Proof: the version link and the FEA report.
 - **The physical part survives its test** → milestone: “Ran two hours under load without slipping”. Proof: the test video and the logged data.
 
 Who signs: the team's officers, the machine-shop supervisor or the course instructor. Try `/shipped` with the field Mechanical.

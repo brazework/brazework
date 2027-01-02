@@ -121,7 +121,7 @@ export function ProjectCard({ project, own, interests, copilot = false, clubs, v
           <h3 className="text-[1.5rem] leading-tight font-medium tracking-[-0.025em] text-balance"><Link href={`/projects/${project.id}`} className="underline-offset-4 hover:underline">{project.title}</Link></h3>
           <p suppressHydrationWarning className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[max(13px,0.875rem)] text-muted">
             {verified > 0 && <span className="font-medium text-ok">{verified} signed</span>}
-            <span>{meta(project)}</span>
+            <span suppressHydrationWarning>{meta(project)}</span>
             {project.private && <span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Private</span>}
             {project.club && <span>with <Link href={`/c/${project.club.id}`} className="font-medium text-text-2 hover:underline">{project.club.name}</Link></span>}
           </p>

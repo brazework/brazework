@@ -1,5 +1,6 @@
 import type { BrainFact } from "@/lib/record-brain";
-import type { Goal } from "@/lib/goals";
+import type { Goal, GoalKind } from "@/lib/goals";
+import { closeness, KINDS, kindsIn, kindsOfTitle, type WorkKind } from "@/lib/work-kinds";
 
 // Openings from companies' own public job boards, next to what a member can show, and the few they line up to go for
 // together. Everything here is read, never judged: what a posting names, what a signed result or a logged project
@@ -20,6 +21,8 @@ export const BOARDS: { id: string; name: string; fields: string }[] = [
   { id: "agilityrobotics", name: "Agility Robotics", fields: "robotics mechanical controls" },
   { id: "nuro", name: "Nuro", fields: "robotics autonomous vehicles software" },
   { id: "waymo", name: "Waymo", fields: "robotics autonomous vehicles software machine learning" },
+  { id: "figureai", name: "Figure", fields: "robotics mechanical controls electronics" },
+  { id: "flyzipline", name: "Zipline", fields: "aerospace robotics drones embedded mechanical" },
   { id: "formlabs", name: "Formlabs", fields: "additive manufacturing mechanical materials" },
   { id: "markforged", name: "Markforged", fields: "additive manufacturing mechanical materials" },
   { id: "neuralink", name: "Neuralink", fields: "biomedical medical devices neuroscience electronics" },
@@ -52,45 +55,62 @@ export const AREAS = [
 export type Area = (typeof AREAS)[number]["id"];
 
 // What postings ask for by name, and how they and people write it. Whole words only.
-const SKILLS: { name: string; area: Area; is: RegExp }[] = [
-  { name: "CAD", area: "design", is: /\b(CAD|solid ?works|siemens nx|\bNX\b|catia|creo|onshape|fusion 360|inventor|autocad)\b/i },
-  { name: "Stress analysis (FEA)", area: "design", is: /\b(FEA|finite element|ansys|nastran|abaqus|stress analysis|structural analysis)\b/i },
-  { name: "Fluids and heat (CFD)", area: "design", is: /\b(CFD|computational fluid|openfoam|star-ccm|thermal analysis|heat transfer|fluid (dynamics|systems))\b/i },
-  { name: "Tolerancing (GD&T)", area: "design", is: /\bGD ?& ?T\b|\btoleranc(e|ing)\b/i },
-  { name: "Machining", area: "make", is: /\b(CNC|machining|machinist|lathe|milling|mill)\b/i },
-  { name: "3D printing", area: "make", is: /\b(3d[- ]print\w*|additive manufactur\w*|printed (part|bracket|hand)|FDM|SLA)\b/i },
-  { name: "Welding", area: "make", is: /\b(weld\w*|braz(e|ed|ing))\b/i },
-  { name: "Composites", area: "make", is: /\b(composites?|carbon fib(er|re)|layup)\b/i },
+const SKILLS: { name: string; area: Area; /** The kind of work it belongs to; none when every kind uses it. */ kind?: WorkKind; is: RegExp }[] = [
+  { name: "CAD", area: "design", kind: "mechanical", is: /\b(CAD|solid ?works|siemens nx|\bNX\b|catia|creo|onshape|fusion 360|inventor|autocad)\b/i },
+  { name: "Stress analysis (FEA)", area: "design", kind: "mechanical", is: /\b(FEA|finite element|ansys|nastran|abaqus|stress analysis|structural analysis)\b/i },
+  { name: "Fluids and heat (CFD)", area: "design", kind: "mechanical", is: /\b(CFD|computational fluid|openfoam|star-ccm|thermal analysis|heat transfer|fluid (dynamics|systems))\b/i },
+  { name: "Tolerancing (GD&T)", area: "design", kind: "mechanical", is: /\bGD ?& ?T\b|\btolerancing\b|\btolerance (stack|analys)\w*|\btight tolerances?\b/i },
+  { name: "Machining", area: "make", kind: "make", is: /\b(CNC|machining|machinist|lathe|milling|mill)\b/i },
+  { name: "3D printing", area: "make", kind: "make", is: /\b(3d[- ]print\w*|additive manufactur\w*|printed (part|bracket|hand)|FDM|SLA)\b/i },
+  { name: "Welding", area: "make", kind: "make", is: /\b(weld\w*|braz(e|ed|ing))\b/i },
+  { name: "Composites", area: "make", kind: "make", is: /\b(composites?|carbon fib(er|re)|layup)\b/i },
   { name: "Assembly", area: "make", is: /\b(assembl(y|ies|ing)|integration and test|hands-on build)\b/i },
-  { name: "Propulsion testing", area: "test", is: /\b(static fire|hot[- ]?fire|engine test\w*|propulsion test\w*|test stand|cryogenic\w*)\b/i },
+  { name: "Propulsion testing", area: "test", kind: "aero", is: /\b(static fire|hot[- ]?fire|engine test\w*|propulsion test\w*|test stand|cryogenic\w*)\b/i },
   { name: "Vibration and load testing", area: "test", is: /\b(vibration|shock test\w*|load test\w*|environmental test\w*|structural test\w*|tensile)\b/i },
   { name: "Data acquisition", area: "test", is: /\b(data acquisition|DAQ|labview|instrumentation|load cells?|thermocouples?|strain gauges?)\b/i },
   { name: "Test planning", area: "test", is: /\b(test (plan|procedure|campaign|engineer|engineering)\w*|root cause|failure analysis)\b/i },
-  { name: "Circuit boards", area: "electronics", is: /\b(PCBs?|altium|kicad|circuit (board|design)\w*|schematics?)\b/i },
-  { name: "Firmware", area: "electronics", is: /\b(firmware|embedded|STM32|ESP32|arduino|microcontrollers?|RTOS)\b/i },
-  { name: "FPGA", area: "electronics", is: /\b(FPGAs?|verilog|VHDL|systemverilog)\b/i },
+  { name: "Circuit boards", area: "electronics", kind: "electrical", is: /\b(PCBs?|altium|kicad|circuit (board|design)\w*|schematics?)\b/i },
+  { name: "Firmware", area: "electronics", kind: "embedded", is: /\b(firmware|embedded|STM32|ESP32|arduino|microcontrollers?|RTOS)\b/i },
+  { name: "FPGA", area: "electronics", kind: "embedded", is: /\b(FPGAs?|verilog|VHDL|systemverilog)\b/i },
   { name: "Lab instruments", area: "electronics", is: /\b(oscilloscopes?|multimeters?|logic analy[sz]ers?|spectrum analy[sz]ers?|solder\w*)\b/i },
-  { name: "Radio (RF)", area: "electronics", is: /\b(RF|antennas?|LoRa|radio frequency)\b/ },
+  { name: "Radio (RF)", area: "electronics", kind: "electrical", is: /\b(RF|antennas?|LoRa|radio frequency)\b/ },
   { name: "Python", area: "software", is: /\bpython\b/i },
   { name: "C++", area: "software", is: /\bC\+\+|\bC\/C\+\+|\bembedded C\b/i },
   { name: "MATLAB", area: "software", is: /\b(matlab|simulink)\b/i },
-  { name: "Controls", area: "software", is: /\b(control systems?|controls engineer\w*|control theory|PID|GNC|guidance, navigation|motion planning|kinematics)\b/i },
-  { name: "Robotics software (ROS)", area: "software", is: /\b(ROS ?2?|robot operating system)\b/ },
-  { name: "Machine learning", area: "software", is: /\b(machine learning|deep learning|pytorch|tensorflow|computer vision|opencv)\b/i },
-  { name: "Cell culture", area: "science", is: /\b(cell culture|tissue culture|mammalian cells?)\b/i },
-  { name: "Molecular biology", area: "science", is: /\b(PCR|cloning|CRISPR|sequencing|molecular biology|gel electrophoresis)\b/ },
+  { name: "Controls", area: "software", kind: "robotics", is: /\b(control systems?|controls engineer\w*|control theory|PID|GNC|guidance, navigation|motion planning|kinematics)\b/i },
+  { name: "Robotics software (ROS)", area: "software", kind: "robotics", is: /\b(ROS ?2?|robot operating system)\b/ },
+  { name: "Machine learning", area: "software", kind: "ai", is: /\b(machine learning|deep learning|pytorch|tensorflow|computer vision|opencv)\b/i },
+  // Software work, by what it's built and run with: a result about a database or a deploy is software work too.
+  { name: "Databases", area: "software", kind: "platform", is: /\b(postgres(ql)?|mysql|mongodb|redis|cassandra|dynamodb|databases?|SQL|patroni|replication|failover)\b/i },
+  { name: "Kubernetes and containers", area: "software", kind: "platform", is: /\b(kubernetes|k8s|docker|containers?iz\w*|helm charts?|EKS|GKE|service mesh|istio)\b/i },
+  { name: "Cloud infrastructure", area: "software", kind: "platform", is: /\b(AWS|GCP|google cloud|azure|terraform|pulumi|cloudformation|infrastructure[- ]as[- ]code|cloud infrastructure)\b/i },
+  { name: "Reliability", area: "software", kind: "platform", is: /\b(site reliability|SRE|uptime|on-?call|incident response|observability|prometheus|grafana|datadog|opentelemetry|SLOs?|high availability|failover)\b/i },
+  { name: "Build and deploy", area: "software", kind: "platform", is: /\b(CI\/CD|continuous (integration|delivery|deployment)|deploy(s|ments?)? (pipelines?|from|time)|our deploys|build times?|github actions|jenkins|argo ?cd)\b/i },
+  { name: "Backend services", area: "software", kind: "platform", is: /\b(back-?end|microservices?|distributed systems?|gRPC|REST APIs?|kafka|message queues?|API latency|golang)\b/i },
+  { name: "Web apps", area: "software", kind: "software", is: /\b(react|next\.?js|typescript|javascript|front-?end|web ?apps?|websites?)\b/i },
+  { name: "Mobile apps", area: "software", kind: "software", is: /\b(iOS|swiftui|android|kotlin|react native|mobile apps?)\b/i },
+  { name: "Security", area: "software", kind: "security", is: /\b(penetration test\w*|vulnerabilit\w*|threat model\w*|cryptograph\w*|appsec|reverse engineer\w*)\b/i },
+  { name: "Language models", area: "software", kind: "ai", is: /\b(LLMs?|large language models?|retrieval[- ]augmented|RAG|fine-?tun\w+|prompt engineering|AI agents?)\b/i },
+  { name: "Data pipelines", area: "software", kind: "data", is: /\b(data pipelines?|ETL|airflow|apache spark|pyspark|dbt|data warehouse\w*|snowflake|bigquery)\b/i },
+  { name: "Cell culture", area: "science", kind: "bio", is: /\b(cell culture|tissue culture|mammalian cells?)\b/i },
+  { name: "Molecular biology", area: "science", kind: "bio", is: /\b(PCR|cloning|CRISPR|sequencing|molecular biology|gel electrophoresis)\b/ },
   { name: "Microscopy", area: "science", is: /\b(microscopy|microscopes?|SEM)\b/ },
-  { name: "Chemistry", area: "science", is: /\b(HPLC|mass spec\w*|spectroscopy|organic synthesis|analytical chemistry|electrochem\w*)\b/i },
-  { name: "Materials", area: "science", is: /\b(materials science|metallurg\w*|material characterization|battery materials|polymers?)\b/i },
+  { name: "Chemistry", area: "science", kind: "chem", is: /\b(HPLC|mass spec\w*|spectroscopy|organic synthesis|analytical chemistry|electrochem\w*)\b/i },
+  { name: "Materials", area: "science", kind: "chem", is: /\b(materials science|metallurg\w*|material characterization|battery materials|polymers?)\b/i },
 ];
 const AREA_OF = new Map(SKILLS.map((s) => [s.name, s.area]));
 export const areaOf = (skill: string): Area | undefined => AREA_OF.get(skill);
+const KIND_OF = new Map(SKILLS.flatMap((s) => (s.kind ? [[s.name, s.kind] as const] : [])));
+/** The kinds of work a list of skills belongs to. */
+export const kindsOfSkills = (skills: string[]): WorkKind[] => [...new Set(skills.flatMap((s) => KIND_OF.get(s) ?? []))];
+/** The kinds of work some plain words are about: what they call it, and what it was made with. */
+export const kindsOf = (text: string): WorkKind[] => [...new Set([...kindsOfSkills(skillsIn(text)), ...kindsIn(text)])];
 export const skillsIn = (text: string): string[] => SKILLS.filter((s) => s.is.test(text)).map((s) => s.name);
 
 /** One line of a board's list. */
 export type Post = { id: string; board: string; title: string; place: string; url: string; updated: string };
 /** A posting read in full: what it names, and the things that rule people out. */
-export type Outside = Post & { ref: string; company: string; asks: string[]; usOnly: boolean; closes: string | null; pay: string; /** Set on ones from lib/ways.ts: research, competitions, funding, open source, mentors. */ way?: string; note?: string; sides?: Area[] };
+export type Outside = Post & { ref: string; company: string; asks: string[]; usOnly: boolean; closes: string | null; pay: string; /** Set on ones from lib/ways.ts: research, competitions, funding, open source, mentors. */ way?: string; note?: string; sides?: Area[]; /** Who a way is for; none when it is open to any kind of work. */ kinds?: WorkKind[]; /** A prize or a grant big enough to lead with. */ big?: boolean };
 export type Kept = Outside & { state: "lined" | "applied" };
 /** What a member can show: each skill, and the signed result or the logged project that names it. */
 export type Have = { signed: Record<string, { id: string; title: string; by: string }>; logged: Record<string, string> };
@@ -106,7 +126,7 @@ const INTERN = /\b(intern|interns|internship|co-?op)\b/i, SENIOR = /\b(senior|sr
 
 /** The words of a posting's page, without its markup. */
 export function plainText(html: string): string {
-  const un = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&rsquo;|&lsquo;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  const un = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&rsquo;|&lsquo;/g, "'").replace(/&nbsp;/g, " ").replace(/&[mn]dash;/g, "-").replace(/&amp;/g, "&");
   return un(un(html)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
@@ -142,21 +162,45 @@ export function trendingFor(posts: Post[], goal: Pick<Goal, "kind" | "target"> |
 
 export function choose(posts: Post[], goal: Pick<Goal, "kind" | "target"> | null, me: { type: "student" | "professional" | null | undefined; field: string; have: Have }, n = 14): Post[] {
   const early = goal ? goal.kind === "internship" : me.type !== "professional";
-  const aim = words(goal?.target || me.field), skills = new Set([...Object.keys(me.have.signed), ...Object.keys(me.have.logged)]);
+  const aim = words(goal?.target || me.field).filter((w) => w !== "engineer"), skills = new Set([...Object.keys(me.have.signed), ...Object.keys(me.have.logged)]);
+  const mine = whoYouAre(goal, me.field, me.have);
   const near = (p: Post) => {
+    const asked = kindsOfTitle(p.title), close = closeness(asked, mine);
+    if (mine.length && asked.length && !close) return 0;
     const title = words(p.title), does = words(BOARDS.find((b) => b.id === p.board)?.fields ?? "");
-    return aim.filter((w) => title.some((t) => t.startsWith(w))).length * 4 + aim.filter((w) => does.some((t) => t.startsWith(w))).length * 2 + skillsIn(p.title).filter((s) => skills.has(s)).length * 2;
+    return close * 5 + aim.filter((w) => title.some((t) => t.startsWith(w))).length * 4 + aim.filter((w) => does.some((t) => t.startsWith(w))).length * 2 + skillsIn(p.title).filter((s) => skills.has(s)).length * 2;
   };
-  const right = posts.filter((p) => technical(p.title) && (early ? INTERN.test(p.title) : !INTERN.test(p.title) && (me.type === "professional" || !SENIOR.test(p.title))));
+  const right = posts.filter((p) => technical(p.title) && !/\b(manager|director|head of|vp|vice president|supervisor)\b/i.test(p.title) && // builds, not runs a department
+     (early ? INTERN.test(p.title) : !INTERN.test(p.title) && (me.type === "professional" || !SENIOR.test(p.title))));
   const per = new Map<string, number>(), seen = new Set<string>(), out: Post[] = [];
   for (const { p, s } of right.map((p) => ({ p, s: near(p) })).sort((a, b) => b.s - a.s || b.p.updated.localeCompare(a.p.updated))) {
     const same = `${p.board}|${p.title.toLowerCase().replace(/\b(spring|summer|fall|autumn|winter|20\d\d)\b/g, "").replace(/[^a-z]+/g, " ").trim()}`, k = per.get(p.board) ?? 0;
-    if (s === 0 && aim.length && out.length >= 4) break;
+    if (s === 0 && (aim.length || mine.length) && out.length >= 4) break;
     if (k >= 3 || seen.has(same)) continue;
     per.set(p.board, k + 1); seen.add(same); out.push(p);
     if (out.length === n) break;
   }
   return out;
+}
+
+/** The kinds of work someone does: what they're going for and what they've made, or their field when neither says. */
+export function whoYouAre(goal: Pick<Goal, "target"> | null, field: string, have: Have): WorkKind[] {
+  const said = [...kindsOf(goal?.target ?? ""), ...kindsOfSkills([...Object.keys(have.signed), ...Object.keys(have.logged)])];
+  return [...new Set(said.length ? said : kindsOf(field))];
+}
+const FOR_GOAL: Partial<Record<GoalKind, string[]>> = { research: ["research"], grad: ["research"], competition: ["competition"], funding: ["funding"], internship: ["internship", "research"] };
+/** Whether one is worth picking for someone at all. A poor match is left out, never shown lower down: the kind of work has
+ *  to be theirs, or the posting has to name something they've done. Money is for people looking for money. */
+export function fitsYou(o: Outside, mine: WorkKind[], h: Have, goal: GoalKind | null = null): boolean {
+  const meant = !!goal && !!FOR_GOAL[goal]?.includes(o.way ?? "");
+  if (o.way) {
+    if (o.way === "funding" && goal && !meant) return false;
+    if (!o.kinds?.length) return meant;
+    return mine.length ? closeness(o.kinds, mine) === 2 : meant;
+  }
+  const asked = kindsOfTitle(o.title);
+  if (asked.length && mine.length) return closeness(asked, mine) > 0;
+  return canShow(o, h).length + hasLogged(o, h).length > 0;
 }
 
 /** The sides of the work something signed shows. */
@@ -177,17 +221,18 @@ export function rounded(h: Have, lineup: Outside[]): Rounded[] {
   });
 }
 
-const list2 = (xs: string[]) => { const l = xs.slice(0, 2).map((x) => (/^[A-Z][a-z]+( [a-z(]|$)/.test(x) && !["Python"].includes(x) ? x[0].toLowerCase() + x.slice(1) : x)); return l.join(" and "); };
+const list2 = (xs: string[]) => { const l = xs.slice(0, 2).map((x) => (/^[A-Z][a-z]+( [a-z(]|$)/.test(x) && !/^(Python|Kubernetes)/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)); return l.join(" and "); };
 /** The one to go for next, and why. It adds the most sides your lineup doesn't cover yet, and you can already answer some of
  *  it. `first`: the kind that fits the goal (a research goal starts with research, not a job). */
-export function suggest(open: Outside[], lineup: Outside[], h: Have, first?: (o: Outside) => boolean): { opening: Outside; why: string } | null {
+export function suggest(open: Outside[], lineup: Outside[], h: Have, first?: (o: Outside) => boolean, mine: WorkKind[] = []): { opening: Outside; why: string } | null {
   const left = open.filter((o) => (o.asks.length || o.sides?.length) && !lineup.some((l) => l.ref === o.ref));
   if (!left.length) return null;
   const covered = new Set(lineup.flatMap((o) => o.asks)), signed = whatShows(h);
   const of = (o: Outside) => new Set<Area | undefined>([...(o.sides ?? []), ...o.asks.map(areaOf)]);
   const sides = new Set(lineup.flatMap((o) => [...of(o)]));
   const worth = (o: Outside) => Math.min(canShow(o, h).length, 2) * 3 + Math.min(hasLogged(o, h).length, 2) + [...of(o)].filter((x) => !sides.has(x)).length * (lineup.length ? 2 : 0)
-    + (lineup.some((l) => l.board === o.board && l.way === o.way) ? 0 : 1) + (o.sides?.some((x) => signed.has(x)) ? 2 : 0) + (first?.(o) && !lineup.some(first) ? 20 : 0);
+    + (lineup.some((l) => l.board === o.board && l.way === o.way) ? 0 : 1) + (o.sides?.some((x) => signed.has(x)) ? 2 : 0) + (first?.(o) && !lineup.some(first) ? 20 : 0) + (o.big && !lineup.some((l) => l.big) ? 1 : 0)
+    + closeness(o.kinds ?? kindsOfTitle(o.title), mine) * 3;
   const opening = left.reduce((best, o) => (worth(o) > worth(best) ? o : best), left[0]);
   const name = (a: Area) => AREAS.find((x) => x.id === a)!.label.toLowerCase();
   if (opening.way) {
@@ -201,18 +246,22 @@ export function suggest(open: Outside[], lineup: Outside[], h: Have, first?: (o:
 }
 
 /** Three at a time, best first and not three of a kind: each picked as if the ones before it were already lined up. */
-export function picks(all: Outside[], lineup: Outside[], h: Have, first?: (o: Outside) => boolean, n = 9): Outside[] {
-  const out: Outside[] = [];
-  for (let next = suggest(all, lineup, h, first); next && out.length < n; next = suggest(all, [...lineup, ...out], h, first)) out.push(next.opening);
+export function picks(all: Outside[], lineup: Outside[], h: Have, first?: (o: Outside) => boolean, n = 9, you: { mine: WorkKind[]; goal?: GoalKind | null } = { mine: whoYouAre(null, "", h) }): Outside[] {
+  const out: Outside[] = [], fit = all.filter((o) => fitsYou(o, you.mine, h, you.goal));
+  for (let next = suggest(fit, lineup, h, first, you.mine); next && out.length < n; next = suggest(fit, [...lineup, ...out], h, first, you.mine)) out.push(next.opening);
   return out;
 }
 /** Why this one, from one thing they did: signed work first, then work they logged, then what it would add. */
-export function whyThis(o: Pick<Outside, "asks" | "sides">, h: Have): { text: string; signed: { id: string; title: string; by: string } | null; logged: string | null } {
+export function whyThis(o: Pick<Outside, "asks" | "sides"> & Partial<Pick<Outside, "title" | "way" | "kinds">>, h: Have, mine: WorkKind[] = []): { text: string; signed: { id: string; title: string; by: string } | null; logged: string | null } {
   const name = (a: Area | undefined) => AREAS.find((x) => x.id === a)?.label.toLowerCase() ?? "";
-  const does = (from: Record<string, unknown>) => o.asks.find((a) => from[a]) ?? Object.keys(from).find((s) => o.sides?.includes(areaOf(s)!));
-  const s = does(h.signed), l = does(h.logged), say = (x: string) => (o.asks.includes(x) ? `It asks for ${list2([x])}` : `It's ${name(areaOf(x))} work`);
+  const kinds = o.kinds ?? kindsOfTitle(o.title ?? ""), label = (k: WorkKind) => KINDS[k].label, kindOf = (s: string) => kindsOfSkills([s])[0];
+  // By name first, then by the kind of work. An opening that says which kind it's for never matches on "software" alone.
+  const does = (from: Record<string, unknown>) => o.asks.find((a) => from[a]) ?? Object.keys(from).find((s) => (kinds.length ? kinds.includes(kindOf(s)) : o.sides?.includes(areaOf(s)!)));
+  const s = does(h.signed), l = does(h.logged), say = (x: string) => (o.asks.includes(x) ? `It asks for ${list2([x])}` : `It's ${kinds.length ? label(kindOf(x)) : name(areaOf(x))} work`);
   if (s) return { text: `${say(s)}, and your signed result shows it.`, signed: h.signed[s], logged: null };
-  if (l) return { text: `${say(l)}, which you've done. A signature would prove it.`, signed: null, logged: h.logged[l] };
+  if (l) return { text: `${say(l)}, which you've done. Get it verified and it counts here.`, signed: null, logged: h.logged[l] };
+  const aimed = kinds.find((k) => mine.includes(k));
+  if (aimed) return { text: `It's ${label(aimed)} work, which is where you're headed.`, signed: null, logged: null };
   const adds = o.sides?.[0] ?? areaOf(o.asks[0]);
   return { text: adds ? `It would add ${name(adds)} work, which nothing on your record shows yet.` : "Open to anyone with a project to push further.", signed: null, logged: null };
 }

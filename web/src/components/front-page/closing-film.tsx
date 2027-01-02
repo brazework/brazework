@@ -5,7 +5,7 @@ import { cleanBuild, signupHref } from "@/lib/front-door";
 import type { Shot } from "@/lib/film";
 
 // The homepage's last shot (2026-12-29), the first one's other half. Its three lines are the
-// whole story again: the pieces (Do the work), joined at white heat (Get it signed), and the finished machine,
+// whole story again: the pieces (Do the work), joined at white heat (Get it verified), and the finished machine,
 // cool and whole (Send it). It throws sparks as the visitor types what they built. What's typed goes to sign-up (?build=), and the form works without JavaScript.
 const SHOTS: Shot[] = [
   { at: 0, draw: 0.7, solid: 1, explode: 0.85, heat: 0.55, sparks: 0.2, turn: -1.1, tilt: 1.16, zoom: 1.2, x: 0.21, y: 0.01 },
@@ -16,7 +16,7 @@ const SHOTS: Shot[] = [
   { at: 1, explode: 0, heat: 0.03, draw: 0, sparks: 0, turn: 0.25, tilt: 1.24, zoom: 1.02 },
 ];
 const PHONE: Shot[] = [{ at: 0, x: 0, y: 0.2, zoom: 0.76 }, { at: 1, x: 0, y: 0.2, zoom: 0.76 }];
-const LINES = [["Do the work.", "0 0.12"], ["Get it signed.", "0.16 0.32"], ["Send it.", "0.36 0.5"]] as const;
+const LINES = [["Do the work.", "0 0.12"], ["Get it verified.", "0.16 0.32"], ["Send it.", "0.36 0.5"]] as const;
 /** This much typed and the machine stands finished. */
 const ENOUGH = 20;
 
@@ -46,7 +46,7 @@ function Closing() {
               <input id="start-build" name="build" value={typed} maxLength={300} autoComplete="off" enterKeyHint="go" placeholder="What did you build?"
                 onChange={(e) => { setTyped(e.target.value); feed(Math.min(1, e.target.value.trim().length / ENOUGH)); }}
                 className="min-w-0 flex-1 bg-transparent px-5 text-[16px] outline-none placeholder:text-[var(--bw-faint)]" />
-              <button type="submit" className="bw-btn shrink-0">Get it signed</button>
+              <button type="submit" className="bw-btn shrink-0">Get it verified</button>
             </div>
             <p className="ff-note" aria-live="polite">{line.length >= ENOUGH ? "That’s your first piece. Next, someone who saw it signs." : "Free to start. No account needed to sign."}</p>
           </form>

@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Event" };
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
     <div className="mx-auto max-w-3xl lg:max-w-6xl">
-      <Link href="/events" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> Events</Link>
+      <Link href="/events" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text max-md:-mt-2.5 max-md:mb-2.5 max-md:py-2.5"><ArrowLeft className="size-4" /> Events</Link>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <EventView params={params} />
       </Suspense>
@@ -68,7 +68,7 @@ async function EventView({ params }: { params: PageProps<"/events/[id]">["params
   const badge = whenBadge(e, requestTime());
   const inPerson = e.format !== "Online" && e.location.trim().length > 2;
   const q = encodeURIComponent(e.location.trim());
-  const prep = `Prep me for the event "${e.title}" (${e.type}, ${e.topic}) on Brazework: what to bring, three people or kinds of people to meet there, and two good questions to ask. Keep it short.`;
+  const prep = `Prep me for the event "${e.title}" (${e.type}, ${e.topic}) on Brazework: what to bring, three people or kinds of people to meet there, and which of my projects to show. Keep it short.`;
   const moreList = (more.data ?? []) as Mini[];
   const similarList = ((similar.data ?? []) as Mini[]).filter((x) => !moreList.some((m) => m.id === x.id));
 

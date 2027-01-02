@@ -31,7 +31,7 @@ const NAV = PLACES.map((p) => ({ ...p, icon: PLACE_ICON[p.id] }));
 
 // Five places have a row (2026-12-31): Home, Explore, Torch, Portfolio, Openings. The pages inside Portfolio open beneath
 // it while you're in it, and what's off the path sits small at the end (lib/places.ts sideList).
-const GROUP_NAME: Record<string, string> = { record: "Portfolio", opportunities: "Openings" };
+const GROUP_NAME: Record<string, string> = { record: "Portfolio", opportunities: "Opportunities" };
 
 // One row, one tile, one group card for every part of the sidebar, so the icons line up and match.
 // Collapsed, a row is a square around the same icon in the same spot, so nothing jumps while the width slides.

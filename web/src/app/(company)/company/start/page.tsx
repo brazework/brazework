@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/app/page-ui";
 import { PERSONAL_DOMAINS } from "@/lib/signup-path";
-import { torchCompany } from "../../employers/roles/company";
+import { companyHome, torchCompany } from "../../employers/roles/company";
 import { StartForm } from "./start-form";
 
 export const metadata: Metadata = { title: "Set up your company" };
@@ -17,7 +17,8 @@ async function Start() {
   const { viewer: { user, profile }, company } = await torchCompany();
   if (!user) redirect("/login?next=/company/start");
   if (!profile) redirect("/onboarding");
-  if (company) redirect("/employers/roles");
+  const next = await companyHome();
+  if (company) redirect(next);
   const domain = (user.email ?? "").split("@")[1]?.toLowerCase() ?? "";
-  return <StartForm domain={domain} personal={PERSONAL_DOMAINS.includes(domain)} />;
+  return <StartForm next={next} domain={domain} personal={PERSONAL_DOMAINS.includes(domain)} />;
 }

@@ -1,10 +1,8 @@
 import type { FirstSessionStep } from "@/lib/first-session";
-import { deskOrder, stepOf, type DeskRow } from "./desk";
 import type { Field } from "./rules";
 
 // What Torch puts in front of you when you open Brazework (2026-12-30): one thing to do, and where it sits on
-// the way from "I built something" to "they want to talk". Home (app/(app)/feed) and the company's desk
-// (app/(company)/employers/roles) both open on it. Pure, so the order is tested (tests/torch-lead.test.ts):
+// the way from "I built something" to "they want to talk". Home (app/(app)/feed) opens on it. Pure, so the order is tested (tests/torch-lead.test.ts):
 // a person waiting on you comes first, then what you left half done, then the next part of the way.
 // It says where a piece of work stands. It never says how good it, or anyone, is.
 
@@ -86,19 +84,4 @@ const WORDS: [RegExp, Field][] = [
 ];
 export function fieldFor(words: string, mine: string | null): Field | "" {
   return WORDS.find(([re]) => re.test(words))?.[1] ?? FIELD_OF[mine ?? ""] ?? "";
-}
-
-// ---------- The company's side ----------
-
-export type DeskMove =
-  | { step: "invite" }
-  | { step: "mark" | "read"; id: string; who: string; role: string; about: string; brief: boolean; at: string | null }
-  | { step: "wait"; n: number };
-
-/** The company's one next thing: mark the call they've had, read the brief that's in, or send a link. */
-export function deskMove(rows: DeskRow[], now: number): DeskMove {
-  const top = deskOrder(rows, now)[0], s = top && stepOf(top, now).id;
-  if (top && (s === "mark" || s === "read")) return { step: s, id: top.id, who: top.email, role: top.role_title, about: top.title, brief: top.has_brief, at: top.meets_at };
-  const n = rows.filter((r) => ["sent", "opened", "started", "submitted"].includes(r.status)).length;
-  return n ? { step: "wait", n } : { step: "invite" };
 }

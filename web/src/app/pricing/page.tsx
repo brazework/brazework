@@ -1,36 +1,39 @@
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import { EMBER_CREDIT_COST } from "@/lib/ember-credits";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
-import { PageFilm } from "@/components/film/page-film";
 import { Questions } from "@/components/home/quiet";
 import { BwSite } from "@/components/home/site";
 import type { Metadata } from "next";
 import { PriceList } from "@/components/landing/price-list";
-import { EMBER_DAILY_LIMIT, EMBER_RESET } from "@/lib/pricing";
+import { PricingOpening } from "@/components/front/page-opening";
+import { EMBER_DAILY_LIMIT, EMBER_RESET, HIRE } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "What Brazework costs companies and professionals. Candidates and students use it for free, and signing is free.",
+  description: "Meeting people is free. Companies pay when they hire. Builders never pay to be found.",
 };
 
 // /pricing: the whole price list (lib/pricing.ts): companies, then people (free) and Plus,
 // with the questions people ask about it folded under each other. In the homepage's look since
 // 2026-12-28. The words and numbers are pricing.ts's; change them there.
 const QUESTIONS: [string, string][] = [
-  ["Do students have to pay?", "No. A student's record, every signature, their clubs and being found by companies are free for good, with no ads. When they graduate they move the account to a personal email and keep everything. Plus is there for anyone who wants more, students included."],
+  ["Does paying change who gets found?", "No, and nobody can pay to be introduced. Introductions are free, and they wait while you have Plus: Plus pays for Torch's work on your record, nothing else. Companies pay, and only when they hire."],
+  ["Does my record stay free?", "Yes. Your record, getting it verified, your clubs and being found by companies are free for good, with no ads. Change jobs or emails and keep everything. Plus is there for anyone who wants more."],
   ["How much Torch can I use?", `Free includes ${EMBER_DAILY_LIMIT.free} Torch a day, and Plus ${EMBER_DAILY_LIMIT.plus}. A message counts as ${EMBER_CREDIT_COST.ask}. Bigger jobs count a little more: polishing a post, asking in a group, summarizing a chat or organizing a project count ${EMBER_CREDIT_COST.post}, and a project write-up ${EMBER_CREDIT_COST.writeup}. Torch shows what's left today as you use it, and web and iPhone share it. ${EMBER_RESET} Connecting your own AI costs nothing extra: what it adds to your record (a post, a milestone, a draft) takes one from the same count, so one number covers all of it. Your AI provider's own plan and limits apply.`],
-  ["Why do signatures matter?", "A signature shows who reviewed the work and confirmed the result. Employers can see who signed work a member shares."],
-  ["Where does sponsorship money go?", "All of it. A chapter sponsorship goes to the club in full, for its builds, events and travel, and Brazework takes none of it. Sponsors pay a separate service fee for setup, coordination and reporting, agreed before anything is charged. Challenge prizes go to the winners in full. Sponsors never choose whose work gets signed."],
-  ["How do companies start?", "With a 90-day pilot around one role you're hiring for, set up with the founders. Name your company and we reply within a day, to the email on your Brazework account. Three briefs are free; after that it's $250 for the rest of that role, and $1,000 a role when Brazework finds the people. Sponsorships and challenges are separate. Nothing is charged until we've agreed it in writing."],
+  ["What does verified mean?", "The evidence is attached, and someone who was there confirmed it and signed their name. The page also shows what isn't backed up yet."],
+  ["Where does sponsorship money go?", "All of it. A chapter sponsorship goes to the club in full, for its builds, events and travel, and Brazework takes none of it. Sponsors pay a separate service fee for setup, coordination and reporting, agreed before anything is charged. Challenge prizes go to the winners in full. Sponsors never choose whose work gets verified."],
+  ["How do companies start?", `${introductionsOn() ? "" : `${NOT_YET.companies} `}Tell us what you need in two sentences. Torch suggests three builders whose verified work shows it, and you meet the ones who say yes. Meeting people is free. You pay ${HIRE.line} when you hire one, agreed in writing before your first introduction.`],
 ];
 
 export default function PricingPage() {
   return (
     <BwSite>
       <main>
-        <PageFilm hid="pricing-h" build="bridge" title={<>Free for the people who do the work.</>}
-          lead={<>Companies pay to interview and hire. Your record and signing are always free, and anyone can add Plus.</>} />
-        <div className="bw-paper pt-6 pb-20 md:pb-28"><div className="mx-auto w-full max-w-6xl px-5 sm:px-6"><PriceList /></div></div>
+        <div className="bw-paper pb-20 md:pb-28">
+          <PricingOpening />
+          <div className="mx-auto mt-6 w-full max-w-6xl px-5 sm:px-6"><PriceList /></div>
+        </div>
         <section aria-labelledby="pricing-questions" className="bw-paper bw-paper-2 py-20 md:py-28">
           <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div className="lg:sticky lg:top-28 lg:self-start">
@@ -40,8 +43,8 @@ export default function PricingPage() {
             <Questions items={QUESTIONS} />
           </div>
         </section>
-        <Cta title="Start with one open role." body="Three briefs free, then $250 for the rest of that role. No contract.">
-          <Link href="/signup?as=hiring" className="bw-btn bw-btn-light">Set up your company</Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost-ink">Talk to us</Link>
+        <Cta title="What do you need built?" body="Meeting people is free. You pay when you hire.">
+          <Link href="/signup?as=hiring" className="bw-btn bw-btn-light">Tell us what you need</Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost-ink">Talk to us</Link>
         </Cta>
       </main>
     </BwSite>

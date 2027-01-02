@@ -23,7 +23,7 @@ export function ProjectNext({ step, add, message, shared, found = "" }: { /** A 
     }
     case "first_milestone":
       if (found) return strip(<Flag />, <>You wrote “<b className="font-medium text-text">{found}</b>”. Did someone see it happen?</>, add);
-      return strip(<Flag />, <>{lead("Log your first milestone: a test that passed, a part that works, a result. Someone who saw it signs it.")}</>, add);
+      return strip(<Flag />, <>{lead("Log your first milestone: a test that passed, a part that works, a result. Then get it verified.")}</>, add);
     case "log_milestone":
       return strip(<Flag />, <>{lead("Log your next result here as a milestone, and ask someone who saw it to sign it.")}</>, add);
     case "send_draft":

@@ -5,25 +5,25 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/ui";
-import { cn } from "@/lib/forge";
 
-// The landing page's bar and its chapter rail (redesign 2026-12). Every section stands on one
-// ground (2026-12-29), so the bar keeps the theme's colours all the way down, and a line fills under it as you read. The rail on wide screens marks each chapter of the page; the one you're in is lit.
+// The landing page's bar (redesign 2026-12; the chapter rail at the side went on 2027-01-01). Every section stands on one
+// ground (2026-12-29), so the bar keeps the theme's colours all the way down, and a line fills under it as you read.
 const LINKS = [
-  { href: "#record", label: "How it works" },
-  { href: "#torch", label: "Torch" },
+  { href: "#openings", label: "Opportunities" },
   { href: "/companies", label: "For companies" },
-  { href: "#pilot", label: "For schools" },
+  { href: "#torch", label: "Torch" },
   { href: "/pricing", label: "Pricing" },
 ];
 
 export const CHAPTERS = [
   { id: "top", label: "Start" },
-  { id: "reply", label: "Send it" },
-  { id: "compare", label: "Who saw it" },
+  { id: "openings", label: "Opportunities" },
+  { id: "companies", label: "Hiring" },
+  { id: "compare", label: "Why it counts" },
+  { id: "builders", label: "Builders" },
   { id: "torch", label: "Torch" },
   { id: "kinds", label: "Any work" },
-  { id: "agents", label: "Agents" },
+  { id: "hiring", label: "Companies" },
   { id: "for", label: "Who it's for" },
   { id: "faq", label: "Questions" },
   { id: "finale", label: "Begin" },
@@ -40,12 +40,12 @@ function useReading() {
       const line = innerHeight / 3;
       const now = CHAPTERS.map((c) => document.getElementById(c.id)).filter((el): el is HTMLElement => !!el).filter((el) => el.getBoundingClientRect().top <= line).pop();
       setHere(now?.id ?? "top");
-      // The reading line under the bar and the rail's fill (BRA-80): set on those two elements only.
+      // The reading line under the bar (BRA-80): set on that element only.
       // On the root, a changing custom property restyles the whole page every frame, which was most of
       // the landing page's scroll cost on a phone.
       const max = document.documentElement.scrollHeight - innerHeight;
       const read = (max > 0 ? scrollY / max : 0).toFixed(4);
-      for (const el of document.querySelectorAll<HTMLElement>(".bw-bar-read, .bw-rail-fill")) el.style.setProperty("--read", read);
+      for (const el of document.querySelectorAll<HTMLElement>(".bw-bar-read")) el.style.setProperty("--read", read);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(read); };
     read();
@@ -56,7 +56,7 @@ function useReading() {
   return { scrolled, here };
 }
 
-// `home`: on the landing page the bar's first links jump within it and the chapter rail shows; on the
+// `home`: on the landing page the bar's first links jump within it; on the
 // pages around it they lead back to it, and the page you're on is marked.
 export function HomeNav({ home = true }: { home?: boolean }) {
   const { scrolled, here } = useReading();
@@ -73,7 +73,7 @@ export function HomeNav({ home = true }: { home?: boolean }) {
   return (
     <>
       <header data-home-nav className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:px-4">
-        <nav aria-label="Main" data-float={scrolled || open || undefined} className="bw-bar relative flex w-full max-w-6xl flex-wrap items-center gap-x-2 rounded-[1.1rem] px-3 py-2 sm:px-4">
+        <nav aria-label="Main" data-float={scrolled || open || undefined} className="bw-bar relative flex w-full max-w-[78rem] flex-wrap items-center gap-x-2 rounded-[1.1rem] px-3 py-2 sm:px-4">
           <span aria-hidden="true" className="bw-bar-read" />
           <Link href="/" aria-label="Brazework home" className="rounded-lg px-1 py-1"><Logo /></Link>
           <ul className="ml-2 hidden items-center gap-0.5 min-[840px]:flex lg:ml-5">
@@ -101,26 +101,6 @@ export function HomeNav({ home = true }: { home?: boolean }) {
           )}
         </nav>
       </header>
-      {home && <Rail here={here} />}
     </>
-  );
-}
-
-function Rail({ here }: { here: string }) {
-  const at = Math.max(0, CHAPTERS.findIndex((c) => c.id === here));
-  return (
-    <nav aria-label="Chapters" className="bw-rail fixed top-1/2 left-5 z-40 hidden -translate-y-1/2 2xl:block">
-      <span aria-hidden="true" className="bw-rail-track"><span className="bw-rail-fill" /></span>
-      <ol className="relative flex flex-col gap-5">
-        {CHAPTERS.map((c, i) => (
-          <li key={c.id}>
-            <a href={`#${c.id}`} aria-current={i === at ? "location" : undefined} data-past={i < at || undefined} className={cn("bw-rail-mark group flex items-center gap-3")}>
-              <span aria-hidden="true" className="bw-rail-dot" />
-              <span className="bw-rail-label text-[max(12px,0.8125rem)]">{c.label}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </nav>
   );
 }

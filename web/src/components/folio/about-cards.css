@@ -27,3 +27,6 @@
   .bh-small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.2rem clamp(2rem, 3vw, 3rem); }
   .bh-small > :nth-child(3):last-child { grid-column: span 2; } .bh-small > :nth-child(2):last-child { grid-column: 1 / -1; }
 }
+
+/* On a phone, the quiet links in a card header are big enough to tap. */
+@media (max-width: 47.99rem) { .bh-more, .ac-more { display: inline-flex; align-items: center; min-height: 2.5rem; } }

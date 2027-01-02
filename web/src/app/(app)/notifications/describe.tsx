@@ -4,7 +4,7 @@ import { AtSign, BadgeCheck, Building2, GraduationCap, Heart, MessageSquare, Spa
 
 export type N = {
   id: number; actor_id: string | null; actor_first: string; actor_last: string;
-  kind: "torch_found" | "match_offered" | "intro_times" | "intro_set" | "intro_nudge" | "match_asked" | "match_yes" | "intro_answered" | "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "school_club_waiting" | "school_club_decided" | "sponsor_message" | "plan_signed" | "plan_declined" | "proof_sent" | "proof_answered" | "record_asked";
+  kind: "challenge_shipped" | "torch_found" | "match_offered" | "intro_times" | "intro_set" | "intro_nudge" | "match_asked" | "match_yes" | "intro_answered" | "like" | "comment" | "follow" | "connect_request" | "connect_accepted" | "community_request" | "community_approved" | "milestone_request" | "milestone_verified" | "milestone_declined" | "mention" | "company_view" | "proof_shared" | "school_club_waiting" | "school_club_decided" | "sponsor_message" | "plan_signed" | "plan_declined" | "proof_sent" | "proof_answered" | "record_asked";
   post_id: string | null; community_id: string | null; milestone_id?: string | null; project_id?: string | null; role_id?: string | null; community_name: string; snippet: string; read: boolean; created_at: string;
 };
 
@@ -69,12 +69,13 @@ export function describe(items: N[]) {
     case "match_offered": return { icon: MessageSquare, href: "/employers/matches#intros", text: <>{who} would like to talk about <strong className="font-medium text-text">{n.community_name}</strong></>, cta: "Decide" };
     case "intro_times": return { icon: MessageSquare, href: "/messages", text: <>Times to talk with <strong className="font-medium text-text">{n.community_name}</strong></>, cta: "Pick one" };
     case "intro_set": return { icon: MessageSquare, href: "/messages", text: <>Your talk is set: <strong className="font-medium text-text">{n.community_name}</strong></>, cta: "Get ready" };
+    case "challenge_shipped": return { icon: BadgeCheck, href: `/challenges/${n.community_name}`, text: <><strong className="font-medium text-text">{`${n.actor_first ?? ""} ${n.actor_last ?? ""}`.trim() || "A builder"}</strong> solved your problem and wants you to look</>, quote: n.snippet, cta: "See it work" };
     case "torch_found": return { icon: Sparkles, href: "/copilot", text: <>{n.community_name || "A company"} is looking for work like <b className="font-medium text-text">{n.snippet}</b>. Torch put it with your drafts.</> };
     case "intro_nudge": return { icon: MessageSquare, href: n.snippet === "answer" ? "/opportunities#asked" : "/messages", text: n.snippet === "after" ? <>How did it go with <strong className="font-medium text-text">{n.community_name}</strong>?</> : n.snippet === "times" ? <><strong className="font-medium text-text">{n.community_name}</strong> is waiting for you to pick a time</> : <><strong className="font-medium text-text">{n.community_name}</strong> is still waiting for your answer</>, cta: n.snippet === "after" ? "Say how" : "Answer" };
     case "match_yes": if (!n.actor_first) return { icon: MessageSquare, href: "/messages", text: <><strong className="font-medium text-text">{n.community_name}</strong> said yes to talking with you</>, quote: n.snippet, cta: "Open the chat" };
       return { icon: MessageSquare, href: "/employers/matches", text: <><strong className="font-medium text-text">{`${n.actor_first ?? ""} ${n.actor_last ?? ""}`.trim() || "Someone"}</strong> said yes to talking about {n.community_name}</>, cta: "See the match" };
     case "intro_answered": return { icon: MessageSquare, href: "/opportunities#show", text: <>{n.snippet || "Someone"} at <strong className="font-medium text-text">{n.community_name}</strong> opened your work and wants to talk</>, cta: "Read it" };
-    case "record_asked": return { icon: MessageSquare, href: "/profile#brain", text: <>Someone asked your record something it couldn&apos;t answer yet</>, quote: n.snippet, cta: "Get it signed" };
+    case "record_asked": return { icon: MessageSquare, href: "/profile#brain", text: <>Someone asked your record something it couldn&apos;t answer yet</>, quote: n.snippet, cta: "Get it verified" };
     // A kind this page no longer shows (Brazework Courses' class_announcement, assignment_posted and
     // grade_released, cut in BRA-12) stays in the table until it ages out; skip it instead of failing.
     default: return null;

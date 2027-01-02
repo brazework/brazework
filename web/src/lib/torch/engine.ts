@@ -2,13 +2,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type Anthropic from "@anthropic-ai/sdk";
 import { claudeClient, claudeModel, claudeRoute } from "@/lib/claude";
 import { COPILOT_MODEL } from "@/lib/copilot";
-import { answersOf, checkBrief, rulesBrief, type Brief } from "./brief";
+import { answersOf } from "./brief";
 import { fileName, looksReadable, pickFiles, withFiles } from "./files";
-import { EVALUATOR, INTERVIEWER, PLANNER, READER, REPORTER } from "./prompts";
+import { EVALUATOR, INTERVIEWER, PLANNER, READER } from "./prompts";
 import { say as line } from "./say";
 import { settle, type Finding, reviewNote, fieldLabel,
   CLOSING, PROMPT_VERSION, blocks, buildReceipt, buildReport, evaluate, introLine, needsReview, nextTurn, planQuestions, readEvidence, leaksIn,
-  type Artifact, type Evidence, type Judged, type Question, type Receipt, type Result, type Spot, type Turn, withoutCodes,
+  type Artifact, type Evidence, type Question, type Receipt, type Result, type Spot, type Turn,
 } from "./rules";
 
 // Torch interviews, run and saved (Linear BRA-161). The server calls these with the service-role client
@@ -220,8 +220,7 @@ export async function finish(admin: Admin, row: InterviewRow): Promise<{ result:
   const { judged, result } = settle(fromTorch, evidence, turns);
   const reader = fromTorch && row.report?.reader === "torch" ? "torch" : "rules";
   const report = buildReport({ result, judged, evidence, described: row.described_only, reader, plan });
-  if (row.origin === "invited") report.brief = await writeBrief(admin, row, plan, judged, evidence, turns);
-  else report.answers = answersOf(plan, judged);
+  report.answers = answersOf(plan, judged);
   let club: string | null = null;
   // Only when the interview is about the club's own result: a line brought along to another one doesn't vouch for it.
   const ms = row.origin === "club" ? artifacts.find((a) => a.kind === "milestone") : undefined;
@@ -245,17 +244,6 @@ export async function finish(admin: Admin, row: InterviewRow): Promise<{ result:
   const { error } = await admin.rpc("record_interview_result", { p_id: row.id, p_result: result, p_report: report, p_receipt: receipt });
   if (error) throw new Error(error.message);
   return { result, receipt };
-}
-
-/** The company's two questions. One try, kept short so the whole write-up fits the page's time limit
- *  (check/[token] maxDuration); the plain ones are there if it misses. */
-async function writeBrief(admin: Admin, row: InterviewRow, plan: Question[], judged: Judged[], evidence: Evidence[], turns: Turn[]): Promise<Brief> {
-  const answers = answersOf(plan, judged);
-  const raw = await ask(admin, row, REPORTER, REPORTER.user({ evidence, turns, answers, field: row.field && row.field !== "other" ? fieldLabel(row.field) : "", skills: row.skills ?? [], described: row.described_only }), { timeout: 30_000, maxRetries: 0 });
-  const say = (t: string) => withoutCodes(t, evidence, turns);
-  const parsed = raw ? REPORTER.parse(raw)?.map((q) => ({ ...q, ask: say(q.ask), why: say(q.why), good: say(q.good), worry: say(q.worry), ...(q.deeper && { deeper: say(q.deeper) }), ...(q.show && { show: say(q.show) }) })) ?? null : null, questions = parsed && checkBrief(parsed, turns);
-  if (raw !== null && !questions) await log(admin, row, "reporter", claudeModel(COPILOT_MODEL), 0, 0, 0, parsed ? "The questions broke a rule." : "The reply wasn't two questions.");
-  return questions ? { by: "torch", answers, questions } : rulesBrief(answers);
 }
 
 export { blocks };

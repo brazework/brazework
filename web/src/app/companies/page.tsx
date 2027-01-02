@@ -1,89 +1,63 @@
+import { NOT_YET, introductionsOn } from "@/lib/introductions";
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { PageFilm } from "@/components/film/page-film";
-import { CompanyDeck } from "@/components/front/company-deck";
-import { CompanyHow } from "@/components/front/company-how";
+import { CompanyOpening } from "@/components/front/page-opening";
 import { Cta } from "@/components/front/cta";
-import { FieldAsks } from "@/components/front/field-asks";
-import { InterviewRoom } from "@/components/front/interview-room";
 import { CardPanel } from "@/components/front/panels";
-import { SampleBrief } from "@/components/front/report";
 import { Questions } from "@/components/home/quiet";
 import { Section } from "@/components/home/section";
-import { FIX } from "@/components/front-page/words";
 import { BwSite } from "@/components/home/site";
+import { HIRE } from "@/lib/pricing";
 
-// /companies: the front door for companies, in the homepage's manner (2026-12-28). It opens on the glowing band
-// with the question to ask rising out of it, then how it goes, an interview the visitor runs themself
-// (front/interview-room.tsx), the page their engineer reads, every field, what the candidate gets, and the
-// questions companies ask. Job seekers have /engineers.
-// Every person and company here is made up; the example work lives in front/cases.ts and front/talks.ts.
+// /companies: the front door for companies (2027-01-01). One need walked from two sentences to a hire (page-opening.tsx), then
+// the other way in, a practice problem, what the builder gets, and the questions companies ask.
+// Every person and company here is made up, and the page says so. Job seekers have /engineers.
 
 export const metadata: Metadata = {
   title: "For companies",
-  description: "Know what to ask in every technical interview. Your candidate tells Torch about something they built, and your engineer gets one page with the two questions to ask.",
+  description: "Tell us what you need. Meet three people who’ve built something like it. Meeting people is free. You pay when you hire.",
   alternates: { canonical: "/companies" },
 };
 
 const GETS = [
-  { title: "They choose what to show", body: "One piece of work, in their own words. None of it reaches you until they press Send." },
-  { title: "No score and no ranking", body: "Torch never scores or rejects anyone. Your people read, ask and decide." },
+  { title: "They choose what to show", body: "One piece of work, in their own words. What they tell Torch stays with them until they send it." },
+  { title: "They say yes first", body: "You see the work first. You learn who they are only when they say yes to you." },
   { title: "They keep the card", body: "It shows what they explained. They can send it to any company, and turn the link off." },
 ];
 
 const FAQ: [string, React.ReactNode][] = [
-  ["What does Brazework do for a company?", "It helps you interview people about work they've really done. You send a link, Torch asks about one thing they built, and your engineer gets one page: what was explained, what wasn't, and two questions to ask."],
-  ["What is Torch?", "The AI built into Brazework. It asks candidates about their own decisions and writes the page your engineer reads. It never scores, ranks or rejects anyone. Your team decides."],
-  ["What if a candidate used AI to prepare?", "That's fine. Anyone can prepare a good first answer. The next two questions are about their own choices, and your engineer hears how they answer."],
-  ["What does a candidate need?", "Something they worked on and about ten minutes. There's no account to make, and it's always free for them."],
-  ["Can we find people on Brazework too?", "Yes. Search people by signed work and field, then message them. It works on top of interviews or on its own."],
-  ["What does it cost?", <>You start with a 90-day pilot around one open role. Three briefs are free; after that it&apos;s $250 for the rest of that role, and $1,000 a role when Brazework finds the people. Nothing is charged before it&apos;s agreed in writing. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+  ["How do you pick the three people?", (introductionsOn() ? "" : `${NOT_YET.companies} `) + "Torch, our AI agent, reads the verified work of builders who asked to be found and looks for what you said you need. It shows three at a time, those whose work shows more of it first, and you can open everyone who fits. You see the work, what backs it up and the role of whoever confirmed it. The name comes when that person says yes to you. Torch suggests. People decide."],
+  ["What does verified mean?", "The evidence is attached, and someone who was there confirmed it, with their name, role and the kind of email they used. The page shows anything that isn’t backed up. Open it and judge it yourself."],
+  ["What does it cost?", <>{!introductionsOn() && `${NOT_YET.companies} `}Meeting people is free. You pay {HIRE.line} when you hire one, and we agree the amount in writing before your first introduction. Hire nobody, pay nothing. The plans are on <Link key="p" href="/pricing" className="font-medium text-[var(--bw-text)] underline underline-offset-4">the pricing page</Link>.</>],
+  ["What if nobody fits yet?", "We’ll say so. Brazework is new, so some needs will wait. Post a practice problem meanwhile."],
+  ["What if someone used AI to build it?", "Good. Build with AI, and be able to explain it. You see the work and what backs it up, and hear the rest from them."],
+  ["Who owns what a builder makes for our problem?", "They do, all of it. A free problem is practice: one you’ve already solved or made up, and you agree not to use the answers. If you want work you can use, pay for it."],
 ];
 
 export default function CompaniesPage() {
   return (
     <BwSite>
       <main>
-        <PageFilm hid="top-h" build="arm" mode="twins" title="Know what to ask."
-          callouts={{ elbow: "“We swapped this gearbox twice.”", grip: "“It kept dropping parts.”", "claim-elbow": "“It just worked.”" }} example="Example answers"
-          lead={<>{FIX} Send candidates one link; Torch asks about something they built, and your engineer gets the two questions to ask next.</>}
-          actions={<><Link href="/signup?as=hiring" className="bw-btn">Set up your company <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost">Talk to us</Link></>}
-          beats={[
-            { say: "Two résumés. The same robot arm.", more: "Both sound right. AI can polish anyone’s first answer." },
-            { say: "So take the work apart.", more: "Torch asks about the choices behind it, and gives your engineer the two questions worth asking." },
-            { say: "Now you know where to dig.", more: "Your team asks, listens and decides. Torch never scores anyone." },
-          ]} />
+        <CompanyOpening />
 
-        <section aria-labelledby="deck-h" className="bw-paper pt-10 md:pt-14">
-          <h2 id="deck-h" className="bw-h2 mx-auto mb-8 max-w-[18ch] px-5 text-center md:mb-10">What your engineer walks in with.</h2>
-          <CompanyDeck />
-        </section>
-
-        <CompanyHow />
-
-        <Section id="ai" hid="ai-h" tone="warm" title="What comes after the first answer?" lead="Two candidates have the same line on their résumé. AI can help anyone prepare a good first answer. Ask the next two questions and see what changes.">
-          <InterviewRoom />
-          <p className="mx-auto mt-6 max-w-[42rem] text-center text-[max(13px,0.875rem)] leading-relaxed text-pretty text-[var(--bw-muted)]">Example people and answers. Using AI to write is fine, and Brazework never guesses who did. Your engineer listens, and your team decides.</p>
-        </Section>
-
-        <Section id="brief" hid="brief-h" tone="two" title="Walk in ready." lead="This is the page your engineer reads before the call. It’s one page, written for someone whose field is something else.">
-          <SampleBrief />
-        </Section>
-
-        <Section id="fields" hid="fields-h" title="Pick the kind of work you hire for." lead="Software, hardware, labs and trades. Torch asks about the work in front of it.">
-          <FieldAsks />
+        <Section id="problem" hid="problem-h" tone="two" title="Or post a practice problem." lead="One your team has already solved. You see how someone works before you ever talk.">
+          <ol className="co-prob">
+            <li><small>You post</small><b>Get our service to start in under two seconds</b><p>What happened, what it should do, and how you’ll know it works. Your first open problem is free.</p></li>
+            <li><small>A builder ships</small><b>Start-up is down from 9 seconds to 1.6</b><p>A few hours, their own way. They send you the pull request, and keep what they made.</p></li>
+            <li data-signed><small>Your engineer confirms it</small><b>“Five cold starts in a row, all under two seconds.”</b><p>Ana Reyes, platform lead. Now it’s on the builder’s record, with your company’s name.</p></li>
+          </ol>
+          <p className="mt-6 text-center text-[max(13px,0.875rem)] text-[var(--bw-muted)]">Example problem, builder and signer.</p>
         </Section>
 
         <section id="candidates" aria-labelledby="candidates-h" className="bw-paper bw-paper-2 py-20 md:py-28">
           <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 sm:px-6 lg:grid-cols-2 lg:gap-16">
             <div>
-              <h2 id="candidates-h" className="bw-h2">Fair to candidates.</h2>
-              <p className="mt-4 max-w-[30rem] text-[1.0625rem] leading-relaxed text-pretty text-[var(--bw-muted)]">They talk about work they&rsquo;re proud of, and leave with something they can use again.</p>
+              <h2 id="candidates-h" className="bw-h2">Fair to the builder.</h2>
+              <p className="mt-4 max-w-[30rem] text-[1.0625rem] leading-relaxed text-pretty text-[var(--bw-muted)]">They never pay to be found, and they leave with something they can use again.</p>
               <ul className="mt-8 border-t border-[var(--bw-hair)]">
                 {GETS.map((g) => <li key={g.title} className="border-b border-[var(--bw-hair)] py-5"><h3 className="text-[1.15rem] font-medium tracking-[-0.015em]">{g.title}</h3><p className="mt-1 text-[1rem] leading-relaxed text-pretty text-[var(--bw-muted)]">{g.body}</p></li>)}
               </ul>
-              <p className="mt-6"><Link href="/engineers" className="bw-link text-[0.9375rem] font-medium">What candidates see</Link></p>
+              <p className="mt-6"><Link href="/engineers" className="bw-link text-[0.9375rem] font-medium">What builders see</Link></p>
             </div>
             <CardPanel />
           </div>
@@ -99,8 +73,8 @@ export default function CompaniesPage() {
           </div>
         </section>
 
-        <Cta title="Who&rsquo;s your next interview?" body="Your first three briefs are free. After that, $250 covers every candidate for that role.">
-          <Link href="/signup?as=hiring" className="bw-btn bw-btn-light">Set up your company</Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost-ink">Talk to us</Link>
+        <Cta title="What do you need built?" body="Meeting people is free. You pay when you hire.">
+          <Link href="/signup?as=hiring" className="bw-btn bw-btn-light">Tell us what you need</Link><Link href="/book?kind=talent" className="bw-btn bw-btn-ghost-ink">Talk to us</Link>
         </Cta>
       </main>
     </BwSite>

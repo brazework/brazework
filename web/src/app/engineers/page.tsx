@@ -1,47 +1,37 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
-import { CardPanel } from "@/components/front/panels";
 import { Routes } from "@/components/front/routes";
 import { StartBox } from "@/components/front/start-box";
-import { PageFilm } from "@/components/film/page-film";
+import { EngineerOpening } from "@/components/front/page-opening";
 import { Section } from "@/components/home/section";
 import { BwSite } from "@/components/home/site";
 
 export const metadata: Metadata = {
-  title: "For candidates",
+  title: "For builders",
   description: "Show your work once and use it for every opportunity you go after. Torch asks about one thing you built, and you keep a card to send to any company. Free.",
   alternates: { canonical: "/engineers" },
 };
 
-// /engineers: Torch interviews for someone with work to show: three questions, the card they keep, and where it
+// /engineers: what a builder can do with work to show: three questions, the card they keep, and where it
 // can take them. The signature is still the homepage's story. Companies have /companies.
 
 const TELL = [
-  { title: "Show what you built", body: "A photo, a report or a few sentences. A work problem, a class project, a repair or lab work. Pick something you really worked on." },
-  { title: "Answer three questions", body: "Torch, our career engine, asks about your decisions, one at a time. About ten minutes. It never scores or rejects anyone." },
+  { title: "Show what you built", body: "A photo, a report or a few sentences. Something from work, a side project, a repair or lab work. Pick something you really worked on." },
+  { title: "Answer three questions", body: "Torch, our AI agent, asks about your decisions, one at a time. About ten minutes. It never scores or rejects anyone." },
   { title: "Keep the card", body: "It shows what you explained. Send it to any company, and turn the link off whenever you like." },
 ];
 const BACK = [
-  { title: "Someone who saw it signs it", body: "The strongest proof on Brazework. Best when a lead, colleague or client is a quick email away.", href: "/#how", link: "How signing works" },
-  { title: "Torch interviews you about it", body: "Best when nobody can sign yet. Answer three questions about your own decisions, and keep the card.", href: "/companies#how", link: "See how it goes" },
+  { title: "Someone who was there confirms it", body: "The strongest thing your record can show. Best when a lead, colleague or client is a quick email away.", href: "/#builders", link: "See how it works" },
+  { title: "Torch asks you about it", body: "Best when nobody can sign yet. Answer three questions about your own decisions, and keep the card.", href: "/engineers#top", link: "See how it goes" },
 ];
 
 export default function EngineersPage() {
   return (
     <BwSite>
       <main>
-        <PageFilm hid="eng-h" build="drone" mode="open" callouts={{ arm: "Why carbon here?", motor: "How did you pick it?", stack: "What happens if it fails?" }} example="Example questions" title={<>Show your work once.<br />Use it everywhere.</>}
-          lead={<>Torch, our career engine, asks about one thing you built, and you keep the card. Use it for any job or internship you go after. It&rsquo;s always free.</>}
-          actions={<><Link href="/signup" className="bw-btn">Show Torch what you built <ArrowRight className="size-4" aria-hidden="true" /></Link><Link href="/#how" className="bw-btn bw-btn-ghost">Get it signed</Link></>}
-          beats={[
-            { say: "You know every part of it.", more: "Why it’s that shape. What you tried first. What broke at two in the morning." },
-            { say: "Torch asks three questions.", more: "About your own decisions, one at a time. It takes about ten minutes, and it never scores you." },
-            { say: "You keep what you explained.", more: "One card, for every company you want to talk to. Turn a link off whenever you like." },
-          ]} />
+        <EngineerOpening />
 
-        <section aria-label="The card you keep" className="bw-paper pt-8 pb-20 md:pt-12"><div className="mx-auto w-full max-w-[40rem] px-5 sm:px-6"><CardPanel /></div></section>
 
         <Section hid="tell-h" tone="two" title="Three questions, one card.">
           <ol className="pg-three">
@@ -68,7 +58,7 @@ export default function EngineersPage() {
           </div>
         </Section>
 
-        <Cta title="What did you build?" body="Start with one thing. It&rsquo;s free for candidates and students, for good.">
+        <Cta title="What did you build?" body="Start with one thing. It&rsquo;s free for everyone who builds, for good.">
           <div className="w-full text-left sm:w-[32rem]"><StartBox cta="Show Torch" /></div>
         </Cta>
       </main>

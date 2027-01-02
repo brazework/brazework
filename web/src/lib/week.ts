@@ -102,7 +102,7 @@ export function buildLoopSteps(w: WeekInput, s: { shownThisWeek: boolean; verifi
       cta: s.shownThisWeek ? null : !w.hasProject ? { label: "Add a project", href: "/projects" } : quiet ? { label: "Post an update", href: `/feed?project=${quiet.id}#composer` } : { label: "Post", href: "/feed#composer" },
     },
     {
-      id: "verify", title: solo(w) ? "Get it signed" : "Verify",
+      id: "verify", title: solo(w) ? "Get it verified" : "Verify",
       line: s.verified > 0
         ? `${plural(s.verified, "milestone")} ${solo(w) ? "signed" : "verified by your club"}${w.myPending ? ` · ${w.myPending} waiting` : ""}`
         : w.myPending > 0 ? `${plural(w.myPending, "milestone")} waiting ${solo(w) ? "to be signed" : "for your club"}`

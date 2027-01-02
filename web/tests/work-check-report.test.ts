@@ -27,8 +27,8 @@ test("the authorship line says how much and when, and says so plainly when none 
 });
 
 test("a typed GitHub account is never called proven", () => {
-  assert.match(accountLine({ proven: true }), /proven theirs/);
-  assert.doesNotMatch(accountLine({ proven: false }), /proven theirs/);
+  assert.match(accountLine({ proven: true }), /so it's theirs/);
+  assert.doesNotMatch(accountLine({ proven: false }), /so it's theirs/);
   assert.match(accountLine({ proven: false }), /not yet connected/);
 });
 

@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/v/[id]">): Promis
 
 export default function VerifyPage({ params, searchParams }: PageProps<"/v/[id]">) {
   return (
-    <main className="min-h-dvh bg-bg text-text print:bg-white">
+    <main className="min-h-dvh text-text print:bg-white">
       <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 py-8 sm:px-6 sm:py-12">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" prefetch={false} aria-label="Brazework home"><Logo /></Link>
@@ -200,7 +200,7 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
       </article>
       {intro && <IntroAnswer token={token} {...intro} />}
       <p className="mt-4 text-sm leading-relaxed text-muted print:hidden">
-        Brazework is the record of what people build, signed by the people who saw it. A club officer verifies work from their club; a professor, coworker, mentor or anyone else who saw it signs by email, and this page says what kind of address it was. The member can&apos;t sign their own work or edit it after it&apos;s signed.
+        Brazework is where people in STEM build real work, get it verified, and get the opportunities it earns. A club officer verifies work from their club; a professor, coworker, mentor or anyone else who saw it signs by email, and this page says what kind of address it was. The member can&apos;t sign their own work or edit it after it&apos;s signed.
       </p>
       <section aria-label="What next" className="mt-auto grid gap-3 pt-12 sm:grid-cols-2 print:hidden">
         <div className="rounded-2xl border border-line bg-surface p-5">
@@ -210,7 +210,7 @@ async function Verify({ params, searchParams }: { params: PageProps<"/v/[id]">["
         </div>
         <div className="rounded-2xl border border-line bg-surface p-5">
           <p className="text-[0.9375rem] font-semibold">Build things too?</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted">Get your work signed by the people who saw it, and put the proof on your LinkedIn. Free.</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">Build real work, get it verified, and get the opportunities it earns. Free to start.</p>
           <Link href="/signup" prefetch={false} className="mt-4 inline-flex h-10 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-hover">Start your own record</Link>
         </div>
       </section>

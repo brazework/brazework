@@ -59,7 +59,7 @@ export async function GitHubConnect({ supabase, projectId, linked, note }: { sup
           ))}
         </ul>
       ) : null}
-      <a href={connect} className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-text px-3.5 text-sm font-medium text-surface transition hover:opacity-90"><GithubMark className="size-4" /> {repos.length ? "Add another account or repo on GitHub" : "Connect GitHub"}</a>
+      <a href={connect} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-text px-3.5 py-2 text-sm leading-snug font-medium text-surface transition hover:opacity-90"><GithubMark className="size-4 shrink-0" /> {repos.length ? "Add another account or repo on GitHub" : "Connect GitHub"}</a>
       {message}
     </section>
   );

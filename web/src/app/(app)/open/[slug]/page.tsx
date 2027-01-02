@@ -32,7 +32,7 @@ async function Body({ params }: { params: Promise<{ slug: string }> }) {
       </section>
       <MadeWith made={openMade(p)} />
       <p className="op-credit pane">Made by {p.maker}, who aren’t members of Brazework and haven’t signed anything here. Words are ours, from <a href={p.source.href} target="_blank" rel="noopener noreferrer">{p.source.label}</a>. Photos are theirs, resized, under <a href={p.licence.href} target="_blank" rel="noopener noreferrer">{p.licence.name}</a>.</p>
-      <div className="op-yours pane"><p><b>Building something like this?</b><span>Show what broke and how you fixed it. Someone who saw it work can sign it.</span></p><span className="op-go"><Link href={buildLikeHref(p)} className="btn-ink pj-main">Build one like this</Link><Link href="/projects" className="btn-ink op-quiet">Add your project</Link></span></div>
+      <div className="op-yours pane"><p><b>Building something like this?</b><span>Show what broke and how you fixed it. Someone who saw it work can sign it.</span></p><span className="op-go"><Link href={buildLikeHref(p)} className="btn-ink pj-main">Build one like this</Link><Link href="/projects" className="pj-main op-quiet">Add your project</Link></span></div>
     </div>
   );
 }

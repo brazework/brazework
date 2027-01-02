@@ -43,7 +43,7 @@ export type WorkCheckReport = {
 /** The line beside the result: what it means, never a verdict on the person. */
 export const RESULT_COPY: Record<CheckResult, { label: string; line: string }> = {
   green: { label: "Strong", line: "The work looks like theirs, and the evidence agrees." },
-  yellow: { label: "Look closer", line: "Some of it checks out. Ask about the parts that don't in the interview." },
+  yellow: { label: "Look closer", line: "Some of it checks out. Read the parts that don't before you decide." },
   red: { label: "Doesn't add up", line: "The evidence doesn't match what they claim. Read the reasons before you decide." },
 };
 
@@ -88,7 +88,7 @@ export function authorshipLine(a: Authorship): string {
 
 /** Whether the GitHub account is proven theirs or only named by them: said plainly on every report. */
 export function accountLine(a: Pick<Authorship, "proven">): string {
-  return a.proven ? "GitHub account connected by the applicant, so it's proven theirs." : "GitHub account named by the applicant, not yet connected.";
+  return a.proven ? "GitHub account connected by the applicant, so it's theirs." : "GitHub account named by the applicant, not yet connected.";
 }
 
 /** "2 of 3 answers match the code." Left out ("") unless Torch noted every answer. */

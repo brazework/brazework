@@ -1,4 +1,3 @@
-import { FolderGit2 } from "lucide-react";
 import { EmptyState } from "@/components/app/page-ui";
 import { dbFeatures } from "@/lib/db-features";
 import { getViewer } from "@/lib/supabase/server";
@@ -53,8 +52,8 @@ export async function ClubProjects({ cid, name, lead, interests, isClass = false
           </ul>
         )
         : isClass
-          ? <EmptyState icon={<FolderGit2 className="size-6" />} title="No class projects yet" body="Start your group's project here. Log milestones with their proof, and your professor verifies them. It shows on your record with the class and the term." />
-          : <EmptyState icon={<FolderGit2 className="size-6" />} title="No club projects yet" body="Start one for the club, then add the members building it from the project page. Their work shows on their profiles too." />}
+          ? <EmptyState title="No class projects yet" body="Start your group's project here. Log milestones with their proof, and your professor verifies them. It shows on your record with the class and the term." />
+          : <EmptyState title="No club projects yet" body="Start one for the club, then add the members building it from the project page. Their work shows on their profiles too." />}
     </section>
   );
 }

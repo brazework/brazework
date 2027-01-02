@@ -36,7 +36,7 @@ export function OpeningList({ items, facts, read, torch }: { items: Item[]; fact
     </section>
   );
   return (
-    <section aria-label="Openings">
+    <section aria-label="Opportunities">
       <div role="status" className={cn("mb-4 items-center gap-2.5 text-[0.9375rem] text-text-2", reading ? "flex" : "sr-only")}>{reading && <><Ember size={24} mood="thinking" /> Torch is reading your {facts.length} signed {facts.length === 1 ? "result" : "results"} against {items.length} {items.length === 1 ? "opening" : "openings"}</>}</div>
       <ul className="flex flex-col gap-5">{items.map((x) => <Opening key={x.role.id} {...x} facts={facts} />)}</ul>
     </section>
@@ -87,7 +87,7 @@ function Opening({ role, match, facts }: Item & { facts: BrainFact[] }) {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-2 border-dashed border-wait" />
                   <span className="text-[0.9375rem] text-muted">Nothing signed shows this yet</span>
-                  {!state && <Link href={getSigned(x.need, role, x === gap ? match.next : "")} className="text-[max(13px,0.875rem)] font-medium underline underline-offset-4">Get it signed</Link>}
+                  {!state && <Link href={getSigned(x.need, role, x === gap ? match.next : "")} className="text-[max(13px,0.875rem)] font-medium underline underline-offset-4">Get it verified</Link>}
                 </div>
               )}
             </li>

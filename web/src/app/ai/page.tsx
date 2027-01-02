@@ -2,7 +2,7 @@ import { ArrowRight, Check, ChevronDown, PenLine, ShieldCheck, Sparkles, Termina
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Cta } from "@/components/front/cta";
-import { PageFilm } from "@/components/film/page-film";
+import { AiOpening } from "@/components/front/page-opening";
 import { BwSite } from "@/components/home/site";
 import { Gem } from "@/components/app/gem";
 import { ConnectSlot } from "@/components/connect/connect-live";
@@ -12,7 +12,7 @@ import { OpenOnHash } from "./open-on-hash";
 
 export const metadata: Metadata = {
   title: "Connect your AI",
-  description: "Connect your AI assistant to Brazework to draft a result from evidence you can access. You review the draft and ask someone who saw the work to sign it.",
+  description: "Connect your AI assistant to Brazework to draft a result from evidence you can access. You review the draft, then get it verified.",
   alternates: { canonical: "/ai" },
 };
 
@@ -37,13 +37,7 @@ export default function AiGuidePage() {
 
       <main>
         {/* The promise, and the loop in three raised steps under it. */}
-        <PageFilm hid="ai-h" build="nn" note="Works with Claude, ChatGPT, Cursor and more" title={<>Let your AI draft the result. Ask a person to sign it.</>}
-          lead={<>Ask in your own words, like &ldquo;draft a result for the analysis I finished&rdquo;. Your assistant can use evidence you give it or tools you connect. Review the draft, save it, and choose who to ask for a signature.</>}
-          actions={<>
-            <a href="#setup" className="bw-btn">Set it up <ArrowRight className="size-4" aria-hidden="true" /></a>
-            <Link href="/signup" className="bw-btn bw-btn-ghost">Sign up free</Link>
-          </>}
-          beats={[{ say: "It can write. It can’t say it saw you.", more: "So your assistant drafts the result from your files and tools, and a person who was there puts their name to it." }]} />
+        <AiOpening />
           <div className="relative mx-auto w-full max-w-6xl px-5 pt-10 sm:px-6 md:pt-14">
             <ol aria-label="How it works" className="reveal grid grid-cols-1 gap-3 text-left md:grid-cols-3">
               {FLOW.map((f, i) => {

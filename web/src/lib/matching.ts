@@ -7,8 +7,10 @@ import { keywords } from "@/lib/record-brain";
 // named for it, only the company's own needs are listed, and what comes out is reasons, never a number about a person.
 // Pure (tests/matching.test.ts); lib/matching-actions.ts runs it.
 
-export type MatchResult = { id: string; title: string; detail: string; project: string; project_id: string; by: string; at: string; on: string };
-export type Person = { uid: string; first_name: string; last_name: string; headline: string; field: string; account_type: string; avatar_path: string; open_to: string[] | null; results: MatchResult[]; ask: { id: string; state: "asked" | "yes" | "no"; at: string } | null };
+/** `id` is a stand-in until they say yes to this company; `ref` is the real one, and only then. */
+export type MatchResult = { id: string; ref?: string | null; title: string; detail: string; project: string; project_id: string; by: string; at: string; on: string };
+/** `uid` is a stand-in too, kept the same so a reading still fits after a yes; `ask.uid` is theirs, and only after one. */
+export type Person = { uid: string; first_name: string; last_name: string; headline: string; field: string; account_type: string; avatar_path: string; open_to: string[] | null; results: MatchResult[]; ask: { id: string; state: "asked" | "yes" | "no"; at: string; uid?: string | null } | null };
 export type Reason = { need: string; result: string | null; why: string };
 export type Reading = { uid: string; reasons: Reason[] };
 export type Need = { id: string; title: string; working_on: string; field: string; needs: string[]; place: string; state: "open" | "closed"; created_at: string; fingerprint: string; reading: Reading[]; asked: number; yes: number };
@@ -75,6 +77,8 @@ export function parseReading(raw: string | null, needs: string[], people: Person
   });
 }
 
+/** A company meets the work first: no name until that person says yes to it (supabase/hiring-loop.sql). */
+export const unnamed = (p: Pick<Person, "first_name">) => !p.first_name;
 export type Match = { person: Person; reasons: Reason[] };
 /** Everyone whose signed work shows at least one need, with the reasons. Those who said yes first, then by how many needs
  *  their work shows, which the page says out loud. A saved reason holds only while that result is still there. */
@@ -85,9 +89,9 @@ export function matchesFor(need: Pick<Need, "needs" | "reading">, people: Person
   return people.map((person): Match => {
     const s = saved.get(person.uid), ids = new Set(person.results.map((r) => r.id));
     return { person, reasons: s && s.length === need.needs.length && s.every((r, i) => r.need === need.needs[i] && (!r.result || ids.has(r.result))) ? s : byWords(need.needs, person.results) };
-  }).filter((m) => shows(m) > 0 || m.person.ask).sort((a, b) => first(b) - first(a) || shows(b) - shows(a));
+  }).filter((m) => shows(m) > 0 || m.person.ask).sort((a, b) => first(b) - first(a) || shows(b) - shows(a) || a.reasons.findIndex((r) => r.result) - b.reasons.findIndex((r) => r.result));
 }
 export const firstNote = (company: string, m: Match) => {
   const r = m.reasons.find((x) => x.result), hit = m.person.results.find((x) => x.id === r?.result);
-  return `Hi ${m.person.first_name}, I'm at ${company}. ${hit ? `I read “${hit.title}”, signed by ${hit.by}, and it's close to what we're working on. ` : ""}Would you be up for a short talk?`;
+  return `Hi${m.person.first_name ? ` ${m.person.first_name}` : ""}, I'm at ${company}. ${hit ? `I read “${hit.title}” and it's close to what we're working on. ` : ""}Would you be up for a short talk?`;
 };

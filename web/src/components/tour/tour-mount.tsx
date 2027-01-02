@@ -102,6 +102,10 @@ export function TourMount() {
     const until = Date.now() + 4000;
     let raf = 0;
     let ro: ResizeObserver | null = null;
+    // A page rises into place as it opens, and boxes fold and slide: a move, not a change of size. Measure again once it lands.
+    const landed = (e: Event) => { const el = target.current; if (el?.isConnected && e.target instanceof Node && e.target.contains(el)) setBox(measure(el)); };
+    const LANDS = ["animationend", "animationcancel", "transitionend"] as const;
+    for (const on of LANDS) document.addEventListener(on, landed, true);
     const find = () => {
       if (!step.target) { setBox(null); return; }
       const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`)].find((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden");
@@ -128,7 +132,7 @@ export function TourMount() {
       else setBox(null);
     };
     raf = requestAnimationFrame(find);
-    return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); for (const on of LANDS) document.removeEventListener(on, landed, true); };
   }, [step, run, i, pathname, search, router]);
 
   // The page can't scroll, but the window can change size (a phone turning): follow the target.

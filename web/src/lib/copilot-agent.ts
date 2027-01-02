@@ -18,6 +18,8 @@ export const TOOL_LABEL: Record<string, { doing: string; done: string }> = {
   propose_project_edit: { doing: "Drafting a project update", done: "a project update" },
   propose_goal: { doing: "Drafting a goal", done: "a goal" },
   propose_memory: { doing: "Noting that", done: "something to remember" },
+  my_build: { doing: "Opening your build", done: "your build" },
+  save_to_build: { doing: "Saving where you got to", done: "a private draft on your build" },
   club_overview: { doing: "Looking at your club", done: "your club" },
   propose_post: { doing: "Drafting a post", done: "a post draft" },
   propose_milestone: { doing: "Drafting a milestone", done: "a milestone draft" },

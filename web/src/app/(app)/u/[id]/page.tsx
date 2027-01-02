@@ -216,7 +216,7 @@ async function ProfileView({ params, searchParams }: { params: PageProps<"/u/[id
     { done: !!p.bio, label: "Add a short bio", why: "Two sentences on what you work on and what you want next.", href: "#edit-profile" },
     { done: projects.length > 0, label: "Add a project", why: "Anything you made counts, finished or not.", href: "#projects" },
     ...(stackOn ? [{ done: projectRows.some((x) => (x.tools ?? []).length > 0), label: "Say what you built with", why: "Your skills come from the tools on your projects.", href: projects.length > 0 ? "#edit-work" : "#projects" }] : []),
-    ...(msOn ? [{ done: proof.length > 0, label: "Get a result signed", why: "Someone who saw it work puts their name on it. It is what a company looks for first.", href: projects.length > 0 ? "#edit-work" : "#projects" }] : []),
+    ...(msOn ? [{ done: proof.length > 0, label: "Get a result verified", why: "Add the evidence, and someone who was there confirms it. It counts for more everywhere you send it.", href: projects.length > 0 ? "#edit-work" : "#projects" }] : []),
     ...(extrasOn ? [{ done: openTo.length > 0, label: "Say what you're open to", why: "Companies and clubs only see you for what you pick.", href: "#open-to" }, { done: links.length > 0, label: "Add your GitHub or a link", why: "It shows under your name, for anyone who wants to look closer.", href: "#open-to" }] : []),
     { done: clubs.length > 0, label: "Join a club", why: "Its officers can sign what they saw you do.", href: "/communities?tab=discover" },
     { done: posts.length > 0, label: "Share your first post", why: "Show a photo of what is on your bench right now.", href: "/feed#composer" },

@@ -1,7 +1,11 @@
-// The homepage's words. It opens on the pain, then says what we do about it. Never a promise of a reply: we have no numbers for one.
-export const PAIN = "Interviews should be about the work.";
-export const FIX = "Brazework tells your engineers what to ask a job candidate, based on work the candidate has already done.";
-// The homepage opening speaks to both sides at once.
-export const BOTH = "Brazework starts the conversation with something a person really built.";
-/** What people get today, and nothing that isn't here yet. */
-export const HOME_LINE = "Your work, signed by the people who saw it. Torch, your career engine, writes it up and asks them to sign.";
+// The site's settled lines (the brand voice guide, 2027-01-01). Use them word for word; if a new line says the same thing, keep
+// the old one. Never a promise of a reply or a job: we have no numbers for one.
+export { HEADLINE, LINE } from "@/lib/product";
+/** Under the headline: how it works, and what an opportunity is. */
+export const HOW = "Show what you made. Torch, our AI agent, finds where it can take you: an engineering role, a prize or a grant.";
+export const TO_COMPANIES = "Meet people whose real work has been checked.";
+export const HOW_COMPANIES = "Tell us what you need. Meet three people who’ve built something like it.";
+export const ON_PRICE = "Meeting people is free. You pay when you hire.";
+export const ON_AI = "Build with AI. Be able to explain it.";
+export const TRUST = "Shows what’s backed up and what isn’t.";
+export const SUGGESTS = "Torch suggests. People decide.";

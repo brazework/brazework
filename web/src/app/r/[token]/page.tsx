@@ -23,7 +23,7 @@ const day = (ts: string) => new Date(ts).toLocaleDateString("en-US", { month: "s
 // private link an officer shares; public information only (supabase/club-reports.sql).
 export default function ClubReportPage({ params }: PageProps<"/r/[token]">) {
   return (
-    <main className="min-h-dvh bg-bg text-text print:bg-white print:text-black">
+    <main className="min-h-dvh text-text print:bg-white print:text-black">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <Suspense fallback={<p className="text-sm text-muted">Loading the report…</p>}>
           <ReportBody params={params} />

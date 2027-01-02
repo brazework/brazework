@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deskMove, fieldFor, nextMove, type LeadFacts } from "@/lib/torch/lead";
-import type { DeskRow } from "@/lib/torch/desk";
+import { fieldFor, nextMove, type LeadFacts } from "@/lib/torch/lead";
 import { FIELDS } from "@/lib/torch/rules";
 
 const p = { id: "p1", title: "A line-following robot" };
@@ -43,16 +42,4 @@ test("the field follows the words, and every field is one Torch takes", () => {
   assert.equal(fieldFor("A quilt", null), "");
   const ids = new Set(FIELDS.map((x) => x.id));
   for (const s of ["drone", "rocket", "rover", "gripper", "bridge", "baja", "pcb", "dataset", "api", "bracket"]) assert.ok(ids.has(fieldFor(s, null) as never), s);
-});
-
-test("a company marks a call it has had, then reads a brief, then waits, then invites", () => {
-  const now = Date.parse("2026-12-30T12:00:00Z");
-  const row = (o: Partial<DeskRow>): DeskRow => ({ id: "a", email: "a@x.co", role_id: "r", role_title: "Engineer", status: "sent", result: null, title: "", answers: [], has_brief: false, marked: 0, meets_at: null, created_at: "2026-12-29T00:00:00Z", reported_at: null, ...o });
-  const ready = row({ id: "b", status: "reported", has_brief: true, reported_at: "2026-12-30T00:00:00Z" });
-  const had = { ...ready, id: "c", meets_at: "2026-12-30T09:00:00Z" };
-  assert.equal(deskMove([], now).step, "invite");
-  assert.deepEqual(deskMove([row({}), row({ id: "z", status: "expired" })], now), { step: "wait", n: 1 });
-  assert.equal(deskMove([row({}), ready], now).step, "read");
-  assert.equal(deskMove([row({}), ready, had], now).step, "mark");
-  assert.equal(deskMove([row({ status: "withdrawn" })], now).step, "invite");
 });

@@ -30,14 +30,20 @@ it, who signed it and what's still waiting.
   Nothing goes out until the person says so. At most six readings a person a day. Companies have the same tab
   (`/employers/torch`): questions for the next call, introductions moving, and who it found.
 - **The Explore look is the look** (2026-12-31). A real photo of the work, large, with one soft card over its foot that
-  says what it is and who signed it. Portfolio, Cards, Openings, Groups, Matches, Briefs and the company page all use
+  says what it is and who signed it. Portfolio, Cards, Opportunities, Groups, Meet people and the company page all use
   it (`components/app/ground.css` holds the ground, glass and copper tokens). Light is neutral: no orange, pink or peach.
 - **No step trackers, graphs, percentages, streaks or scores.** Progress is a person's work, month by month, and one
   next step.
 - **No filler pictures.** A project with no photo shows its own words. Photos from the web appear only as "Open
   project, from the web", with the maker, the license and a link (`lib/open-projects.ts`, `public/open/licenses`).
   They are off in production unless `OPEN_PROJECTS=1`.
+- **Introductions and hiring** (`lib/introductions.ts`, `lib/db-features.ts`): three people for a need, introductions, and the
+  hire fee. On (2027-01-01) once `supabase/hiring-loop.sql` is there; `INTRODUCTIONS=0` switches it all off. The rules it
+  follows are in `supabase/hiring-loop.sql`: the work first and the name after a yes, unpaid problems are practice, Plus or
+  introductions but not both, and no introductions yet in Colorado, Massachusetts or New Jersey.
 - **The tour is offered, never started.** "Take a quick tour" sits on a new person's Home; seven short steps.
+- **An opportunity starts a build** (2027-01-01). "Build something for this" makes a private project whose plan is what they look for
+  (`lib/build-for.ts`), and a project someone signed shows two openings it backs (`projects/[id]/where-next.tsx`).
 - **One look** (2026-12-31). `--h1`, `--r`, `--page`, `--card`, `--card-up` in `globals.css`: a plain header, white
   sheets, ink for what's chosen. Film and 3D scenes are the landing page's only; copper marks a signature's line.
 - **Never claim more than it does.** `lib/works-with.ts` says for each outside tool whether it connects, takes a

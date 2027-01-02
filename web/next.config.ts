@@ -52,6 +52,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // lib/introductions.ts: the same answer on the server and in the browser.
+  env: { INTRODUCTIONS: process.env.INTRODUCTIONS ?? "" },
   cacheComponents: true,
   poweredByHeader: false,
   async headers() {
@@ -90,6 +92,8 @@ const nextConfig: NextConfig = {
     // SSRF guard). Allowed only when Supabase itself is local; remotePatterns still limits it to these.
     dangerouslyAllowLocalIP: isLocal,
     // 1280 added so a 640 px feed photo on a 2x laptop gets exactly 2x, not 1920 (Linear FIX-77).
+    // 90 for the homepage's photos (2027-01-01: crisp), 75 for the rest.
+    qualities: [75, 90],
     deviceSizes: [640, 750, 828, 1080, 1280, 1920, 2048],
   },
   partialPrefetching: true,

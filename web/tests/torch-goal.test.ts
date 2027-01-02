@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { GOAL_KINDS, goalFrom, type GoalKind } from "@/lib/goals";
-import { rulesBrief, type BriefAnswer } from "@/lib/torch/brief";
+import type { Brief, BriefAnswer } from "@/lib/torch/brief";
 import { WANTS, nextFor, packGoal, sameWant, topicsOf, unpackGoal, wantWords } from "@/lib/torch/goal";
 import { BANNED } from "@/lib/torch/rules";
 
@@ -12,7 +12,7 @@ const kinds = Object.keys(GOAL_KINDS) as GoalKind[];
 const answers: BriefAnswer[] = [
   { topic: "moving the hole", clear: true, line: "SECRET one" }, { topic: "the load test", clear: true, line: "SECRET two" }, { topic: "the first crack", clear: false, line: "SECRET three" },
 ];
-const invited = { brief: rulesBrief(answers) };
+const invited = { brief: { by: "rules", answers, questions: [] } as Brief };
 
 test("it asks with the goals there already are, each once", () => {
   assert.deepEqual(WANTS.map((w) => w.kind).sort(), kinds.slice().sort());
@@ -72,7 +72,7 @@ test("only the app's own goals get in", () => {
 });
 
 test("the goal is never written where a company reads: not the engine, the report or the card", () => {
-  for (const f of ["engine", "brief", "prompts", "desk"]) assert.doesNotMatch(readFileSync(`src/lib/torch/${f}.ts`, "utf8"), /goal-load|torch\/goal|\.\/goal|member_goals|set_goal/, f);
+  for (const f of ["engine", "brief", "prompts"]) assert.doesNotMatch(readFileSync(`src/lib/torch/${f}.ts`, "utf8"), /goal-load|torch\/goal|\.\/goal|member_goals|set_goal/, f);
   const actions = readFileSync("src/lib/torch/actions.ts", "utf8"), at = actions.indexOf("export async function torchGoal("), body = actions.slice(at, actions.indexOf("\n}", at));
   assert.doesNotMatch(body, /\.from\(|\.rpc\(|\.update\(|\.insert\(/, "it saves through setGoal or the browser's own cookie");
   assert.match(body, /visible === true/, "shown only when they ticked it");

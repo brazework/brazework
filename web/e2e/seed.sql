@@ -3,7 +3,7 @@
 create temp table u as select (select id from auth.users where email='josh@forge.test') josh, (select id from auth.users where email='maya@forge.test') maya, (select id from auth.users where email='ben@forge.test') ben, (select id from auth.users where email='cara@forge.test') cara;
 -- A field and interests from the app's current lists (lib/forge.ts), like a real member's.
 update public.profiles set onboarded = true, field = 'Engineering', interests = '{Aerospace,Embedded Systems,Robotics & Autonomy}';
-update public.profiles set headline = 'Propulsion lead, Rocketry Club', bio = 'I build liquid engines and the test stands that keep them honest.', open_to = '{internships,research}', location = 'Boston, MA', links = '[{"label":"GitHub","url":"https://github.com/bencho"},{"url":"https://bencho.dev"}]' where id = (select ben from u);
+update public.profiles set headline = 'Propulsion lead, Rocketry Club', bio = 'I build liquid engines and the test stands that keep them honest.', open_to = '{internships,research}', location = 'Pittsburgh, PA', links = '[{"label":"GitHub","url":"https://github.com/bencho"},{"url":"https://bencho.dev"}]' where id = (select ben from u);
 update public.profiles set headline = 'Avionics, flight software' where id = (select maya from u);
 insert into public.communities (id, name, type, privacy, owner_id, about, topics) select 'rkt', 'Rocketry Club', 'project', 'public', ben, 'We design, build and fly high-power rockets.', '{Rocketry}' from u;
 insert into public.communities (id, name, type, privacy, owner_id, about) select 'rob', 'Robotics Society', 'project', 'public', maya, 'Autonomous robots and competitions.' from u;

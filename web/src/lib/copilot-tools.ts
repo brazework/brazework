@@ -12,7 +12,7 @@ import { readCareer } from "@/lib/career-load";
 import { loadCompanies } from "@/lib/come-to-you";
 import { loadGoal } from "@/lib/goal-load";
 import type { BrainFact } from "@/lib/record-brain";
-import { whatYouHave } from "@/lib/outside";
+import { fitsYou, whatYouHave, whoYouAre } from "@/lib/outside";
 import { waysFor } from "@/lib/ways";
 import { readOpportunities } from "@/lib/opportunities";
 import { MAX_NOTE, STATE_LINE, proofIds, shown } from "@/lib/role-match";
@@ -82,6 +82,16 @@ export const TOOLS: Anthropic.Tool[] = [
     name: "my_profile",
     description: "The member's own profile: headline, field, interests, clubs and roles, projects with milestone counts, the milestones still waiting for proof (newest first, each with the date it happened) and the guide steps they haven't done yet.",
     input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "my_build",
+    description: "One of the member's builds as they left it: the next step they wrote, the plan, what's still broken, what they decided, and the latest on its log. Use it when they ask what's next, where they were, or for help with something they're building. project_id from my_profile.",
+    input_schema: { type: "object", properties: { project_id: { type: "string" } }, required: ["project_id"] },
+  },
+  {
+    name: "save_to_build",
+    description: "When the member tells you what happened on a build (what they did, what broke, what they decided, what's next), save it as a private draft on that project. Only what they told you, in their words. It isn't posted: they add it to their log or keep it private from the project's page. Say it's waiting there, and link the project.",
+    input_schema: { type: "object", properties: { project_id: { type: "string" }, did: { type: "string", description: "What they did, in their voice" }, broke: { type: "array", items: { type: "string" } }, decided: { type: "array", items: { type: "string" } }, next: { type: "string", description: "The one next step" }, plan: { type: "array", items: { type: "string" } } }, required: ["project_id"] },
   },
   {
     name: "club_overview",
@@ -249,7 +259,7 @@ async function comeToYou(db: Awaited<ReturnType<typeof createClient>>, uid: stri
     companies_asking_to_talk: c?.asks.filter((a) => a.state === "asked").map((a) => ({ company: a.company, working_on: snip(a.working_on, 240), note: snip(a.note, 300) })) ?? [],
     companies_their_work_fits: c?.fits.map((f) => ({ company: f.company, working_on: snip(f.working_on, 240), shown_by: f.shows, missing: f.missing })) ?? [],
     companies_can_find_them: c?.findable ?? false,
-    ways_forward: waysFor(goal?.status === "active" ? goal : null, (me as { account_type: "student" | "professional" } | null)?.account_type, have, new Date().toISOString().slice(0, 10)).slice(0, 8).map((w) => ({ title: w.title, by: w.company, kind: w.way, due: w.closes ?? "no date found, check the page", about: w.note, link: w.url })),
+    ways_forward: waysFor(goal?.status === "active" ? goal : null, (me as { account_type: "student" | "professional" } | null)?.account_type, have, new Date().toISOString().slice(0, 10)).filter((w) => fitsYou(w, whoYouAre(goal?.status === "active" ? goal : null, "", have), have, goal?.status === "active" ? goal.kind : null)).slice(0, 8).map((w) => ({ title: w.title, by: w.company, kind: w.way, due: w.closes ?? "no date found, check the page", about: w.note, link: w.url })),
   };
 }
 
@@ -375,6 +385,25 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
           steps_left: (guide?.member ?? []).filter((s) => !s.done).map((s) => ({ step: s.label, where: s.href })),
           waiting_from_your_tools: { count: fromTools.count ?? 0, where: "/copilot#drafts" },
         };
+      }
+      case "my_build": {
+        const id = String(a.project_id ?? "");
+        if (!ID_RE.test(id)) return { error: "Use a project id from my_profile." };
+        const on = (await dbFeatures()).buildWorkspace;
+        const [{ data: p }, { data: role }, notes, log] = await Promise.all([
+          db.from("projects").select("title, summary, status").eq("id", id).maybeSingle(), db.rpc("project_role", { p_project: id, p_uid: userId }),
+          on ? db.from("build_notes").select("kind, body, state, created_at").eq("project_id", id).eq("state", "open").order("created_at", { ascending: false }).limit(60) : Promise.resolve({ data: [] }),
+          db.from("posts").select("body, created_at").eq("project_id", id).eq("status", "visible").order("created_at", { ascending: false }).limit(5)]);
+        if (!p || !["owner", "admin", "member"].includes(String(role ?? ""))) return { error: "That isn't one of the member's builds." };
+        const rows = (notes.data ?? []) as { kind: string; body: string; created_at: string }[], of = (k: string) => rows.filter((n) => n.kind === k).slice(0, 12).map((n) => ({ text: n.body, on: n.created_at.slice(0, 10) }));
+        return { ...p, summary: snip(p.summary, 400), link: `/projects/${id}`, next_step: of("next")[0]?.text ?? null, still_broken: of("broke"), decided: of("decided"), plan: of("plan"), log: ((log.data ?? []) as { body: string; created_at: string }[]).map((x) => ({ on: x.created_at.slice(0, 10), text: snip(x.body, 400) })) };
+      }
+      case "save_to_build": {
+        const id = String(a.project_id ?? "");
+        if (!ID_RE.test(id)) return { error: "Use a project id from my_profile." };
+        if (!(await dbFeatures()).buildWorkspace) return { error: "That isn't switched on here yet." };
+        const { error } = await db.rpc("draft_build_progress", { p: { project_id: id, did: a.did, broke: a.broke, decided: a.decided, next: a.next, plan: a.plan } });
+        return error ? { error: error.code === "P0001" ? error.message : "That didn't save. Try again." } : { saved: "a private draft, not posted", where: `/projects/${id}` };
       }
       case "club_overview": {
         const id = clean(a.club_id, 64).replace(/\s/g, "");
@@ -572,7 +601,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
       }
       case "find_opportunities": {
         const o = await readOpportunities(db, userId);
-        if (!o.on) return { error: "Openings aren't switched on yet." };
+        if (!o.on) return { error: "Opportunities aren't switched on yet." };
         const by = new Map(o.facts.map((f) => [f.id, f.title]));
         return {
           openings: o.list.slice(0, 12).map(({ role, match }) => ({
@@ -583,7 +612,7 @@ export function makeExec(db: DB, userId: string, onProposal: (p: Proposal) => vo
           })),
           ...(await comeToYou(db, userId, o.facts)),
           link: "/opportunities",
-          note: o.list.length ? "Name the signed result behind each need. A need with nothing in shown_by is a gap: offer to help them get it signed, never call it covered. Don't say how likely they are to get it." : "Lead with a company asking to talk, then one that fits, then the way forward that adds most. Give each its link and due date as they are here. Only the member can answer a company, from /opportunities. A need in missing is a gap: offer to help them get it signed.",
+          note: o.list.length ? "Name the signed result behind each need. A need with nothing in shown_by is a gap: offer to help them get it verified, never call it covered. Don't say how likely they are to get it." : "Lead with a company asking to talk, then one that fits, then the way forward that adds most. Give each its link and due date as they are here. Only the member can answer a company, from /opportunities. A need in missing is a gap: offer to help them get it verified.",
         };
       }
       case "record_questions": {

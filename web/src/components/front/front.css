@@ -8,6 +8,7 @@
 .fp-switch a[aria-current] { color: var(--bw-text); background: var(--bw-card); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--bw-hair), 0 2px 6px rgb(15 16 18 / 0.1); }
 .fp-plans { display: grid; gap: 1rem; margin-top: clamp(2rem, 4vw, 2.75rem); }
 @media (min-width: 900px) { .fp-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); row-gap: 0; } .fp-plan { grid-row: span 5; display: grid; grid-template-rows: subgrid; } }
+@media (min-width: 900px) { .fp-plan:nth-child(4) { grid-column: 1 / -1; grid-row: auto; grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.6fr); grid-template-rows: auto auto auto; gap: 0 2.5rem; margin-top: 1rem; } .fp-plan:nth-child(4) > * { grid-column: 1; } .fp-plan:nth-child(4) .fp-plan-cta { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; } .fp-plan:nth-child(4) ul { grid-column: 3; grid-row: 1 / span 3; margin: 0; } .fp-plan:nth-child(4) li:first-child { border-top: 0; } }
 .fp-plan { padding: clamp(1.4rem, 2.4vw, 2rem); }
 .fp-plan-n { font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.012em; }
 .fp-plan-p { margin-top: 0.4rem; font-size: clamp(2rem, 2.9vw, 2.5rem); font-weight: 390; line-height: 1.1; letter-spacing: -0.038em; }
@@ -17,3 +18,73 @@
 .fp-plan li { padding-block: 0.7rem; border-top: 1px solid var(--bw-hair); }
 .fp-soon { font-size: 0.93em; color: var(--bw-muted); white-space: nowrap; }
 .fp-soon::before { content: "("; } .fp-soon::after { content: ")"; }
+
+/* How /companies and /pricing open (front/page-opening.tsx): the words on the left, the product on the right, in the
+   homepage's manner. The card holds the example with depth; the rail above it is the steps. */
+.po { position: relative; isolation: isolate; }
+.po-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; width: 100%; max-width: 76rem; margin-inline: auto; padding: calc(6rem + env(safe-area-inset-top)) 1.25rem 3rem; }
+.po-words { width: 100%; max-width: 35rem; }
+.po-h { font-size: clamp(2.75rem, min(7vw, 12vh), 5.6rem); }
+.po-lead { margin-top: 1.2rem; max-width: 30rem; font-size: clamp(1.05rem, 1.35vw, 1.2rem); line-height: 1.55; color: var(--bw-muted); text-wrap: pretty; }
+.po-doors { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.6rem; }
+.po-soon { margin-top: 1rem; max-width: 30rem; padding-left: 0.9rem; border-left: 2px solid var(--bw-text); font-weight: 550; line-height: 1.5; text-wrap: pretty; }
+.po-note { margin-top: 1rem; font-size: 13.5px; line-height: 1.5; color: var(--bw-faint); }
+.po-stage { position: relative; }
+.po-steps { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.po-steps button { min-height: 2.75rem; font-size: 14px; color: var(--bw-muted); cursor: pointer; }
+.po-steps button:hover { color: var(--bw-text); } .po-steps li[data-now] button { color: var(--bw-text); text-decoration: underline; text-decoration-color: var(--hot, currentColor); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.po-card { overflow: hidden; padding: 1.35rem 1.4rem 1.4rem; border-radius: 1.6rem; background: var(--bw-card); color: var(--bw-text); box-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--bw-hair), 0 2px 4px rgb(15 16 18 / 0.04), 0 60px 110px -50px color-mix(in oklab, var(--accent-bw) 45%, rgb(15 16 18 / 0.3)); animation: po-in 0.45s ease both; }
+.po-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.po-who { font-size: 13px; color: var(--bw-muted); }
+.po-work { margin-top: 0.25rem; font-size: clamp(1.15rem, 1.6vw, 1.45rem); line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
+.po-tag { flex-shrink: 0; padding: 0.3rem 0.7rem; border-radius: 99px; background: var(--bw-wash); font-size: 12px; font-weight: 500; color: var(--bw-muted); white-space: nowrap; }
+.po-files { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.8rem; }
+.po-files span { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; border-radius: 99px; background: var(--bw-wash); font-size: 12.5px; color: var(--bw-muted); }
+.po-files svg { width: 13px; height: 13px; }
+.po-act { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--bw-hair); font-size: 0.9375rem; line-height: 1.5; color: var(--bw-muted); animation: po-in 0.45s ease both; }
+.po-act > p { margin: 0; }
+.po-link { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; font-weight: 500; color: var(--accent-bw); }
+.po-link svg { width: 18px; height: 18px; }
+.po-mail { display: flex; gap: 0.5rem; }
+.po-mail svg { flex-shrink: 0; width: 18px; height: 18px; margin-top: 0.15rem; }
+.po-q { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 1rem; color: var(--bw-text); }
+.po-t, .po-you { display: grid; place-items: center; flex-shrink: 0; height: 1.75rem; min-width: 1.75rem; padding-inline: 0.4rem; border-radius: 99px; background: var(--bw-card); color: var(--accent-bw); font-size: 12px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--bw-hair); }
+.po-you { color: var(--bw-text); }
+.po-said { align-self: flex-end; width: fit-content; max-width: 85%; padding: 0.7rem 1rem; border-radius: 1.1rem 1.1rem 0.3rem 1.1rem; background: var(--bw-text); color: var(--bw-paper); font-size: 0.9375rem; line-height: 1.4; }
+.po-brief { display: flex; flex-direction: column; gap: 0.55rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.po-brief li { display: flex; gap: 0.55rem; align-items: flex-start; }
+.po-brief svg { flex-shrink: 0; width: 1rem; height: 1rem; margin-top: 0.2rem; color: var(--bw-faint); }
+.po-brief li[data-clear] svg { color: var(--ok, #2f8f5b); }
+.po-brief b { display: block; font-weight: 550; color: var(--bw-text); }
+.po-brief b::first-letter { text-transform: uppercase; }
+.po-next { display: flex; flex-direction: column; gap: 0.3rem; width: 100%; padding: 0.8rem 1rem; border-radius: 1rem; background: var(--bw-wash); font-size: 0.9375rem; color: var(--bw-text); }
+.po-next b { font-size: 12px; font-weight: 500;  color: var(--bw-muted); }
+.po-hear { display: grid; gap: 0.6rem; width: 100%; margin: 0; }
+.po-hear dt { display: flex; align-items: center; gap: 0.4rem; font-size: 12px; font-weight: 500;  color: var(--bw-muted); }
+.po-hear dt svg { width: 0.9rem; height: 0.9rem; }
+.po-hear div:first-child dt svg { color: var(--ok, #2f8f5b); }
+.po-hear dd { margin: 0.15rem 0 0; color: var(--bw-text); }
+.po-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+.po-again { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; font-size: 0.9rem; color: var(--bw-muted); }
+.po-again svg { width: 15px; height: 15px; }
+.po-signed { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem; border-radius: 99px; background: var(--bw-card); color: var(--accent-bw); font-size: 14px; font-weight: 500; box-shadow: 0 0 0 1px var(--bw-hair), 0 6px 16px -8px rgb(15 16 18 / 0.4); }
+.po-eg { margin-top: 0.8rem; font-size: 12.5px; color: var(--bw-faint); }
+.po-rows { margin: 1.1rem 0 0; padding-top: 0.3rem; border-top: 1px solid var(--bw-hair); }
+.po-rows div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid var(--bw-hair); }
+.po-rows dt { color: var(--bw-muted); }
+.po-rows dd { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font-size: 1.1rem; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; }
+.po-rows small { padding: 0.1rem 0.5rem; border-radius: 99px; background: var(--bw-wash); font-size: 11.5px; font-weight: 500;  color: var(--bw-muted); }
+.po-foot { margin-top: 1rem; font-size: 0.9375rem; line-height: 1.5; color: var(--bw-muted); }
+@keyframes po-in { from { opacity: 0; transform: translateY(8px); } }
+@media (min-width: 60rem) {
+  .po-in { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); align-items: center; gap: clamp(2.5rem, 5vw, 5.5rem); min-height: min(100svh, 60rem); padding-top: calc(5rem + env(safe-area-inset-top)); padding-bottom: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .po-card, .po-act { animation: none; } }
+
+.po-h-long { font-size: clamp(2.3rem, min(4.6vw, 8.5vh), 4rem); text-wrap: balance; }
+.po-three { display: grid; width: 100%; } .po-three li + li { border-top: 1px solid var(--bw-hair); } .po-three button { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.95rem 0.3rem; text-align: left; font-size: 14.5px; } .po-three button > span { flex: 1; min-width: 0; } .po-three button > svg { flex: none; width: 1.1rem; transition: translate 0.2s; } .po-three button:hover > svg { translate: 3px 0; } .po-three button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.po-three i { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--bw-wash); font-style: normal; font-weight: 600; color: var(--bw-text); } .po-three b { display: block; font-size: 1.05rem; font-weight: 550; line-height: 1.3; color: var(--bw-text); } .po-three small { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.25rem; font-size: 13px; color: var(--ok, #2f8f5b); }
+
+/* A real problem, from posted to signed (app/companies). */
+.co-prob { display: grid; gap: 1rem; } .co-prob li { position: relative; padding: 1.6rem 1.5rem; border-radius: 1.5rem; background: var(--bw-card); box-shadow: var(--bw-shadow); } .co-prob small { font-size: 13.5px; font-weight: 550; color: var(--bw-muted); } .co-prob b { display: block; margin-top: 0.5rem; font-size: 1.3rem; font-weight: 500; line-height: 1.22; letter-spacing: -0.022em; text-wrap: balance; } .co-prob p { margin-top: 0.7rem; line-height: 1.5; color: var(--bw-muted); } .co-prob [data-signed] { box-shadow: var(--bw-shadow), inset 0 0 0 2px var(--ok, #2f8f5b); } .co-prob [data-signed] small { color: var(--ok, #2f8f5b); }
+@media (min-width: 60rem) { .co-prob { grid-template-columns: 0.9fr 1fr 1.15fr; align-items: center; } .co-prob li:nth-child(1) { margin-right: -1.6rem; } .co-prob li:nth-child(3) { margin-left: -1.6rem; padding: 2rem; z-index: 1; } }

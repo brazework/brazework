@@ -38,7 +38,7 @@ export function FeedComment({ postId, c, me, postIsMine, onReply }: { postId: st
     if (!confirm(c.parent_id ? "Delete this reply?" : "Delete this comment? Its replies go too.")) return;
     start(async () => { const r = await deleteComment(postId, c.id); if (r.ok) setGone(true); else setError(r.message); });
   };
-  const act = "inline-flex h-6 items-center gap-1 rounded-md px-1.5 transition hover:bg-hover hover:text-text";
+  const act = "inline-flex h-6 items-center gap-1 rounded-md px-1.5 transition max-md:h-10 max-md:px-3 max-md:text-[13px] hover:bg-hover hover:text-text";
 
   return (
     <div className={cn("flex gap-2.5", c.parent_id && "ml-9")}>

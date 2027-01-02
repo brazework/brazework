@@ -3,8 +3,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { billing } from "@/lib/billing";
+import { dbFeatures } from "@/lib/db-features";
 import { env } from "@/lib/env";
 import { friendlyError } from "@/lib/forge";
+import { startProject } from "@/lib/projects";
 import { getViewer } from "@/lib/supabase/server";
 
 // Sponsored challenges (supabase/challenges.sql). The database decides who can create, publish,
@@ -34,11 +36,13 @@ export async function createChallenge(_: ChallengeState, form: FormData): Promis
   if (!v.success) return { ok: false, message: v.error.issues[0]?.message ?? "Check the form." };
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };
-  const { orgId, ...rest } = v.data;
-  const { data, error } = await supabase.from("challenges").insert({ org_id: orgId, ...rest }).select("id").single();
+  const { orgId, ...rest } = v.data, practice = !rest.prize && (await dbFeatures()).practice;
+  // No prize means practice: nobody here does a company's own work for free (supabase/hiring-loop.sql).
+  if (practice && form.get("practice") !== "on") return { ok: false, message: "Tick the box to say it's a practice problem, or add a prize." };
+  const { data, error } = await supabase.from("challenges").insert({ org_id: orgId, ...rest, ...(practice ? { practice_ok: true } : {}) }).select("id").single();
   if (error) return { ok: false, message: error.code === "42501" ? "Only a verified company's admins can post challenges." : reason(error) };
   refresh(data.id);
-  return { ok: true, message: "Draft saved. Sponsor it to go live.", id: data.id };
+  return { ok: true, message: "Draft saved. Read it once more, then post it.", id: data.id };
 }
 
 // Sponsoring: Stripe Checkout when it's switched on; otherwise a pilot request for a Brazework admin.
@@ -85,6 +89,34 @@ export async function enterChallenge(_: ChallengeState, form: FormData): Promise
   return { ok: true, message: "You're in. The sponsor sees your project and its verified milestones." };
 }
 
+/** "Take it on": a project of its own for the problem, entered, and open to work in. */
+export async function takeOn(id: string): Promise<ChallengeState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const { data: c } = await supabase.from("challenges").select("id, title, brief, status, organizations(name)").eq("id", String(id)).maybeSingle();
+  const org = (c as unknown as { organizations: { name: string } | null } | null)?.organizations?.name;
+  if (!c || c.status !== "open") return { ok: false, message: "This one is closed." };
+  const made = await startProject(c.title, `A problem ${org ?? "a company"} posted: ${c.brief}`);
+  if (!made.ok || !made.id) return { ok: false, message: made.message };
+  const { error } = await supabase.from("challenge_entries").insert({ challenge_id: c.id, project_id: made.id, note: "" });
+  if (error) {
+    await supabase.from("projects").delete().eq("id", made.id).eq("owner_id", user.id);
+    return { ok: false, message: error.code === "42501" ? "This one is closed to you." : error.code === "23505" ? "You already took this on." : reason(error) };
+  }
+  refresh(c.id);
+  redirect(`/projects/${made.id}`);
+}
+
+/** The company's own person signs what was built for its problem (supabase/hiring-loop.sql sign_entry). */
+export async function signEntry(_: ChallengeState, form: FormData): Promise<ChallengeState> {
+  const { supabase, user } = await getViewer();
+  if (!user) return { ok: false, message: "Log in again." };
+  const { error } = await supabase.rpc("sign_entry", { p_entry: Number(form.get("entryId")), p_role: String(form.get("role") ?? ""), p_saw: String(form.get("saw") ?? "") });
+  if (error) return { ok: false, message: reason(error) };
+  refresh(String(form.get("challengeId") ?? ""));
+  return { ok: true, message: "Signed. It's on their record with your name." };
+}
+
 export async function withdrawEntry(challengeId: string, entryId: number): Promise<ChallengeState> {
   const { supabase, user } = await getViewer();
   if (!user) return { ok: false, message: "Log in again." };
@@ -101,7 +133,7 @@ export async function closeChallenge(id: string): Promise<ChallengeState> {
   const { data, error } = await supabase.rpc("close_challenge", { p_id: id });
   if (error) return { ok: false, message: reason(error) };
   refresh(id);
-  return { ok: true, message: data === "closed" ? "Winners announced." : "Entries closed. Pick your winners." };
+  return { ok: true, message: data === "closed" ? "Closed." : "Entries closed. Pick your winners." };
 }
 
 export async function placeEntry(challengeId: string, entryId: number, place: number | null): Promise<ChallengeState> {

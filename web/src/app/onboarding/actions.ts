@@ -204,7 +204,7 @@ export async function finishFirstBuild(input: FirstBuildInput): Promise<FirstBui
   if (!profile.onboarded) {
     const { error } = await supabase.from("profiles").update({
       headline: profile.headline?.trim() || firstHeadline(d.field, profile.account_type !== "professional"),
-      field: d.field, interests: starterInterests(d.field), onboarded: true,
+      field: d.field, interests: starterInterests(d.field, title), onboarded: true,
     }).eq("id", user.id);
     if (error) return { ok: false, message: friendlyError(error), step: "build", projectId };
   }

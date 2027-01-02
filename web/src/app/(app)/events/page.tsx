@@ -1,6 +1,6 @@
 import { eventWithHost } from "@/lib/db-features";
 import type { Metadata } from "next";
-import { ArrowRight, CalendarCheck, CalendarDays, UsersRound } from "lucide-react";
+import { ArrowRight, CalendarCheck, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -124,7 +124,6 @@ async function Events({ searchParams }: { searchParams: PageProps<"/events">["se
         ))}
         {!list.length && (
           <EmptyState
-            icon={<CalendarDays className="size-5" />}
             title={tab === "going" ? "You haven't RSVP'd to anything yet" : tab === "saved" ? "No saved events" : fromClubs ? "Nothing from your clubs yet" : topic ? `No upcoming ${topic} events` : "No upcoming events yet"}
             body={tab === "upcoming" ? (hostClubs.length ? "You can host one: use Host an event above, or let Torch plan it." : "Verified companies and clubs post events here. Club admins can host from their club's Events tab.") : undefined}
           />

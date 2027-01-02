@@ -30,6 +30,7 @@ export function IntroCard({ i, move, inChat = false, pic }: { i: Intro; move: Mo
       {why && (move === "answer" ? !pic : inChat) && <div className="in-why"><span>{i.side === "person" ? "What they read" : "The work behind it"}</span><Seam title={why.title} by={why.by || "someone who saw it"} href={`/v/${why.id}`} /></div>}
       {i.note && move === "answer" && <blockquote>{i.note}</blockquote>}
 
+      {move === "answer" && i.side === "person" && <div className="in-gets"><b>If you say yes, {i.company} gets</b><ul><li>Your name, photo, headline and email</li><li>Your signed work that anyone can see{i.results.length > 0 && <>, starting with {i.results.map((r) => `“${r.title}”`).join(" and ")}</>}</li><li>A chat with you</li></ul><span>Never your private work or what you tell Torch.</span></div>}
       {move === "answer" && <div className="in-go"><button type="button" data-main disabled={busy} onClick={() => run(() => answerIntro(i.id, i.side, true))}>{busy && <Loader2 className="animate-spin" aria-hidden="true" />}Yes, introduce us</button><button type="button" disabled={busy} onClick={() => run(() => answerIntro(i.id, i.side, false))}>Not now</button></div>}
       {move === "pick_time" && !adding && <div className="in-go">{i.times!.map((t) => <button key={t} type="button" disabled={busy} onClick={() => run(() => pickTime(i.id, t))}><LocalTime at={t} /></button>)}<button type="button" data-quiet onClick={() => setAdding(true)}>None of these work</button></div>}
       {/* Times to tap, not date boxes to fill (2026-12-31): the next few working days at the hours calls happen, up to three picked. */}
@@ -46,9 +47,9 @@ export function IntroCard({ i, move, inChat = false, pic }: { i: Intro; move: Mo
 
       <div className="in-foot">
         {i.conversation_id && !inChat && <Link href={`/messages/${i.conversation_id}`}>Open the chat <ArrowRight aria-hidden="true" /></Link>}
-        {i.state === "yes" && move !== "say" && move !== "done" && (i.side === "person" ? <Link href={`/copilot?q=${encodeURIComponent(ready)}`}>Get ready with Torch</Link> : <Link href="/employers/matches">Questions and the brief</Link>)}
+        {i.state === "yes" && move !== "say" && move !== "done" && (i.side === "person" ? <Link href={`/copilot?q=${encodeURIComponent(ready)}`}>Get ready with Torch</Link> : <Link href="/employers/matches">See their work</Link>)}
       </div>
-      {move === "answer" && <p className="in-fine">{i.side === "person" ? "A yes opens one chat for you both and gives them your email. A not now just says not now." : "A yes opens one chat for you both. A not now just says not now."}</p>}
+      {move === "answer" && <p className="in-fine">{i.side === "person" ? "Until you say yes they don’t know who you are. Torch is an AI: it suggested this from your signed work and what they asked for. A person there decides." : "A yes opens one chat for you both. A not now just says not now."}</p>}
       {move === "say" && <p className="in-fine">Only you see your answer until you both say you talked.</p>}
       {msg && <p role="alert" className="in-bad">{msg}</p>}
       </div>

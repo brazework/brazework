@@ -1,9 +1,10 @@
 import { cacheLife } from "next/cache";
 import { dbFeatures } from "@/lib/db-features";
 import type { Goal } from "@/lib/goals";
-import { BOARDS, choose, inOrder, readPost, refOf, technical, trendingFor, whatYouHave, type Have, type Kept, type Outside, type Post } from "@/lib/outside";
+import { BOARDS, choose, inOrder, readPost, refOf, technical, trendingFor, whatYouHave, whoYouAre, type Have, type Kept, type Outside, type Post } from "@/lib/outside";
 import type { BrainFact } from "@/lib/record-brain";
 import { waysFor } from "@/lib/ways";
+import type { WorkKind } from "@/lib/work-kinds";
 import type { createClient } from "@/lib/supabase/server";
 
 // Reads companies' openings from Greenhouse's public job board API, which needs no account or key. Only the board's name
@@ -43,7 +44,7 @@ export async function outsideOpening(b: string, id: string): Promise<Outside | n
   return p ? posting(p).catch(() => null) : null;
 }
 
-export type Openings = { open: Outside[]; ways: Outside[]; lineup: Kept[]; have: Have; companies: number; /** What the postings nearest the goal ask for most, counted. */ trending: { skill: string; n: number }[] };
+export type Openings = { open: Outside[]; ways: Outside[]; lineup: Kept[]; have: Have; /** The kinds of work they do (lib/work-kinds.ts). */ mine: WorkKind[]; companies: number; /** What the postings nearest the goal ask for most, counted. */ trending: { skill: string; n: number }[] };
 export async function myOutside(db: DB, uid: string, goal: Goal | null, facts: BrainFact[], me: { type: "student" | "professional" | null | undefined; field: string }): Promise<Openings> {
   const f = await dbFeatures();
   const [{ data: projects }, { data: kept }, boards] = await Promise.all([
@@ -55,5 +56,5 @@ export async function myOutside(db: DB, uid: string, goal: Goal | null, facts: B
   const lineup = ((kept ?? []) as { ref: string; item: Outside; state: Kept["state"] }[]).map((k) => ({ ...k.item, ref: k.ref, state: k.state }));
   const open = await settled(choose(boards.flat(), goal, { ...me, have }).map(posting));
   const ways = waysFor(goal, me.type, have, new Date().toISOString().slice(0, 10)).filter((w) => !lineup.some((l) => l.ref === w.ref));
-  return { ways, open: inOrder(open.filter((o) => !lineup.some((l) => l.ref === refOf(o))), have), lineup, have, companies: boards.filter((b) => b.length).length, trending: trendingFor(boards.flat(), goal, me) };
+  return { ways, open: inOrder(open.filter((o) => !lineup.some((l) => l.ref === refOf(o))), have), lineup, have, mine: whoYouAre(goal, me.field, have), companies: boards.filter((b) => b.length).length, trending: trendingFor(boards.flat(), goal, me) };
 }

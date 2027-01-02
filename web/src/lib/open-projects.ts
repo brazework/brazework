@@ -1,3 +1,4 @@
+import { kindsOf } from "@/lib/outside";
 import type { Made } from "@/lib/made-with";
 import type { StemId } from "@/lib/stem";
 
@@ -18,31 +19,7 @@ const JPL = { name: "NASA/JPL-Caltech image, free to use with credit", href: "ht
 const NASA = { name: "NASA image, public domain", href: "https://www.nasa.gov/nasa-brand-center/images-and-media/" };
 
 export const OPEN_PROJECTS: OpenProject[] = [
-  {
-    slug: "open-source-rover", name: "Six-wheel rover", title: "A six-wheel rover you can build yourself", maker: "NASA JPL Open Source Rover", field: "Robotics", areas: ["mechanical", "electronics"], what: "A scaled-down version of the rovers JPL drives on Mars, made from parts anyone can buy.",
-    line: "One hard crash sheared a shaft inside the steering motor and stripped its gears. They rebuilt the gears instead of buying a new motor.",
-    story: [
-      { label: "What broke", text: "A sharp hit can shear the central shaft in a corner servo. The gears stop meshing, and forcing them breaks teeth off the output gear.", photo: 2 },
-      { label: "The fix", text: "Open the servo, swap in a new gear set and shaft, and grease it. The motor itself is still good.", photo: 3 },
-      { label: "The result", text: "On a 7.2 Ah battery it drives for at least 3 hours, some of it over rough ground.", photo: 0 },
-    ],
-    numbers: [{ label: "Top speed", value: "About 1.6 m/s" }, { label: "Motors", value: "10" }, { label: "Cost to build", value: "About $1,600" }], tools: ["Onshape", "Raspberry Pi", "Aluminum"],
-    photos: [shot("rover-0", "The six-wheel rover on a path beside grass", "The finished rover"), shot("rover-1", "A small steel gear with a worn hub on a cutting mat", "The output gear, out of the servo"), shot("rover-2", "Close up of metal gears with broken teeth", "Teeth gone after a hard hit"), shot("rover-3", "New gears with grease inside an open servo", "New gears, greased")],
-    source: { label: "nasa-jpl/open-source-rover", href: `${gh}nasa-jpl/open-source-rover` }, more: [{ label: "How to replace the servo gears", from: "Repair guide", href: `${gh}nasa-jpl/open-source-rover/tree/master/mechanical/servo_gear_replacement` }],
-    licence: { name: "Apache 2.0", href: "/open/licenses/rover.txt" },
-  },
-  {
-    slug: "sls-core-stage", name: "Four-engine rocket test", focus: "62% 30%", title: "Firing four rocket engines at once", maker: "NASA Stennis Space Center", field: "Propulsion", areas: ["aerospace", "physics"], what: "The ground test of the Space Launch System's core stage, with all four RS-25 engines together.",
-    line: "The first test stopped after about a minute. They went through the data and ran it again, for the full eight.",
-    story: [
-      { label: "What broke", text: "On January 16, 2021 the four engines fired together for the first time. The test ended early, after about one minute.", photo: 0 },
-      { label: "The fix", text: "After going through the data, NASA decided a second, longer test was worth running and low risk to the stage." },
-      { label: "The result", text: "On March 18 it fired for 8 minutes 19 seconds, with more than 1.6 million pounds of thrust." },
-    ],
-    numbers: [{ label: "Engines", value: "4 RS-25" }, { label: "Second test", value: "8 min 19 s" }, { label: "Thrust", value: "Over 1.6 million lb" }], tools: [],
-    photos: [shot("sls-0", "Steam pouring from a rocket test stand across the water", "January 16, 2021, the first test"), shot("sls-1", "A closer view of the test stand during the engine test", "The B-2 test stand")],
-    source: { label: "NASA, March 18, 2021", href: "https://www.nasa.gov/news-release/nasa-mega-moon-rocket-passes-key-test-readies-for-launch/" }, more: [], licence: NASA,
-  },
+  // Things people built themselves come first, and the space agency's are spread out after: Home shows them in this order.
   {
     slug: "stanford-doggo", name: "Jumping robot", focus: "50% 88%", title: "A four-legged robot that jumps", maker: "Stanford Student Robotics", field: "Robotics", areas: ["mechanical", "electronics"], what: "A light, open legged robot built by students for research on how robots walk and jump.",
     line: "Two motors, one shaft inside the other, drive each leg. It weighs just under 5 kg.",
@@ -56,23 +33,11 @@ export const OPEN_PROJECTS: OpenProject[] = [
     source: { label: "Nate711/StanfordDoggoProject", href: `${gh}Nate711/StanfordDoggoProject` }, more: [{ label: "The paper, ICRA 2019", from: "arXiv", href: "https://arxiv.org/abs/1905.04254" }], licence: { name: "MIT", href: "/open/licenses/doggo.txt" },
   },
   {
-    slug: "micro-driver", name: "13 g motor driver", focus: "50% 30%", title: "A motor driver board that weighs 13 grams", maker: "Open Dynamic Robot Initiative", field: "Electronics", areas: ["electronics", "mechanical"], what: "One small board that runs two brushless motors for a walking robot.",
-    line: "The evaluation boards were too big for the robot, so they put the same circuit on a board about 5 cm square.",
-    story: [
-      { label: "The problem", text: "Their first robots ran on Texas Instruments evaluation boards.", photo: 2 },
-      { label: "The fix", text: "They made a miniature version: six layers, 51 by 50 mm, two motors on one board.", photo: 0 },
-      { label: "The result", text: "It controls torque 10,000 times a second for each motor, and weighs 13 g.", photo: 1 },
-    ],
-    numbers: [{ label: "Size", value: "51 × 50 mm" }, { label: "Weight", value: "13 g" }, { label: "Input", value: "5 to 32 V" }, { label: "Layers", value: "6" }], tools: ["Eagle", "SPI", "TI C2000"],
-    photos: [shot("driver-0", "A small green circuit board with rows of chips", "The finished board"), shot("driver-1", "Six identical motor driver boards laid out in rows", "A batch of six"), shot("driver-3", "Two driver boards joined with ribbon cable for programming", "Loading the code")],
-    source: { label: "open_robot_actuator_hardware", href: `${gh}open-dynamic-robot-initiative/open_robot_actuator_hardware/tree/master/electronics/micro_driver_electronics` }, more: [], licence: { name: "BSD 3-Clause", href: "/open/licenses/odri.txt" },
-  },
-  {
     slug: "so-101", name: "Robot arm that copies you", focus: "50% 22%", title: "A robot arm that learns by copying you", maker: "TheRobotStudio and Hugging Face", field: "Robotics", areas: ["mechanical", "software"], what: "A 3D-printed pair of arms: you move one, the other follows, and software learns from it.",
-    line: "Version two fixed the annoying parts: better wiring, and you no longer have to take gears out of the motors.",
+    line: "Move one arm and the other follows. Version two is easier to wire and quicker to build.",
     story: [
-      { label: "What was hard", text: "The first arm, the SO-100, was harder to wire, and building it meant removing gears from motors.", photo: 0 },
-      { label: "The fix", text: "The SO-101 has better wiring, no gear removal, and different motors in the arm you hold.", photo: 1 },
+      { label: "What was hard", text: "The first arm, the SO-100, was harder to wire, and its motors had to be taken apart first.", photo: 0 },
+      { label: "The fix", text: "The SO-101 has better wiring, motors you use as they come, and different ones in the arm you hold.", photo: 1 },
       { label: "What's next", text: "Mounts for wrist cameras, so the arm can see what it's picking up.", photo: 2 },
     ],
     numbers: [], tools: ["3D printing", "LeRobot", "Python"],
@@ -81,28 +46,29 @@ export const OPEN_PROJECTS: OpenProject[] = [
     source: { label: "TheRobotStudio/SO-ARM100", href: `${gh}TheRobotStudio/SO-ARM100` }, more: [{ label: "Assembly guide", from: "Hugging Face", href: "https://huggingface.co/docs/lerobot/so101" }], licence: { name: "Apache 2.0", href: "/open/licenses/soarm.txt" },
   },
   {
-    slug: "x57-battery", name: "Airplane battery test", focus: "50% 60%", title: "Overheating an airplane battery on purpose", maker: "NASA X-57 Maxwell", field: "Aerospace", areas: ["energy", "aerospace"], what: "The battery for NASA's all-electric X-57 airplane, tested by making one cell fail.",
-    line: "They set off one battery cell on purpose to see whether the heat would spread. It stayed in that one cell.",
+    slug: "open-source-rover", name: "Six-wheel rover", title: "A six-wheel rover you can build yourself", maker: "NASA JPL Open Source Rover", field: "Robotics", areas: ["mechanical", "electronics"], what: "A scaled-down version of the rovers JPL drives on Mars, made from parts anyone can buy.",
+    line: "Ten motors, six wheels, three hours on one battery, over rough ground.",
     story: [
-      { label: "The risk", text: "If one lithium-ion cell overheats, it can set off the ones next to it." },
-      { label: "The test", text: "In December 2017 they made one cell overheat and watched the cells around it." },
-      { label: "The result", text: "The heat stayed in the one cell. In 2022 two 400-pound battery packs went into the airplane.", photo: 0 },
+      { label: "The idea", text: "Shrink a Mars rover to something a class or a club can build, with parts anyone can order.", photo: 0 },
+      { label: "What broke", text: "A hard hit could break the small motor that steers each corner. They published a repair, so you fix it instead of buying a new one." },
+      { label: "The result", text: "On a 7.2 Ah battery it drives for at least 3 hours, some of it over rough ground." },
     ],
-    numbers: [{ label: "Packs in the airplane", value: "2" }, { label: "Each pack", value: "400 lb" }], tools: [],
-    photos: [shot("x57-0", "Battery packs and orange cooling hoses inside an airplane cabin", "The packs, installed in 2022. Photo: NASA/Lauren Hughes"), shot("x57-2", "A white airplane in a hangar with its propellers turning", "Spinning the motors on battery power")],
-    source: { label: "NASA, December 21, 2017", href: "https://www.nasa.gov/image-article/nasa-successfully-tests-x-57-battery-system/" }, more: [], licence: NASA,
+    numbers: [{ label: "Top speed", value: "About 1.6 m/s" }, { label: "Motors", value: "10" }, { label: "Cost to build", value: "About $1,600" }], tools: ["Onshape", "Raspberry Pi", "Aluminum"],
+    photos: [shot("rover-0", "The six-wheel rover on a path beside grass", "The finished rover")],
+    source: { label: "nasa-jpl/open-source-rover", href: `${gh}nasa-jpl/open-source-rover` }, more: [{ label: "How to repair a corner motor", from: "Repair guide", href: `${gh}nasa-jpl/open-source-rover/tree/master/mechanical/servo_gear_replacement` }],
+    licence: { name: "Apache 2.0", href: "/open/licenses/rover.txt" },
   },
   {
-    slug: "solo12", name: "2.5 kg walking robot", focus: "50% 38%", title: "A walking robot that weighs 2.5 kg", maker: "Open Dynamic Robot Initiative", field: "Robotics", areas: ["mechanical"], what: "A 12-motor legged robot for labs, mostly 3D printed, with every file public.",
-    line: "Every joint is the same 150 g motor module, so one design builds the whole robot.",
+    slug: "open-colorimeter", name: "Pocket colorimeter", title: "A lab colorimeter you can open up and change", maker: "IO Rodeo", field: "Chemistry", areas: ["chemistry", "electronics"], what: "It shines one color of light through a sample and measures how much the sample absorbs.",
+    line: "Swap the small light board and the same device measures at a different wavelength.",
     story: [
-      { label: "The idea", text: "One light motor module, used in every joint: a brushless motor, an encoder and two belt stages, 9 to 1.", photo: 2 },
-      { label: "The test", text: "A bench rig runs two motors side by side before anything goes on the robot.", photo: 1 },
-      { label: "The result", text: "Each module weighs 150 g and gives 2.5 Nm at 12 A. The robot has 12 and weighs 2.5 kg.", photo: 0 },
+      { label: "How it works", text: "A sample goes in a standard 10 mm cuvette. Light passes through it, and a sensor on the other side reads what's left.", photo: 0 },
+      { label: "The useful part", text: "The light is on its own small board, so you change the wavelength by swapping the board." },
+      { label: "Make it yours", text: "The hardware files and the CircuitPython code are both public." },
     ],
-    numbers: [{ label: "Robot", value: "2.5 kg" }, { label: "Each module", value: "150 g, 2.5 Nm" }, { label: "Gearing", value: "9 to 1" }], tools: ["3D printing", "Timing belts", "Optical encoders"],
-    photos: [shot("solo-0", "A black and white four-legged robot standing on a table", "Solo12"), shot("solo-2", "A motor test bench with cables, a clamp and a stop button", "The motor test bench"), shot("solo-3", "A white motor module with its shaft and encoder laid beside it", "One motor module")],
-    source: { label: "open_robot_actuator_hardware", href: `${gh}open-dynamic-robot-initiative/open_robot_actuator_hardware` }, more: [], licence: { name: "BSD 3-Clause", href: "/open/licenses/odri.txt" },
+    numbers: [{ label: "Light path", value: "10 mm" }], tools: ["CircuitPython", "3D printing", "TSL2591 light sensor"],
+    photos: [shot("colorimeter-0", "A dark grey colorimeter with a screen, and a cuvette of yellow liquid in front of it", "The colorimeter with a sample")],
+    source: { label: "iorodeo/open_colorimeter", href: `${gh}iorodeo/open_colorimeter` }, more: [{ label: "How it works", from: "IO Rodeo", href: "https://iorodeo.com/products/open-colorimeter" }], licence: { name: "CC BY 4.0", href: "https://creativecommons.org/licenses/by/4.0/" },
   },
   {
     slug: "thor-arm", name: "Six-joint robot arm", focus: "50% 12%", title: "A six-joint robot arm for under €350", maker: "AngelLM, Thor", field: "Robotics", areas: ["mechanical"], what: "A 3D-printed arm with the same joint layout as the ones in factories, for classrooms and makers.",
@@ -129,28 +95,16 @@ export const OPEN_PROJECTS: OpenProject[] = [
     source: { label: "nasa/fprime", href: `${gh}nasa/fprime` }, more: [{ label: "Flight 8, software updates and next steps", from: "NASA", href: "https://science.nasa.gov/blog/flight-8-success-software-updates-and-next-steps/" }, { label: "The software behind Ingenuity", from: "NASA", href: "https://www.nasa.gov/solar-system/meet-the-open-source-software-powering-nasas-ingenuity-mars-helicopter/" }], licence: JPL,
   },
   {
-    slug: "space-zinnias", name: "Flowers grown in space", focus: "50% 45%", title: "Saving moldy flowers on the space station", maker: "NASA, Veggie", field: "Plant biology", areas: ["biology"], what: "Veggie is a garden the size of a carry-on bag, where astronauts grow food and flowers in orbit.",
-    line: "Too much water and too little air grew a fungus on the zinnias. Some died. The rest were nursed back and bloomed.",
+    slug: "solo12", name: "2.5 kg walking robot", focus: "50% 38%", title: "A walking robot that weighs 2.5 kg", maker: "Open Dynamic Robot Initiative", field: "Robotics", areas: ["mechanical"], what: "A 12-motor legged robot for labs, mostly 3D printed, with every file public.",
+    line: "Every joint is the same 150 g motor module, so one design builds the whole robot.",
     story: [
-      { label: "What broke", text: "The zinnias were a little overwatered and didn't get enough airflow. A fungus grew on them and some died." },
-      { label: "The fix", text: "Astronaut Scott Kelly cleaned off the fungus and looked after the plants that were left.", photo: 1 },
-      { label: "The result", text: "The survivors flowered, and he photographed the bouquet against Earth for Valentine's Day 2016.", photo: 0 },
+      { label: "The idea", text: "One light motor module, used in every joint: a brushless motor, an encoder and two belt stages, 9 to 1.", photo: 2 },
+      { label: "The test", text: "A bench rig runs two motors side by side before anything goes on the robot.", photo: 1 },
+      { label: "The result", text: "Each module weighs 150 g and gives 2.5 Nm at 12 A. The robot has 12 and weighs 2.5 kg.", photo: 0 },
     ],
-    numbers: [{ label: "Plants at a time", value: "Usually 6" }], tools: ["LED lights", "Clay plant pillows"],
-    photos: [shot("zinnia-0", "Orange and red zinnias floating in a window with Earth behind them", "The bouquet, photographed on the station by Scott Kelly"), shot("zinnia-1", "Gloved hands adding water to plants under magenta light", "Adding water and nutrients, on the ground at Kennedy"), shot("zinnia-2", "Gloved hands sorting cut zinnias in a lab", "Harvesting zinnias at Kennedy")],
-    source: { label: "NASA, Growing plants in space", href: "https://www.nasa.gov/content/growing-plants-in-space" }, more: [], licence: NASA,
-  },
-  {
-    slug: "webb-cold-test", name: "Webb's cold test", focus: "50% 52%", title: "Freezing a telescope for 100 days to be sure", maker: "NASA, James Webb Space Telescope", field: "Physics", areas: ["physics", "aerospace"], what: "Before launch, Webb's mirrors and instruments were tested together in a giant vacuum chamber.",
-    line: "The first time its mirrors and instruments worked as one was inside a sealed chamber in Houston, through a hurricane.",
-    story: [
-      { label: "The risk", text: "The mirrors and instruments had never been tested together, and they work at about 40 kelvin, or minus 233 °C." },
-      { label: "The test", text: "Chamber A was sealed on July 10, 2017. Cooling down took about 30 days, and the team kept going through Hurricane Harvey." },
-      { label: "The result", text: "The door opened on November 18. All 18 mirror segments had been through their alignment check, and NASA called the test a success.", photo: 0 },
-    ],
-    numbers: [{ label: "In the chamber", value: "About 100 days" }, { label: "Mirror segments", value: "18" }, { label: "Works at", value: "About 40 K" }], tools: [],
-    photos: [shot("webb-0", "The gold mirrors of the Webb telescope inside a dark round chamber", "Inside Chamber A after the test. Photo: NASA/Chris Gunn")],
-    source: { label: "NASA, November 20, 2017", href: "https://www.nasa.gov/universe/nasas-james-webb-space-telescope-completes-final-cryogenic-testing/" }, more: [], licence: NASA,
+    numbers: [{ label: "Robot", value: "2.5 kg" }, { label: "Each module", value: "150 g, 2.5 Nm" }, { label: "Gearing", value: "9 to 1" }], tools: ["3D printing", "Timing belts", "Optical encoders"],
+    photos: [shot("solo-0", "A black and white four-legged robot standing on a table", "Solo12"), shot("solo-2", "A motor test bench with cables, a clamp and a stop button", "The motor test bench"), shot("solo-3", "A white motor module with its shaft and encoder laid beside it", "One motor module")],
+    source: { label: "open_robot_actuator_hardware", href: `${gh}open-dynamic-robot-initiative/open_robot_actuator_hardware` }, more: [], licence: { name: "BSD 3-Clause", href: "/open/licenses/odri.txt" },
   },
   {
     slug: "mayfly-logger", name: "Water sensor logger", title: "A solar-powered logger for streams and soil", maker: "EnviroDIY, Stroud Water Research Center", field: "Environmental monitoring", areas: ["civil", "electronics"], what: "An Arduino-style board that reads environmental sensors outdoors and saves or sends what it finds.",
@@ -165,16 +119,64 @@ export const OPEN_PROJECTS: OpenProject[] = [
     source: { label: "EnviroDIY/EnviroDIY_Mayfly_Logger", href: `${gh}EnviroDIY/EnviroDIY_Mayfly_Logger` }, more: [{ label: "Build a monitoring station", from: "LearnEnviroDIY", href: "https://envirodiy.github.io/LearnEnviroDIY/" }], licence: { name: "CC BY-SA 4.0", href: "https://creativecommons.org/licenses/by-sa/4.0/" },
   },
   {
-    slug: "open-colorimeter", name: "Pocket colorimeter", title: "A lab colorimeter you can open up and change", maker: "IO Rodeo", field: "Chemistry", areas: ["chemistry", "electronics"], what: "It shines one color of light through a sample and measures how much the sample absorbs.",
-    line: "Swap the small light board and the same device measures at a different wavelength.",
+    slug: "sls-core-stage", name: "Four-engine rocket test", focus: "62% 30%", title: "Firing four rocket engines at once", maker: "NASA Stennis Space Center", field: "Propulsion", areas: ["aerospace", "physics"], what: "The ground test of the Space Launch System's core stage, with all four RS-25 engines together.",
+    line: "The first test stopped after about a minute. They went through the data and ran it again, for the full eight.",
     story: [
-      { label: "How it works", text: "A sample goes in a standard 10 mm cuvette. Light passes through it, and a sensor on the other side reads what's left.", photo: 0 },
-      { label: "The useful part", text: "The light is on its own small board, so you change the wavelength by swapping the board." },
-      { label: "Make it yours", text: "The hardware files and the CircuitPython code are both public." },
+      { label: "What broke", text: "On January 16, 2021 the four engines fired together for the first time. The test ended early, after about one minute.", photo: 0 },
+      { label: "The fix", text: "After going through the data, NASA decided a second, longer test was worth running and low risk to the stage." },
+      { label: "The result", text: "On March 18 it fired for 8 minutes 19 seconds, with more than 1.6 million pounds of thrust." },
     ],
-    numbers: [{ label: "Light path", value: "10 mm" }], tools: ["CircuitPython", "3D printing", "TSL2591 light sensor"],
-    photos: [shot("colorimeter-0", "A dark grey colorimeter with a screen, and a cuvette of yellow liquid in front of it", "The colorimeter with a sample")],
-    source: { label: "iorodeo/open_colorimeter", href: `${gh}iorodeo/open_colorimeter` }, more: [{ label: "How it works", from: "IO Rodeo", href: "https://iorodeo.com/products/open-colorimeter" }], licence: { name: "CC BY 4.0", href: "https://creativecommons.org/licenses/by/4.0/" },
+    numbers: [{ label: "Engines", value: "4 RS-25" }, { label: "Second test", value: "8 min 19 s" }, { label: "Thrust", value: "Over 1.6 million lb" }], tools: [],
+    photos: [shot("sls-0", "Steam pouring from a rocket test stand across the water", "January 16, 2021, the first test"), shot("sls-1", "A closer view of the test stand during the engine test", "The B-2 test stand")],
+    source: { label: "NASA, March 18, 2021", href: "https://www.nasa.gov/news-release/nasa-mega-moon-rocket-passes-key-test-readies-for-launch/" }, more: [], licence: NASA,
+  },
+  {
+    slug: "webb-cold-test", name: "Webb's cold test", focus: "50% 52%", title: "Freezing a telescope for 100 days to be sure", maker: "NASA, James Webb Space Telescope", field: "Physics", areas: ["physics", "aerospace"], what: "Before launch, Webb's mirrors and instruments were tested together in a giant vacuum chamber.",
+    line: "The first time its mirrors and instruments worked as one was inside a sealed chamber in Houston, through a hurricane.",
+    story: [
+      { label: "The risk", text: "The mirrors and instruments had never been tested together, and they work at about 40 kelvin, or minus 233 °C." },
+      { label: "The test", text: "Chamber A was sealed on July 10, 2017. Cooling down took about 30 days, and the team kept going through Hurricane Harvey." },
+      { label: "The result", text: "The door opened on November 18. All 18 mirror segments had been through their alignment check, and NASA called the test a success.", photo: 0 },
+    ],
+    numbers: [{ label: "In the chamber", value: "About 100 days" }, { label: "Mirror segments", value: "18" }, { label: "Works at", value: "About 40 K" }], tools: [],
+    photos: [shot("webb-0", "The gold mirrors of the Webb telescope inside a dark round chamber", "Inside Chamber A after the test. Photo: NASA/Chris Gunn")],
+    source: { label: "NASA, November 20, 2017", href: "https://www.nasa.gov/universe/nasas-james-webb-space-telescope-completes-final-cryogenic-testing/" }, more: [], licence: NASA,
+  },
+  {
+    slug: "space-zinnias", name: "Flowers grown in space", focus: "50% 45%", title: "Saving moldy flowers on the space station", maker: "NASA, Veggie", field: "Plant biology", areas: ["biology"], what: "Veggie is a garden the size of a carry-on bag, where astronauts grow food and flowers in orbit.",
+    line: "Too much water and too little air grew a fungus on the zinnias. Some died. The rest were nursed back and bloomed.",
+    story: [
+      { label: "What broke", text: "The zinnias were a little overwatered and didn't get enough airflow. A fungus grew on them and some died." },
+      { label: "The fix", text: "Astronaut Scott Kelly cleaned off the fungus and looked after the plants that were left.", photo: 1 },
+      { label: "The result", text: "The survivors flowered, and he photographed the bouquet against Earth for Valentine's Day 2016.", photo: 0 },
+    ],
+    numbers: [{ label: "Plants at a time", value: "Usually 6" }], tools: ["LED lights", "Clay plant pillows"],
+    photos: [shot("zinnia-0", "Orange and red zinnias floating in a window with Earth behind them", "The bouquet, photographed on the station by Scott Kelly"), shot("zinnia-1", "Gloved hands adding water to plants under magenta light", "Adding water and nutrients, on the ground at Kennedy"), shot("zinnia-2", "Gloved hands sorting cut zinnias in a lab", "Harvesting zinnias at Kennedy")],
+    source: { label: "NASA, Growing plants in space", href: "https://www.nasa.gov/content/growing-plants-in-space" }, more: [], licence: NASA,
+  },
+  {
+    slug: "x57-battery", name: "Airplane battery test", focus: "50% 60%", title: "Overheating an airplane battery on purpose", maker: "NASA X-57 Maxwell", field: "Aerospace", areas: ["energy", "aerospace"], what: "The battery for NASA's all-electric X-57 airplane, tested by making one cell fail.",
+    line: "They set off one battery cell on purpose to see whether the heat would spread. It stayed in that one cell.",
+    story: [
+      { label: "The risk", text: "If one lithium-ion cell overheats, it can set off the ones next to it." },
+      { label: "The test", text: "In December 2017 they made one cell overheat and watched the cells around it." },
+      { label: "The result", text: "The heat stayed in the one cell. In 2022 two 400-pound battery packs went into the airplane.", photo: 0 },
+    ],
+    numbers: [{ label: "Packs in the airplane", value: "2" }, { label: "Each pack", value: "400 lb" }], tools: [],
+    photos: [shot("x57-0", "Battery packs and orange cooling hoses inside an airplane cabin", "The packs, installed in 2022. Photo: NASA/Lauren Hughes"), shot("x57-2", "A white airplane in a hangar with its propellers turning", "Spinning the motors on battery power")],
+    source: { label: "NASA, December 21, 2017", href: "https://www.nasa.gov/image-article/nasa-successfully-tests-x-57-battery-system/" }, more: [], licence: NASA,
+  },
+  {
+    slug: "micro-driver", name: "13 g motor driver", focus: "50% 30%", title: "A motor driver board that weighs 13 grams", maker: "Open Dynamic Robot Initiative", field: "Electronics", areas: ["electronics", "mechanical"], what: "One small board that runs two brushless motors for a walking robot.",
+    line: "The evaluation boards were too big for the robot, so they put the same circuit on a board about 5 cm square.",
+    story: [
+      { label: "The problem", text: "Their first robots ran on Texas Instruments evaluation boards.", photo: 2 },
+      { label: "The fix", text: "They made a miniature version: six layers, 51 by 50 mm, two motors on one board.", photo: 0 },
+      { label: "The result", text: "It controls torque 10,000 times a second for each motor, and weighs 13 g.", photo: 1 },
+    ],
+    numbers: [{ label: "Size", value: "51 × 50 mm" }, { label: "Weight", value: "13 g" }, { label: "Input", value: "5 to 32 V" }, { label: "Layers", value: "6" }], tools: ["Eagle", "SPI", "TI C2000"],
+    photos: [shot("driver-0", "A small green circuit board with rows of chips", "The finished board"), shot("driver-1", "Six identical motor driver boards laid out in rows", "A batch of six"), shot("driver-3", "Two driver boards joined with ribbon cable for programming", "Loading the code")],
+    source: { label: "open_robot_actuator_hardware", href: `${gh}open-dynamic-robot-initiative/open_robot_actuator_hardware/tree/master/electronics/micro_driver_electronics` }, more: [], licence: { name: "BSD 3-Clause", href: "/open/licenses/odri.txt" },
   },
   {
     slug: "solar-charge-controller", name: "Solar charge controller", title: "A 20 amp solar charge controller, fully open", maker: "Libre Solar", field: "Energy", areas: ["energy", "electronics"], what: "The board between a solar panel and a battery, with its schematic, parts list and firmware all public.",
@@ -216,10 +218,19 @@ export function openMade(p: OpenProject): Made[] {
   ];
 }
 /** The public project closest to what someone describes, when enough of their own words are in it. */
-export function workLike(text: string): OpenProject | undefined {
+export function workLike(text: string, field = ""): OpenProject | undefined {
+  // These are all things you can photograph. A robot beside a deploy pipeline is filler.
+  if (["software", "data", "security"].includes(field)) return undefined;
   const words = (s: string) => new Set(s.toLowerCase().match(/[a-z]{3,}/g)?.map((w) => w.replace(/(ing|ed|es|s)$/, "")) ?? []);
   const plain = new Set(["with", "that", "this", "from", "have", "need", "someone", "build", "built", "work", "small", "test", "their", "keep", "part", "into", "before", "people", "the", "and", "for", "can", "has", "who", "our", "one", "are", "its", "you"]);
   const want = [...words(text)].filter((w) => !plain.has(w));
   const best = OPEN_PROJECTS.map((p) => { const has = words([p.title, p.name, p.what, p.line, ...p.tools, ...p.story.map((s) => s.text)].join(" ")); const name = words(`${p.title} ${p.name}`); return { p, n: want.reduce((k, w) => k + (name.has(w) ? 3 : has.has(w) ? 1 : 0), 0) }; }).sort((a, b) => b.n - a.n)[0];
   return best.n >= 4 ? best.p : undefined;
+}
+
+/** The projects nearest the work someone does, first: the ones mainly in their field, then the ones that touch it. The rest keep their order. */
+export function nearest(list: OpenProject[], about: string): OpenProject[] {
+  const mine = kindsOf(about), has = (words: string) => kindsOf(words).some((k) => mine.includes(k));
+  const near = (p: OpenProject) => (has(p.areas[0] ?? "") ? 2 : has([p.field, p.title, p.what, ...p.areas, ...p.tools].join(". ")) ? 1 : 0);
+  return list.map((p) => ({ p, n: near(p) })).sort((a, b) => b.n - a.n).map((x) => x.p);
 }

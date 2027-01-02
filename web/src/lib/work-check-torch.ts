@@ -2,7 +2,7 @@ import { authorshipLine, monthYear, share, type Authorship, type CheckResult } f
 
 // Torch's part of a work check (Linear BRA-132): what the applicant's public project shows about who
 // wrote it, three questions written from its own files and commits, and, after the answers, a result
-// with three plain reasons, any warning signs and what to ask in the interview. Pure, so the maths and
+// with three plain reasons, and any warning signs. Pure, so the maths and
 // the rules are tested (tests/work-check-torch.test.ts); lib/work-check-applicant.ts does the reading and saving.
 //
 // Two rules hold everywhere. Torch explains and a person decides: a result is never a yes or a no on
@@ -169,17 +169,6 @@ export function repeatsReadme(answer: string, readme: string): boolean {
   return false;
 }
 
-/** Which answer is thinnest: one that didn't match the code, else the fewest words. */
-export function thinnest(answers: string[], matches: (boolean | null)[] = []): number {
-  let best = -1;
-  answers.forEach((a, i) => {
-    if (best < 0) { best = i; return; }
-    const off = (j: number) => (matches[j] === false ? 0 : 1);
-    if (off(i) < off(best) || (off(i) === off(best) && words(a).length < words(answers[best]).length)) best = i;
-  });
-  return best;
-}
-
 // ---------- The result ----------
 
 const ORDER: CheckResult[] = ["green", "yellow", "red"];
@@ -237,22 +226,6 @@ export function rulesReasons(a: AuthorshipFacts, answers: string[]): string[] {
   return [who, age, ans];
 }
 
-/** What to ask in the interview: the thinnest answer first, then the biggest gap in the authorship. */
-export function followUps(a: AuthorshipFacts, qs: { q: string; where: string }[], answers: string[], matches: (boolean | null)[] = []): string[] {
-  const out: string[] = [];
-  const i = thinnest(answers, matches);
-  if (i >= 0 && qs[i]) {
-    const why = matches[i] === false ? "the answer didn't match the code" : "it got the shortest answer";
-    out.push(`Ask them to open ${qs[i].where} and talk you through it: "${short(qs[i].q, 160)}" (${why}).`);
-  }
-  const p = share(a);
-  if (a.total > 0 && p < 50) out.push(`Ask who wrote the other ${100 - p}% of the commits, and which parts are theirs.`);
-  else if (a.newProject) out.push(`Ask what they built before this project started in ${monthYear(a.started)}.`);
-  else if (a.burst) out.push("Ask how the project came together so quickly, and where it lived before.");
-  else if (qs[0]) out.push(`Ask them to make a small change in ${qs[0].where} while you watch.`);
-  return out.slice(0, 3);
-}
-
 // ---------- Torch's reading (Claude), checked against the rules ----------
 
 /** Words a result never uses: Torch explains, a person decides, and this is never vetting or a check on their past. */
@@ -291,7 +264,7 @@ export function mergeQuestions(torch: CheckQuestion[], rules: CheckQuestion[]): 
   return out.slice(0, 3);
 }
 
-export type Reading = { result: CheckResult; reasons: string[]; flags: string[]; notes: { matches: boolean | null; note: string }[]; followUps: string[]; reader: "torch" | "rules" };
+export type Reading = { result: CheckResult; reasons: string[]; flags: string[]; notes: { matches: boolean | null; note: string }[]; reader: "torch" | "rules" };
 
 /** The reading from the rules alone (Torch off, or its reply didn't hold up). */
 export function rulesReading(a: AuthorshipFacts, qs: CheckQuestion[], answers: string[], readme: string): Reading {
@@ -301,7 +274,6 @@ export function rulesReading(a: AuthorshipFacts, qs: CheckQuestion[], answers: s
     reasons: rulesReasons(a, answers),
     flags,
     notes: qs.map((q) => ({ matches: null, note: `Not compared with the code: read it against ${q.where}.` })),
-    followUps: followUps(a, qs, answers),
     reader: "rules",
   };
 }
@@ -313,7 +285,7 @@ export function rulesReading(a: AuthorshipFacts, qs: CheckQuestion[], answers: s
  */
 export function parseTorchReading(raw: string, a: AuthorshipFacts, qs: CheckQuestion[], answers: string[], readme: string): Reading {
   const base = rulesReading(a, qs, answers, readme);
-  const j = jsonIn(raw) as { result?: unknown; reasons?: unknown; flags?: unknown; answers?: unknown; followUps?: unknown } | null;
+  const j = jsonIn(raw) as { result?: unknown; reasons?: unknown; flags?: unknown; answers?: unknown } | null;
   if (!j) return base;
   const ok = (s: string) => s.length >= 8 && !BANNED.test(s);
   const notes = qs.map((q, i) => {
@@ -325,14 +297,12 @@ export function parseTorchReading(raw: string, a: AuthorshipFacts, qs: CheckQues
   const reasons = (Array.isArray(j.reasons) ? j.reasons : []).map((x) => clean(x, 240)).filter(ok);
   const flags = [...new Set([...base.flags, ...(Array.isArray(j.flags) ? j.flags : []).map((x) => clean(x, 200)).filter(ok)])].slice(0, 10);
   const said = ORDER.includes(j.result as CheckResult) ? (j.result as CheckResult) : base.result;
-  const asked = (Array.isArray(j.followUps) ? j.followUps : []).map((x) => clean(x, 240)).filter(ok);
   return {
     // Torch can lower a result, never raise it past the rules (their warning signs, then the authorship).
     result: worse(said, rulesResult(a, base.flags)),
     reasons: reasons.length >= 3 ? reasons.slice(0, 3) : base.reasons,
     flags,
     notes,
-    followUps: asked.length ? asked.slice(0, 3) : followUps(a, qs, answers, notes.map((n) => n.matches)),
     reader: "torch",
   };
 }
@@ -376,9 +346,8 @@ export const READING_SYSTEM = `You are Torch, the AI inside Brazework. A job app
 - A result: "green" (the work looks like theirs and the answers match), "yellow" (some of it checks out; worth asking about the rest) or "red" (the evidence doesn't match what they claim).
 - Exactly 3 reasons, each one plain sentence about the evidence, calling the applicant "they".
 - Warning signs, if any (empty list if none).
-- 1 to 3 follow-up questions for the interview, aimed first at the thinnest or least convincing answer.
 - ${DATA_RULE}
-Reply with JSON only: {"answers": [{"matches": boolean, "note": string}], "result": "green"|"yellow"|"red", "reasons": [string, string, string], "flags": [string], "followUps": [string]}.`;
+Reply with JSON only: {"answers": [{"matches": boolean, "note": string}], "result": "green"|"yellow"|"red", "reasons": [string, string, string], "flags": [string]}.`;
 
 export function readingPrompt(r: RepoReading, a: AuthorshipFacts, qs: CheckQuestion[], answers: string[], code: { path: string; text: string }[]): string {
   return [
@@ -395,8 +364,8 @@ export function readingPrompt(r: RepoReading, a: AuthorshipFacts, qs: CheckQuest
 /**
  * The report jsonb (work_checks.report), in the keys the company's page reads (lib/work-check.ts,
  * BRA-133): the project in a line, Torch's note on each answer in question order (matches null when
- * nobody compared it with the code, so the page shows no label rather than a finding never made), and
- * the interview follow-ups. reader says who read the answers: Torch, or only these rules. No name: the
+ * nobody compared it with the code, so the page shows no label rather than a finding never made).
+ * reader says who read the answers: Torch, or only these rules. No name: the
  * applicant never gives one here, so the page shows their email. No vouch until someone confirms.
  * The result, reasons and flags go in their own columns; the authorship and questions are already kept
  * by start_work_check.
@@ -404,7 +373,6 @@ export function readingPrompt(r: RepoReading, a: AuthorshipFacts, qs: CheckQuest
 export type ReportJson = {
   project: { name: string; summary: string };
   notes: { matches: boolean | null; note: string }[];
-  follow_ups: string[];
   reader: "torch" | "rules";
 };
 
@@ -412,7 +380,6 @@ export function buildReport(repo: RepoReading, reading: Reading): ReportJson {
   return {
     project: { name: repo.name, summary: repo.description || readmeLine(repo.readme) },
     notes: reading.notes,
-    follow_ups: reading.followUps,
     reader: reading.reader,
   };
 }

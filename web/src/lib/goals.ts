@@ -34,7 +34,7 @@ export function goalPath(g: Pick<Goal, "kind" | "target">, r: Record_): { steps:
   const proven = r.signed >= k.target;
   const steps: Step[] = [
     { key: "build", title: "Log your work", detail: built ? `${r.projects} ${r.projects === 1 ? "project" : "projects"} on your record` : "Add what you're working on", state: built ? "done" : "now" },
-    { key: "sign", title: "Get it signed", detail: `${signed} of ${k.target} milestones signed by ${k.signers}${r.waiting ? ` · ${r.waiting} waiting` : ""}`, state: proven ? "done" : built ? "now" : "next" },
+    { key: "sign", title: "Get it verified", detail: `${signed} of ${k.target} milestones signed by ${k.signers}${r.waiting ? ` · ${r.waiting} waiting` : ""}`, state: proven ? "done" : built ? "now" : "next" },
     { key: "found", title: "Get found", detail: r.looked ? `${r.looked} ${r.looked === 1 ? "person" : "people"} looked this month` : `Visible to ${k.looking} searching your field`, state: proven && r.looked > 0 ? "done" : proven ? "now" : "next" },
   ];
   const done = steps.filter((s) => s.state === "done").length;
@@ -80,8 +80,8 @@ export function goalChoices(type: "student" | "professional" | null | undefined)
 export type SignupGoal = { kind: GoalKind; label: string };
 export function signupGoals(): SignupGoal[] {
   return [
-    { kind: "internship", label: "An internship" },
     { kind: "job", label: "A job" },
+    { kind: "internship", label: "An internship" },
     { kind: "research", label: "A research lab" },
     { kind: "grad", label: "Grad school" },
     { kind: "competition", label: "A competition" },

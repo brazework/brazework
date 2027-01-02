@@ -63,7 +63,7 @@ function Result({ d, onSign }: { d: Did; onSign?: (title: string, d: Did) => voi
   const undo = () => go(async () => { const k = await undoResult(d.project_id, id); if (k.ok) { setDone(false); setId(""); } else setBad(k.message); });
   if (done) return <Kept><>“{r.title}” is ready to be signed. <Link href={`/projects/${d.project_id}#milestones`}>Ask someone</Link></>{id && <button type="button" disabled={busy} onClick={undo}>Undo</button>}</Kept>;
   return <section><h3>Worth getting signed</h3><p className="td-result"><i aria-hidden="true" /><span><b>{r.title}</b>{r.detail}</span></p>
-    <p className="td-go"><button type="button" data-main="" disabled={busy} onClick={onSign ? () => onSign(r.title, d) : keep}>{busy ? "Saving" : saw ? `Ask ${saw.name} to sign it` : "Get it signed"}</button><span>{onSign ? "Nothing is saved or sent until you say so." : "It's saved for you only. You check the ask before it goes."}</span></p>{bad && <p role="alert">{bad}</p>}</section>;
+    <p className="td-go"><button type="button" data-main="" disabled={busy} onClick={onSign ? () => onSign(r.title, d) : keep}>{busy ? "Saving" : saw ? `Ask ${saw.name} to sign it` : "Get it verified"}</button><span>{onSign ? "Nothing is saved or sent until you say so." : "It's saved for you only. You check the ask before it goes."}</span></p>{bad && <p role="alert">{bad}</p>}</section>;
 }
 function Question({ d }: { d: Did }) {
   const [text, setText] = useState(""), [done, setDone] = useState(false), [bad, setBad] = useState(""), [busy, go] = useTransition();

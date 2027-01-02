@@ -18,13 +18,19 @@ export function nextStep(tool: string, data: unknown, origin: string): { next: s
       const project = str(d.project_url) ? (str(d.project_url).startsWith("http") ? str(d.project_url) : site(origin, str(d.project_url))) : undefined;
       if (str(d.status) === "pending" && str(d.club))
         return { next: `Sent to ${str(d.club)}. Its officers verify it; the member is notified when they do, and can then share it as a card.`, open: project };
-      return { next: `It's on the member's record, waiting for a signature. Offer to ask whoever saw it: request_signature with milestone_id "${str(d.id)}" and their school or company email.`, open: project };
+      return { next: `It's on the member's record, waiting for a signature. Offer to ask whoever saw it: request_signature with milestone_id "${str(d.id)}" and their school or company email. Until the member shows it on their record in Brazework, only they see it, even once it's signed: tell them that.`, open: project };
     }
     case "draft_post":
     case "draft_milestone":
       return d.duplicate === true
         ? { next: "This was drafted before (same source_key), so nothing new was added. It's still in the member's Brazework drafts.", open: site(origin, "/drafts") }
         : { next: "Waiting in the member's Brazework drafts. They can edit it there, then post it or dismiss it. Nothing goes out before that.", open: site(origin, "/drafts") };
+    case "save_progress": {
+      const open = str(d.review_url) ? (str(d.review_url).startsWith("http") ? str(d.review_url) : site(origin, str(d.review_url))) : site(origin, "/drafts");
+      return d.duplicate === true
+        ? { next: "This session was saved before (same source_key), so nothing new was added.", open }
+        : { next: "Waiting as a private draft on the project, marked AI-assisted. The member changes it if they like, then adds it to their log or keeps it private. Nothing is posted before that.", open };
+    }
     case "request_signature":
       return null; // Says its own next step (the email went out, and to whom).
   }

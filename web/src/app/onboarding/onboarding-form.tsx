@@ -1,27 +1,29 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Loader2 } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { useWay } from "@/components/auth/way-panel";
 import { SignupSteps } from "@/components/signup-steps";
 import { Button, Field, inputCls } from "@/components/ui";
 import { TOPICS, cn } from "@/lib/forge";
 import { completeOnboarding, type OnboardState } from "./actions";
 import { submitWithoutReset } from "@/lib/submit";
-import { starterInterests } from "@/lib/front-door";
+import { guessField, starterInterests } from "@/lib/front-door";
+import { signerLine } from "@/lib/signer-ease";
 import { gradYearOptions } from "@/lib/profile-meta";
 
-export function OnboardingForm({ firstName, student, askGradYear = false }: { firstName: string; student: boolean; askGradYear?: boolean }) {
+const noSubscribe = () => () => {};
+export function OnboardingForm({ firstName, student, askGradYear = false, target = "", email = "" }: { /** What they said they're going for. */ target?: string; email?: string; firstName: string; student: boolean; askGradYear?: boolean }) {
   const [state, action, pending] = useActionState<OnboardState, FormData>(completeOnboarding, { message: "" });
-  const [field, setFieldOnly] = useState<string>(TOPICS[0].name);
-  // Three interests are needed to continue, so a field starts with its first three picked
-  // (lib/front-door.ts). Once you change one yourself, your picks are yours: switching field keeps them.
-  const [picked, setPicked] = useState<string[]>(() => starterInterests(TOPICS[0].name));
-  const [mine, setMine] = useState(false);
-  const setField = (f: string) => { setFieldOnly(f); if (!mine) setPicked(starterInterests(f)); };
-  const [headline, setHeadline] = useState("");
+  // The role they signed someone's work with on this device, if they did, until they type their own.
+  const kept = useSyncExternalStore(noSubscribe, () => signerLine(email).split("|")[2] ?? "", () => "");
+  const [typed, setHeadline] = useState<string | null>(null), headline = typed ?? kept;
+  // "Platform engineer" says the field and three interests near it (three are needed to continue, lib/front-door.ts). Once
+  // you change one yourself, your picks are yours: switching field keeps them.
+  const [chose, setField] = useState<string | null>(null), field = chose ?? guessField(headline) ?? guessField(target) ?? TOPICS[0].name;
+  const [mine, setMine] = useState<string[] | null>(null), picked = mine ?? starterInterests(field, `${headline}. ${target}`);
   const need = Math.max(0, 3 - picked.length);
-  const toggle = (t: string) => { setMine(true); setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t])); };
+  const toggle = (t: string) => setMine(picked.includes(t) ? picked.filter((x) => x !== t) : [...picked, t]);
   const group = TOPICS.find((t) => t.name === field) ?? TOPICS[0];
 
   useWay({ wake: 0.7 });

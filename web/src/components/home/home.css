@@ -38,7 +38,7 @@
   background: var(--bw-paper);
   color: var(--bw-text);
 }
-:root[data-theme="dark"] .bw { --bw-paper: var(--forge); --bw-paper-2: #17100c; --bw-card: #15100d; --ink-2: #17100c; --bw-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); }
+:root[data-theme="dark"] .bw { --bw-paper: var(--forge); --bw-paper-2: #111214; --bw-card: #101114; --ink-2: #111214; --bw-shadow: inset 0 1px 0 var(--raised-top), 0 0 0 1px var(--border), var(--raised-shadow); }
 /* Light by default, even on a dark device (Josh, 2026-11-27): dark only once picked with the toggle. */
 
 .bw :is(a, button, input, summary):focus-visible { outline: 2px solid var(--accent-bw); outline-offset: 3px; border-radius: 10px; }
@@ -48,7 +48,7 @@
 /* Tones */
 /* The sections have no ground of their own: they stand on the page's, and warmth drifts down it. */
 .bw-paper { color: var(--bw-text); }
-.bw { background-image: var(--site-glow); background-size: 100% 2100px; }
+.bw { background: none; }
 /* Daylight with the same presence as the forge at night (2026-12-30): a warm white ground, so the white cards and
    the white metal stand off it, a hotter glow behind the machine, and edges you can see. A device's own light
    setting (System, no data-theme) gets it too; a dark device never does. */
@@ -56,7 +56,7 @@
 :root[data-theme="light"] .bw {
     --bw-paper: var(--forge); --bw-paper-2: #eee3d8; --bw-hair: #dccdbf;
     --film-soft: #573d2e; --film-hot: #98401a; --film-line: rgb(120 60 28 / 0.34); --film-rgb: 246 240 234; --film-shade: rgb(96 42 14 / 0.55);
-    --film-glow-1: rgb(255 132 54 / 0.62); --film-glow-2: rgb(255 172 112 / 0.5); --pp-ground: #f4e9e0;
+    --film-glow-1: rgb(226 160 118 / 0.2); --film-glow-2: rgb(226 180 148 / 0.16); --pp-ground: #f4e9e0;
     --bw-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--bw-hair), 0 2px 4px rgb(80 36 12 / 0.07), 0 28px 56px -30px rgb(96 42 14 / 0.42);
 }
 :root[data-theme="light"] .bw .film-fire { opacity: 0.62; }
@@ -66,7 +66,7 @@
   :root:not([data-theme]) .bw {
     --bw-paper: var(--forge); --bw-paper-2: #eee3d8; --bw-hair: #dccdbf;
     --film-soft: #573d2e; --film-hot: #98401a; --film-line: rgb(120 60 28 / 0.34); --film-rgb: 246 240 234; --film-shade: rgb(96 42 14 / 0.55);
-    --film-glow-1: rgb(255 132 54 / 0.62); --film-glow-2: rgb(255 172 112 / 0.5); --pp-ground: #f4e9e0;
+    --film-glow-1: rgb(226 160 118 / 0.2); --film-glow-2: rgb(226 180 148 / 0.16); --pp-ground: #f4e9e0;
     --bw-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--bw-hair), 0 2px 4px rgb(80 36 12 / 0.07), 0 28px 56px -30px rgb(96 42 14 / 0.42);
   }
   :root:not([data-theme]) .bw .film-fire { opacity: 0.62; }
@@ -148,7 +148,7 @@
 @media (min-width: 768px) { .bw-forge + .bw-scroll-track { margin-top: -8rem; } }
 
 /* Diffused steel and copper give the open hero a frosted finish. */
-.bw-hero { background: var(--bw-paper); color: var(--bw-text); overflow: clip; }
+.bw-hero { color: var(--bw-text); overflow: clip; }
 .bw-hero-glow {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:

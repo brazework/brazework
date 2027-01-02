@@ -5,7 +5,7 @@ import { inOrder, introSays, type Intro } from "@/lib/intros";
 import { picturesOfResults } from "@/lib/pictures";
 import { getViewer } from "@/lib/supabase/server";
 
-/** Who Torch has spoken to for you, then companies whose work yours already shows. What stands behind each is on Openings. */
+/** Who Torch has spoken to for you, then companies whose work yours already shows. What stands behind each is on Opportunities. */
 export type News = { id: string; kind: "intro" | "match"; title: string; says: string; pic: string | null; href: string };
 export async function torchNews(): Promise<News[]> {
   const { supabase, user } = await getViewer(), f = await dbFeatures();

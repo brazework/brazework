@@ -42,3 +42,19 @@ export function recallSigner(email: string): { name: string; title: string } | n
     return v && typeof v.name === "string" ? { name: v.name, title: typeof v.title === "string" ? v.title : "" } : null;
   } catch { return null; }
 }
+
+// Someone who signs and then starts their own record isn't asked again for what they just typed. Their address stays in this
+// tab only, and their name and role come from what this device already remembers for it. Nothing goes in a link.
+const JUST = "brazework-just-signed";
+export function justSigned(email: string): void { try { sessionStorage.setItem(JUST, email); } catch { /* storage blocked: they type it */ } }
+export function whoJustSigned(): string { try { return sessionStorage.getItem(JUST) ?? ""; } catch { return ""; } }
+/** What this device remembers for an address, as text, so React can compare it: "First|Last|Role", or "" for nothing. */
+export function signerLine(email: string): string {
+  const r = recallSigner(email);
+  return r ? [...splitName(r.name), r.title].map((x) => x.replaceAll("|", " ")).join("|") : "";
+}
+/** "Dr. Ana María Ruiz" -> ["Ana María", "Ruiz"]: a title isn't a first name, and the last word is the last name. */
+export function splitName(name: string): [string, string] {
+  const w = name.trim().replace(/^(dr|prof|professor|mr|mrs|ms|mx)\.?\s+/i, "").split(/\s+/).filter(Boolean);
+  return w.length < 2 ? [w[0] ?? "", ""] : [w.slice(0, -1).join(" "), w[w.length - 1]];
+}

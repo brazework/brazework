@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, FolderGit2, Hash, MessageSquare, Search, Sparkles, Users, UserRound } from "lucide-react";
+import { CalendarDays, FolderGit2, Hash, MessageSquare, Sparkles, Users, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, PageHeader, Panel, Skeleton } from "@/components/app/page-ui";
@@ -9,6 +9,10 @@ import { searchForge } from "@/lib/search";
 import { CommunityCard } from "../communities/community-grid";
 
 export const metadata: Metadata = { title: "Search" };
+
+// Before anything is typed: a box, words that find real work, and the three places to browse.
+const TRY = ["Robot", "Rocket", "Circuit board", "Drone", "Bridge", "Python"];
+const LOOK = [["/explore", "Explore", "What people are building, by field."], ["/communities", "Groups", "Clubs and teams that sign each other’s work."], ["/opportunities", "Opportunities", "Roles and programs that fit what you made."]] as const;
 
 // Full results for the search bar: up to 20 people and 20 communities, people and clubs that share
 // your interests first. Connect, follow and join straight from here.
@@ -28,8 +32,16 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   if (q.length < 2) {
     return (
       <>
-        <PageHeader title="Search" subtitle="Find people and communities on Brazework." />
-        <div className="mt-6"><EmptyState icon={<Search className="size-6" />} title="Type at least 2 letters" body="Search by name, field, headline or club. People and clubs that share your interests come first." /></div>
+        <PageHeader title="Search" subtitle="People, projects, groups, events and posts, in one place." />
+        <form action="/search" role="search" className="mt-6 flex gap-2">
+          <label htmlFor="sp-q" className="sr-only">What are you looking for?</label>
+          <input id="sp-q" name="q" required minLength={2} placeholder="A part, a skill, a person or a group" className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-surface px-4 text-base outline-none focus:border-line-strong" />
+          <button type="submit" className="btn-ink h-12 shrink-0 rounded-lg px-5 text-sm font-medium">Search</button>
+        </form>
+        <h2 className="mt-8 mb-3 text-sm font-semibold">Start with one of these</h2>
+        <div className="flex flex-wrap gap-2">{TRY.map((t) => <Link key={t} href={`/search?q=${encodeURIComponent(t)}`} className="inline-flex min-h-10 items-center rounded-full bg-surface px-4 text-sm shadow-[var(--shadow)] transition hover:bg-hover">{t}</Link>)}</div>
+        <h2 className="mt-8 mb-3 text-sm font-semibold">Or just look around</h2>
+        <ul className="grid gap-3 sm:grid-cols-3">{LOOK.map(([href, name, say]) => <li key={href}><Link href={href} className="flex h-full flex-col gap-1 rounded-2xl bg-surface p-5 shadow-[var(--shadow)] transition hover:bg-hover"><b className="font-semibold">{name}</b><span className="text-sm text-muted">{say}</span></Link></li>)}</ul>
       </>
     );
   }
@@ -52,7 +64,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
       )}
       {!total && (
         <div className="mt-6">
-          <EmptyState icon={<Search className="size-6" />} title="Nothing matches that yet" body="Try a name, a field like Aerospace, a topic like robotics, or part of a club's or project's name." action={<Link href="/network?tab=suggested" className="text-sm underline underline-offset-4">See people in your fields</Link>} />
+          <EmptyState title="Nothing matches that yet" body="Try a name, a field like Aerospace, a topic like robotics, or part of a club's or project's name." action={<Link href="/network?tab=suggested" className="text-sm underline underline-offset-4">See people in your fields</Link>} />
         </div>
       )}
 
@@ -77,7 +89,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
           <h2 id="sr-projects" className="mb-3 flex items-center gap-2 text-sm font-semibold"><FolderGit2 className="size-4" /> Projects</h2>
           <Panel className="divide-y divide-line p-0">
             {res.projects.map((x) => (
-              <Link key={x.id} href={`/u/${x.ownerId}#projects`} className={row}>
+              <Link key={x.id} href={`/projects/${x.id}`} className={row}>
                 <span className="min-w-0 flex-1"><span className="block font-medium">{x.title}</span><span className="block truncate text-sm text-muted">{x.summary}</span><span className="block text-xs text-faint">{x.owner}{x.tags.length ? ` · ${x.tags.map((t) => `#${t}`).join(" ")}` : ""}</span></span>
               </Link>
             ))}

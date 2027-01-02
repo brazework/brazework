@@ -37,7 +37,7 @@ export function BuildLogTimeline({ entries, liked, me, projectId, ownerId, files
             <GitHubRow event={e.event} />
           ) : e.kind === "verified" ? (
             <div className="rounded-xl border border-[color-mix(in_oklab,var(--ok)_30%,var(--border))] bg-[color-mix(in_oklab,var(--ok)_6%,var(--surface))] px-4 py-3">
-              <p className="flex items-start gap-2 text-sm"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span><span className="font-medium">Verified: {e.milestone.title}</span><span className="block text-xs text-muted">by {e.milestone.reviewer_name || "an officer"}, {e.milestone.community_name} · {timeAgo(new Date(e.at).toISOString())}</span></span></p>
+              <p className="flex items-start gap-2 text-sm"><BadgeCheck className="mt-0.5 size-4 shrink-0 text-ok" /><span><span className="font-medium">{e.milestone.vouched_by ? "Signed" : "Verified"}: {e.milestone.title}</span><span className="block text-xs text-muted">by {[e.milestone.vouched_by || e.milestone.reviewer_name || "an officer", e.milestone.community_name].filter(Boolean).join(", ")} · {timeAgo(new Date(e.at).toISOString())}</span></span></p>
             </div>
           ) : (
             <div className="flex flex-col gap-3">

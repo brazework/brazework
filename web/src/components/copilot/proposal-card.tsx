@@ -327,7 +327,7 @@ export function ProposalCard({ p: initial, fromTool, inline = false, onOutcome }
               {p.source && <p className="text-xs text-muted">From {p.source}: <a href={p.link} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">{p.link.replace(/^https?:\/\//, "")}</a></p>}
               <input aria-label="Project title" value={p.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className={field} />
               <textarea aria-label="Summary" value={p.summary} onChange={(e) => set({ summary: e.target.value })} maxLength={600} rows={2} className={cn(field, "resize-none")} />
-              <details className="text-xs text-muted"><summary className="cursor-pointer">Write-up ({p.details.length} characters)</summary><textarea aria-label="Write-up" value={p.details} onChange={(e) => set({ details: e.target.value })} maxLength={5000} rows={6} className={cn(field, "mt-2 resize-y")} /></details>
+              <details className="text-xs text-muted"><summary className="cursor-pointer">{p.details ? `Write-up (${p.details.length} characters)` : "Add a write-up"}</summary><textarea aria-label="Write-up" value={p.details} onChange={(e) => set({ details: e.target.value })} maxLength={5000} rows={6} className={cn(field, "mt-2 resize-y")} /></details>
               <div className="flex flex-wrap gap-1.5 text-xs text-muted"><span className="rounded-full bg-surface-2 px-2 py-0.5">{p.status === "completed" ? `Completed${p.year ? ` ${p.year}` : ""}` : "In progress"}</span>{p.tags.map((t) => <span key={t} className="rounded-full bg-surface-2 px-2 py-0.5">#{t}</span>)}</div>
             </>
           )}

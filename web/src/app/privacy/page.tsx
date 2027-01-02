@@ -26,6 +26,7 @@ const SECTIONS: { h: string; items: string[] }[] = [
       "New milestones are private by default. They show on your profile only if you choose to show them.",
       "Work is signed by someone who saw it, or verified by an officer of the club you sent it to. It is never signed by you, a teammate on the project or Torch. The page shows who signed, their role and when. If they signed by email, it also says what kind of address they used.",
       "Verified companies can search public verified work only. Messages they send land in your Requests, and you choose whether to reply.",
+      "If you let companies find you, Torch, our AI agent, suggests your signed work for what a company asked for. The company sees the work and the signer's role. It learns your name, photo and headline only when you say yes to that company. You can turn this off on Opportunities, and write to us to ask how you were suggested or to correct your record.",
       "Challenge entries are seen by the sponsor. Winners are shown publicly once the sponsor announces them.",
     ],
   },

@@ -8,6 +8,7 @@ async function step(name, fn, page) {
   try { await fn(); results.push(["PASS", name, Date.now() - t]); console.log("PASS", name); }
   catch (e) { results.push(["FAIL", name, Date.now() - t, e.message.split("\n")[0]]); console.log("FAIL", name, "→", e.message.split("\n")[0].slice(0, 160)); if (page) await page.screenshot({ path: `${OUT}/fail-${name.replace(/\W+/g, "-").slice(0, 40)}.png` }).catch(() => {}); }
 }
+// E2E_NO_GPU=1 draws in software, as CI does: run it when something moves (components/light/calm.ts).
 // Uses your installed Chrome (no browser download). Set E2E_BROWSER=chromium to use Playwright's.
 // Every page in every spec is watched for Content-Security-Policy violations (something the policy in
 // next.config.ts blocked); summary() fails the spec if there were any, so a too-strict policy can't ship.
@@ -16,7 +17,7 @@ function watchCsp(page) {
   page.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|Refused to (load|connect|frame|execute|apply)/i.test(m.text())) cspViolations.push(`${new URL(page.url() || "about:blank").pathname}: ${m.text().slice(0, 220)}`); });
 }
 async function browser() {
-  const b = await chromium.launch(process.env.E2E_BROWSER === "chromium" ? {} : { channel: "chrome" });
+  const b = await chromium.launch({ ...(process.env.E2E_BROWSER === "chromium" ? {} : { channel: "chrome" }), ...(process.env.E2E_NO_GPU ? { args: ["--disable-gpu", "--enable-unsafe-swiftshader"] } : {}) });
   const newContext = b.newContext.bind(b);
   b.newContext = async (opts) => { const ctx = await newContext(opts); ctx.on("page", watchCsp); return ctx; };
   return b;

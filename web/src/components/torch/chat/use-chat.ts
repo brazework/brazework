@@ -43,7 +43,7 @@ export function useChat() {
   const [asked, setAsked] = useState(0); // goes up with each thing said here, so the page knows the talk has moved on
 
   // The newest of each, for work that finishes later than the click that started it.
-  const now = useRef({ msgs, done, id: chatId, scope: "", gen: 0, name: "" });
+  const now = useRef({ msgs, done, id: chatId, gen: 0, name: "" });
   const ids = useRef(new Map<number, string>());
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const put = useCallback((next: Msg[]) => { now.current.msgs = next; setMsgs(next); }, []);
@@ -54,8 +54,7 @@ export function useChat() {
   const save = useCallback((name = "") => {
     const at = now.current, gen = at.gen;
     if (name && !at.name) { at.name = name; setNamed(name); }
-    // A company's brief is about someone else's work, so nothing said there is kept.
-    if (at.scope || !at.msgs.some((m) => m.role === "user")) return;
+    if (!at.msgs.some((m) => m.role === "user")) return;
     const words = savedOf(at.msgs, at.done);
     saving.current = saving.current.then(async () => {
       const had = ids.current.get(gen) ?? null, r = await saveChat(had, words, at.name).catch(() => null);
@@ -69,14 +68,14 @@ export function useChat() {
     });
   }, []);
 
-  const start = useCallback((to: { msgs: Msg[]; id: string | null; scope?: string }) => {
-    now.current = { msgs: to.msgs, done: {}, id: to.id, scope: to.scope ?? "", gen: now.current.gen + 1, name: "" };
+  const start = useCallback((to: { msgs: Msg[]; id: string | null }) => {
+    now.current = { msgs: to.msgs, done: {}, id: to.id, gen: now.current.gen + 1, name: "" };
     setNamed("");
     if (to.id) ids.current.set(now.current.gen, to.id);
     setMsgs(to.msgs); setDone({}); setChatId(to.id); setCarryPaid([]); setNotice(""); setFollows(0);
   }, []);
-  const fresh = useCallback((scope = "") => {
-    stop(); up.clear(); start({ msgs: [], id: null, scope });
+  const fresh = useCallback(() => {
+    stop(); up.clear(); start({ msgs: [], id: null });
     if (window.location.pathname === "/copilot") window.history.replaceState(null, "", "/copilot");
   }, [stop, up, start]);
   /** Show a saved conversation. */
@@ -104,12 +103,10 @@ export function useChat() {
   const ask = async (text: string, how: AskHow = {}) => {
     const q = text.trim(), carry = !!how.carry;
     if ((!q && !carry) || busy) return;
-    const scope = how.page?.kind === "brief" ? how.page.id : "";
-    if (scope !== now.current.scope) { if (now.current.msgs.length) start({ msgs: [], id: null, scope }); else now.current.scope = scope; }
     const was = now.current.msgs, base = (how.base ?? was).filter((m) => !m.failed);
     const before = base.map((m, i) => (i === base.length - 1 && m.choice ? { ...m, choice: pickedFrom(m.choice, how.tapped) } : m));
     const media = how.media ?? up.media;
-    const said: Msg = { ...live({ role: "user", content: q, ...(carry ? { follow: true } : {}), ...(!before.length && how.page && !scope ? { about: how.page } : {}) }), ...(how.shots ? { shots: how.shots } : {}) };
+    const said: Msg = { ...live({ role: "user", content: q, ...(carry ? { follow: true } : {}), ...(!before.length && how.page ? { about: how.page } : {}) }), ...(how.shots ? { shots: how.shots } : {}) };
     let last: Msg = live({ role: "assistant", content: "" });
     put([...before, said, last]);
     setAsked((x) => x + 1); setCarryPaid([]); setNotice("");

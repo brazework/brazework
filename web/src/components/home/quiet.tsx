@@ -95,7 +95,7 @@ export function HomeFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 pt-14 pb-[calc(env(safe-area-inset-bottom)+3.5rem)] sm:px-6 md:flex-row md:justify-between">
         <div className="max-w-xs">
           <Logo />
-          <p className="mt-4 text-[max(13px,0.875rem)] leading-relaxed text-[var(--bw-muted)]">Your work, signed by the people who saw it.</p>
+          <p className="mt-4 text-[max(13px,0.875rem)] leading-relaxed text-[var(--bw-muted)]">Build real work. Get it verified. Get the opportunities it earns.</p>
           <p className="mt-6 text-[max(12px,0.8125rem)] text-[var(--bw-muted)]">© <Year /> Brazework, Inc.</p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[max(13px,0.875rem)] text-[var(--bw-muted)] sm:grid-cols-3">

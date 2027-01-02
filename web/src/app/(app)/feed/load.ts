@@ -38,11 +38,11 @@ export const loadDay = cache(async () => {
     .flatMap((r) => (Array.isArray(r.communities) ? r.communities : r.communities ? [r.communities] : []))
     .sort((a, b) => a.name.localeCompare(b.name));
   const noProjects = !(myProjects ?? []).length;
-  // Someone here only to hire (a verified company, nothing of their own yet) opens on their interviews,
+  // Someone here only to hire (a verified company, nothing of their own yet) opens on their company,
   // unless they've picked "Your own side" in the company's menu (lib/signup-path.ts SIDE_COOKIE).
   if (torchOn && noProjects && !clubs.length && jar.get(SIDE_COOKIE)?.value !== "person") {
     const { data: runs } = await supabase.from("organization_admins").select("organizations!inner(type, verification_status)").eq("uid", user.id).eq("organizations.type", "company").eq("organizations.verification_status", "verified").limit(1);
-    if (runs?.length) redirect((await dbFeatures()).matches ? "/employers/torch" : "/employers/roles");
+    if (runs?.length) redirect((await dbFeatures()).matches ? "/employers/torch" : "/org");
   }
   const student = profile.account_type !== "professional";
   // The newest work decides what Torch asks for (lib/first-session.ts): its first result with proof, then who saw it.

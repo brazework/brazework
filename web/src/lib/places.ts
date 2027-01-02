@@ -48,10 +48,10 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    id: "opportunities", label: "Openings", href: "/opportunities", badges: ["asks", "signing", "messages"],
+    id: "opportunities", label: "Opportunities", href: "/opportunities", badges: ["asks", "signing", "messages"],
     match: ["/opportunities", "/communities", "/c", "/messages", "/events", "/challenges", "/chapters"],
     tabs: [
-      { id: "openings", label: "Openings", href: "/opportunities", match: ["/opportunities", "/challenges"], badge: "asks" },
+      { id: "openings", label: "Opportunities", href: "/opportunities", match: ["/opportunities", "/challenges"], badge: "asks" },
       { id: "groups", label: "Groups", href: "/communities", match: ["/communities", "/c", "/chapters"], badge: "signing", quiet: true },
       { id: "chats", label: "Chats", href: "/messages", match: ["/messages"], badge: "messages", part: "chats", quiet: true },
       { id: "events", label: "Events", href: "/events", match: ["/events"], part: "events", quiet: true },

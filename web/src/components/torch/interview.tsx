@@ -420,7 +420,7 @@ function Done({ v, who, own, onCheck }: { v: View; who: Who; own: boolean; onChe
       {card && <div className="mt-6"><ReceiptCard receipt={v.receipt} result={v.result} bare /></div>}
       {v.company && v.areas.length > 0 && (
         <section className="well mt-5" aria-label="What may come up">
-          <b>What may come up in your interview</b>
+          <b>What they may ask you about</b>
           <p>{list(v.areas)}. Think back to what you saw and tried. You don&apos;t need to prepare a speech.</p>
         </section>
       )}

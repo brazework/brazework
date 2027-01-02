@@ -167,7 +167,7 @@ test("the box knows every page it can help on, and nothing about the rest", () =
   assert.deepEqual(hereOf("/projects"), { kind: "place", id: "projects" });
   assert.deepEqual(hereOf("/u/d72516f0-ea79-488e-98a5-dfa269a909bd#proof"), { kind: "person", id: "d72516f0-ea79-488e-98a5-dfa269a909bd" });
   assert.deepEqual(hereOf("/work/receipts/d72516f0-ea79-488e-98a5-dfa269a909bd"), { kind: "card", id: "d72516f0-ea79-488e-98a5-dfa269a909bd" });
-  assert.deepEqual(hereOf("/employers/interviews/d72516f0-ea79-488e-98a5-dfa269a909bd"), { kind: "brief", id: "d72516f0-ea79-488e-98a5-dfa269a909bd" });
+  assert.equal(hereOf("/employers/interviews/d72516f0-ea79-488e-98a5-dfa269a909bd"), null, "the brief is gone (2027-01-01)");
   assert.equal(hereOf("/settings"), null);
   assert.equal(hereOf("/messages/abc"), null);
 });

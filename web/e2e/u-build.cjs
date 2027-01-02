@@ -1,7 +1,7 @@
 // The Projects page, the sidebar and a project's own page. A card leads with the member's own work and who signed it.
 // The sidebar has Torch, and tells an officer how many results are waiting to be signed.
 const { execSync } = require("child_process");
-const { step, browser, as, go, summary } = require("./lib.cjs");
+const { hydrated, step, browser, as, go, summary } = require("./lib.cjs");
 const psql = (sql) => execSync("docker exec -i forge-e2e-db psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -qtA", { input: sql }).toString().trim();
 const NOTE = "Swapped the load cell amplifier; noise is down to 0.2% (e2e).";
 const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter table public.milestones disable trigger user; delete from public.milestones where id = 'e2e-sign-m'; alter table public.milestones enable trigger user; delete from public.projects where id = 'e2e-sign';`);
@@ -63,11 +63,13 @@ const clean = () => psql(`delete from public.posts where body = '${NOTE}'; alter
   const nextClean = () => psql(`alter table public.milestones disable trigger user; delete from public.milestones where project_id = 'e2e-next'; alter table public.milestones enable trigger user; delete from public.projects where id = 'e2e-next';`);
   nextClean();
   psql(`insert into public.projects (id, owner_id, title, summary, status) select 'e2e-next', id, 'Thrust curve logger', 'Logs a motor''s thrust curve at 1 kHz.', 'in_progress' from auth.users where email = 'ben@forge.test';`);
-  await step("project page: with no milestones, Next says to log the first one, and the button is right there", async () => {
+  await step("project page: with no milestones, it asks who saw the work, and logging it another way opens right there", async () => {
     await go(ben, "/projects/e2e-next");
-    const next = ben.getByRole("region", { name: "Next" });
-    await next.getByText(/log your first milestone/i).waitFor({ timeout: 15000 });
-    await next.getByRole("button", { name: "Add milestone" }).click();
+    // The first-milestone step is the "who saw it" card (who-saw.tsx), and it's the only one of its kind on the page.
+    const who = ben.getByRole("region", { name: "Who saw it work?" });
+    await who.getByRole("button", { name: "Ask them to sign" }).waitFor({ timeout: 15000 });
+    const other = who.getByRole("button", { name: "A club, a link or later" });
+    await hydrated(other); await other.click();
     await ben.getByRole("dialog").first().waitFor();
     if (!/\/projects\/e2e-next$/.test(ben.url())) throw new Error("adding a milestone left the page");
     await ben.keyboard.press("Escape");

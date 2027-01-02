@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[id]">): Promis
 
 export default function ProofPage({ params }: PageProps<"/p/[id]">) {
   return (
-    <main className="min-h-dvh bg-bg text-text">
+    <main className="min-h-dvh text-text">
       <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-4 py-8 sm:px-6 sm:py-12">
         <Link href="/" prefetch={false} aria-label="Brazework home" className="self-start"><Logo /></Link>
         <Suspense fallback={<div className="mt-10 h-96 shimmer rounded-3xl" aria-busy="true" />}>
@@ -37,7 +37,7 @@ async function Proof({ params }: { params: PageProps<"/p/[id]">["params"] }) {
     return (
       <section className="mt-16 flex flex-1 flex-col items-start">
         <h1 className="text-3xl font-semibold tracking-tight">This proof isn&apos;t shared</h1>
-        <p className="mt-3 max-w-md text-muted">Its owner stopped sharing it, or the link is wrong.</p>
+        <p className="mt-3 max-w-md text-muted">Its owner stopped sharing it, or the link is wrong. If someone sent it to you, ask them for a new one.</p>
         <Link href="/" prefetch={false} className="mt-8 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">See what Brazework is</Link>
       </section>
     );
@@ -77,7 +77,7 @@ async function Proof({ params }: { params: PageProps<"/p/[id]">["params"] }) {
       </p>
       <section className="mt-auto pt-12">
         <h2 className="text-xl font-semibold tracking-tight">Built something? Put it on the record.</h2>
-        <p className="mt-2 text-muted">Brazework is the record of your work, signed by the people who saw it. Free for everyone who builds.</p>
+        <p className="mt-2 text-muted">Brazework is where people in STEM build real work, get it verified, and get the opportunities it earns. Free to start.</p>
         <Link href="/signup" prefetch={false} className="mt-5 inline-flex h-11 items-center rounded-lg bg-accent px-5 text-[0.9375rem] font-medium text-on-accent hover:opacity-90">Start your record</Link>
       </section>
     </>

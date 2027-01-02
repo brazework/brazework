@@ -224,7 +224,7 @@ export function PostCard({ post, liked, own = false, index, project = null, reas
       {(shown.length > 0 || replyOpen) && (
         <motion.div key="replies" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
         <div className="mt-2 space-y-2.5 border-t border-line pt-3">
-          {replyCount > shown.length && <Link prefetch={false} scroll={false} href={`/post/${post.id}`} className="block text-xs font-medium text-muted hover:text-text">View all {replyCount} replies</Link>}
+          {replyCount > shown.length && <Link prefetch={false} scroll={false} href={`/post/${post.id}`} className="block text-xs font-medium text-muted hover:text-text max-md:-my-2.5 max-md:py-2.5">View all {replyCount} replies</Link>}
           {shown.map((c) => (
             <FeedComment key={c.id} postId={post.id} c={c} me={viewer?.id} postIsMine={own}
               onReply={viewer ? (r) => { setReplyTo({ parent: r.parent_id ?? r.id, name: r.author_first || "them" }); setReplyOpen(true); requestAnimationFrame(() => replyRef.current?.focus()); } : undefined} />

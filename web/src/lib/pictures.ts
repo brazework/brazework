@@ -9,6 +9,11 @@ type Db = Pick<SupabaseClient, "from">;
 
 /** The photos behind signed results, newest first, by result: from the public updates on the project each belongs to. Read as
  *  the person looking, so what an owner keeps private stays out. A result with no photo isn't here. */
+/** One photo each, never the same one twice, in the order they're shown (2027-01-01). One with nothing new left has none. */
+export function oneEach(pics: Record<string, Pic[]>, order: string[], seen = new Set<string>()): Record<string, Pic[]> {
+  return Object.fromEntries(order.flatMap((id) => { const p = pics[id]?.find((x) => !seen.has(x.src)); if (!p) return []; seen.add(p.src); return [[id, [p]]]; }));
+}
+
 export async function picturesOfResults(db: Db, results: (string | null | undefined)[]): Promise<Record<string, Pic[]>> {
   const want = [...new Set(results.filter((x): x is string => !!x))].slice(0, 200);
   if (!want.length) return {};

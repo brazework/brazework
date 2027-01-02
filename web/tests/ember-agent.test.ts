@@ -143,7 +143,7 @@ test("the refusal fallback goes through the beta endpoint with its header, only 
 // The current models hide words written just before a tool call, so an answer could vanish in front of suggest_next.
 test("follow-ups called before any words are held: Torch writes the answer, then they show", async () => {
   const { client, sent } = mock((n) => (n === 1 ? lookup(1)
-    : n === 2 ? { stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "tool_use", id: "n1", name: "suggest_next", input: { options: ["Get it signed"] } }] }
+    : n === 2 ? { stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "tool_use", id: "n1", name: "suggest_next", input: { options: ["Get it verified"] } }] }
     : { text: "Cut cycle time by 2.3 s.", stop_reason: "end_turn", content: [] }));
   const seen: string[] = [];
   await runAgent({ client, model: "m", system: "s", messages: [{ role: "user", content: "hi" }], tools: [], exec: async (name) => { seen.push(name); return { ok: true }; }, emit: (e) => { if (e.type === "text") seen.push(e.text.trim()); } });

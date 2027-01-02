@@ -1,6 +1,7 @@
 "use client";
 import { LogOut } from "lucide-react";
-import { BriefIcon, CardsIcon, ChecksIcon, CompanyIcon, GroupsIcon, PortfolioIcon } from "@/components/app/icons";
+import { CardsIcon, ChecksIcon, CompanyIcon, GroupsIcon, PortfolioIcon } from "@/components/app/icons";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -16,18 +17,19 @@ const TorchMark = ({ className }: { className?: string }) => <span className={cn
 // The company's menu: a sidebar on a wide screen, a top bar and four tabs on a phone.
 export function CompanyShell({ company, verified, interviews, checks, matches, email }: { company: string | null; verified: boolean; interviews: boolean; checks: boolean; matches: boolean; email: string }) {
   const path = usePathname();
-  const on = (href: string) => (onPage(path, href) && !(href === "/org" && onPage(path, "/org/checks") && !interviews)) || (href === "/employers/roles" && onPage(path, "/employers/interviews")) || (href === "/employers/matches" && onPage(path, "/talent"));
+  const on = (href: string) => (onPage(path, href) && !(href === "/org" && onPage(path, "/org/checks") && !interviews)) || (href === "/org" && onPage(path, "/employers/roles")) || (href === "/employers/matches" && onPage(path, "/talent"));
   const links = company
     ? [
         // Only what this company can use: interviews and cards once they're on, work checks until then.
         ...(matches ? [{ href: "/employers/torch", label: "Torch", icon: TorchMark }] : []),
-        ...(interviews ? [{ href: "/employers/roles", label: "Briefs", icon: BriefIcon }, ...(matches ? [{ href: "/employers/matches", label: "Matches", icon: GroupsIcon }] : []), { href: "/employers/receipts", label: "Cards sent to you", short: "Cards", icon: CardsIcon }]
+        ...(matches ? [{ href: "/employers/matches", label: "Meet people", short: "Meet", icon: GroupsIcon }] : []),
+        ...(interviews ? [{ href: "/employers/receipts", label: "Cards sent to you", short: "Cards", icon: CardsIcon }]
           : checks ? [{ href: "/org/checks", label: "Work checks", short: "Checks", icon: ChecksIcon }] : []),
         ...(verified && !matches ? [{ href: "/talent", label: "Find builders", short: "Find", icon: GroupsIcon }] : []),
         { href: "/org", label: "Company page", short: "Company", icon: CompanyIcon },
       ]
     : [];
-  const home = !company ? "/feed" : matches ? "/employers/torch" : interviews ? "/employers/roles" : "/org";
+  const home = !company ? "/feed" : matches ? "/employers/torch" : "/org";
   return (
     <>
       <aside className="hidden md:sticky md:top-0 md:block md:h-dvh md:w-[17rem] md:shrink-0 md:p-3 md:pr-0">
@@ -36,8 +38,9 @@ export function CompanyShell({ company, verified, interviews, checks, matches, e
           {company && <p className="mt-6 truncate px-2.5 text-[max(12px,0.8125rem)] text-muted">{company}</p>}
           <div className="mt-2 flex flex-col gap-0.5">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} aria-current={on(l.href) ? "page" : undefined} className={cn("flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-[0.9375rem] transition", on(l.href) ? "nav-pill font-medium text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
-                <l.icon className={cn("size-5 shrink-0", on(l.href) && "bz-here")} />{l.label}
+              <Link key={l.href} href={l.href} aria-current={on(l.href) ? "page" : undefined} className={cn("relative flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-[0.9375rem] transition", on(l.href) ? "font-medium text-text" : "text-text-2 hover:bg-hover hover:text-text")}>
+                {on(l.href) && <motion.span layoutId="company-active" className="nav-pill absolute inset-0 rounded-xl" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
+                <l.icon className={cn("relative size-5 shrink-0", on(l.href) && "bz-here")} /><span className="relative">{l.label}</span>
               </Link>
             ))}
           </div>

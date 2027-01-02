@@ -103,7 +103,7 @@ export function CheckFlow({ token, check }: { token: string; check: OpenCheck })
               <input id="wc-login" value={login} onChange={(e) => setLogin(e.target.value)} placeholder="ada-lovelace" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" maxLength={60} className={field} />
               {!byLink && <Button type="submit" variant="outline" size="lg" className="mt-1.5 shrink-0" disabled={pending || !login.trim()}>{busy === "list" ? <Loader2 className="size-4 animate-spin" /> : "Show"}</Button>}
             </div>
-            <p className="mt-1.5 text-xs text-faint">A username you type counts as claimed, not proven. The company sees that.</p>
+            <p className="mt-1.5 text-xs text-faint">A username you type counts as claimed, not checked. The company sees that.</p>
           </form>
 
           {byLink ? (

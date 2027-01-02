@@ -58,7 +58,7 @@ test("picks come best first, never twice, and none that's already lined up", () 
 test("why names the work that shows it, and says so when it isn't signed", () => {
   assert.equal(whyThis(o("1", ["Propulsion testing"]), have).signed?.title, "Static fire at 1.2 kN");
   const l = whyThis(o("2", ["Python"]), have);
-  assert.equal(l.logged, "Flight computer"); assert.equal(l.signed, null); assert.match(l.text, /signature would prove it/);
+  assert.equal(l.logged, "Flight computer"); assert.equal(l.signed, null); assert.match(l.text, /Get it verified and it counts here/);
   assert.equal(whyThis({ asks: [], sides: ["science"] }, have).signed, null);
 });
 test("closing dates are said in words", () => {

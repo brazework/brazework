@@ -3,7 +3,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { proofBadge } from "@/lib/proof-card";
 import { loadProof } from "@/lib/proof-public";
 
-export const alt = "A result on Brazework, signed by someone who saw it";
+export const alt = "A result on Brazework, verified";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -13,7 +13,7 @@ export default async function ProofImage({ params }: { params: Promise<{ id: str
   const p = await loadProof((await params).id);
   const signed = p?.level === "signed";
   const tone = signed ? { bg: "#e7f4ea", fg: "#15803d" } : p?.level === "waiting" ? { bg: "#f1eee7", fg: "#5f5e5a" } : { bg: "#e7f0fd", fg: "#2563eb" };
-  const title = p ? (p.title.length > 80 ? `${p.title.slice(0, 79)}…` : p.title) : "Your work, signed by the people who saw it.";
+  const title = p ? (p.title.length > 80 ? `${p.title.slice(0, 79)}…` : p.title) : "Build real work. Get it verified.";
   const fs = title.length > 50 ? 64 : 78;
   return new ImageResponse(
     (
@@ -31,7 +31,7 @@ export default async function ProofImage({ params }: { params: Promise<{ id: str
             <div style={{ display: "flex", fontWeight: 600 }}>{p ? `${p.member.first} ${p.member.last}`.trim() : ""}</div>
             <div style={{ display: "flex", color: "#5f5e5a", fontSize: 24 }}>{p?.member.headline ?? ""}</div>
           </div>
-          <div style={{ display: "flex", color: "#8a8984", fontSize: 24 }}>Signed by the people who saw it</div>
+          <div style={{ display: "flex", color: "#8a8984", fontSize: 24 }}>Verified on Brazework</div>
         </div>
       </div>
     ),
